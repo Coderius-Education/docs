@@ -91,10 +91,15 @@ describe('Wetenschappelijk schrijven', () => {
     // Het naamkaartje van een onderdeel is de vraag van de lezer uit de tabel
     // op de overzichtspagina: verandert de tabel, dan het kaartje ook.
     const vragen = new Map(
-      [...opbouw.matchAll(/^\| \[([^\]]+)\]\([^)]+\) \| ([^|]+) \|/gm)].map((r) => [r[1], r[2].trim()]),
+      [...opbouw.matchAll(/^\| \[([^\]]+)\]\([^)]+\) \| ([^|]+) \|/gm)].map((r) => [
+        r[1],
+        r[2].trim(),
+      ]),
     );
     const kaartjes = [
-      ...lees('werkvormen/welk-deel.mdx').matchAll(/<strong>([^<]+)<\/strong><span>([^<]+)<\/span>/g),
+      ...lees('werkvormen/welk-deel.mdx').matchAll(
+        /<strong>([^<]+)<\/strong><span>([^<]+)<\/span>/g,
+      ),
     ];
     expect(kaartjes.length).toBe(6);
     const anders = kaartjes
@@ -104,7 +109,9 @@ describe('Wetenschappelijk schrijven', () => {
   });
 
   it('het begrip conclusie wijst naar de pagina van het hoofdstuk', () => {
-    expect((begrippen as Record<string, { url: string }>).conclusie.url).toBe('/schrijven/conclusie');
+    expect((begrippen as Record<string, { url: string }>).conclusie.url).toBe(
+      '/schrijven/conclusie',
+    );
   });
 
   it('de site schrijft "et al.", nergens "e.a."', () => {
