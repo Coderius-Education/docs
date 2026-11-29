@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { Blob as NodeBlob } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -66,7 +67,9 @@ describe('PhotoStrip — video van de game (issue 239)', () => {
       path: 'opname.mp4',
       kind: 'video',
       content: null,
-      blob: new Blob([new Uint8Array([1, 2, 3])], { type: 'video/mp4' }),
+      // De Blob van node: die van jsdom kent arrayBuffer niet, en dan was elke
+      // video "niet te lezen".
+      blob: new NodeBlob([new Uint8Array([1, 2, 3])], { type: 'video/mp4' }) as unknown as Blob,
       sizeBytes: 3,
       tooLarge: false,
     },
@@ -124,7 +127,10 @@ describe('PhotoStrip — video van de game (issue 239)', () => {
     );
     const volgende = {
       ...godotFiles,
-      'opname.mp4': { ...godotFiles['opname.mp4'], blob: new Blob([new Uint8Array([7])]) },
+      'opname.mp4': {
+        ...godotFiles['opname.mp4'],
+        blob: new NodeBlob([new Uint8Array([7])]) as unknown as Blob,
+      },
     };
     rerender(<PhotoStrip files={volgende} config={godot} />);
     expect(screen.queryByAltText('Beeld uit opname.mp4')).toBeNull();
@@ -148,15 +154,82 @@ describe('PhotoStrip — video van de game (issue 239)', () => {
     );
   });
 
-  it('zegt bij een video zonder voorbeeld dat de browser hem niet afspeelt', async () => {
-    vi.mocked(stilBeeld).mockResolvedValueOnce({ beeld: null, duur: null });
-    render(<PhotoStrip files={godotFiles} config={godot} />);
+  it('zegt bij een video zonder voorbeeld waarom, zonder driehoek over de tekst', async () => {
+    vi.mocked(stilBeeld).mockResolvedValueOnce({ beeld: null, duur: null, reden: 'onspeelbaar' });
+    const { container } = render(<PhotoStrip files={godotFiles} config={godot} />);
     expect(
       await screen.findByRole('button', {
-        name: 'Open opname.mp4 (deze browser kan hem waarschijnlijk niet afspelen)',
+        name: 'Open opname.mp4. Deze browser speelt hem niet af.',
       }),
     ).toBeTruthy();
     expect(screen.getByText('Geen voorbeeld')).toBeTruthy();
+    expect(screen.getByText('Deze browser speelt hem niet af.')).toBeTruthy();
+    // Eerst stond er "Geen v▶beeld", ook in de PDF.
+    expect(container.textContent).not.toContain('▶');
+  });
+
+  it('zegt alleen geluid bij een video zonder beeld, niet dat hij niet speelt', async () => {
+    vi.mocked(stilBeeld).mockResolvedValueOnce({ beeld: null, duur: 8, reden: 'alleen-geluid' });
+    render(<PhotoStrip files={godotFiles} config={godot} />);
+    expect(await screen.findByText('Alleen geluid, geen beeld.')).toBeTruthy();
+    expect(screen.getByText('Video, 0:08: opname.mp4')).toBeTruthy();
+  });
+
+  it('zegt dat een video niet te lezen is, zonder hem af te spelen', async () => {
+    const kapot = {
+      ...godotFiles,
+      'opname.mp4': {
+        ...godotFiles['opname.mp4'],
+        blob: Object.assign(new NodeBlob([new Uint8Array([1])]), {
+          slice: () => ({ arrayBuffer: () => Promise.reject(new Error('weg')) }),
+        }) as unknown as Blob,
+      },
+    };
+    vi.mocked(stilBeeld).mockClear();
+    render(<PhotoStrip files={kapot} config={godot} />);
+    expect(
+      await screen.findByText(
+        'Het bestand is niet te lezen. Vraag de leerling hem opnieuw te uploaden.',
+      ),
+    ).toBeTruthy();
+    expect(stilBeeld).not.toHaveBeenCalled();
+  });
+
+  it('laat de leerling zien wat zijn docent ziet, met de reden in zijn woorden', async () => {
+    vi.mocked(stilBeeld).mockResolvedValueOnce({ beeld: null, duur: null, reden: 'onspeelbaar' });
+    render(<PhotoStrip files={godotFiles} config={godot} variant="leerling" />);
+    expect(screen.getByText('Dit ziet je docent bij de beoordeling.')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Je docent kan deze video waarschijnlijk niet afspelen. Neem hem opnieuw op als MP4 en upload opnieuw.',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('zegt het als er geen beelden zijn, en telt wat niet bekeken is', async () => {
+    const leeg = { ...godot, beeldenLeeg: 'Geen schermafbeeldingen of video in de upload.' };
+    const { rerender } = render(
+      <PhotoStrip files={{ 'speler.png': godotFiles['speler.png'] }} config={leeg} />,
+    );
+    expect(screen.getByRole('heading').textContent).toBe('Beelden van de game');
+    expect(screen.getByText('Geen schermafbeeldingen of video in de upload.')).toBeTruthy();
+    // Een video die te groot was: het overzicht telt hem, de strip zegt het.
+    const teGroot = {
+      ...godotFiles,
+      'lang.mp4': { path: 'lang.mp4', kind: 'video', content: null, sizeBytes: 9, tooLarge: true },
+    };
+    rerender(<PhotoStrip files={teGroot} config={leeg} />);
+    expect(screen.getByRole('heading').textContent).toBe(
+      'Beelden van de game 1 afbeelding, 1 video, 1 niet bekeken',
+    );
+    await screen.findByAltText('Beeld uit opname.mp4');
+  });
+
+  it('toont niets zonder beelden als de cursus geen tekst voor leeg heeft (robotica)', () => {
+    const { container } = render(
+      <PhotoStrip files={{}} config={{ imageKinds: ['image'] } as unknown as CheckerConfig} />,
+    );
+    expect(container.innerHTML).toBe('');
   });
 
   it('rekent het moment en de lengte uit', () => {

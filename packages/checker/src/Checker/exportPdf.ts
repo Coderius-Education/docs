@@ -216,14 +216,18 @@ export function exportReportToPdf(
   return bewaarPdf(() => maakPdf(element, exportingClass, filename), filename);
 }
 
+/** Hoe lang de PDF hoogstens op de stilstaande beelden wacht. */
+export const PDF_WACHT_MS = 12_000;
+
 /**
  * Wacht tot elke video in het rapport zijn stilstaande beeld heeft
  * (`data-video-laden` in PhotoStrip), hoogstens `maxMs`. Eerst kon er
  * "Video laden…" in de PDF staan, of het beeld van de vorige leerling.
  * Pas na het venster Opslaan als: dat moet open binnen een paar seconden na
- * de klik (bewaarPdf).
+ * de klik (bewaarPdf). Langer dan een beeld mag duren (BEELD_WACHT_MS in
+ * videoBeeld.ts), zodat elk beeld er is of zijn reden heeft.
  */
-export async function wachtOpBeelden(element: HTMLElement, maxMs = 10_000): Promise<void> {
+export async function wachtOpBeelden(element: HTMLElement, maxMs = PDF_WACHT_MS): Promise<void> {
   const tot = Date.now() + maxMs;
   while (element.querySelector('[data-video-laden]') && Date.now() < tot) {
     await new Promise((klaar) => setTimeout(klaar, 100));

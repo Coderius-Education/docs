@@ -89,8 +89,11 @@ const ANDER_ARCHIEF = /\.(?:rar|7z|tar|gz|tgz|bz2|xz)$/i;
 // Foto's van een telefoon die een browser niet kan tonen.
 const HEIC = /\.hei[cf]$/i;
 
-// Video's die een browser niet afspeelt: OBS nam tot versie 30 op als .mkv.
-const ANDERE_VIDEO = /\.(?:mkv|avi|flv|wmv)$/i;
+// Video's die een browser niet (altijd) afspeelt. OBS nam tot versie 30 op
+// als .mkv (met H.264 speelt Chrome die wel, Safari niet); de Movie Maker van
+// Godot schrijft .avi (Motion JPEG), en die speelt geen browser.
+const MKV = /\.mkv$/i;
+const ANDERE_VIDEO = /\.(?:avi|flv|wmv)$/i;
 
 /** Een fout met een melding voor de leerling, in het Nederlands. */
 export class LeesFout extends Error {}
@@ -312,8 +315,10 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
   const videoKinds = opts.videoKinds ?? [];
   const meta: { name: string; size: number }[] = [];
   const bytes = new Uint8Array(await file.arrayBuffer());
-  // Uitpakken kost geheugen: niet meer video dan er straks gelezen wordt.
-  let videoTeUitpakken = MAX_VIDEO_TOTAL_SIZE;
+  // Een video pakken we pas uit als hij gekozen is (entriesToProjectFiles):
+  // eerst pakte het filter elke video tot het totaal uit, in de volgorde van
+  // de zip, en dan verdrong een video in een reservekopie de echte.
+  const videos = new Set<string>();
 
   let unzipped: Record<string, Uint8Array>;
   try {
@@ -332,12 +337,10 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
         const kind = opts.classify(f.name);
         const wantText = opts.textKinds.includes(kind) && size <= MAX_TEXT_FILE_SIZE;
         const wantImage = imageKinds.includes(kind) && size <= maxFoto(opts);
-        const wantVideo =
-          videoKinds.includes(kind) && size <= MAX_VIDEO_FILE_SIZE && size <= videoTeUitpakken;
-        if (wantVideo) videoTeUitpakken -= size;
+        if (videoKinds.includes(kind) && size <= MAX_VIDEO_FILE_SIZE) videos.add(f.name);
         // Een zip in een zip pakken we uit als hij het enige is (zie onder).
         const wantZip = diepte === 0 && /\.zip$/i.test(f.name);
-        return wantText || wantImage || wantVideo || wantZip;
+        return wantText || wantImage || wantZip;
       },
     });
   } catch {
@@ -349,7 +352,12 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
   const entries: RawEntry[] = meta.map((m) => ({
     relativePath: m.name,
     size: m.size,
-    getBytes: m.name in unzipped ? async () => unzipped[m.name] : null,
+    getBytes:
+      m.name in unzipped
+        ? async () => unzipped[m.name]
+        : videos.has(m.name)
+          ? async () => unzipSync(bytes, { filter: (f) => f.name === m.name })[m.name]
+          : null,
   }));
   // Een inlevering die één zip met het project bevat (de leerling zipte zijn
   // zip nog eens): pak die ook uit. Een zip naast andere bestanden is iets uit
@@ -542,15 +550,24 @@ async function entriesToProjectFiles(
     } else if (isVideoKind && entry.size > MAX_VIDEO_FILE_SIZE) {
       tooLarge = true;
       teGroteVideos.push(path);
-    } else if (isVideoKind && (entry.size > videoBudget || (!entry.getBlob && !entry.getBytes))) {
-      // Ook een video die het uitpakken van een zip al oversloeg: die telde
-      // daar voor het totaal.
+    } else if (isVideoKind && entry.size > videoBudget) {
       teVeelVideos.push(path);
-    } else if (isVideoKind) {
+    } else if (isVideoKind && (entry.getBlob || entry.getBytes)) {
       const type = mimeTypeForPath(path);
-      blob = entry.getBlob
-        ? entry.getBlob(type)
-        : new Blob([(await entry.getBytes?.()) as BlobPart], { type });
+      if (entry.getBlob) {
+        blob = entry.getBlob(type);
+        // Een Blob van een gekozen bestand leest nog niets. Staat het bestand
+        // alleen in de cloud, dan bewaarde de opslag eerst een video die niet
+        // te lezen was, zonder fout, en zag de docent "kan hem niet afspelen".
+        // Eén byte lezen geeft hier dezelfde melding als bij een foto.
+        try {
+          await blob.slice(0, 1).arrayBuffer();
+        } catch {
+          throw new LeesFout(ONLEESBAAR(entry.relativePath));
+        }
+      } else {
+        blob = new Blob([(await entry.getBytes?.()) as BlobPart], { type });
+      }
       videoBudget -= entry.size;
     }
 
@@ -630,12 +647,17 @@ async function entriesToProjectFiles(
       `Een browser kan HEIC-foto's niet tonen: ${opsomming(heic)}. Zet je telefoon op "Meest compatibel" (iPhone: Instellingen, Camera, Formaten) of stuur de foto als JPG.`,
     );
   }
-  const andereVideos = gekozen
-    .filter(({ path }) => ANDERE_VIDEO.test(path))
-    .map(({ path }) => path);
+  const metSoort = (re: RegExp) => gekozen.filter(({ path }) => re.test(path)).map((g) => g.path);
+  const mkv = metSoort(MKV);
+  const andereVideos = metSoort(ANDERE_VIDEO);
+  if (videoKinds.length > 0 && mkv.length > 0) {
+    warnings.push(
+      `Niet bekeken, want niet elke browser speelt een .mkv af: ${opsomming(mkv)}. Zet hem om naar MP4 (in OBS: Bestand, Opnames remuxen) en upload opnieuw.`,
+    );
+  }
   if (videoKinds.length > 0 && andereVideos.length > 0) {
     warnings.push(
-      `Een browser kan deze video niet afspelen: ${opsomming(andereVideos)}. Sla hem op als MP4 (in OBS: Bestand, Opnames remuxen) en upload opnieuw.`,
+      `Niet bekeken, want een browser speelt deze video niet af: ${opsomming(andereVideos)}. Neem hem opnieuw op als MP4 en upload opnieuw.`,
     );
   }
 

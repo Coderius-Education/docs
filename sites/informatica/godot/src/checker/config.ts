@@ -49,11 +49,14 @@ const SCHERM_MAP = /(?:^|\/)(?:screenshots?|schermafbeeldingen?|captures)\//i;
 // Een sprite als `screenshot_knop.png` of `screenshots_bg.png` niet.
 const SCHERM_NAAM =
   /(?:^|\/)(?:screenshot|screen shot|schermafbeelding|schermafdruk|schermopname)(?:[\s.]|[_-]?\d)[^/]*$/i;
+// De Xbox Game Bar noemt een schermafbeelding naar het venster, met datum en
+// tijd: "Godot Engine 25-11-2026 10_15_23.png" (of 2026-11-25 10_15_23).
+const GAME_BAR = /(?:\d{1,2}[-.]\d{1,2}[-.]\d{4}|\d{4}-\d{2}-\d{2}) \d{1,2}_\d{2}_\d{2}\.\w+$/;
 const VIDEO = /\.(?:mp4|m4v|mov|webm)$/i;
 
 /** Is dit een schermafbeelding van de game, en geen sprite? */
 export function isSchermafbeelding(path: string): boolean {
-  return SCHERM_MAP.test(path) || SCHERM_NAAM.test(path);
+  return SCHERM_MAP.test(path) || SCHERM_NAAM.test(path) || GAME_BAR.test(path);
 }
 
 // Wat de leerling niet zelf maakt, heeft een eigen soort in het overzicht:
@@ -586,15 +589,26 @@ function beeldenMeldingen(files: ProjectFiles): string[] {
   // project.godot bovenin, of nergens (losse bestanden): dan valt niet te
   // zien wat buiten het project staat.
   if (!map) return [];
+  // Een HTML5-export naast het project heeft zijn eigen plaatjes (index.png).
+  const exportMappen = new Set(
+    Object.values(files)
+      .filter((f) => f.kind === 'export')
+      .map((f) => f.path.slice(0, f.path.lastIndexOf('/') + 1)),
+  );
   const los = Object.values(files)
-    .filter((f) => f.kind === 'image' && !f.path.startsWith(map))
+    .filter(
+      (f) =>
+        f.kind === 'image' &&
+        !f.path.startsWith(map) &&
+        !exportMappen.has(f.path.slice(0, f.path.lastIndexOf('/') + 1)),
+    )
     .map((f) => f.path)
     .sort();
   if (los.length === 0) return [];
   const namen =
     los.length > 3 ? `${los.slice(0, 3).join(', ')} en ${los.length - 3} andere` : los.join(', ');
   return [
-    `Niet herkend als schermafbeelding: ${namen}. Een plaatje telt als beeld van je game als het in een map screenshots staat, of als zijn naam begint met Schermafbeelding of Screenshot.`,
+    `Niet herkend als schermafbeelding: ${namen}. Een plaatje telt als beeld van je game als het in een map screenshots staat, of als zijn naam begint met Schermafbeelding, Schermafdruk of Screenshot.`,
   ];
 }
 
@@ -672,6 +686,7 @@ export const godotConfig: CheckerConfig = {
   imageKinds: ['schermafbeelding'],
   videoKinds: ['video'],
   beeldenTitel: 'Beelden van de game',
+  beeldenLeeg: 'Geen schermafbeeldingen of video in de upload.',
   commentaar: { gd: 'gdscript' },
   afgeleid: [{ kind: 'tscn-gd', van: ['tscn'], maak: ingebouwdeScripts }],
   bibliotheek: isAddon,

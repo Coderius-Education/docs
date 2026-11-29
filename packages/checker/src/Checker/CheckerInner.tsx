@@ -480,6 +480,7 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
             <FileStats report={report} config={config} />
             {ideButton}
           </div>
+          {files && <PhotoStrip files={files} config={config} variant="leerling" />}
           <Samenhang fouten={report.samenhang ?? []} onToonPlekken={toonPlekken} />
           {ideError && (
             <p className={`${styles.error} ${styles.noPrint}`} role="alert">

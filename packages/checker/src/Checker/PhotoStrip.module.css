@@ -139,3 +139,18 @@
   max-width: 40rem;
   margin: 1rem 0;
 }
+
+.uitleg,
+.leeg {
+  margin: -0.25rem 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--ifm-color-emphasis-800);
+}
+
+/* Waarom een video geen beeld heeft: een eigen regel, zodat hij in de
+   strip en in de PDF opvalt, ook voor de leerling. */
+.reden {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ifm-font-color-base);
+}

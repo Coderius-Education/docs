@@ -1365,6 +1365,9 @@ describe('godotConfig — beelden van de game (issue 239)', () => {
       'Screenshot from 2026-11-25 10-15-23.png',
       'Screenshot_20261125-101523.png',
       'Schermafbeelding.png',
+      // De Game Bar, los en niet in de map Captures.
+      'Godot Engine 25-11-2026 10_15_23.png',
+      'Mijn game 2026-11-25 10_15_23.png',
     ]) {
       expect(godotConfig.classify(pad), pad).toBe('schermafbeelding');
       expect(isSchermafbeelding(pad), pad).toBe(true);
@@ -1438,6 +1441,23 @@ describe('godotConfig — melding bij een plaatje dat geen schermafbeelding is (
         'level1.png': null,
       }),
     ).toEqual([]);
+  });
+
+  it('zegt niets over de plaatjes van een HTML5-export naast het project', () => {
+    expect(
+      w({
+        ...project,
+        'web/index.html': null,
+        'web/index.pck': null,
+        'web/index.wasm': null,
+        'web/index.png': null,
+        'web/index.icon.png': null,
+      }),
+    ).toEqual([]);
+  });
+
+  it('heeft een tekst voor een rapport zonder beelden', () => {
+    expect(godotConfig.beeldenLeeg).toBe('Geen schermafbeeldingen of video in de upload.');
   });
 
   it('laat de melding over een upload zonder scripts voorgaan', () => {

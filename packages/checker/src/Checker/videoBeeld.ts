@@ -8,11 +8,27 @@ export function duurTekst(seconden: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/**
+ * Waarom er geen beeld is. Eerst stond er bij elk van deze "deze browser kan
+ * hem waarschijnlijk niet afspelen", ook bij een video die wel speelde.
+ */
+export type GeenBeeld =
+  /** Het bestand is niet (meer) te lezen: alleen in de cloud, of weg. */
+  | 'onleesbaar'
+  /** De browser kan de video niet decoderen (HEVC in Chrome, .avi). */
+  | 'onspeelbaar'
+  /** Hij speelt, maar heeft geen beeld: alleen geluid. */
+  | 'alleen-geluid'
+  /** Het beeld was er niet binnen de wachttijd (een trage computer). */
+  | 'te-traag';
+
 export interface VideoBeeld {
-  /** Een JPEG als data-URL, of null als de browser de video niet kan afspelen. */
+  /** Een JPEG als data-URL, of null. */
   beeld: string | null;
   /** De lengte in seconden, of null. */
   duur: number | null;
+  /** Waarom er geen beeld is; alleen als `beeld` null is. */
+  reden?: GeenBeeld;
 }
 
 /** Waar in de video het beeld vandaan komt: na een seconde, of op een derde van een korte video. */
@@ -21,20 +37,35 @@ export function beeldMoment(duur: number): number {
   return Math.min(1, duur / 3);
 }
 
-const WACHT_MS = 10_000;
+/**
+ * Hoe lang een stilstaand beeld mag duren. Korter dan de PDF wacht
+ * (`wachtOpBeelden`): anders stond er na die wachttijd nog "Video laden…" in.
+ */
+export const BEELD_WACHT_MS = 8_000;
+
+/** Is de Blob te lezen? Een bestand dat alleen in de cloud staat, niet. */
+export async function leesbaar(blob: Blob): Promise<boolean> {
+  try {
+    await blob.slice(0, 1).arrayBuffer();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
- * Een stilstaand beeld uit de video, met een `<video>` en een canvas. Kan de
- * browser hem niet afspelen (een .mov in HEVC in Chrome), dan geen beeld.
+ * Een stilstaand beeld uit de video, met een `<video>` en een canvas, en
+ * anders de reden waarom niet.
  */
-export function stilBeeld(src: string): Promise<VideoBeeld> {
+export function stilBeeld(src: string, wachtMs = BEELD_WACHT_MS): Promise<VideoBeeld> {
   return new Promise((klaar) => {
     if (typeof document === 'undefined') {
-      klaar({ beeld: null, duur: null });
+      klaar({ beeld: null, duur: null, reden: 'onspeelbaar' });
       return;
     }
     const video = document.createElement('video');
     let gedaan = false;
+    const duur = () => (Number.isFinite(video.duration) ? video.duration : null);
     const stop = (uit: VideoBeeld) => {
       if (gedaan) return;
       gedaan = true;
@@ -43,29 +74,35 @@ export function stilBeeld(src: string): Promise<VideoBeeld> {
       video.load();
       klaar(uit);
     };
-    const wekker = setTimeout(() => stop({ beeld: null, duur: null }), WACHT_MS);
-    const duur = () => (Number.isFinite(video.duration) ? video.duration : null);
+    const wekker = setTimeout(
+      () => stop({ beeld: null, duur: duur(), reden: 'te-traag' }),
+      wachtMs,
+    );
     video.muted = true;
     video.preload = 'auto';
     video.playsInline = true;
-    video.addEventListener('error', () => stop({ beeld: null, duur: null }));
+    video.addEventListener('error', () => stop({ beeld: null, duur: null, reden: 'onspeelbaar' }));
     const pak = () => {
+      // Alleen geluid: de video laadt, met een lengte, maar zonder beeld.
+      if (video.videoWidth === 0) {
+        stop({ beeld: null, duur: duur(), reden: 'alleen-geluid' });
+        return;
+      }
       try {
         const doek = document.createElement('canvas');
         // Hooguit 640 breed: genoeg voor de strip en de PDF.
-        const schaal = Math.min(1, 640 / (video.videoWidth || 640));
-        doek.width = Math.max(1, Math.round((video.videoWidth || 640) * schaal));
+        const schaal = Math.min(1, 640 / video.videoWidth);
+        doek.width = Math.max(1, Math.round(video.videoWidth * schaal));
         doek.height = Math.max(1, Math.round((video.videoHeight || 360) * schaal));
         const ctx = doek.getContext('2d');
-        // Alleen geluid, of een beeld dat de browser niet kan decoderen.
-        if (!ctx || video.videoWidth === 0) {
-          stop({ beeld: null, duur: duur() });
+        if (!ctx) {
+          stop({ beeld: null, duur: duur(), reden: 'onspeelbaar' });
           return;
         }
         ctx.drawImage(video, 0, 0, doek.width, doek.height);
         stop({ beeld: doek.toDataURL('image/jpeg', 0.85), duur: duur() });
       } catch {
-        stop({ beeld: null, duur: duur() });
+        stop({ beeld: null, duur: duur(), reden: 'onspeelbaar' });
       }
     };
     video.addEventListener('seeked', pak);

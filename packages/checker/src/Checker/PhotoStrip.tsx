@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CheckerConfig, ProjectFile, ProjectFiles } from '../types';
 import styles from './PhotoStrip.module.css';
-import { type VideoBeeld, duurTekst, stilBeeld } from './videoBeeld';
+import { type GeenBeeld, type VideoBeeld, duurTekst, leesbaar, stilBeeld } from './videoBeeld';
 
 // Afbeeldingen worden al als data-URL ingelezen door readFiles.ts, maar tot nu
 // toe alleen om ze naar de online editor te kunnen sturen — ze werden nergens
@@ -19,28 +19,55 @@ import { type VideoBeeld, duurTekst, stilBeeld } from './videoBeeld';
 // Een video (Godot, issue 239: een opname van de game) staat in dezelfde
 // strip, met een stilstaand beeld en zijn lengte: zo staat hij ook in de PDF.
 // Een klik speelt hem af in hetzelfde venster.
+//
+// De leerling ziet dezelfde strip ("Dit ziet je docent"): eerst zag hij
+// alleen een telling, en hoorde hij niet dat zijn docent een video in HEVC of
+// met alleen geluid niet kon bekijken, of dat een hernoemde schermafbeelding
+// als sprite telde.
 
 interface PhotoStripProps {
   files: ProjectFiles;
   config: CheckerConfig;
+  /** De leerling krijgt de redenen in zijn eigen woorden. */
+  variant?: 'leerling' | 'docent';
 }
 
 type Groot = { soort: 'foto' | 'video'; src: string; naam: string };
 
-export function PhotoStrip({ files, config }: PhotoStripProps) {
+export function PhotoStrip({ files, config, variant = 'docent' }: PhotoStripProps) {
   const venster = useRef<HTMLDialogElement>(null);
   const [groot, setGroot] = useState<Groot | null>(null);
   const imageKinds = config.imageKinds ?? [];
   const videoKinds = config.videoKinds ?? [];
   if (imageKinds.length === 0 && videoKinds.length === 0) return null;
 
-  const items = Object.values(files)
+  const vanSoort = Object.values(files).filter(
+    (f) => imageKinds.includes(f.kind) || videoKinds.includes(f.kind),
+  );
+  const items = vanSoort
     .filter(
       (f) => (imageKinds.includes(f.kind) && f.content) || (videoKinds.includes(f.kind) && f.blob),
     )
     .sort((a, b) => a.path.localeCompare(b.path));
+  // Te groot of te veel: het bestandsoverzicht telt ze wel, de strip niet.
+  // Eerst stond er "3 video's" boven en "2 video's" hier, zonder uitleg.
+  const nietBekeken = vanSoort.length - items.length;
+  const titel = config.beeldenTitel ?? "Foto's";
 
-  if (items.length === 0) return null;
+  if (items.length === 0) {
+    if (!config.beeldenLeeg) return null;
+    // Ook in de PDF: zonder deze regel was alleen een 0 in het overzicht het
+    // spoor dat er niets was.
+    return (
+      <section className={styles.section}>
+        <h2>{titel}</h2>
+        <p className={styles.leeg}>
+          {config.beeldenLeeg}
+          {nietBekeken > 0 && ` ${nietBekeken} niet bekeken, zie de meldingen.`}
+        </p>
+      </section>
+    );
+  }
   const aantalVideos = items.filter((f) => videoKinds.includes(f.kind)).length;
   const aantalFotos = items.length - aantalVideos;
   const telling = [
@@ -48,6 +75,7 @@ export function PhotoStrip({ files, config }: PhotoStripProps) {
       ? [`${aantalFotos} ${aantalFotos === 1 ? 'afbeelding' : 'afbeeldingen'}`]
       : []),
     ...(aantalVideos > 0 ? [`${aantalVideos} ${aantalVideos === 1 ? 'video' : "video's"}`] : []),
+    ...(nietBekeken > 0 ? [`${nietBekeken} niet bekeken`] : []),
   ].join(', ');
 
   const open = (g: Groot) => {
@@ -59,12 +87,15 @@ export function PhotoStrip({ files, config }: PhotoStripProps) {
   return (
     <section className={styles.section}>
       <h2>
-        {config.beeldenTitel ?? "Foto's"} <span className={styles.count}>{telling}</span>
+        {titel} <span className={styles.count}>{telling}</span>
       </h2>
+      {variant === 'leerling' && (
+        <p className={styles.uitleg}>Dit ziet je docent bij de beoordeling.</p>
+      )}
       <ul className={styles.strip}>
         {items.map((f) =>
           videoKinds.includes(f.kind) ? (
-            <VideoItem key={f.path} file={f} onOpen={open} />
+            <VideoItem key={f.path} file={f} onOpen={open} variant={variant} />
           ) : (
             <li className={styles.item} key={f.path}>
               <button
@@ -83,7 +114,7 @@ export function PhotoStrip({ files, config }: PhotoStripProps) {
       <dialog
         ref={venster}
         className={styles.venster}
-        aria-label={groot ? groot.naam : (config.beeldenTitel ?? "Foto's")}
+        aria-label={groot ? groot.naam : titel}
         onClose={() => setGroot(null)}
         data-html2canvas-ignore
       >
@@ -110,6 +141,28 @@ export function PhotoStrip({ files, config }: PhotoStripProps) {
     </section>
   );
 }
+
+/** Wat de strip zegt als er geen beeld is, voor de docent en voor de leerling. */
+export const REDEN: Record<GeenBeeld, { docent: string; leerling: string }> = {
+  onleesbaar: {
+    docent: 'Het bestand is niet te lezen. Vraag de leerling hem opnieuw te uploaden.',
+    leerling:
+      'Het bestand is niet te lezen. Staat het in OneDrive of iCloud? Zet het eerst op deze computer en upload opnieuw.',
+  },
+  onspeelbaar: {
+    docent: 'Deze browser speelt hem niet af.',
+    leerling:
+      'Je docent kan deze video waarschijnlijk niet afspelen. Neem hem opnieuw op als MP4 en upload opnieuw.',
+  },
+  'alleen-geluid': {
+    docent: 'Alleen geluid, geen beeld.',
+    leerling: 'Deze video heeft alleen geluid, geen beeld. Neem je game opnieuw op.',
+  },
+  'te-traag': {
+    docent: 'Geen voorbeeld: het maken duurde te lang. Klik om hem af te spelen.',
+    leerling: 'Geen voorbeeld: het maken duurde te lang. Klik om hem af te spelen.',
+  },
+};
 
 /**
  * De video in het venster. Speelt de browser hem niet af (een .mov in HEVC
@@ -141,21 +194,34 @@ function GrootVideo({ src, naam }: { src: string; naam: string }) {
   );
 }
 
-function VideoItem({ file, onOpen }: { file: ProjectFile; onOpen: (g: Groot) => void }) {
+function VideoItem({
+  file,
+  onOpen,
+  variant,
+}: {
+  file: ProjectFile;
+  onOpen: (g: Groot) => void;
+  variant: 'leerling' | 'docent';
+}) {
   const [url, setUrl] = useState<string | null>(null);
   const [beeld, setBeeld] = useState<VideoBeeld | null>(null);
 
   useEffect(() => {
-    if (!file.blob) return;
-    const blobUrl = URL.createObjectURL(file.blob);
+    const blob = file.blob;
+    if (!blob) return;
+    const blobUrl = URL.createObjectURL(blob);
     setUrl(blobUrl);
     // Een andere video onder dezelfde naam (de volgende leerling): eerst stond
     // tot het nieuwe beeld klaar was dat van de vorige erbij, ook in de PDF.
     setBeeld(null);
     let weg = false;
-    stilBeeld(blobUrl).then((b) => {
-      if (!weg) setBeeld(b);
-    });
+    leesbaar(blob)
+      .then((ok) =>
+        ok ? stilBeeld(blobUrl) : { beeld: null, duur: null, reden: 'onleesbaar' as const },
+      )
+      .then((b) => {
+        if (!weg) setBeeld(b);
+      });
     return () => {
       weg = true;
       URL.revokeObjectURL(blobUrl);
@@ -163,14 +229,12 @@ function VideoItem({ file, onOpen }: { file: ProjectFile; onOpen: (g: Groot) => 
   }, [file.blob]);
 
   const duur = beeld?.duur != null ? `, ${duurTekst(beeld.duur)}` : '';
-  // Kan de browser hem niet afspelen, dan zegt de strip dat; in de PDF staat
-  // dan alleen de naam.
-  const onspeelbaar = beeld !== null && beeld.beeld === null;
+  const reden = beeld && !beeld.beeld ? REDEN[beeld.reden ?? 'onspeelbaar'][variant] : null;
   const label =
     beeld === null
       ? `Speel ${file.path} af (het voorbeeld wordt nog gemaakt)`
-      : onspeelbaar
-        ? `Open ${file.path} (deze browser kan hem waarschijnlijk niet afspelen)`
+      : reden
+        ? `Open ${file.path}. ${reden}`
         : `Speel ${file.path} af`;
 
   return (
@@ -184,20 +248,23 @@ function VideoItem({ file, onOpen }: { file: ProjectFile; onOpen: (g: Groot) => 
         disabled={url === null}
       >
         {beeld?.beeld ? (
-          <img className={styles.foto} src={beeld.beeld} alt={`Beeld uit ${file.path}`} />
+          <>
+            <img className={styles.foto} src={beeld.beeld} alt={`Beeld uit ${file.path}`} />
+            <span className={styles.speel} aria-hidden="true">
+              ▶
+            </span>
+          </>
         ) : (
+          // Zonder beeld geen driehoek erover: daar stond eerst "Geen v▶beeld".
           <span className={`${styles.foto} ${styles.geenBeeld}`}>
             {beeld === null ? 'Video laden…' : 'Geen voorbeeld'}
           </span>
         )}
-        <span className={styles.speel} aria-hidden="true">
-          ▶
-        </span>
       </button>
       <span className={styles.naam}>
         Video{duur}: {file.path}
-        {onspeelbaar && ' (deze browser kan hem waarschijnlijk niet afspelen)'}
       </span>
+      {reden && <span className={styles.reden}>{reden}</span>}
     </li>
   );
 }

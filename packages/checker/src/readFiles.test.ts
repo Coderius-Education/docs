@@ -692,12 +692,88 @@ describe('readUploadedFiles — video van de game (issue 239)', () => {
     expect(warnings.join(' ')).toContain('Eén korte video is genoeg');
   });
 
-  it('zegt dat een browser een .mkv niet afspeelt', async () => {
+  it('zegt wat er met een .mkv en een .avi moet, elk met zijn eigen reden', async () => {
     const { warnings } = await readUploadedFiles(
-      [makeFile('game/speler.gd', 'extends Node'), makeFile('game/opname.mkv', 'x')],
+      [
+        makeFile('game/speler.gd', 'extends Node'),
+        makeFile('game/opname.mkv', 'x'),
+        // De Movie Maker van Godot: daar hoort geen advies voor OBS bij.
+        makeFile('game/movie.avi', 'x'),
+      ],
       metVideo,
     );
-    expect(warnings.join(' ')).toContain('Sla hem op als MP4');
+    const mkv = warnings.find((w) => w.includes('opname.mkv')) ?? '';
+    const avi = warnings.find((w) => w.includes('movie.avi')) ?? '';
+    expect(mkv).toContain('niet elke browser speelt een .mkv af');
+    expect(mkv).toContain('Opnames remuxen');
+    expect(avi).toContain('Neem hem opnieuw op als MP4');
+    expect(avi).not.toContain('OBS');
+  });
+
+  it('meldt een video die niet te lezen is (OneDrive) meteen, zoals een foto', async () => {
+    const video = makeFile('game/opname.mp4', new Uint8Array([1, 2, 3]));
+    Object.defineProperty(video, 'slice', {
+      value: () => ({
+        slice: () => ({
+          arrayBuffer: () => Promise.reject(new DOMException('weg', 'NotReadableError')),
+        }),
+      }),
+    });
+    await expect(
+      readUploadedFiles([makeFile('game/speler.gd', 'extends Node'), video], metVideo),
+    ).rejects.toThrow('OneDrive');
+  });
+
+  it('laat een video in een reservekopie de echte niet verdringen', async () => {
+    const helft = Math.floor(MAX_VIDEO_TOTAL_SIZE / 2) + 10;
+    const zip = zipSync(
+      {
+        'MijnGame - kopie/a.mp4': new Uint8Array(helft),
+        'MijnGame - kopie/b.mp4': new Uint8Array(helft),
+        'MijnGame/speler.gd': new TextEncoder().encode('extends Node'),
+        'MijnGame/screenshots/echt.mp4': new Uint8Array([5]),
+      },
+      { level: 0 },
+    );
+    const { files, warnings } = await readUploadedFiles([makeFile('p.zip', zip)], metVideo);
+    expect(await bytes(files['MijnGame/screenshots/echt.mp4'].blob)).toEqual([5]);
+    expect(warnings.join(' ')).not.toContain('samen groter');
+  });
+
+  it('laat bij een map en een zip dezelfde video vallen: de ondiepste gaan voor', async () => {
+    const helft = Math.floor(MAX_VIDEO_TOTAL_SIZE / 2) - 10;
+    const inhoud = {
+      'game/speler.gd': 'extends Node',
+      'game/diep/z.mp4': new Uint8Array(helft),
+      'game/a.mp4': new Uint8Array(helft),
+      'game/b.mp4': new Uint8Array(helft),
+    };
+    const alsMap = await readUploadedFiles(
+      Object.entries(inhoud).map(([pad, c]) => makeFile(pad, c)),
+      metVideo,
+    );
+    const alsZip = await readUploadedFiles(
+      [
+        makeFile(
+          'game.zip',
+          zipSync(
+            Object.fromEntries(
+              Object.entries(inhoud).map(([pad, c]) => [
+                pad,
+                typeof c === 'string' ? new TextEncoder().encode(c) : c,
+              ]),
+            ),
+            { level: 0 },
+          ),
+        ),
+      ],
+      metVideo,
+    );
+    for (const { files } of [alsMap, alsZip]) {
+      expect(files['a.mp4'].blob).toBeDefined();
+      expect(files['b.mp4'].blob).toBeDefined();
+      expect(files['diep/z.mp4'].blob).toBeUndefined();
+    }
   });
 
   it('leest geen video in als de site dat niet vraagt', async () => {
