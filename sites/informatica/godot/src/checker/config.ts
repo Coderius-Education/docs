@@ -35,6 +35,23 @@ import leerdoelenJson from '../leerdoelen.json';
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.bmp']);
 
+// Beelden van de game (issue 239): een docent wil zien dat de game draait, en
+// dat staat niet in de scripts. Een plaatje in een Godot-project is meestal
+// een sprite, dus alleen een schermafbeelding telt als beeld: in een map
+// `screenshots` of `schermafbeeldingen`, of met de naam die Windows en macOS
+// hem zelf geven ("Schermafbeelding 2026-11-25 101523.png", "Screenshot …"),
+// of uit de map Captures waarin de Xbox Game Bar van Windows ze zet (met de
+// naam van het venster). Een video is altijd een opname: Godot speelt zelf
+// alleen .ogv af.
+const SCHERM_MAP = /(?:^|\/)(?:screenshots?|schermafbeeldingen?|captures)\//i;
+const SCHERM_NAAM = /(?:^|\/)(?:screenshot|screen shot|schermafbeelding|schermopname)[^/]*$/i;
+const VIDEO = /\.(?:mp4|m4v|mov|webm)$/i;
+
+/** Is dit een schermafbeelding van de game, en geen sprite? */
+export function isSchermafbeelding(path: string): boolean {
+  return SCHERM_MAP.test(path) || SCHERM_NAAM.test(path);
+}
+
 // Wat de leerling niet zelf maakt, heeft een eigen soort in het overzicht:
 // een addon, een export van de game, en de .import- en .uid-bestanden die
 // Godot naast elk bestand zet. Eerst telde het overzicht ze als GDScript,
@@ -48,12 +65,13 @@ function classify(path: string): string {
   if (isAddon(path)) return 'addon';
   if (EXPORT.test(lower)) return 'export';
   if (/\.(?:import|uid)$/.test(lower)) return 'intern';
+  if (VIDEO.test(lower)) return 'video';
   if (lower.endsWith('.gd')) return 'gd';
   if (lower.endsWith('.tscn')) return 'tscn';
   if (lower.endsWith('project.godot')) return 'godot';
   const dot = lower.lastIndexOf('.');
   const ext = dot === -1 ? '' : lower.slice(dot);
-  if (IMAGE_EXT.has(ext)) return 'image';
+  if (IMAGE_EXT.has(ext)) return isSchermafbeelding(path) ? 'schermafbeelding' : 'image';
   return 'other';
 }
 
@@ -604,6 +622,8 @@ export const godotConfig: CheckerConfig = {
     { id: 'tscn', label: 'Scenes' },
     { id: 'godot', label: 'Project' },
     { id: 'image', label: 'Afbeeldingen' },
+    { id: 'schermafbeelding', label: 'Schermafbeeldingen' },
+    { id: 'video', label: "Video's" },
     { id: 'other', label: 'Overig' },
     { id: 'addon', label: 'Addons (telt niet)' },
     { id: 'export', label: 'Export (telt niet)' },
@@ -614,6 +634,9 @@ export const godotConfig: CheckerConfig = {
   // project.godot wordt nu als tekst gelezen, want daar staan de eigen
   // keybindings in.
   textKinds: ['gd', 'tscn', 'godot'],
+  imageKinds: ['schermafbeelding'],
+  videoKinds: ['video'],
+  beeldenTitel: 'Beelden van de game',
   commentaar: { gd: 'gdscript' },
   afgeleid: [{ kind: 'tscn-gd', van: ['tscn'], maak: ingebouwdeScripts }],
   bibliotheek: isAddon,
@@ -637,7 +660,8 @@ export const godotConfig: CheckerConfig = {
       'gd-modulaire-functies': modulaireFuncties(koppelingen(files)),
     };
   },
-  accept: '.zip,.gd,.tscn,.godot,.tres,.import,.png,.jpg,.jpeg,.gif,.svg,.webp',
+  accept:
+    '.zip,.gd,.tscn,.godot,.tres,.import,.png,.jpg,.jpeg,.gif,.svg,.webp,.mp4,.m4v,.mov,.webm',
 
   teacher: {
     password: 'coderius-docent',

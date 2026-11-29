@@ -102,3 +102,35 @@
   color: var(--ifm-color-emphasis-700);
   overflow-wrap: anywhere;
 }
+
+/* Een video: het stilstaande beeld met een driehoek erover, zodat het in de
+   strip en in de PDF niet als een foto leest. */
+.videoKnop {
+  position: relative;
+  cursor: pointer;
+}
+
+.speel {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  padding-left: 0.2rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+  font-size: 1.4rem;
+}
+
+.geenBeeld {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  color: var(--ifm-color-emphasis-700);
+}

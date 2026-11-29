@@ -17,6 +17,7 @@ import {
   CURSUS_SPRONG,
   godotConfig,
   ingebouwdeScripts,
+  isSchermafbeelding,
 } from './config';
 
 function files(entries: Record<string, string | null>): ProjectFiles {
@@ -1346,5 +1347,56 @@ describe('godotConfig — review van de upload tool', () => {
     expect(
       w({ 'speler.gd': 'extends Node', 'level.tscn': '[node name="L" type="Node2D"]' }),
     ).toEqual([]);
+  });
+});
+
+describe('godotConfig — beelden van de game (issue 239)', () => {
+  it('een schermafbeelding is een beeld, een sprite niet', () => {
+    for (const pad of [
+      'Schermafbeelding 2026-11-25 101523.png',
+      'Schermafbeelding 2026-11-25 om 10.15.23.png',
+      'Screenshot 2026-11-25 101523.png',
+      'Screenshot (12).png',
+      'Screen Shot 2020-01-01 at 10.00.00.png',
+      'mijn-game/screenshots/level1.png',
+      'schermafbeeldingen/menu.jpg',
+      'Captures/Mijn game 25-11-2026 10_15_23.png',
+    ]) {
+      expect(godotConfig.classify(pad), pad).toBe('schermafbeelding');
+      expect(isSchermafbeelding(pad), pad).toBe(true);
+    }
+    for (const pad of [
+      'icon.svg',
+      'assets/speler.png',
+      'sprites/screenshot_knop_icoon.png.import',
+      'addons/dialogic/screenshots/voorbeeld.png',
+      'mijn-screenshots-oud/speler.png',
+    ]) {
+      expect(godotConfig.classify(pad), pad).not.toBe('schermafbeelding');
+    }
+  });
+
+  it('een opname is een video, een video van Godot zelf (.ogv) niet', () => {
+    for (const pad of [
+      'opname.mp4',
+      'Schermopname 2026-11-25 om 10.15.23.mov',
+      'game.webm',
+      'a.m4v',
+    ]) {
+      expect(godotConfig.classify(pad), pad).toBe('video');
+    }
+    expect(godotConfig.classify('intro.ogv')).toBe('other');
+    expect(godotConfig.classify('addons/x/demo.mp4')).toBe('addon');
+  });
+
+  it('leest beelden en video in, en de bestandskiezer laat ze toe', () => {
+    expect(godotConfig.imageKinds).toEqual(['schermafbeelding']);
+    expect(godotConfig.videoKinds).toEqual(['video']);
+    for (const ext of ['.png', '.jpg', '.mp4', '.mov', '.webm']) {
+      expect(godotConfig.accept.split(',')).toContain(ext);
+    }
+    // Een sprite telt niet als beeld: een project met honderd sprites gaf
+    // anders een strip vol, en de foto's boven het budget vielen af.
+    expect(godotConfig.imageKinds).not.toContain('image');
   });
 });

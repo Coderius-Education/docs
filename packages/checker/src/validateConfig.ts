@@ -25,7 +25,11 @@ export function validateCheckerConfig(config: CheckerConfig): string[] {
     );
   }
 
-  for (const kind of [...config.textKinds, ...(config.imageKinds ?? [])]) {
+  for (const kind of [
+    ...config.textKinds,
+    ...(config.imageKinds ?? []),
+    ...(config.videoKinds ?? []),
+  ]) {
     if (!kindIds.has(kind)) {
       problems.push(`Bestandssoort '${kind}' wordt gelezen maar staat niet in fileKinds.`);
     }

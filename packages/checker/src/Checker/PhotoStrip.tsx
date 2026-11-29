@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
-import type { CheckerConfig, ProjectFiles } from '../types';
+import { useEffect, useRef, useState } from 'react';
+import type { CheckerConfig, ProjectFile, ProjectFiles } from '../types';
 import styles from './PhotoStrip.module.css';
+import { type VideoBeeld, duurTekst, naarBlobUrl, stilBeeld } from './videoBeeld';
 
 // Afbeeldingen worden al als data-URL ingelezen door readFiles.ts, maar tot nu
 // toe alleen om ze naar de online editor te kunnen sturen — ze werden nergens
@@ -14,26 +15,41 @@ import styles from './PhotoStrip.module.css';
 // zag de docent het frame of de sensoren te klein om een vinkje op te zetten,
 // en een schermafbeelding van het scherm van de robot werd bijgesneden tot
 // een zwart vlak.
+//
+// Een video (Godot, issue 239: een opname van de game) staat in dezelfde
+// strip, met een stilstaand beeld en zijn lengte: zo staat hij ook in de PDF.
+// Een klik speelt hem af in hetzelfde venster.
 
 interface PhotoStripProps {
   files: ProjectFiles;
   config: CheckerConfig;
 }
 
+type Groot = { soort: 'foto' | 'video'; src: string; naam: string };
+
 export function PhotoStrip({ files, config }: PhotoStripProps) {
   const venster = useRef<HTMLDialogElement>(null);
-  const [groot, setGroot] = useState<{ src: string; naam: string } | null>(null);
+  const [groot, setGroot] = useState<Groot | null>(null);
   const imageKinds = config.imageKinds ?? [];
-  if (imageKinds.length === 0) return null;
+  const videoKinds = config.videoKinds ?? [];
+  if (imageKinds.length === 0 && videoKinds.length === 0) return null;
 
-  const fotos = Object.values(files)
-    .filter((f) => imageKinds.includes(f.kind) && f.content !== null)
+  const items = Object.values(files)
+    .filter((f) => (imageKinds.includes(f.kind) || videoKinds.includes(f.kind)) && f.content)
     .sort((a, b) => a.path.localeCompare(b.path));
 
-  if (fotos.length === 0) return null;
+  if (items.length === 0) return null;
+  const aantalVideos = items.filter((f) => videoKinds.includes(f.kind)).length;
+  const aantalFotos = items.length - aantalVideos;
+  const telling = [
+    ...(aantalFotos > 0
+      ? [`${aantalFotos} ${aantalFotos === 1 ? 'afbeelding' : 'afbeeldingen'}`]
+      : []),
+    ...(aantalVideos > 0 ? [`${aantalVideos} ${aantalVideos === 1 ? 'video' : "video's"}`] : []),
+  ].join(', ');
 
-  const open = (src: string, naam: string) => {
-    setGroot({ src, naam });
+  const open = (g: Groot) => {
+    setGroot(g);
     // showModal bestaat niet in jsdom; daar is het venster er alleen in de DOM.
     venster.current?.showModal?.();
   };
@@ -41,35 +57,31 @@ export function PhotoStrip({ files, config }: PhotoStripProps) {
   return (
     <section className={styles.section}>
       <h2>
-        Foto's{' '}
-        <span className={styles.count}>
-          {fotos.length} {fotos.length === 1 ? 'afbeelding' : 'afbeeldingen'}
-        </span>
+        {config.beeldenTitel ?? "Foto's"} <span className={styles.count}>{telling}</span>
       </h2>
       <ul className={styles.strip}>
-        {fotos.map((foto) => (
-          <li className={styles.item} key={foto.path}>
-            <button
-              type="button"
-              className={styles.knop}
-              onClick={() => open(foto.content ?? '', foto.path)}
-              aria-label={`Bekijk ${foto.path} groot`}
-            >
-              <img
-                className={styles.foto}
-                src={foto.content ?? ''}
-                alt={foto.path}
-                loading="lazy"
-              />
-            </button>
-            <span className={styles.naam}>{foto.path}</span>
-          </li>
-        ))}
+        {items.map((f) =>
+          videoKinds.includes(f.kind) ? (
+            <VideoItem key={f.path} file={f} onOpen={open} />
+          ) : (
+            <li className={styles.item} key={f.path}>
+              <button
+                type="button"
+                className={styles.knop}
+                onClick={() => open({ soort: 'foto', src: f.content ?? '', naam: f.path })}
+                aria-label={`Bekijk ${f.path} groot`}
+              >
+                <img className={styles.foto} src={f.content ?? ''} alt={f.path} loading="lazy" />
+              </button>
+              <span className={styles.naam}>{f.path}</span>
+            </li>
+          ),
+        )}
       </ul>
       <dialog
         ref={venster}
         className={styles.venster}
-        aria-label={groot ? groot.naam : "Foto's"}
+        aria-label={groot ? groot.naam : (config.beeldenTitel ?? "Foto's")}
         onClose={() => setGroot(null)}
         data-html2canvas-ignore
       >
@@ -85,10 +97,66 @@ export function PhotoStrip({ files, config }: PhotoStripProps) {
                 Sluiten
               </button>
             </div>
-            <img className={styles.grootBeeld} src={groot.src} alt={groot.naam} />
+            {groot.soort === 'video' ? (
+              // biome-ignore lint/a11y/useMediaCaption: een opname van een game, zonder gesproken tekst
+              <video className={styles.grootBeeld} src={groot.src} controls autoPlay />
+            ) : (
+              <img className={styles.grootBeeld} src={groot.src} alt={groot.naam} />
+            )}
           </>
         )}
       </dialog>
     </section>
+  );
+}
+
+function VideoItem({ file, onOpen }: { file: ProjectFile; onOpen: (g: Groot) => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [beeld, setBeeld] = useState<VideoBeeld | null>(null);
+
+  useEffect(() => {
+    const dataUrl = file.content ?? '';
+    const blob = naarBlobUrl(dataUrl);
+    setUrl(blob);
+    let weg = false;
+    stilBeeld(blob).then((b) => {
+      if (!weg) setBeeld(b);
+    });
+    return () => {
+      weg = true;
+      if (blob !== dataUrl) URL.revokeObjectURL(blob);
+    };
+  }, [file.content]);
+
+  const duur = beeld?.duur != null ? `, ${duurTekst(beeld.duur)}` : '';
+  // Kan de browser hem niet afspelen, dan zegt de strip dat; in de PDF staat
+  // dan alleen de naam.
+  const onspeelbaar = beeld !== null && beeld.beeld === null;
+
+  return (
+    <li className={styles.item}>
+      <button
+        type="button"
+        className={`${styles.knop} ${styles.videoKnop}`}
+        onClick={() => url && onOpen({ soort: 'video', src: url, naam: file.path })}
+        aria-label={`Speel ${file.path} af`}
+        disabled={url === null}
+      >
+        {beeld?.beeld ? (
+          <img className={styles.foto} src={beeld.beeld} alt={`Beeld uit ${file.path}`} />
+        ) : (
+          <span className={`${styles.foto} ${styles.geenBeeld}`}>
+            {beeld === null ? 'Video laden…' : 'Geen voorbeeld'}
+          </span>
+        )}
+        <span className={styles.speel} aria-hidden="true">
+          ▶
+        </span>
+      </button>
+      <span className={styles.naam}>
+        Video{duur}: {file.path}
+        {onspeelbaar && ' (deze browser kan hem misschien niet afspelen)'}
+      </span>
+    </li>
   );
 }

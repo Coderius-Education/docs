@@ -23,6 +23,12 @@ export const MAX_FOTO_ORIGINEEL = 40 * 1024 * 1024;
 export const FOTO_RAND = 1600;
 /** Een foto tot zo groot blijft zoals hij is (een schermafbeelding in PNG). */
 const FOTO_HOUDEN = 1024 * 1024;
+// Een video van de game (Godot): een opname van een halve minuut met de
+// Xbox Game Bar van Windows of de schermopname van macOS is 10 tot 40 MB.
+// Hij wordt helemaal ingelezen en bij de beoordeling bewaard, dus niet
+// onbegrensd; een video kan de browser niet verkleinen.
+export const MAX_VIDEO_FILE_SIZE = 60 * 1024 * 1024;
+export const MAX_VIDEO_TOTAL_SIZE = 120 * 1024 * 1024;
 
 // Mappen die nooit bij een project horen, waar ze ook staan. site-packages
 // is het hart van elke Python-venv, ook een die `env` of `.env311` heet: een
@@ -83,6 +89,9 @@ const ANDER_ARCHIEF = /\.(?:rar|7z|tar|gz|tgz|bz2|xz)$/i;
 // Foto's van een telefoon die een browser niet kan tonen.
 const HEIC = /\.hei[cf]$/i;
 
+// Video's die een browser niet afspeelt: OBS nam tot versie 30 op als .mkv.
+const ANDERE_VIDEO = /\.(?:mkv|avi|flv|wmv)$/i;
+
 /** Een fout met een melding voor de leerling, in het Nederlands. */
 export class LeesFout extends Error {}
 
@@ -100,10 +109,19 @@ const IMAGE_MIME_TYPES: Record<string, string> = {
   '.bmp': 'image/bmp',
 };
 
+// Een .mov van de schermopname van macOS is H.264, net als een .mp4. Chrome
+// speelt hem af als hij video/mp4 heet, en weigert hem als video/quicktime.
+const VIDEO_MIME_TYPES: Record<string, string> = {
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.mov': 'video/mp4',
+  '.webm': 'video/webm',
+};
+
 function mimeTypeForPath(path: string): string {
   const dot = path.lastIndexOf('.');
   const ext = dot === -1 ? '' : path.slice(dot).toLowerCase();
-  return IMAGE_MIME_TYPES[ext] ?? 'application/octet-stream';
+  return IMAGE_MIME_TYPES[ext] ?? VIDEO_MIME_TYPES[ext] ?? 'application/octet-stream';
 }
 
 function bytesToDataUrl(bytes: Uint8Array, mimeType: string): Promise<string> {
@@ -157,6 +175,8 @@ export interface ReadOptions {
   classify: (path: string) => string;
   textKinds: string[];
   imageKinds?: string[];
+  /** Kinds die als video (data-URL) worden ingelezen, zonder verkleinen. */
+  videoKinds?: string[];
   /**
    * Hoe een grote foto kleiner wordt; standaard met een canvas in de browser.
    * Een test geeft er een mee, want node heeft geen canvas.
@@ -286,6 +306,7 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
   }
 
   const imageKinds = opts.imageKinds ?? [];
+  const videoKinds = opts.videoKinds ?? [];
   const meta: { name: string; size: number }[] = [];
   const bytes = new Uint8Array(await file.arrayBuffer());
 
@@ -306,9 +327,10 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
         const kind = opts.classify(f.name);
         const wantText = opts.textKinds.includes(kind) && size <= MAX_TEXT_FILE_SIZE;
         const wantImage = imageKinds.includes(kind) && size <= maxFoto(opts);
+        const wantVideo = videoKinds.includes(kind) && size <= MAX_VIDEO_FILE_SIZE;
         // Een zip in een zip pakken we uit als hij het enige is (zie onder).
         const wantZip = diepte === 0 && /\.zip$/i.test(f.name);
-        return wantText || wantImage || wantZip;
+        return wantText || wantImage || wantVideo || wantZip;
       },
     });
   } catch {
@@ -387,6 +409,7 @@ async function entriesToProjectFiles(
   opts: ReadOptions,
 ): Promise<ReadFilesResult> {
   const imageKinds = opts.imageKinds ?? [];
+  const videoKinds = opts.videoKinds ?? [];
   // Een map met pyvenv.cfg is een venv, hoe hij ook heet.
   const venvs = rawEntries
     .map((e) => e.relativePath)
@@ -449,9 +472,12 @@ async function entriesToProjectFiles(
   const nietGelezen: string[] = [];
   const teVeelFotos: string[] = [];
   const nietTeVerkleinen: string[] = [];
+  const teGroteVideos: string[] = [];
+  const teVeelVideos: string[] = [];
   const verkleiner = verkleinerVan(opts);
   let textBudget = MAX_TEXT_TOTAL_SIZE;
   let imageBudget = MAX_IMAGE_TOTAL_SIZE;
+  let videoBudget = MAX_VIDEO_TOTAL_SIZE;
 
   // Ondiep eerst: de eigen code staat bovenin (main.py, scripts/), en een map
   // vol code van een ander dieper. Zo valt bij een te groot project het werk
@@ -464,6 +490,7 @@ async function entriesToProjectFiles(
     const kind = opts.classify(path);
     const isTextKind = opts.textKinds.includes(kind);
     const isImageKind = imageKinds.includes(kind);
+    const isVideoKind = videoKinds.includes(kind);
 
     let content: string | null = null;
     let tooLarge = false;
@@ -504,6 +531,16 @@ async function entriesToProjectFiles(
         content = klein?.dataUrl ?? (await bytesToDataUrl(bytes, mimeTypeForPath(path)));
         imageBudget -= grootte;
       }
+    } else if (isVideoKind && entry.size > MAX_VIDEO_FILE_SIZE) {
+      tooLarge = true;
+      teGroteVideos.push(path);
+    } else if (isVideoKind && entry.getBytes) {
+      if (entry.size > videoBudget) {
+        teVeelVideos.push(path);
+      } else {
+        content = await bytesToDataUrl(await entry.getBytes(), mimeTypeForPath(path));
+        videoBudget -= entry.size;
+      }
     }
 
     files[path] = { path, kind, content, sizeBytes: entry.size, tooLarge };
@@ -535,6 +572,16 @@ async function entriesToProjectFiles(
       `Niet bekeken, want er zijn te veel foto's: ${opsomming(teVeelFotos)}. Een stuk of vijf is genoeg; kies de foto's die het meest laten zien en upload opnieuw.`,
     );
   }
+  if (teGroteVideos.length > 0) {
+    warnings.push(
+      `Niet bekeken, want groter dan ${MAX_VIDEO_FILE_SIZE / (1024 * 1024)} MB: ${opsomming(teGroteVideos)}. Neem een kortere video op (een halve minuut is genoeg) en upload opnieuw.`,
+    );
+  }
+  if (teVeelVideos.length > 0) {
+    warnings.push(
+      `Niet bekeken, want de video's zijn samen groter dan ${MAX_VIDEO_TOTAL_SIZE / (1024 * 1024)} MB: ${opsomming(teVeelVideos)}. Eén korte video is genoeg; kies de video die het meest laat zien en upload opnieuw.`,
+    );
+  }
   if (nietGelezen.length > 0) {
     warnings.push(
       `Niet gelezen, want het project is te groot: ${opsomming(nietGelezen)}. Haal mappen die niet van jou zijn eruit en upload opnieuw.`,
@@ -563,6 +610,14 @@ async function entriesToProjectFiles(
   if (imageKinds.length > 0 && heic.length > 0) {
     warnings.push(
       `Een browser kan HEIC-foto's niet tonen: ${opsomming(heic)}. Zet je telefoon op "Meest compatibel" (iPhone: Instellingen, Camera, Formaten) of stuur de foto als JPG.`,
+    );
+  }
+  const andereVideos = gekozen
+    .filter(({ path }) => ANDERE_VIDEO.test(path))
+    .map(({ path }) => path);
+  if (videoKinds.length > 0 && andereVideos.length > 0) {
+    warnings.push(
+      `Een browser kan deze video niet afspelen: ${opsomming(andereVideos)}. Sla hem op als MP4 (in OBS: Bestand, Opnames remuxen) en upload opnieuw.`,
     );
   }
 

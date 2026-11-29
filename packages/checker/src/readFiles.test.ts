@@ -1,6 +1,12 @@
 import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { MAX_FILE_COUNT, MAX_TEXT_FILE_SIZE, readUploadedFiles } from './readFiles';
+import {
+  MAX_FILE_COUNT,
+  MAX_TEXT_FILE_SIZE,
+  MAX_VIDEO_FILE_SIZE,
+  MAX_VIDEO_TOTAL_SIZE,
+  readUploadedFiles,
+} from './readFiles';
 import type { ReadOptions } from './readFiles';
 
 // Een echt File-object met het pad dat de browser bij een mapupload meegeeft.
@@ -580,5 +586,92 @@ describe("readUploadedFiles — foto's van een telefoon", () => {
     );
     expect(verkleind).toBe(0);
     expect(files['scherm.png'].content).toMatch(/^data:image\/png;base64,/);
+  });
+});
+
+describe('readUploadedFiles — video van de game (issue 239)', () => {
+  const metVideo: ReadOptions = {
+    classify: (path) => {
+      if (path.endsWith('.gd')) return 'gd';
+      if (/\.(?:mp4|mov|webm)$/i.test(path)) return 'video';
+      return 'other';
+    },
+    textKinds: ['gd'],
+    videoKinds: ['video'],
+  };
+
+  it('leest een video in als data-URL, een .mov als mp4 zodat Chrome hem afspeelt', async () => {
+    const { files, warnings } = await readUploadedFiles(
+      [
+        makeFile('game/speler.gd', 'extends Node'),
+        makeFile('game/opname.mp4', new Uint8Array([1, 2, 3])),
+        makeFile('game/Schermopname.mov', new Uint8Array([4])),
+      ],
+      metVideo,
+    );
+    expect(warnings).toEqual([]);
+    expect(files['opname.mp4'].content).toBe('data:video/mp4;base64,AQID');
+    expect(files['Schermopname.mov'].content).toMatch(/^data:video\/mp4;base64,/);
+  });
+
+  it('pakt een video uit een zip uit, naast een losse video', async () => {
+    const zip = zipSync({
+      'game/speler.gd': new TextEncoder().encode('extends Node'),
+      'game/demo.webm': new Uint8Array([9, 9]),
+    });
+    const { files } = await readUploadedFiles(
+      [makeFile('project.zip', zip), makeFile('los.mp4', new Uint8Array([1]))],
+      metVideo,
+    );
+    expect(files['game/demo.webm'].content).toBe('data:video/webm;base64,CQk=');
+    expect(files['los.mp4'].content).toBe('data:video/mp4;base64,AQ==');
+  });
+
+  it('noemt een te grote video zonder hem in te lezen', async () => {
+    const { files, warnings } = await readUploadedFiles(
+      [
+        makeFile('game/speler.gd', 'extends Node'),
+        fakeFile('game/lang.mp4', MAX_VIDEO_FILE_SIZE + 1),
+      ],
+      metVideo,
+    );
+    expect(files['lang.mp4'].content).toBeNull();
+    expect(files['lang.mp4'].tooLarge).toBe(true);
+    expect(warnings.join(' ')).toContain('lang.mp4');
+    expect(warnings.join(' ')).toContain('kortere video');
+  });
+
+  it("zegt het als de video's samen te groot zijn", async () => {
+    const helft = Math.floor(MAX_VIDEO_TOTAL_SIZE / 2) - 10;
+    const groot = (pad: string) => makeFile(pad, new Uint8Array(helft));
+    const { files, warnings } = await readUploadedFiles(
+      [groot('game/a.mp4'), groot('game/b.mp4'), groot('game/c.mp4')],
+      metVideo,
+    );
+    expect(files['a.mp4'].content).not.toBeNull();
+    expect(files['b.mp4'].content).not.toBeNull();
+    expect(files['c.mp4'].content).toBeNull();
+    expect(warnings.join(' ')).toContain('Eén korte video is genoeg');
+  });
+
+  it('zegt dat een browser een .mkv niet afspeelt', async () => {
+    const { warnings } = await readUploadedFiles(
+      [makeFile('game/speler.gd', 'extends Node'), makeFile('game/opname.mkv', 'x')],
+      metVideo,
+    );
+    expect(warnings.join(' ')).toContain('Sla hem op als MP4');
+  });
+
+  it('leest geen video in als de site dat niet vraagt', async () => {
+    const { files, warnings } = await readUploadedFiles(
+      [
+        makeFile('game/speler.gd', 'extends Node'),
+        makeFile('game/opname.mkv', 'x'),
+        makeFile('game/a.mp4', 'x'),
+      ],
+      { ...metVideo, videoKinds: undefined },
+    );
+    expect(files['a.mp4'].content).toBeNull();
+    expect(warnings).toEqual([]);
   });
 });

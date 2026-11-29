@@ -24,6 +24,7 @@ export function UploadZone({ config, onLoaded, onError, busy, setBusy }: UploadZ
           classify: config.classify,
           textKinds: config.textKinds,
           imageKinds: config.imageKinds,
+          videoKinds: config.videoKinds,
         });
         onLoaded(files, warnings, losseBestanden);
       } catch (err) {

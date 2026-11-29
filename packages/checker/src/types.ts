@@ -236,6 +236,13 @@ export interface CheckerConfig {
   bibliotheek?: (path: string, content: string) => boolean;
   /** Kinds die als data-URL worden ingelezen (optioneel; bv. afbeeldingen). */
   imageKinds?: string[];
+  /**
+   * Kinds die als video worden ingelezen (data-URL) en in de strip met beelden
+   * staan, met een stilstaand beeld voor de PDF. Godot: een opname van de game.
+   */
+  videoKinds?: string[];
+  /** De kop boven de foto's en video's in het rapport; standaard "Foto's". */
+  beeldenTitel?: string;
   /** Accept-attribuut voor de bestandskiezer. */
   accept: string;
   /** Zacht docentwachtwoord (geen echte beveiliging op een statische site). */
