@@ -656,23 +656,36 @@ async function entriesToProjectFiles(
       );
     }
   }
-  const heic = gekozen.filter(({ path }) => HEIC.test(path)).map(({ path }) => path);
-  if (imageKinds.length > 0 && heic.length > 0) {
+  // Alleen voor een bestand dat de nakijker als plaatje of video zou lezen,
+  // met een extensie die de browser wel kent: een .avi van het spel zelf in
+  // play is geen opname, en kreeg eerst "neem hem opnieuw op als MP4".
+  const alsSoort = (path: string, ext: string) => opts.classify(path.replace(/\.[^./]+$/, ext));
+  const heic = gekozen
+    .filter(({ path }) => HEIC.test(path) && imageKinds.includes(alsSoort(path, '.png')))
+    .map(({ path }) => path);
+  if (heic.length > 0) {
     warnings.push(
       `Een browser kan HEIC-foto's niet tonen: ${opsomming(heic)}. Zet je telefoon op "Meest compatibel" (iPhone: Instellingen, Camera, Formaten) of stuur de foto als JPG.`,
     );
   }
   // Een video in een addon is niet van de leerling: daar geen advies over.
   const metSoort = (re: RegExp) =>
-    gekozen.filter(({ path }) => re.test(path) && !opts.isBibliotheek?.(path)).map((g) => g.path);
+    gekozen
+      .filter(
+        ({ path }) =>
+          re.test(path) &&
+          !opts.isBibliotheek?.(path) &&
+          videoKinds.includes(alsSoort(path, '.mp4')),
+      )
+      .map((g) => g.path);
   const mkv = metSoort(MKV);
   const andereVideos = metSoort(ANDERE_VIDEO);
-  if (videoKinds.length > 0 && mkv.length > 0) {
+  if (mkv.length > 0) {
     warnings.push(
       `Niet bekeken, want niet elke browser speelt een .mkv af: ${opsomming(mkv)}. Zet hem om naar MP4 (in OBS: Bestand, Opnames remuxen) en upload opnieuw.`,
     );
   }
-  if (videoKinds.length > 0 && andereVideos.length > 0) {
+  if (andereVideos.length > 0) {
     warnings.push(
       `Niet bekeken, want een browser speelt deze video niet af: ${opsomming(andereVideos)}. Neem hem opnieuw op als MP4 en upload opnieuw.`,
     );

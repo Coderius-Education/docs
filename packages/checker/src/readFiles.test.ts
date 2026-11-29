@@ -712,6 +712,44 @@ describe('readUploadedFiles — video van de game (issue 239)', () => {
     expect(avi).not.toContain('OBS');
   });
 
+  it('geeft het advies alleen bij een video die als opname zou tellen', async () => {
+    // Zoals play: een video in de map screenshots is een opname, een video in
+    // assets is van het spel. Een .avi van het spel kreeg eerst "neem hem
+    // opnieuw op als MP4".
+    const playAchtig: ReadOptions = {
+      classify: (path) =>
+        path.endsWith('.py')
+          ? 'py'
+          : /\.mp4$/.test(path)
+            ? /(?:^|\/)screenshots\//.test(path)
+              ? 'opname'
+              : 'video'
+            : /\.png$/.test(path)
+              ? /(?:^|\/)screenshots\//.test(path)
+                ? 'schermafbeelding'
+                : 'image'
+              : 'other',
+      textKinds: ['py'],
+      imageKinds: ['schermafbeelding'],
+      videoKinds: ['opname'],
+    };
+    const { warnings } = await readUploadedFiles(
+      [
+        makeFile('spel/main.py', 'import play'),
+        makeFile('spel/assets/intro.avi', 'x'),
+        makeFile('spel/assets/sprite.heic', 'x'),
+        makeFile('spel/screenshots/level.avi', 'x'),
+        makeFile('spel/screenshots/menu.heic', 'x'),
+      ],
+      playAchtig,
+    );
+    const alles = warnings.join(' ');
+    expect(alles).toContain('screenshots/level.avi');
+    expect(alles).toContain('screenshots/menu.heic');
+    expect(alles).not.toContain('intro.avi');
+    expect(alles).not.toContain('sprite.heic');
+  });
+
   it('meldt een video die niet te lezen is (OneDrive) meteen, zoals een foto', async () => {
     const video = makeFile('game/opname.mp4', new Uint8Array([1, 2, 3]));
     Object.defineProperty(video, 'slice', {

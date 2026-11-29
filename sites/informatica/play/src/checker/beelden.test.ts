@@ -21,6 +21,9 @@ describe('playConfig — beelden van het werk', () => {
     // Een plaatje of video van het project zelf blijft wat het was.
     expect(playConfig.classify('sprites/speler.png')).toBe('image');
     expect(playConfig.classify('intro.mp4')).toBe('video');
+    // Een sprite met het woord in zijn naam (play.new_image(image='screenshot.png')).
+    expect(playConfig.classify('screenshot.png')).toBe('image');
+    expect(playConfig.classify('mijn-spel/assets/screenshots/level.png')).toBe('image');
   });
 
   it('leest beelden in, toont ze ook aan de leerling, en laat video kiezen', () => {
@@ -39,5 +42,9 @@ describe('playConfig — beelden van het werk', () => {
     expect(playConfig.beeldenTitel).toBe('Beelden van het spel');
     // Hier kan een video bij het project horen: de uitleg zegt wanneer hij telt.
     expect(pagina).not.toMatch(/<BeeldenUitleg[^/]*videoAltijd/);
+  });
+
+  it('de uitleg staat onder de nakijker: wie alleen uploadt, scrolt er niet langs', () => {
+    expect(pagina.indexOf('<Checker ')).toBeLessThan(pagina.indexOf('## Beelden van je spel'));
   });
 });

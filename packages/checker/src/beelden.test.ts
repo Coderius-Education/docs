@@ -8,11 +8,11 @@ describe('beelden — welk plaatje een schermafbeelding is', () => {
     for (const pad of [
       'Schermafbeelding 2026-11-25 101523.png',
       'Schermafbeelding (1).png',
-      'Schermafbeelding.png',
       'Screenshot 2026-11-25 at 10.15.23.png',
       'Screenshot_20261125-101523.png',
       'Schermafdruk van 2026-11-25 10-15-23.png',
       'mijn-werk/screenshots/menu.png',
+      'screenshots/menu.png',
       'Captures/Mijn game 25-11-2026 10_15_23.png',
       'Mijn game 2026-11-25 10_15_23.png',
     ]) {
@@ -27,9 +27,32 @@ describe('beelden — welk plaatje een schermafbeelding is', () => {
       'img/ScreenshotButton.png',
       'Screenshot-level1.png',
       'logo.png',
+      // Een punt of een cijfer direct na het woord telde eerst ook, en dan
+      // stond een sprite van play als schermafbeelding in het rapport. De
+      // uploadpagina zegt: het woord en daarna een spatie.
+      'screenshot.png',
+      'Screenshot1.png',
+      'assets/Schermafbeelding.png',
     ]) {
       expect(isSchermafbeelding(pad), pad).toBe(false);
     }
+  });
+
+  it('telt een map screenshots alleen direct in de projectmap, behalve met overal (Godot)', () => {
+    // Een portfolio met screenshots van zijn projecten, de voorbeelden van een
+    // bibliotheek, een map static van fullstack: van het project zelf.
+    for (const pad of [
+      'mijn-site/img/screenshots/project1.png',
+      'img/screenshots/project1.png',
+      'static/screenshots/a.png',
+      'vendor/lightbox/screenshots/voorbeeld.png',
+      'mijn-site/vendor/lightbox/screenshots/voorbeeld.png',
+    ]) {
+      expect(isSchermafbeelding(pad), pad).toBe(false);
+      expect(isSchermafbeelding(pad, true), pad).toBe(true);
+    }
+    expect(isOpname('img/screenshots/demo.mp4')).toBe(false);
+    expect(isOpname('mijn-site/screenshots/demo.mp4')).toBe(true);
   });
 });
 
@@ -49,6 +72,10 @@ describe('beelden — welke video een opname is', () => {
       'Schermopname 2026-11-25 101523.mp4',
       'Screen Recording 2026-11-25 at 10.15.23.mov',
       'Captures/Mijn spel 2026-11-25 10-15-23.mp4',
+      // Buiten de map: de Game Bar, OBS (alleen datum en tijd) en GNOME.
+      'Mijn spel 25-11-2026 10_15_23.mp4',
+      'assets/2026-11-25 10-15-23.mp4',
+      'Screencast from 2026-11-25 10-15-23.webm',
     ]) {
       expect(isOpname(pad), pad).toBe(true);
     }
@@ -58,6 +85,10 @@ describe('beelden — welke video een opname is', () => {
     expect(beeldSoort('screenshots/a.png', { isPlaatje: true })).toBe('schermafbeelding');
     expect(beeldSoort('screenshots/a.mp4', { isPlaatje: false })).toBe('opname');
     expect(beeldSoort('sprites/a.png', { isPlaatje: true })).toBeNull();
+    expect(beeldSoort('img/screenshots/a.png', { isPlaatje: true })).toBeNull();
+    expect(beeldSoort('img/screenshots/a.png', { isPlaatje: true, overal: true })).toBe(
+      'schermafbeelding',
+    );
     // Een plaatje dat de cursus niet als plaatje kent (een .svg in robotica).
     expect(beeldSoort('screenshots/a.svg', { isPlaatje: false })).toBeNull();
   });

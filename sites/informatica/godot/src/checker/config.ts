@@ -64,7 +64,11 @@ function classify(path: string): string {
   if (isAddon(path)) return 'addon';
   if (EXPORT.test(lower)) return 'export';
   if (/\.(?:import|uid)$/.test(lower)) return 'intern';
-  const beeld = beeldSoort(path, { isPlaatje: IMAGE_EXT.has(extVan(lower)), videoAltijd: true });
+  const beeld = beeldSoort(path, {
+    isPlaatje: IMAGE_EXT.has(extVan(lower)),
+    videoAltijd: true,
+    overal: true,
+  });
   if (beeld) return beeld;
   if (lower.endsWith('.gd')) return 'gd';
   if (lower.endsWith('.tscn')) return 'tscn';

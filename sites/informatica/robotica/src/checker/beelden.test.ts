@@ -29,9 +29,18 @@ describe('roboticaConfig — video van de robot', () => {
         ]),
       );
     const geenFoto = (extra: Record<string, string>) =>
-      waarschuwingen(bestanden(extra)).some((w) => w.startsWith('Er staat geen foto'));
-    expect(geenFoto({})).toBe(true);
-    expect(geenFoto({ 'rijden.mp4': '' })).toBe(false);
+      waarschuwingen(bestanden(extra)).find((w) => w.startsWith('Er staat geen foto'));
+    expect(geenFoto({})).toContain("een paar foto's of een korte video");
+    // Een video laat de onderkant met de sensoren niet zien: de melding blijft,
+    // en vraagt dan om foto's (de review van de beelden, november 2026).
+    expect(geenFoto({ 'rijden.mp4': '' })).toContain('onderkant met de sensoren');
+    expect(geenFoto({ 'robot.jpg': '' })).toBeUndefined();
+  });
+
+  it("noemt de foto's in de strip zoals het overzicht, en adviseert een telefoon", () => {
+    expect(roboticaConfig.beeldNamen).toEqual(['foto', "foto's"]);
+    expect(roboticaConfig.videoAdvies).toContain('telefoon');
+    expect(roboticaConfig.videoAdvies).not.toContain('computer');
   });
 
   it('Robot checken noemt de video, de grens en de iPhone', () => {

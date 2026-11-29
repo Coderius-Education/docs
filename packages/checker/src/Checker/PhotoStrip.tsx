@@ -98,7 +98,13 @@ export function PhotoStrip({ files, config, variant = 'docent' }: PhotoStripProp
       <ul className={styles.strip}>
         {items.map((f) =>
           videoKinds.includes(f.kind) ? (
-            <VideoItem key={f.path} file={f} onOpen={open} variant={variant} />
+            <VideoItem
+              key={f.path}
+              file={f}
+              onOpen={open}
+              variant={variant}
+              advies={config.videoAdvies}
+            />
           ) : (
             <li className={styles.item} key={f.path}>
               <button
@@ -145,6 +151,22 @@ export function PhotoStrip({ files, config, variant = 'docent' }: PhotoStripProp
   );
 }
 
+/** Wat de leerling doet met een video die de docent niet kan afspelen. */
+export const VIDEO_ADVIES =
+  'Komt hij van een iPhone, zet dan Instellingen, Camera, Formaten op Meest compatibel en neem hem opnieuw op, of neem hem op met de computer.';
+
+/** De reden bij een video zonder beeld, met het advies van de cursus erachter. */
+export function redenVoor(
+  reden: GeenBeeld,
+  variant: 'leerling' | 'docent',
+  advies = VIDEO_ADVIES,
+): string {
+  const tekst = REDEN[reden][variant];
+  return variant === 'leerling' && (reden === 'onspeelbaar' || reden === 'geen-beeld')
+    ? `${tekst} ${advies}`
+    : tekst;
+}
+
 /** Langer dan anderhalve minuut: dan zegt de strip het tegen de leerling. */
 const LANG = 90;
 
@@ -155,15 +177,15 @@ export const REDEN: Record<GeenBeeld, { docent: string; leerling: string }> = {
     leerling:
       'Het bestand is niet te lezen. Staat het in OneDrive of iCloud? Zet het eerst op deze computer en upload opnieuw.',
   },
+  // Het advies erachter is per cursus (videoAdvies): een rijdende robot neem
+  // je niet op met de computer.
   onspeelbaar: {
     docent: 'Deze browser speelt hem niet af.',
-    leerling:
-      'Je docent kan deze video waarschijnlijk niet afspelen. Komt hij van een iPhone, zet dan Instellingen, Camera, Formaten op Meest compatibel en neem hem opnieuw op, of neem hem op met de computer.',
+    leerling: 'Je docent kan deze video waarschijnlijk niet afspelen.',
   },
   'geen-beeld': {
     docent: 'Geen beeld: alleen geluid, of een beeld dat deze browser niet afspeelt.',
-    leerling:
-      'Je docent ziet in deze video geen beeld. Komt hij van een iPhone, zet dan Instellingen, Camera, Formaten op Meest compatibel en neem hem opnieuw op, of neem hem op met de computer.',
+    leerling: 'Je docent ziet in deze video geen beeld.',
   },
   'te-traag': {
     docent: 'Geen voorbeeld: het maken duurde te lang. Klik om hem af te spelen.',
@@ -205,8 +227,10 @@ function VideoItem({
   file,
   onOpen,
   variant,
+  advies,
 }: {
   file: ProjectFile;
+  advies?: string;
   onOpen: (g: Groot) => void;
   variant: 'leerling' | 'docent';
 }) {
@@ -242,7 +266,8 @@ function VideoItem({
     variant === 'leerling' && beeld?.duur != null && beeld.duur > LANG
       ? `Deze video duurt ${duurTekst(beeld.duur)}. Een halve minuut is genoeg.`
       : null;
-  const reden = beeld && !beeld.beeld ? REDEN[beeld.reden ?? 'onspeelbaar'][variant] : null;
+  const reden =
+    beeld && !beeld.beeld ? redenVoor(beeld.reden ?? 'onspeelbaar', variant, advies) : null;
   const label =
     beeld === null
       ? `Speel ${file.path} af (het voorbeeld wordt nog gemaakt)`

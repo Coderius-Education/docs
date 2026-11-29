@@ -167,6 +167,11 @@ export interface SubjectInfo {
 export interface FileKindInfo {
   id: string;
   label: string;
+  /**
+   * Geen teller in het bestandsoverzicht als er geen zijn: de beelden van het
+   * werk zijn niet verplicht, en twee tellers met 0 schoven bij play een rij op.
+   */
+  verbergLeeg?: boolean;
 }
 
 export interface CheckerConfig {
@@ -263,6 +268,12 @@ export interface CheckerConfig {
    * het bestandsoverzicht de sprites.
    */
   beeldNamen?: [string, string];
+  /**
+   * Het advies aan de leerling bij een video die de docent niet kan afspelen.
+   * Standaard: een iPhone op Meest compatibel, of opnemen met de computer.
+   * Robotica neemt een rijdende robot op met een telefoon.
+   */
+  videoAdvies?: string;
   /**
    * Toont de leerling de strip ("Dit ziet je docent bij de beoordeling")?
    * Alleen waar de beelden het bewijs zijn (Godot, robotica): bij web en play

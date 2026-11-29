@@ -21,6 +21,8 @@ describe('fullstackConfig — beelden van het werk', () => {
     // Een plaatje of video van het project zelf blijft wat het was.
     expect(fullstackConfig.classify('static/logo.png')).toBe('image');
     expect(fullstackConfig.classify('static/intro.mp4')).toBe('other');
+    expect(fullstackConfig.classify('static/screenshot.png')).toBe('image');
+    expect(fullstackConfig.classify('gastenboek/static/screenshots/a.png')).toBe('image');
   });
 
   it('leest beelden in, toont ze ook aan de leerling, en laat video kiezen', () => {
@@ -33,11 +35,21 @@ describe('fullstackConfig — beelden van het werk', () => {
   });
 
   it('de pagina gebruikt de gedeelde uitleg, met de koppen die de strip noemt', () => {
-    expect(pagina).toContain('## Beelden van je app');
-    expect(fullstackConfig.beeldenLeeg?.leerling).toContain('Beelden van je app');
-    expect(pagina).toMatch(/<BeeldenUitleg[\s\S]*kop="Beelden van de app"/);
-    expect(fullstackConfig.beeldenTitel).toBe('Beelden van de app');
+    expect(pagina).toContain('## Beelden van je site');
+    expect(fullstackConfig.beeldenLeeg?.leerling).toContain('Beelden van je site');
+    expect(pagina).toMatch(/<BeeldenUitleg[\s\S]*kop="Beelden van de site"/);
+    expect(fullstackConfig.beeldenTitel).toBe('Beelden van de site');
     // Hier kan een video bij het project horen: de uitleg zegt wanneer hij telt.
     expect(pagina).not.toMatch(/<BeeldenUitleg[^/]*videoAltijd/);
+    // De site draait in de browser, niet in een eigen venster.
+    expect(pagina).toMatch(/venster="het browservenster met je site"/);
+  });
+
+  it('de uitleg staat onder de nakijker: wie alleen uploadt, scrolt er niet langs', () => {
+    const nakijker = pagina.indexOf('<Checker ');
+    const beelden = pagina.indexOf('## Beelden van je site');
+    expect(nakijker).toBeLessThan(beelden);
+    // en vóór Je server controleren, dat over iets anders gaat.
+    expect(beelden).toBeLessThan(pagina.indexOf('## Je server controleren'));
   });
 });

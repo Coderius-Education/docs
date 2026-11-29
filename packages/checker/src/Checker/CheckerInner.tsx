@@ -8,6 +8,7 @@ import {
   databaseNaam,
   geheugenOpslag,
   gekozenMoeilijkheid,
+  herindeel,
   nieuwId,
   pdfNaamMetLeerling,
 } from '../beoordelingen';
@@ -311,12 +312,12 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
         return;
       }
       const { beoordeling, project } = gevonden;
-      toonProject(project.files, project.warnings, project.losseBestanden);
+      toonProject(herindeel(project.files, config), project.warnings, project.losseBestanden);
       setPdfKlaarVoor(null);
       zetActief(beoordeling.id);
       setNaamVeld(beoordeling.naam);
     },
-    [toonProject, zetActief],
+    [config, toonProject, zetActief],
   );
 
   const sluitRapport = useCallback(() => {

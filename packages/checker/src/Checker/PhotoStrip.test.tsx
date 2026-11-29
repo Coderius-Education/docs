@@ -277,6 +277,54 @@ describe('PhotoStrip — video van de game (issue 239)', () => {
     ).toBeTruthy();
   });
 
+  it('geeft het advies van de cursus: een robot neem je op met een telefoon', async () => {
+    vi.mocked(stilBeeld).mockResolvedValueOnce({ beeld: null, duur: 8, reden: 'geen-beeld' });
+    render(
+      <PhotoStrip
+        files={godotFiles}
+        config={{ ...godot, videoAdvies: 'Neem hem opnieuw op met je telefoon.' }}
+        variant="leerling"
+      />,
+    );
+    expect(
+      await screen.findByText(
+        'Je docent ziet in deze video geen beeld. Neem hem opnieuw op met je telefoon.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/met de computer/)).toBeNull();
+  });
+
+  it('toont alleen beeldKinds, ook als de cursus meer plaatjes inleest (web)', () => {
+    // Web leest de plaatjes van de site in voor de online editor; eerst stond
+    // elk plaatje van de site in de strip, ook bij de leerling.
+    const web = {
+      imageKinds: ['image', 'schermafbeelding'],
+      beeldKinds: ['schermafbeelding'],
+      videoKinds: ['opname'],
+      beeldenTitel: 'Beelden van de website',
+      beeldenVoorLeerling: true,
+    } as unknown as CheckerConfig;
+    const site: ProjectFiles = {
+      'img/logo.png': {
+        path: 'img/logo.png',
+        kind: 'image',
+        content: 'data:image/png;base64,eA==',
+        sizeBytes: 1,
+        tooLarge: false,
+      },
+      'screenshots/home.png': {
+        path: 'screenshots/home.png',
+        kind: 'schermafbeelding',
+        content: 'data:image/png;base64,eQ==',
+        sizeBytes: 1,
+        tooLarge: false,
+      },
+    };
+    render(<PhotoStrip files={site} config={web} variant="leerling" />);
+    expect(screen.getByAltText('screenshots/home.png')).toBeTruthy();
+    expect(screen.queryByAltText('img/logo.png')).toBeNull();
+  });
+
   it('zegt het als er geen beelden zijn, en telt wat niet bekeken is', async () => {
     const leeg = {
       ...godot,

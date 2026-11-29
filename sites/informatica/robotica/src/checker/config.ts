@@ -239,9 +239,13 @@ export function waarschuwingen(files: ProjectFiles): string[] {
       `Je code importeert ${opsomming(ontbreekt)}, maar ${ontbreekt.length === 1 ? 'dat bestand zit' : 'die bestanden zitten'} niet in de upload. Upload ${bestanden} mee: alleen dan telt wat erin staat.`,
     );
   }
-  if (!alle.some((f) => f.kind === 'image' || f.kind === 'opname')) {
+  // Een video laat zien dat de robot rijdt, maar niet de onderkant met de
+  // sensoren: ook met een video vraagt de melding om foto's.
+  if (!alle.some((f) => f.kind === 'image')) {
     uit.push(
-      "Er staat geen foto in de upload. Aan je code is niet te zien of je robot gebouwd is en rijdt: voeg een paar foto's of een korte video toe.",
+      alle.some((f) => f.kind === 'opname')
+        ? "Er staat geen foto in de upload. Je video laat zien dat je robot rijdt, maar niet hoe hij gebouwd is: voeg ook een paar foto's toe, met de onderkant met de sensoren."
+        : "Er staat geen foto in de upload. Aan je code is niet te zien of je robot gebouwd is en rijdt: voeg een paar foto's of een korte video toe.",
     );
   }
   return uit;
@@ -421,7 +425,7 @@ export const roboticaConfig: CheckerConfig = {
   fileKinds: [
     { id: 'py', label: 'Python' },
     { id: 'image', label: "Foto's" },
-    { id: 'opname', label: "Video's" },
+    { id: 'opname', label: "Video's", verbergLeeg: true },
     { id: 'other', label: 'Overig' },
   ],
 
@@ -457,6 +461,11 @@ export const roboticaConfig: CheckerConfig = {
   imageKinds: ['image'],
   videoKinds: ['opname'],
   beeldenTitel: "Foto's en video's",
+  // Het overzicht zegt Foto's; de strip noemde ze eerst afbeeldingen.
+  beeldNamen: ['foto', "foto's"],
+  // Een rijdende robot neem je op met een telefoon, niet met de computer.
+  videoAdvies:
+    'Neem hem opnieuw op met je telefoon. Met een iPhone zet je eerst Instellingen, Camera, Formaten op Meest compatibel.',
   // De foto's zijn hier het bewijs: de leerling ziet ze ook, met "Dit ziet je
   // docent bij de beoordeling".
   beeldenVoorLeerling: true,

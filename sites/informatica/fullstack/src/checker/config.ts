@@ -43,8 +43,8 @@ function classify(path: string): string {
   if (ext === '.html' || ext === '.htm') return 'html';
   if (ext === '.css') return 'css';
   if (ext === '.js') return 'js';
-  // Een schermafbeelding of opname van de app (issue 239): de docent draait de
-  // server meestal niet zelf. Een video in static/ hoort bij de site.
+  // Een schermafbeelding of opname van de site (issue 239): de docent draait de
+  // server meestal niet zelf. Een plaatje of video in static/ hoort bij de site zelf.
   const beeld = beeldSoort(path, { isPlaatje: IMAGE_EXT.has(ext) });
   if (beeld) return beeld;
   if (IMAGE_EXT.has(ext)) return 'image';
@@ -497,7 +497,7 @@ export const fullstackConfig: CheckerConfig = {
   classify,
   textKinds: ['py', 'html', 'css', 'js', 'instelling'],
   imageKinds: ['schermafbeelding'],
-  ...beeldenConfig({ titel: 'Beelden van de app', kop: 'Beelden van je app' }),
+  ...beeldenConfig({ titel: 'Beelden van de site', kop: 'Beelden van je site' }),
   // Ook de bestanden van niveau 3 (requirements.txt, README.md, compose.yaml).
   // Een Dockerfile of .gitignore heeft geen extensie en is hier niet te
   // kiezen; die komen mee met Kies een map of een zip.

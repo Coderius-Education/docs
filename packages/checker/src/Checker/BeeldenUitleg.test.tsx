@@ -12,9 +12,10 @@ import { BeeldenUitleg } from './BeeldenUitleg';
 
 afterEach(cleanup);
 
-function tekst(videoAltijd: boolean): string {
+function tekst(videoAltijd: boolean, extra: { terwijl?: string; venster?: string } = {}): string {
   const { container } = render(
     <BeeldenUitleg
+      {...extra}
       wat="dat je spel draait"
       voorbeelden="het menu en een level"
       werk="je spel"
@@ -37,6 +38,7 @@ describe('BeeldenUitleg', () => {
       expect(isSchermafbeelding(`${naam} (1).png`), naam).toBe(true);
       // Zonder spatie niet: zo zegt de uitleg het ook.
       expect(isSchermafbeelding(`${naam}-menu.png`), naam).toBe(false);
+      expect(isSchermafbeelding(`${naam}.png`), naam).toBe(false);
     }
     expect(isSchermafbeelding('mijn-werk/screenshots/x.png')).toBe(true);
     expect(t).toContain('een map screenshots');
@@ -57,6 +59,19 @@ describe('BeeldenUitleg', () => {
     expect(t).toContain('alleen als zijn naam begint met Schermopname en daarna een spatie');
     expect(isOpname('Schermopname 2026-11-25 101523.mp4')).toBe(true);
     expect(isOpname('filmpje.mp4')).toBe(false);
+  });
+
+  it('neemt op wat de cursus zegt: het venster van het spel, of het browservenster', () => {
+    const spel = tekst(true);
+    expect(spel).toContain('Maak ze terwijl je spel draait');
+    // Het Knipprogramma laat bij opnemen een rechthoek slepen, geen venster kiezen.
+    expect(spel).toContain('sleep een rechthoek om het venster van je spel');
+    const site = tekst(false, {
+      terwijl: 'je website open staat in de browser',
+      venster: 'het browservenster met je website',
+    });
+    expect(site).toContain('Maak ze terwijl je website open staat in de browser');
+    expect(site).toContain('sleep een rechthoek om het browservenster met je website');
   });
 
   it('zegt dat beelden niet hoeven, en wat de leerling daarna ziet', () => {

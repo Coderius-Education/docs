@@ -35,6 +35,14 @@ export function validateCheckerConfig(config: CheckerConfig): string[] {
     }
   }
 
+  // De strip toont alleen wat ingelezen is: een soort in beeldKinds die niet
+  // in imageKinds staat, krijgt geen data-URL en staat er stil niet in.
+  for (const kind of config.beeldKinds ?? []) {
+    if (!(config.imageKinds ?? []).includes(kind)) {
+      problems.push(`Bestandssoort '${kind}' staat in beeldKinds maar niet in imageKinds.`);
+    }
+  }
+
   for (const extra of config.extra ?? []) {
     if (!subjectIds.has(extra.subject)) {
       // Ook gebruikt toont per onderwerp; zonder onderwerp verdwijnt hij stil.

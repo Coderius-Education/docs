@@ -20,6 +20,10 @@ interface Props {
   voorbeelden: string;
   /** Het werk, als lijdend voorwerp: "je game", "je website". */
   werk: string;
+  /** Wanneer de leerling ze maakt; standaard "{werk} draait". */
+  terwijl?: string;
+  /** Wat hij opneemt; standaard "het venster van {werk}" (web: het browservenster). */
+  venster?: string;
   /** Het bestand waaraan je de projectmap herkent: "project.godot". */
   bestand: string;
   /** Een andere omschrijving van dat bestand: "je .py-bestand" (play heeft geen vaste naam). */
@@ -38,6 +42,8 @@ export function BeeldenUitleg({
   wat,
   voorbeelden,
   werk,
+  terwijl,
+  venster,
   bestand,
   bestandTekst,
   kop,
@@ -52,7 +58,7 @@ export function BeeldenUitleg({
         Met een paar schermafbeeldingen of een korte video laat je zien {wat}. Dat hoeft niet,
         tenzij je docent erom vraagt. Laat bijvoorbeeld zien: {voorbeelden}.
       </p>
-      <p>Maak ze terwijl {werk} draait:</p>
+      <p>Maak ze terwijl {terwijl ?? `${werk} draait`}:</p>
       <ul>
         <li>
           Schermafbeelding op Windows: druk op Windows-toets + PrtScn (op een laptop soms met Fn
@@ -62,10 +68,10 @@ export function BeeldenUitleg({
         <li>Schermafbeelding op macOS: druk op Cmd + Shift + 3. Hij komt op je bureaublad.</li>
         <li>
           Video op Windows 11: open het Knipprogramma, zet het op opnemen (het icoon van een
-          filmcamera), klik op Nieuw, kies het venster van {werk} en klik op Start. Staat de video
-          na het stoppen niet vanzelf in Video's, bewaar hem dan met Ctrl + S. Op Windows 10 werkt
-          Windows-toets + Alt + R (de Xbox Game Bar), als je school die toestaat; de video komt dan
-          in Video's, in de map Captures.
+          filmcamera), klik op Nieuw, sleep een rechthoek om {venster ?? `het venster van ${werk}`}{' '}
+          en klik op Start. Staat de video na het stoppen niet vanzelf in Video's, bewaar hem dan
+          met Ctrl + S. Op Windows 10 werkt Windows-toets + Alt + R (de Xbox Game Bar), als je
+          school die toestaat; de video komt dan in Video's, in de map Captures.
         </li>
         <li>
           Video op macOS: druk op Cmd + Shift + 5, kies Neem volledig scherm op en klik op Neem op.

@@ -1364,13 +1364,12 @@ describe('godotConfig — beelden van de game (issue 239)', () => {
       'Schermafdruk van 2026-11-25 10-15-23.png',
       'Screenshot from 2026-11-25 10-15-23.png',
       'Screenshot_20261125-101523.png',
-      'Schermafbeelding.png',
       // De Game Bar, los en niet in de map Captures.
       'Godot Engine 25-11-2026 10_15_23.png',
       'Mijn game 2026-11-25 10_15_23.png',
     ]) {
       expect(godotConfig.classify(pad), pad).toBe('schermafbeelding');
-      expect(isSchermafbeelding(pad), pad).toBe(true);
+      expect(isSchermafbeelding(pad, true), pad).toBe(true);
     }
     for (const pad of [
       'icon.svg',
@@ -1488,6 +1487,10 @@ describe('godotConfig — Game checken gebruikt de gedeelde uitleg (issue 239)',
     expect(pagina).toMatch(/<BeeldenUitleg[\s\S]*bestand="project.godot"/);
   });
 
+  it('de uitleg staat onder de nakijker: wie alleen uploadt, scrolt er niet langs', () => {
+    expect(pagina.indexOf('<Checker ')).toBeLessThan(pagina.indexOf('## Beelden van je game'));
+  });
+
   it('elke soort video kan de leerling kiezen en telt als opname', () => {
     for (const ext of ['.mp4', '.mov', '.webm', '.m4v']) {
       expect(godotConfig.accept.split(','), ext).toContain(ext);
@@ -1537,6 +1540,8 @@ describe('godotConfig — derde review van de beelden (issue 239)', () => {
     expect(
       w({ ...project, 'mijn-game/menu.png': null, 'mijn-game/screenshots/a.png': null }),
     ).toEqual([]);
+    // Een video is ook een beeld: dan is menu.png een plaatje van de game.
+    expect(w({ ...project, 'mijn-game/menu.png': null, 'mijn-game/opname.mp4': null })).toEqual([]);
   });
 
   it('laat de leerling de strip zien, met schermafbeelding als naam', () => {
