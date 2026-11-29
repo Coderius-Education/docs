@@ -38,7 +38,7 @@ Een afbeelding mag, als hij iets over je onderzoek zegt: een foto van je opstell
 
 ### Wat er niet op hoort
 
-Geen samenvatting, geen motto en geen plaatje van internet omdat het mooi staat. Zo'n plaatje zegt niets over jouw onderzoek, en je mag het meestal niet zomaar gebruiken (zie [auteursrecht](site:onderzoek/spelregels/auteursrecht)).
+Geen samenvatting (die krijgt, als je school erom vraagt, een eigen bladzijde), geen motto en geen plaatje van internet omdat het mooi staat. Zo'n plaatje zegt niets over jouw onderzoek, en je mag het meestal niet zomaar gebruiken (zie [auteursrecht](site:onderzoek/spelregels/auteursrecht)).
 
 :::caution[Valkuil]
 Een titel die alleen het onderwerp noemt. "Klimaatverandering" kan boven duizend werkstukken staan, en wie hem leest, weet nog niet welke vraag je stelde. Leg je titel naast je [hoofdvraag](site:onderzoek/vragen/hoofdvraag): de belangrijkste woorden van je vraag horen ook in je titel.
@@ -49,7 +49,7 @@ Een titel die alleen het onderwerp noemt. "Klimaatverandering" kan boven duizend
   niet="‘Papieren helikopters.’ Een onderwerp: of je ze bouwde, liet vallen of hun geschiedenis uitzocht, zegt de titel niet."
 />
 
-Bij [ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht) noemt de titel wat je ontwierp en voor wie: *Een rooster-app voor brugklassers, ontworpen en getest met tien gebruikers*. Hoe je de rest van zo'n werkstuk opbouwt, lees je bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
+Voor een werkstuk over een ontwerp ([ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht)) noemt de titel wat je ontwierp en voor wie: *Een rooster-app voor brugklassers, ontworpen en getest met tien gebruikers*. Hoe je de rest van zo'n werkstuk opbouwt, lees je bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
 
 ## De inhoudsopgave
 
@@ -61,22 +61,23 @@ De **inhoudsopgave** staat op de bladzijde na de titelpagina. Hij noemt elk hoof
 
 ### Wat erin hoort
 
-Elk hoofdstuk krijgt een nummer, elke paragraaf het nummer van zijn hoofdstuk met een punt erachter: 2, 2.1, 2.2. De literatuurlijst en de bijlagen staan er ook in, zonder hoofdstuknummer. Zo ziet dat eruit bij een werkstuk over kroos:
+Elk hoofdstuk krijgt een nummer, elke paragraaf het nummer van zijn hoofdstuk met een punt erachter: 2, 2.1, 2.2. De literatuurlijst en de bijlagen staan er ook in, zonder hoofdstuknummer. Dat geldt ook voor een [samenvatting](site:onderzoek/schrijven/samenvatting) vóór de inleiding, maar die staat er alleen als je school erom vraagt. Zo ziet dat eruit bij een werkstuk over kroos:
 
 ```text
-1  Inleiding ........................................  3
-2  Achtergrond ......................................  5
-   2.1  Hoe kroos groeit ............................  5
-   2.2  Fosfaat in slootwater .......................  7
-3  Methodologie .....................................  9
-   3.1  Opstelling en materialen ....................  9
-   3.2  Meten en verwerken .......................... 10
-4  Resultaten ....................................... 12
-5  Discussie ........................................ 16
-6  Conclusie ........................................ 18
-Literatuurlijst ..................................... 19
-Bijlage A  Meetgegevens per bak ..................... 21
-Bijlage B  Foto's van de opstelling ................. 23
+Samenvatting ........................................  3
+1  Inleiding ........................................  4
+2  Achtergrond ......................................  6
+   2.1  Hoe kroos groeit ............................  6
+   2.2  Fosfaat in slootwater .......................  8
+3  Methodologie ..................................... 10
+   3.1  Opstelling en materialen .................... 10
+   3.2  Meten en verwerken .......................... 11
+4  Resultaten ....................................... 13
+5  Discussie ........................................ 17
+6  Conclusie ........................................ 19
+Literatuurlijst ..................................... 20
+Bijlage A  Meetgegevens per bak ..................... 22
+Bijlage B  Foto's van de opstelling ................. 24
 ```
 
 Typ zo'n lijst niet zelf. Geef in Word of Google Docs elke hoofdstuktitel de stijl **Kop 1** en elke paragraaftitel **Kop 2**, met het nummer in de kop zelf ("2.1 Hoe kroos groeit"). Daarna voeg je de inhoudsopgave in: in Word via het tabblad Verwijzingen, in Google Docs via Invoegen. Het programma zoekt de koppen en de bladzijden zelf op. Verschuift er later iets, dan werk je de inhoudsopgave bij met één klik.

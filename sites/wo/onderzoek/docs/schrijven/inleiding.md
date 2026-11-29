@@ -18,7 +18,7 @@ Een inleiding werkt als een trechter. Je begint bij iets wat de lezer kan zien o
 1. Aanleiding: wat bracht je op dit onderwerp? Een waarneming, een probleem op school, een nieuwsbericht.
 2. Belang: waarom is het de moeite waard om uit te zoeken, en voor wie?
 3. Hoofdvraag en deelvragen: precies zoals je ze onderzocht hebt, de deelvragen als genummerde lijst. Zie [hoofdvraag](site:onderzoek/vragen/hoofdvraag) en [deelvragen](site:onderzoek/vragen/deelvragen).
-4. Hypothese, als je die hebt. Hier noem je hem kort; waar hij vandaan komt, laat je in de [achtergrond](site:onderzoek/schrijven/achtergrond) zien. Zie [hypothese](site:onderzoek/vragen/hypothese).
+4. Hypotheses, bij de deelvraag waar ze bij horen. Een [hypothese](site:onderzoek/vragen/hypothese) is een verwachting over het antwoord op één deelvraag, dus je zet hem direct onder die deelvraag. Hier noem je hem kort; waar hij vandaan komt, laat je in de [achtergrond](site:onderzoek/schrijven/achtergrond) zien. Een werkstuk kan er meer dan één hebben, of geen: bij een deelvraag die iets in kaart brengt, of die je met interviews beantwoordt, valt vaak niets te verwachten.
 5. Leeswijzer: per hoofdstuk één zin over wat erin staat.
 
 Zo kan dat klinken bij een werkstuk natuurkunde, met de leeswijzer ingekort:
@@ -27,17 +27,21 @@ Zo kan dat klinken bij een werkstuk natuurkunde, met de leeswijzer ingekort:
 >
 > De school wil weten hoeveel stroom de panelen over een heel jaar opleveren. Daarvoor moet ze weten hoe groot dat verlies op warme dagen is.
 >
-> Mijn hoofdvraag is: *Hoe hangt de stroomopbrengst van een zonnepaneel op het dak van onze school af van de temperatuur van het paneel?* Ik verwacht dat de opbrengst daalt als het paneel warmer wordt.
+> Mijn hoofdvraag is: *Hoe hangt de stroomopbrengst van een zonnepaneel op het dak van onze school af van de temperatuur van het paneel?* Om die vraag te beantwoorden, zoek ik drie dingen uit:
+>
+> 1. Hoeveel stroom leverden de panelen per maand in het afgelopen jaar?
+> 2. Hoe warm wordt een paneel op het dak op een zonnige dag?
+> 3. Hoe verandert de opbrengst van een paneel als het warmer wordt? Bij deze deelvraag verwacht ik dat de opbrengst daalt als het paneel warmer wordt.
 >
 > In hoofdstuk 2 lees je hoe een zonnecel werkt en wat er bekend is over het effect van temperatuur. Hoofdstuk 3 beschrijft hoe ik de temperatuur en de opbrengst van één paneel mat. (…)
 
-Na vier korte alinea's weet de lezer wat er speelt, waarom het telt, welke vraag je stelt en wat je verwacht. Meer hoeft een inleiding niet te doen. Reken op ongeveer een tiende van je tekst.
+Na vier korte alinea's weet de lezer wat er speelt, waarom het telt, welke vraag je stelt en wat je verwacht. Alleen de derde deelvraag heeft een hypothese: bij de eerste twee breng je in kaart hoe het zit, en daar valt weinig te verwachten. Meer hoeft een inleiding niet te doen. Reken op ongeveer een tiende van je tekst.
 
 ## Wat hoort er niet in
 
 - Wat je vond. "Uit mijn onderzoek blijkt dat…" hoort in je resultaten en je conclusie. De lezer moet eerst weten hoe je het onderzocht, anders kan hij je uitkomst niet beoordelen.
 - De theorie. Definities en wat de literatuur zegt, staan in de achtergrond. In de inleiding is één zin genoeg die het onderwerp plaatst.
-- Je methode in detail. In de leeswijzer zeg je in één zin wat voor onderzoek het is; hoe je het precies deed, staat in de [methodologie](site:onderzoek/schrijven/methodologie).
+- Je aanpak in detail. In de leeswijzer zeg je in één zin wat voor onderzoek het is; hoe je het precies deed, staat in de [methodologie](site:onderzoek/schrijven/methodologie).
 - Een begin bij het begin der tijden. "Energie is heel belangrijk in onze samenleving" past boven elk werkstuk over energie en brengt de lezer nergens heen. Begin bij jouw aanleiding.
 - Hoe het samenwerken ging en wie je wilt bedanken. Dat hoort in een voorwoord, als je school daarom vraagt. Een persoonlijke aanleiding mag wel in de inleiding, als hij naar je vraag leidt.
 
@@ -50,7 +54,7 @@ Je schrijft de inleiding aan het begin van het project en kijkt er daarna niet m
   niet="‘Tegenwoordig is duurzaamheid een belangrijk onderwerp.’ Dat geldt voor honderd werkstukken, en de lezer weet nog niet waar het jouwe over gaat."
 />
 
-Bij [ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht) is de aanleiding een probleem en de hoofdvraag een ontwerpvraag. In plaats van een hypothese zeg je dat je je ontwerp toetst aan eisen die je vooraf opstelt; welke eisen dat zijn, werk je verderop uit. Hoe je zo'n werkstuk verder opbouwt, lees je bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
+Maak je een ontwerp ([ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht)), dan is de aanleiding een probleem en de hoofdvraag een ontwerpvraag. In plaats van een hypothese zeg je dat je je ontwerp toetst aan eisen die je vooraf opstelt. De eisen zelf, elk met een norm, staan aan het begin van je methodologie. Hoe je zo'n werkstuk verder opbouwt, lees je bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
 
 ## Hangt samen met
 

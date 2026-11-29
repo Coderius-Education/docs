@@ -7,32 +7,53 @@ sidebar_position: 7
 
 <Definitie gewoneTaal="hier zeg je wat je resultaten betekenen, of ze kloppen met wat al bekend was, en hoe zeker je ervan bent.">
 
-In de **discussie** leg je je resultaten uit. Je vergelijkt ze met wat je in je achtergrond beschreef, zegt of je <B t="hypothese" tekst="hypothese"/> standhoudt, noemt de beperkingen van je onderzoek en wat die betekenen voor je antwoord, en sluit af met wat een vervolgonderzoek zou moeten doen.
+In de **discussie** leg je je resultaten uit. Je vergelijkt ze met wat je in je achtergrond beschreef, zegt per <B t="hypothese" tekst="hypothese"/> of hij standhoudt, noemt de beperkingen van je onderzoek en wat die betekenen voor je antwoord, en sluit af met aanbevelingen: voor vervolgonderzoek, en soms voor de praktijk.
 
 </Definitie>
 
 ## Wat hoort erin
 
-**Wat je resultaten betekenen.** Begin met je belangrijkste uitkomst en zeg wat die volgens jou laat zien. Hier mag je voorzichtig verklaren: "dit wijst erop dat", "waarschijnlijk komt dit doordat".
+### Wat je resultaten betekenen
 
-**De vergelijking met je achtergrond.** Klopt je uitkomst met wat eerder onderzoek vond? Zo niet, zoek dan naar mogelijke redenen: een andere groep, een andere meting, een kleiner onderzoek.
+Begin met je belangrijkste uitkomst en zeg wat die volgens jou laat zien. Hier mag je voorzichtig verklaren: "dit wijst erop dat", "waarschijnlijk komt dit doordat". Wat je vond, staat in de verleden tijd; je uitleg meestal in de tegenwoordige tijd.
+
+### De vergelijking met je achtergrond
+
+Klopt je uitkomst met wat eerder onderzoek vond? Zo niet, zoek dan naar mogelijke redenen: een andere groep, een andere meting, een kleiner onderzoek.
 
 > Dat het gehalte aan vitamine C in open pakken sap daalde, past bij de achtergrond: vitamine C breekt af door contact met zuurstof. Het onderzoek dat ik daar besprak, vond na drie dagen wel een grotere daling dan mijn 30 procent. Een mogelijke reden is dat mijn pakken in de koelkast stonden: bij een lagere temperatuur verlopen de meeste reacties langzamer.
 
-**Of je hypothese standhoudt.** Zeg het in één zin: de hypothese houdt stand, of wordt verworpen. Schrijf niet dat je hem hebt bevestigd of bewezen: een volgende meting kan hem nog onderuit halen (zie [falsificatie](site:onderzoek/wetenschapsfilosofie/falsificatie)). Een verworpen hypothese is een volwaardige uitkomst; leg dan uit waarom het anders uitpakte dan je verwachtte.
+Een bron die je hier gebruikt, staat ook in je achtergrond. Vond je hem pas na je metingen, zet hem dan alsnog daar. De lezer kent de literatuur dan al als hij bij de discussie aankomt.
 
-**De beperkingen, met wat ze betekenen.** Gebruik de spelregels om je eigen onderzoek na te lopen. Een beperking noemen is de helft; de andere helft is zeggen wat ze doet met je antwoord.
+### Of je hypotheses standhouden
+
+Als je een hypothese had, zeg je per hypothese in één zin of hij standhoudt of wordt verworpen. Een hypothese hoort bij een deelvraag; heb je er meer, bespreek ze dan elk bij hun eigen deelvraag. Schrijf niet dat je hem hebt bevestigd of bewezen: een volgende meting kan hem nog onderuit halen (zie [falsificatie](site:onderzoek/wetenschapsfilosofie/falsificatie)). Een verworpen hypothese is een volwaardige uitkomst; leg dan uit waarom het anders uitpakte dan je verwachtte.
+
+### De beperkingen, met wat ze betekenen
+
+Loop je onderzoek na met de vier [spelregels](site:onderzoek/spelregels/de-vier-spelregels). Een beperking noemen is de helft; de andere helft is zeggen wat ze doet met je antwoord.
 
 | Spelregel | De vraag | Voorbeeld van een beperking | Wat het betekent voor je antwoord |
 |---|---|---|---|
 | [Betrouwbaar](site:onderzoek/spelregels/betrouwbaar) | Komt er bij herhalen hetzelfde uit? | Per bodemsoort maar drie potjes | Het verschil tussen de bodemsoorten kan toeval zijn |
 | [Valide](site:onderzoek/spelregels/valide) | Meet je wat je wilt weten? | Je vroeg hoeveel uur leerlingen sporten, in plaats van het te meten | Mensen schatten hun sporttijd vaak verkeerd; het verband kan sterker of zwakker zijn dan je vond |
-| [Interne validiteit](site:onderzoek/spelregels/interne-validiteit) | Komt de uitkomst door wat je onderzocht? | De klas met de nieuwe uitleg had ook een andere docent | Het verschil kan ook door de docent komen |
-| [Externe validiteit](site:onderzoek/spelregels/externe-validiteit) | Geldt het ook buiten je onderzoek? | Alleen vwo-leerlingen van je eigen school | Je antwoord geldt voor deze groep; voor andere scholen weet je het niet |
+| Valide: [interne validiteit](site:onderzoek/spelregels/interne-validiteit) | Komt de uitkomst door wat je onderzocht? | De klas met de nieuwe uitleg had ook een andere docent | Het verschil kan ook door de docent komen |
+| Valide: [externe validiteit](site:onderzoek/spelregels/externe-validiteit) | Geldt het ook buiten je onderzoek? | Alleen vwo-leerlingen van je eigen school | Je antwoord geldt voor deze groep; voor andere scholen weet je het niet |
+| [Aanvaardbaar](site:onderzoek/spelregels/aanvaardbaar) | Is het onderzoek eerlijk, en schaadt het niemand? | Om de privacy te beschermen, vroeg je alleen of het cijfer voldoende was, niet welk cijfer | Je kunt twee groepen vergelijken, maar een verschil binnen de voldoendes zie je niet |
 
-**Andere verklaringen.** Bedenk wat de uitkomst nog meer kan verklaren. Vond je dat leerlingen die meer gamen lagere cijfers voor wiskunde halen, dan is dat een samenhang en geen oorzaak. Misschien gamen ze meer omdat ze minder huiswerk maken, of speelt een <B t="storende-variabele" tekst="storende variabele"/> zoals slaap mee. Noem zulke verklaringen, en zeg of je onderzoek ze kan uitsluiten.
+[Transparant](site:onderzoek/spelregels/transparant) staat er niet bij: door je beperkingen eerlijk op te schrijven, ben je dat al.
 
-**Aanbevelingen voor vervolgonderzoek.** Een goede aanbeveling volgt uit een beperking die je net noemde: "Een vervolgonderzoek zou per bodemsoort minstens tien potjes moeten gebruiken" past bij de beperking over betrouwbaarheid. Zo leest de lezer precies wat er beter kan, en waarom.
+### Andere verklaringen
+
+Bedenk wat de uitkomst nog meer kan verklaren. Vond je dat leerlingen die meer uur per week games speelden, lagere cijfers voor wiskunde hadden, dan is dat een samenhang en nog geen oorzaak. Misschien werkt het andersom: wie slechte cijfers haalt, zoekt vaker afleiding in een spel. Of een <B t="storende-variabele" tekst="storende variabele"/> zit achter allebei: wie laat opblijft, speelt langer en is moe in de les. Noem zulke verklaringen, en zeg of je onderzoek ze kan uitsluiten.
+
+### Aanbevelingen
+
+Een goede aanbeveling voor vervolgonderzoek volgt uit een beperking die je net noemde. "Een vervolgonderzoek zou per bodemsoort minstens tien potjes moeten gebruiken" past bij de beperking over betrouwbaarheid. Zo leest de lezer precies wat er beter kan, en waarom.
+
+Je kunt ook iets aanbevelen voor de praktijk: "de school zou …". Zet zo'n aanbeveling apart van je uitkomsten, en noem de maatstaf waar hij op rust. Dat de klassen met een telefoonverbod hoger scoorden op een concentratietoets, is een uitkomst. Dat de school een verbod zou moeten invoeren, volgt daar pas uit als je zegt wat je belangrijk vindt: "als de school concentratie in de les zwaarder laat wegen dan het gemak van een telefoon bij de hand". Het verschil tussen wat is en wat zou moeten, staat bij [descriptief vs. normatief](site:onderzoek/wetenschapsfilosofie/descriptief-vs-normatief).
+
+Vraagt je school om een aparte paragraaf Aanbevelingen, dan komt die na de conclusie.
 
 ## Wat hoort er niet in
 
@@ -46,11 +67,11 @@ Een discussie die alleen een lijst excuses is: weinig tijd, kleine groep, de met
 :::
 
 <WelNiet
-  wel="Omdat alleen leerlingen uit 5 vwo meededen, weet ik niet of jongere leerlingen net zo reageren; een vervolgonderzoek zou ook de onderbouw moeten meenemen."
-  niet="Een beperking van mijn onderzoek is dat de groep niet zo groot was: er staat niet wat dat betekent voor het antwoord, en er volgt geen aanbeveling uit."
+  wel="‘Omdat alleen leerlingen uit 5 vwo meededen, weet ik niet of jongere leerlingen net zo reageren; een vervolgonderzoek zou ook de onderbouw moeten meenemen.’"
+  niet="‘Een beperking van mijn onderzoek is dat de groep niet zo groot was.’ Er staat niet wat dat betekent voor het antwoord, en er volgt geen aanbeveling uit."
 />
 
-**Bij [ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht)** bespreek je waarom je ontwerp een eis wel of niet haalde, hoe goed je testers op de echte doelgroep leken, en wat je in een volgende versie zou veranderen. Die verbeteringen zijn hier je aanbevelingen. Meer staat bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
+Bij een [ontwerp](site:onderzoek/typen/ontwerpgericht) leg je hier per eis de uitkomst naast de norm en zeg je of het ontwerp de eis haalt, en waarom wel of niet. Bespreek ook hoe goed je testers op de echte doelgroep leken, en wat je in een volgende versie zou veranderen: die verbeteringen zijn je aanbevelingen. Meer daarover staat bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
 
 ## Hangt samen met
 

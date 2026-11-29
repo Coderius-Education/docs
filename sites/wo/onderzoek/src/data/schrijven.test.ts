@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import sidebars from '../../sidebars.js';
+import begrippen from './begrippen.js';
 import { hoofdstukken } from './hoofdstukken.js';
 
 // Het hoofdstuk Wetenschappelijk schrijven (november 2026). De opdrachtgever
@@ -31,6 +32,7 @@ const ONDERDELEN = [
 
 /** De pagina's die elk één onderdeel uitleggen, met "Wat hoort erin". */
 const ONDERDEELPAGINAS = [
+  'schrijven/samenvatting',
   'schrijven/inleiding',
   'schrijven/achtergrond',
   'schrijven/methodologie',
@@ -83,6 +85,47 @@ describe('Wetenschappelijk schrijven', () => {
 
   it('het hoofdstuk staat in de termen-trainer', () => {
     expect(hoofdstukken.some((h) => h.mappen.includes('schrijven'))).toBe(true);
+  });
+
+  it('de werkvorm Welk deel? stelt per onderdeel dezelfde vraag als de tabel', () => {
+    // Het naamkaartje van een onderdeel is de vraag van de lezer uit de tabel
+    // op de overzichtspagina: verandert de tabel, dan het kaartje ook.
+    const vragen = new Map(
+      [...opbouw.matchAll(/^\| \[([^\]]+)\]\([^)]+\) \| ([^|]+) \|/gm)].map((r) => [r[1], r[2].trim()]),
+    );
+    const kaartjes = [
+      ...lees('werkvormen/welk-deel.mdx').matchAll(/<strong>([^<]+)<\/strong><span>([^<]+)<\/span>/g),
+    ];
+    expect(kaartjes.length).toBe(6);
+    const anders = kaartjes
+      .filter((k) => vragen.get(k[1]) !== k[2].trim())
+      .map((k) => `${k[1]}: ${k[2]} (tabel: ${vragen.get(k[1])})`);
+    expect(anders).toEqual([]);
+  });
+
+  it('het begrip conclusie wijst naar de pagina van het hoofdstuk', () => {
+    expect((begrippen as Record<string, { url: string }>).conclusie.url).toBe('/schrijven/conclusie');
+  });
+
+  it('de site schrijft "et al.", nergens "e.a."', () => {
+    // De literatuurmatrix en de pagina over auteurvolgorde schreven "e.a.",
+    // terwijl Verwijzen naar bronnen "et al." leert (review, november 2026).
+    const metEa = readdirSync(DOCS, { recursive: true })
+      .map(String)
+      .filter((pad) => /\.mdx?$/.test(pad))
+      .filter((pad) => /\be\.a\.\s*\(/.test(lees(pad)));
+    expect(metEa).toEqual([]);
+  });
+
+  it('geen pagina van het hoofdstuk noemt zijn valkuil "de fout die het vaakst voorkomt"', () => {
+    // Vijf pagina's openden zo hun valkuil: vijf keer de vaakste fout, zonder
+    // onderbouwing, en het las als een sjabloon.
+    const met = readdirSync(SCHRIJVEN).filter((naam) =>
+      /de fout die het vaakst voorkomt|de meest gemaakte fout/i.test(
+        readFileSync(join(SCHRIJVEN, naam), 'utf8'),
+      ),
+    );
+    expect(met).toEqual([]);
   });
 
   it('elke quizvraag wijst een antwoord aan dat bestaat', () => {

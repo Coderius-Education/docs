@@ -1,7 +1,7 @@
 /**
  * Eigen stijlen van onderzoek, geladen na de gedeelde huisstijl-CSS. Kleuren
- * en letters komen uit packages/shared/huisstijl; hier staan alleen de
- * handout- en printregels van de werkvormen.
+ * en letters komen uit packages/shared/huisstijl; hier staan de handout- en
+ * printregels van de werkvormen, en onderaan de tabellen op een telefoon.
  */
 
 /**
@@ -363,6 +363,15 @@
   --schrijfruimte: 3cm;
 }
 
+/* Een tabel van precies de breedte van het vel verloor op papier zijn
+   rechterrand: de helft van die lijn valt buiten de bladspiegel. */
+@media print {
+  .markdown .ruimte-groot table,
+  .markdown .ruimte-middel table {
+    width: calc(100% - 2px) !important;
+  }
+}
+
 .kaartje-label {
   position: absolute;
   top: 0.4rem;
@@ -414,5 +423,34 @@
   .toetskaart th,
   .toetskaart td {
     padding: 0.25rem 0.5rem;
+  }
+}
+
+/**
+ * Tabellen op een telefoon
+ * ------------------------
+ * Een tabel van drie of vier kolommen tekst (de onderdelen van het
+ * profielwerkstuk, zo niet / zo wel) was op 390 pixels breder dan het scherm,
+ * en de laatste kolom viel buiten beeld zonder dat iets dat zei. Kleinere
+ * letters, minder opvulling en afbreken binnen een woord laten hem passen.
+ */
+@media screen and (max-width: 600px) {
+  .markdown table {
+    font-size: 0.82rem;
+  }
+
+  .markdown table th,
+  .markdown table td {
+    padding: 0.35rem 0.45rem;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  /* De eerste kolom (de naam van het onderdeel, "Inhoudsopgave") breekt niet
+     midden in een woord: hij werd anders zo smal dat de kop "Onderdee l" werd.
+     Zo is hij breed genoeg voor zijn kop, en geven de andere kolommen ruimte. */
+  .markdown table td:first-child {
+    overflow-wrap: normal;
+    hyphens: manual;
   }
 }

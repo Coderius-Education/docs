@@ -229,6 +229,7 @@ const sidebars = {
             'schrijven/conclusie',
           ],
         },
+        'schrijven/samenvatting',
         {
           type: 'category',
           label: 'De lastige grenzen',

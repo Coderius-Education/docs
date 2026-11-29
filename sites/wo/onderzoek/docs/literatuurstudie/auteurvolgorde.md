@@ -33,12 +33,12 @@ Weet je niet welke afspraak in een vakgebied geldt, kijk dan naar een paar artik
 
 ## Waarom dit voor jou telt
 
-- **Bij citeren noem je de eerste auteur.** In je verslag wordt het "Jansen e.a. (2021)" — de eerste naam is de naam die blijft hangen. Daarom is de eerste plek zo begeerd.
+- **Bij citeren noem je de eerste auteur.** In je verslag wordt het "Jansen et al. (2021)" (zie [verwijzen naar bronnen](site:onderzoek/schrijven/verwijzen)) — de eerste naam is de naam die blijft hangen. Daarom is de eerste plek zo begeerd.
 - **Bij het [onderzoeken van een onderzoeker](site:onderzoek/literatuurstudie/onderzoeker-onderzoeken)** zie je aan de posities wat iemand is: veel artikelen als eerste auteur wijst op een productieve onderzoeker aan het begin van de loopbaan, veel als laatste auteur op een groepsleider.
 - **De beroemde naam achteraan heeft het experiment niet gedaan.** Dat deed de eerste auteur. Wil je weten hoe zorgvuldig er gemeten is, dan zegt de reputatie van de laatste auteur daar minder over dan je denkt.
 
 <WelNiet
-  wel="Je citeert als ‘De Vries e.a. (2023)’ en zoekt bij twijfel over de methode het profiel van De Vries op, niet alleen dat van de hoogleraar achteraan."
+  wel="Je citeert als ‘De Vries et al. (2023)’ en zoekt bij twijfel over de methode het profiel van De Vries op, niet alleen dat van de hoogleraar achteraan."
   niet="Je schrijft ‘volgens hoogleraar Bakker’ terwijl Bakker de laatste van zeven auteurs is en het onderzoek door een promovendus is uitgevoerd."
 />
 

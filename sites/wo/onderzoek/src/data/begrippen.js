@@ -150,8 +150,9 @@ const begrippen = {
   },
   conclusie: {
     term: 'Conclusie',
-    kort: 'Het onderbouwde antwoord op je hoofdvraag; het eindresultaat van theoriegericht onderzoek.',
-    url: '/typen/theoriegericht',
+    kort: 'Het onderbouwde antwoord op je hoofdvraag; het laatste hoofdstuk van je profielwerkstuk.',
+    lang: 'Het laatste hoofdstuk van je profielwerkstuk: een kort antwoord op elke deelvraag en op de hoofdvraag, in de woorden van die vragen, en hoe zeker dat antwoord is. Er staat niets in wat niet al eerder in je werkstuk stond. In de wetenschapsfilosofie heet ook de uitkomst van een redenering een conclusie.',
+    url: '/schrijven/conclusie',
   },
   controlegroep: {
     term: 'Controlegroep',
@@ -732,8 +733,8 @@ const begrippen = {
   },
   tussenconclusie: {
     term: 'Tussenconclusie',
-    kort: 'Een korte conclusie na één experiment: wat eruit kwam en wat je daardoor in het volgende experiment deed.',
-    lang: 'Een korte conclusie aan het eind van het hoofdstuk van één experiment, als experimenten op elkaar voortbouwen. Hij geeft de uitkomst en wat je daardoor in het volgende experiment deed; uitleg en beperkingen horen in de discussie.',
+    kort: 'Eén zin na de resultaten van een experiment: wat eruit kwam en wat je daardoor in het volgende experiment deed.',
+    lang: 'Als experimenten op elkaar voortbouwen, sluit je de resultaten van het eerste af met één zin: de uitkomst en wat je daardoor in het volgende experiment deed. Uitleg en beperkingen horen in de discussie.',
     url: '/schrijven/meer-experimenten',
   },
   parafraseren: {

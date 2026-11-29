@@ -31,10 +31,13 @@ Overal voorzichtig zijn helpt ook niet. "Het lijkt erop dat er mogelijk enigszin
 |---|---|---|
 | Wat je deed (methodologie) | Verleden tijd | De leerlingen vulden de vragenlijst in tijdens de mentorles. |
 | Wat je vond (resultaten) | Verleden tijd | De gemiddelde score was 6,4. |
+| Je uitleg (discussie) | Meestal tegenwoordige tijd | Een mogelijke verklaring is dat de bakjes bij het raam ook warmer stonden. |
+| Wat je vond, in de discussie en de conclusie | Verleden tijd | In deze opstelling kiemde de tuinkers met meer licht sneller. |
 | Wat algemeen bekend is | Tegenwoordige tijd | Planten hebben licht nodig voor fotosynthese. |
-| Je conclusie | Tegenwoordige tijd | Licht versnelt het kiemen van tuinkers in deze opstelling. |
+| Je werkstuk zelf | Tegenwoordige tijd | Hoofdstuk 3 beschrijft de opstelling. |
+| Een algemene uitspraak in de conclusie | Tegenwoordige tijd, met voorbehoud | Mogelijk geldt dit ook voor andere kiemplanten, maar dat is niet onderzocht. |
 
-De verleden tijd laat zien dat het om jouw onderzoek gaat, op één moment, met één groep. De tegenwoordige tijd zegt dat iets nu geldt.
+De verleden tijd laat zien dat het om jouw onderzoek gaat, op één moment, met één groep. De tegenwoordige tijd zegt dat iets in het algemeen geldt. Daarom staat wat je vond ook in de conclusie in de verleden tijd, en krijgt een algemene uitspraak daar een voorbehoud.
 
 ## Ik, wij of de lijdende vorm
 
@@ -69,11 +72,11 @@ Elke alinea maakt één punt, en de eerste zin zegt welk. Wie alleen de eerste z
 | Er is misschien mogelijk een klein verschil. | Het verschil was 0,4 punt. |
 
 :::caution[Valkuil]
-De fout die het vaakst voorkomt, is een conclusie die groter is dan het onderzoek. "Dit bewijst dat muziek slecht is voor je huiswerk" na een proef met twaalf klasgenoten op één middag. Zeg wat je vond, bij wie en onder welke omstandigheden: "In deze groep scoorden leerlingen met muziek gemiddeld lager." Dat is ook wat [valide](site:onderzoek/spelregels/valide) vraagt: geen grotere conclusies dan je gegevens toelaten.
+Een conclusie die groter is dan het onderzoek: "Dit bewijst dat muziek slecht is voor je huiswerk" na een proef met twaalf klasgenoten op één middag. Zeg wat je vond, bij wie en onder welke omstandigheden: "In deze groep scoorden leerlingen met muziek gemiddeld lager." Dat is ook wat [valide](site:onderzoek/spelregels/valide) vraagt: geen grotere conclusies dan je gegevens toelaten.
 :::
 
 <WelNiet
-  wel="‘De 24 leerlingen die vóór de toets een kwartier bewogen, maakten gemiddeld 2,1 fouten minder. Dit wijst erop dat bewegen in deze klas hielp.’"
+  wel="‘De 24 leerlingen die vóór de toets een kwartier bewogen, maakten gemiddeld 2,1 fouten minder dan de 23 die bleven zitten. Dit wijst erop dat bewegen in deze klas hielp.’"
   niet="‘Leerlingen die bewogen deden het super goed, wat bewijst dat sporten iedereen slimmer maakt.’"
 />
 
