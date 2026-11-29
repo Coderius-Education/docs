@@ -48,6 +48,12 @@ const kaarten = [
     to: '/literatuurstudie/van-zoeken-tot-lezen',
   },
   {
+    titel: 'Wetenschappelijk schrijven',
+    tekst:
+      'Wat hoort in de inleiding, de methodologie, de resultaten en de discussie van je profielwerkstuk?',
+    to: '/schrijven/opbouw',
+  },
+  {
     titel: 'De academische wereld',
     tekst:
       'Van promovendus tot hoogleraar, hoe promoveren werkt, en wat je als student met AI mag.',

@@ -98,13 +98,99 @@ Hoort bij het vak wetenschapsoriëntatie en staat op https://wo.coderius.nl/onde
   of "combineren") opent met "Het verband in één zin". Op een werkvorm met een kolom "Van wie?"
   staat elke uitspraak uit die kolom maar één keer op de pagina: anders verklapt het blad zelf
   van wie hij is.
+- **Wetenschappelijk schrijven** (`docs/schrijven/`, november 2026): de opbouw van het
+  profielwerkstuk in acht vaste onderdelen, in de volgorde van de opdrachtgever: titelpagina,
+  inhoudsopgave, inleiding, achtergrond, methodologie, resultaten, discussie, conclusie (daarna
+  literatuurlijst en bijlagen). De tabel op `opbouw.mdx` legt vast wat in elk onderdeel hoort en
+  wat niet; de pagina per onderdeel heeft `## Wat hoort erin` en `## Wat hoort er niet in`, en
+  mag niet van die tabel afwijken. De twee grenzen waar leerlingen het vaakst de mist in gaan,
+  hebben een verbandpagina (resultaten vs. discussie, discussie vs. conclusie). `meer-experimenten`
+  zegt hoe je meer experimenten ordent binnen methodologie en resultaten (zie hieronder), en
+  `ontwerp-beschrijven` dezelfde onderdelen bij ontwerpgericht onderzoek. Geen doorlopend voorbeeld:
+  elke pagina heeft eigen, korte voorbeelden uit verschillende vakken (keuze van de opdrachtgever).
+  Een hypothese "houdt stand" of "wordt verworpen". De schrijfstijl staat op vijf korte pagina's
+  (zakelijk en precies in `schrijfstijl.md`, stellig of voorzichtig, welke tijd, ik of de lijdende
+  vorm, getallen en eenheden) en de bronnen op drie (verwijzen in de tekst, de literatuurlijst,
+  bronvermelding in Word), elk in een eigen categorie in de sidebar: één lange pagina werd
+  opgeknipt op verzoek van de opdrachtgever. APA volgt de zevende editie in het Nederlands; de
+  stappen voor Word gelden voor Word voor Microsoft 365 op Windows, en wat Word anders doet dan de
+  zevende editie (Word heeft meestal alleen de zesde) staat onder Wat je zelf nakijkt. Een knopnaam
+  die niet op een pagina van Microsoft te vinden was, noemt de pagina niet bij naam. Het hoofdstuk
+  geeft geen advies over hoe lang een onderdeel is: dat bepaalt de school (keuze van de
+  opdrachtgever, `schrijven.test.ts`). De werkvormen `welk-deel` (kaartjesvel in drie kolommen, `kaartjesvel-drie`,
+  één A4) en `skelet-profielwerkstuk` (`ruimte-groot`, `ruimte-middel`, voor- en achterkant)
+  horen erbij. `src/data/schrijven.test.ts` bewaakt de acht onderdelen in de tabel en hun
+  pagina's, de vaste koppen, de sidebar, de quizantwoorden en dat er geen lengteadvies staat.
+- **Wat het hoofdstuk Wetenschappelijk schrijven overal hetzelfde zegt.** Een review als leerling
+  en als docent (november 2026) vond dat pagina's die elk klopten, elkaar tegenspraken over
+  wat de tabel van `opbouw.mdx` niet noemde. Houd daarom deze vast, op elke pagina en werkvorm:
+  - *Hypothese*: hoort bij een deelvraag (zie `vragen/hypothese`), niet bij de hoofdvraag; een
+    werkstuk kan er meer hebben, of geen. De inleiding noemt hem bij zijn deelvraag; de
+    discussie zegt per hypothese of hij standhoudt of wordt verworpen, "als je er een had".
+  - *Uitval*: wie je benaderde en hoe (welke groep, hoeveel vragenlijsten je uitdeelde) staat in
+    de methodologie; hoeveel er echt meededen of terugkwamen, wie dat waren (21 meisjes, 17
+    jongens), en welke gegevens je niet gebruikte en waarom, staat aan het begin van de
+    resultaten. Wat er bij een meting misging en wat je toen deed, staat in de methodologie.
+    Een kaartje of voorbeeld in de methodologie zegt dus wie je vroeg, niet wie meedeed.
+  - *Een deelvraag met literatuur* beantwoord je in de achtergrond, in een eigen paragraaf die
+    eindigt met het antwoord; ook een definiërende deelvraag ("wat verstaan we onder …"), waarbij
+    de achtergrond de definitie geeft en de methodologie hoe jij het meet. De resultaten volgen
+    alleen de deelvragen met eigen gegevens; bestaande gegevens die jij verwerkt (cijfers van het
+    CBS, de meterstanden van de school) zijn eigen gegevens: waar ze vandaan komen in de
+    methodologie, wat eruit komt in de resultaten. De conclusie beantwoordt elke deelvraag en
+    verwijst voor een literatuurdeelvraag naar de achtergrond. Elke vraag die je onderzocht (ook
+    een experiment dat pas onderweg ontstond) staat in de herschreven inleiding als deelvraag.
+  - *Meer experimenten*: de acht onderdelen blijven hoofdstukken. Methodologie en resultaten
+    hebben een paragraaf per experiment of deelvraag, met dezelfde nummering in beide; valt een
+    experiment samen met een deelvraag, dan is de deelvraag de kop. Experimenten die op elkaar
+    voortbouwen, staan in de volgorde waarin je ze deed; de methodologie van het tweede verwijst
+    naar de uitkomst van het eerste in de resultaten, en de tussenconclusie aan het eind van die
+    resultatenparagraaf zegt alleen welke keuze daaruit volgde, geen uitleg. Wat alle experimenten
+    delen, staat één keer direct onder de kop van de methodologie, na de overzichtstabel en vóór
+    3.1; een experiment verwijst daarnaar.
+  - *Ontwerp*: het vooronderzoek (wat is het probleem, voor wie, en welke eisen) zijn deelvragen
+    met eigen gegevens, net als elke andere: in de methodologie met wie je sprak en hoe, in de
+    resultaten wat eruit kwam, eindigend met de lijst eisen (elk met een norm en een herkomst:
+    een bron uit de achtergrond, of de gesprekken). Het ontwerpen en testen volgen daarna, als
+    voortbouwende stap: in de methodologie hoe je ontwierp en testte, in de resultaten eerst het
+    ontwerp zelf (foto, schema, code) en dan per eis de testuitkomst naast de norm. Of het ontwerp
+    een eis haalt, staat in de discussie. Gesprekspartners krijgen een code, geen functie die
+    iemand herkenbaar maakt.
+  - *Tijd*: wat jij deed en vond, staat in de verleden tijd, ook in de conclusie ("In deze groep
+    scoorden …"); de tegenwoordige tijd is voor wat algemeen bekend is en voor je werkstuk zelf
+    ("Hoofdstuk 3 beschrijft …"). Een algemene uitspraak in de conclusie alleen met voorbehoud.
+  - *Aanbevelingen*: voor vervolgonderzoek en voor de praktijk ("de school zou …") in de
+    discussie, een praktische aanbeveling apart van de uitkomsten en met de maatstaf erbij (zie
+    `wetenschapsfilosofie/descriptief-vs-normatief`). Vraagt de school een paragraaf
+    Aanbevelingen, dan komt die na de conclusie.
+  - *De zandloper*: inleiding en achtergrond breed, methodologie en resultaten smal, de discussie
+    weer breed; de conclusie is het korte antwoord daaronder.
+  - *Bronnen*: "et al." bij drie of meer auteurs, op de hele site. Een bron in de discussie staat
+    ook in de achtergrond. De methodologie noemt een bron alleen voor een methode of vragenlijst
+    van een ander.
+  - *Methodologie* is het hoofdstuk; "methode" is op de site de manier van gegevens verzamelen
+    (enquête, interview, observatie, analyse van materiaal), en een experiment is een soort
+    onderzoek, geen methode. Ook een paragraaf in een voorbeeld-inhoudsopgave heet Methodologie.
+  - *Samenvatting*: een eigen pagina (`samenvatting.md`); hij staat vóór de inleiding en in de
+    inhoudsopgave, en in de sidebar na de titelpagina. Een voorwoord, als de school erom vraagt,
+    staat vóór de samenvatting. De literatuurlijst staat achter je laatste hoofdstuk.
+  - *Volg je school*: de acht onderdelen zijn de opbouw van de opdrachtgever, maar scholen
+    verschillen (de conclusie vóór de discussie, een voorwoord, een logboek); de overzichtspagina
+    zegt dat één keer.
+  - *Kaartjes, quizvragen en voorbeelden* volgen dezelfde afspraken als de lopende tekst: leg een
+    antwoord naast de modelzinnen op de andere pagina's. Een vergelijking met eerder onderzoek
+    heeft een verwijzing (Naam, jaar), ook in een kaartje. Twee pagina's gebruiken niet hetzelfde
+    onderwerp met andere getallen.
 - Twee categorieën met hetzelfde label in de sidebar (Denkers bij Kennisleer en bij
   Wetenschapsfilosofie) krijgen elk een eigen `key`: anders geven ze dezelfde vertaalsleutel
   en stopt de build.
 - Teksten van de zoekplugin staan in het Nederlands in `i18n/nl/code.json`.
 - Kleuren, letters en het merk komen uit de gedeelde huisstijl (`createConfig`);
-  `src/css/custom.css` bevat alleen de handout- en printregels en wordt na de
-  gedeelde CSS geladen.
+  `src/css/custom.css` bevat de handout- en printregels en de opmaak van tabellen op een
+  telefoon (kleinere letters; afbreken binnen een woord alleen in de cellen van een tabel met
+  hooguit vier kolommen, niet in een kop of de eerste kolom: een tabel van vier kolommen tekst
+  viel anders op 390 pixels buiten beeld, en in een bredere brak "slaap t"; die schuift nu
+  binnen zijn blok), en wordt na de gedeelde CSS geladen.
 - Componenten zijn globaal geregistreerd in `src/theme/MDXComponents.js`; geen imports nodig in docs.
 - Verplaatste of hernoemde pagina's krijgen een omleiding in `src/data/omleidingen.js`
   (het gedeelde `omleidingen`-mechanisme van `createConfig`).
