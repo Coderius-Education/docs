@@ -72,7 +72,7 @@ describe('Wetenschappelijk schrijven', () => {
   });
 
   it('elke pagina van het hoofdstuk staat in de sidebar, en elke werkvorm ook', () => {
-    const inSidebar = new Set(idsIn(sidebars.materiaalSidebar));
+    const inSidebar = new Set(idsIn(sidebars.materiaalSidebar as unknown[]));
     const paginas = readdirSync(SCHRIJVEN)
       .filter((naam) => /\.mdx?$/.test(naam))
       .map((naam) => `schrijven/${naam.replace(/\.mdx?$/, '')}`);
