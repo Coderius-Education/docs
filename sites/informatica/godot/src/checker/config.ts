@@ -44,7 +44,11 @@ const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.i
 // naam van het venster). Een video is altijd een opname: Godot speelt zelf
 // alleen .ogv af.
 const SCHERM_MAP = /(?:^|\/)(?:screenshots?|schermafbeeldingen?|captures)\//i;
-const SCHERM_NAAM = /(?:^|\/)(?:screenshot|screen shot|schermafbeelding|schermopname)[^/]*$/i;
+// Het woord, en dan een spatie, een punt of een nummer: "Screenshot (12).png",
+// "Screenshot_20261125-101523.png" (Android), "Schermafdruk van …" (Linux).
+// Een sprite als `screenshot_knop.png` of `screenshots_bg.png` niet.
+const SCHERM_NAAM =
+  /(?:^|\/)(?:screenshot|screen shot|schermafbeelding|schermafdruk|schermopname)(?:[\s.]|[_-]?\d)[^/]*$/i;
 const VIDEO = /\.(?:mp4|m4v|mov|webm)$/i;
 
 /** Is dit een schermafbeelding van de game, en geen sprite? */
@@ -564,6 +568,37 @@ const OOK_GEBRUIKT: ExtraConcept[] = [
  * leerling alleen tellers.
  */
 export function waarschuwingen(files: ProjectFiles): string[] {
+  return [...projectMeldingen(files), ...beeldenMeldingen(files)];
+}
+
+/**
+ * Een plaatje buiten de map van project.godot kan geen sprite zijn (Godot
+ * laadt alleen wat onder res:// staat): dat is een schermafbeelding met een
+ * andere naam. Eerst verdween zo'n `level1.png` zonder melding onder
+ * Afbeeldingen, en zag de docent hem niet.
+ */
+function beeldenMeldingen(files: ProjectFiles): string[] {
+  // Zonder scripts en scènes is er een grotere fout, en die melding gaat voor:
+  // een melding van de cursus houdt de algemene "geen code" tegen.
+  if (!Object.values(files).some((f) => f.kind === 'gd' || f.kind === 'tscn')) return [];
+  const project = Object.values(files).find((f) => f.kind === 'godot');
+  const map = project ? project.path.slice(0, -'project.godot'.length) : null;
+  // project.godot bovenin, of nergens (losse bestanden): dan valt niet te
+  // zien wat buiten het project staat.
+  if (!map) return [];
+  const los = Object.values(files)
+    .filter((f) => f.kind === 'image' && !f.path.startsWith(map))
+    .map((f) => f.path)
+    .sort();
+  if (los.length === 0) return [];
+  const namen =
+    los.length > 3 ? `${los.slice(0, 3).join(', ')} en ${los.length - 3} andere` : los.join(', ');
+  return [
+    `Niet herkend als schermafbeelding: ${namen}. Een plaatje telt als beeld van je game als het in een map screenshots staat, of als zijn naam begint met Schermafbeelding of Screenshot.`,
+  ];
+}
+
+function projectMeldingen(files: ProjectFiles): string[] {
   const van = (kind: string) => Object.values(files).filter((f) => f.kind === kind);
   const exports = van('export').map((f) => f.path);
   const scripts = van('gd').length;

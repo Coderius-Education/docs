@@ -135,6 +135,30 @@ describe('Bewaarder: beoordelingen bewaren', () => {
     expect(terug?.project.files['index.html'].content).toBe('<h1>Sam</h1>');
   });
 
+  it('bewaart een video als Blob en geeft hem na herladen terug (issue 239)', async () => {
+    const opslag = geheugenOpslag();
+    const { b } = bewaarder(opslag);
+    const video = new Blob([new Uint8Array([1, 2, 3])], { type: 'video/mp4' });
+    const p = project('Sam');
+    p.files['opname.mp4'] = {
+      path: 'opname.mp4',
+      kind: 'video',
+      content: null,
+      blob: video,
+      sizeBytes: 3,
+      tooLarge: false,
+    };
+    const sam = b.nieuw('Sam', p, null);
+    await stil(b);
+    const { b: na } = bewaarder(opslag);
+    await na.klaar;
+    const terug = (await na.open(sam.id))?.project.files['opname.mp4'].blob;
+    expect(terug?.type).toBe('video/mp4');
+    expect(Array.from(new Uint8Array((await terug?.arrayBuffer()) ?? new ArrayBuffer(0)))).toEqual([
+      1, 2, 3,
+    ]);
+  });
+
   it('begint elke nieuwe leerling leeg, zonder vinkjes of opmerkingen van de vorige', () => {
     const { b } = bewaarder();
     const sam = b.nieuw('Sam', project('Sam'), null);

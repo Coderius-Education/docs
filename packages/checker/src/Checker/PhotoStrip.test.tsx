@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CheckerConfig, ProjectFiles } from '../types';
 import { PhotoStrip } from './PhotoStrip';
-import { beeldMoment, duurTekst, naarBlobUrl } from './videoBeeld';
+import { wachtOpBeelden } from './exportPdf';
+import { type VideoBeeld, beeldMoment, duurTekst, stilBeeld } from './videoBeeld';
 
 vi.mock('./videoBeeld', async (orig) => ({
   ...(await orig<typeof import('./videoBeeld')>()),
   stilBeeld: vi.fn(async () => ({ beeld: 'data:image/jpeg;base64,c3RpbA==', duur: 32.4 })),
 }));
+// jsPDF en html2canvas horen niet in deze test; alleen wachtOpBeelden.
+vi.mock('jspdf', () => ({ jsPDF: class {} }));
 
 // De review van de upload tool van robotica (november 2026): de docent zet
 // een vinkje op grond van een foto, en kon hem alleen als miniatuur zien,
@@ -62,7 +65,8 @@ describe('PhotoStrip — video van de game (issue 239)', () => {
     'opname.mp4': {
       path: 'opname.mp4',
       kind: 'video',
-      content: 'data:video/mp4;base64,AQID',
+      content: null,
+      blob: new Blob([new Uint8Array([1, 2, 3])], { type: 'video/mp4' }),
       sizeBytes: 3,
       tooLarge: false,
     },
@@ -92,26 +96,74 @@ describe('PhotoStrip — video van de game (issue 239)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Speel opname.mp4 af' }));
     const video = container.querySelector('dialog video');
     expect(video?.getAttribute('controls')).not.toBeNull();
-    // Een blob-URL: een data-URL van 40 MB in een <video> zoekt traag.
+    // Een blob-URL van de bewaarde Blob, zonder omzetting.
     expect(video?.getAttribute('src')).toMatch(/^blob:/);
   });
 
-  it('rekent het moment, de lengte en de blob-URL uit', () => {
+  it('zegt het in het venster als de browser de video niet afspeelt', async () => {
+    const { container } = render(<PhotoStrip files={godotFiles} config={godot} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Speel opname.mp4 af' }));
+    fireEvent.error(container.querySelector('dialog video') as HTMLVideoElement);
+    // jsdom kent showModal niet: het venster is er, maar dicht (hidden).
+    expect(screen.getByRole('alert', { hidden: true }).textContent).toContain(
+      'Deze browser kan opname.mp4 niet afspelen',
+    );
+    const link = screen.getByRole('link', { name: 'Bewaar de video', hidden: true });
+    expect(link.getAttribute('download')).toBe('opname.mp4');
+  });
+
+  it('toont bij een andere video onder dezelfde naam niet het beeld van de vorige', async () => {
+    let klaar: (b: VideoBeeld) => void = () => {};
+    const { rerender, container } = render(<PhotoStrip files={godotFiles} config={godot} />);
+    await screen.findByAltText('Beeld uit opname.mp4');
+    vi.mocked(stilBeeld).mockImplementationOnce(
+      () =>
+        new Promise<VideoBeeld>((r) => {
+          klaar = r;
+        }),
+    );
+    const volgende = {
+      ...godotFiles,
+      'opname.mp4': { ...godotFiles['opname.mp4'], blob: new Blob([new Uint8Array([7])]) },
+    };
+    rerender(<PhotoStrip files={volgende} config={godot} />);
+    expect(screen.queryByAltText('Beeld uit opname.mp4')).toBeNull();
+    expect(screen.getByText('Video laden…')).toBeTruthy();
+    // Een schermlezer hoort dat het voorbeeld er nog niet is.
+    expect(
+      screen.getByRole('button', { name: 'Speel opname.mp4 af (het voorbeeld wordt nog gemaakt)' }),
+    ).toBeTruthy();
+    // De PDF wacht tot het nieuwe beeld er is.
+    const wachten = wachtOpBeelden(container, 2000);
+    let gewacht = false;
+    wachten.then(() => {
+      gewacht = true;
+    });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(gewacht).toBe(false);
+    await act(async () => klaar({ beeld: 'data:image/jpeg;base64,bmlldXc=', duur: 5 }));
+    await wachten;
+    expect(screen.getByAltText('Beeld uit opname.mp4').getAttribute('src')).toBe(
+      'data:image/jpeg;base64,bmlldXc=',
+    );
+  });
+
+  it('zegt bij een video zonder voorbeeld dat de browser hem niet afspeelt', async () => {
+    vi.mocked(stilBeeld).mockResolvedValueOnce({ beeld: null, duur: null });
+    render(<PhotoStrip files={godotFiles} config={godot} />);
+    expect(
+      await screen.findByRole('button', {
+        name: 'Open opname.mp4 (deze browser kan hem waarschijnlijk niet afspelen)',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('Geen voorbeeld')).toBeTruthy();
+  });
+
+  it('rekent het moment en de lengte uit', () => {
     expect(beeldMoment(32)).toBe(1);
     expect(beeldMoment(1.5)).toBe(0.5);
     expect(beeldMoment(Number.NaN)).toBe(0);
     expect(duurTekst(32.4)).toBe('0:32');
     expect(duurTekst(65)).toBe('1:05');
-    const maak = vi.fn(() => 'blob:x');
-    const oud = URL.createObjectURL;
-    URL.createObjectURL = maak;
-    try {
-      expect(naarBlobUrl('data:video/mp4;base64,AQID')).toBe('blob:x');
-      const blob = (maak.mock.calls[0] as unknown as [Blob])[0];
-      expect(blob.type).toBe('video/mp4');
-      expect(blob.size).toBe(3);
-    } finally {
-      URL.createObjectURL = oud;
-    }
   });
 });

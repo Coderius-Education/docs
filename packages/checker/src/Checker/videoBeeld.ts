@@ -2,28 +2,6 @@
 // kan geen video bevatten, dus de strip toont een stilstaand beeld uit de
 // video, met de lengte erbij; een klik speelt hem af.
 
-/**
- * Een blob-URL voor een video die als data-URL is ingelezen (en zo bij de
- * beoordeling bewaard). Een video van 40 MB als data-URL in een `<video>`
- * zoekt traag en houdt de tekst twee keer in het geheugen. Zonder
- * `URL.createObjectURL` (node) blijft het de data-URL.
- */
-export function naarBlobUrl(dataUrl: string): string {
-  if (typeof URL.createObjectURL !== 'function') return dataUrl;
-  const m = /^data:([^;,]*)(;base64)?,/.exec(dataUrl);
-  if (!m) return dataUrl;
-  const data = dataUrl.slice(m[0].length);
-  let bytes: Uint8Array;
-  if (m[2]) {
-    const tekst = atob(data);
-    bytes = new Uint8Array(tekst.length);
-    for (let i = 0; i < tekst.length; i++) bytes[i] = tekst.charCodeAt(i);
-  } else {
-    bytes = new TextEncoder().encode(decodeURIComponent(data));
-  }
-  return URL.createObjectURL(new Blob([bytes], { type: m[1] || 'video/mp4' }));
-}
-
 /** "0:32", "1:05", "12:00". */
 export function duurTekst(seconden: number): string {
   const s = Math.max(0, Math.round(seconden));

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CheckerConfig, ProjectFile, ProjectFiles } from '../types';
 import styles from './PhotoStrip.module.css';
-import { type VideoBeeld, duurTekst, naarBlobUrl, stilBeeld } from './videoBeeld';
+import { type VideoBeeld, duurTekst, stilBeeld } from './videoBeeld';
 
 // Afbeeldingen worden al als data-URL ingelezen door readFiles.ts, maar tot nu
 // toe alleen om ze naar de online editor te kunnen sturen — ze werden nergens
@@ -35,7 +35,9 @@ export function PhotoStrip({ files, config }: PhotoStripProps) {
   if (imageKinds.length === 0 && videoKinds.length === 0) return null;
 
   const items = Object.values(files)
-    .filter((f) => (imageKinds.includes(f.kind) || videoKinds.includes(f.kind)) && f.content)
+    .filter(
+      (f) => (imageKinds.includes(f.kind) && f.content) || (videoKinds.includes(f.kind) && f.blob),
+    )
     .sort((a, b) => a.path.localeCompare(b.path));
 
   if (items.length === 0) return null;
@@ -98,8 +100,7 @@ export function PhotoStrip({ files, config }: PhotoStripProps) {
               </button>
             </div>
             {groot.soort === 'video' ? (
-              // biome-ignore lint/a11y/useMediaCaption: een opname van een game, zonder gesproken tekst
-              <video className={styles.grootBeeld} src={groot.src} controls autoPlay />
+              <GrootVideo key={groot.src} src={groot.src} naam={groot.naam} />
             ) : (
               <img className={styles.grootBeeld} src={groot.src} alt={groot.naam} />
             )}
@@ -110,36 +111,76 @@ export function PhotoStrip({ files, config }: PhotoStripProps) {
   );
 }
 
+/**
+ * De video in het venster. Speelt de browser hem niet af (een .mov in HEVC
+ * in Chrome), dan zegt het venster dat, met een link om hem te bewaren:
+ * eerst bleef het venster dan leeg.
+ */
+function GrootVideo({ src, naam }: { src: string; naam: string }) {
+  const [fout, setFout] = useState(false);
+  if (fout) {
+    return (
+      <p className={styles.videoFout} role="alert">
+        Deze browser kan {naam} niet afspelen.{' '}
+        <a href={src} download={naam.split('/').pop()}>
+          Bewaar de video
+        </a>{' '}
+        en open hem met een videospeler.
+      </p>
+    );
+  }
+  return (
+    // biome-ignore lint/a11y/useMediaCaption: een opname van een game, zonder gesproken tekst
+    <video
+      className={styles.grootBeeld}
+      src={src}
+      controls
+      autoPlay
+      onError={() => setFout(true)}
+    />
+  );
+}
+
 function VideoItem({ file, onOpen }: { file: ProjectFile; onOpen: (g: Groot) => void }) {
   const [url, setUrl] = useState<string | null>(null);
   const [beeld, setBeeld] = useState<VideoBeeld | null>(null);
 
   useEffect(() => {
-    const dataUrl = file.content ?? '';
-    const blob = naarBlobUrl(dataUrl);
-    setUrl(blob);
+    if (!file.blob) return;
+    const blobUrl = URL.createObjectURL(file.blob);
+    setUrl(blobUrl);
+    // Een andere video onder dezelfde naam (de volgende leerling): eerst stond
+    // tot het nieuwe beeld klaar was dat van de vorige erbij, ook in de PDF.
+    setBeeld(null);
     let weg = false;
-    stilBeeld(blob).then((b) => {
+    stilBeeld(blobUrl).then((b) => {
       if (!weg) setBeeld(b);
     });
     return () => {
       weg = true;
-      if (blob !== dataUrl) URL.revokeObjectURL(blob);
+      URL.revokeObjectURL(blobUrl);
     };
-  }, [file.content]);
+  }, [file.blob]);
 
   const duur = beeld?.duur != null ? `, ${duurTekst(beeld.duur)}` : '';
   // Kan de browser hem niet afspelen, dan zegt de strip dat; in de PDF staat
   // dan alleen de naam.
   const onspeelbaar = beeld !== null && beeld.beeld === null;
+  const label =
+    beeld === null
+      ? `Speel ${file.path} af (het voorbeeld wordt nog gemaakt)`
+      : onspeelbaar
+        ? `Open ${file.path} (deze browser kan hem waarschijnlijk niet afspelen)`
+        : `Speel ${file.path} af`;
 
   return (
-    <li className={styles.item}>
+    // De PDF wacht tot elk beeld er is (wachtOpBeelden in exportPdf.ts).
+    <li className={styles.item} data-video-laden={beeld === null ? '' : undefined}>
       <button
         type="button"
         className={`${styles.knop} ${styles.videoKnop}`}
         onClick={() => url && onOpen({ soort: 'video', src: url, naam: file.path })}
-        aria-label={`Speel ${file.path} af`}
+        aria-label={label}
         disabled={url === null}
       >
         {beeld?.beeld ? (
@@ -155,7 +196,7 @@ function VideoItem({ file, onOpen }: { file: ProjectFile; onOpen: (g: Groot) => 
       </button>
       <span className={styles.naam}>
         Video{duur}: {file.path}
-        {onspeelbaar && ' (deze browser kan hem misschien niet afspelen)'}
+        {onspeelbaar && ' (deze browser kan hem waarschijnlijk niet afspelen)'}
       </span>
     </li>
   );

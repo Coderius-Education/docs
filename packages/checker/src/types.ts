@@ -21,6 +21,13 @@ export interface ProjectFile {
   kind: string;
   /** Tekstinhoud (voor tekst-kinds), data-URL (voor image-kinds), of null. */
   content: string | null;
+  /**
+   * Een video (video-kinds) als Blob. IndexedDB bewaart hem zo zonder
+   * omzetting, en uit een gekozen bestand leest de browser pas iets als hij
+   * hem afspeelt of bewaart: als data-URL was hij een derde groter, en las
+   * ook de pagina van de leerling elke video helemaal in.
+   */
+  blob?: Blob;
   sizeBytes: number;
   tooLarge: boolean;
 }

@@ -600,7 +600,9 @@ describe('readUploadedFiles — video van de game (issue 239)', () => {
     videoKinds: ['video'],
   };
 
-  it('leest een video in als data-URL, een .mov als mp4 zodat Chrome hem afspeelt', async () => {
+  const bytes = async (b?: Blob) => (b ? Array.from(new Uint8Array(await b.arrayBuffer())) : null);
+
+  it('neemt een video mee als Blob, een .mov als mp4 zodat Chrome hem afspeelt', async () => {
     const { files, warnings } = await readUploadedFiles(
       [
         makeFile('game/speler.gd', 'extends Node'),
@@ -610,8 +612,25 @@ describe('readUploadedFiles — video van de game (issue 239)', () => {
       metVideo,
     );
     expect(warnings).toEqual([]);
-    expect(files['opname.mp4'].content).toBe('data:video/mp4;base64,AQID');
-    expect(files['Schermopname.mov'].content).toMatch(/^data:video\/mp4;base64,/);
+    // Geen data-URL: die was een derde groter in de opslag van de docent.
+    expect(files['opname.mp4'].content).toBeNull();
+    expect(files['opname.mp4'].blob?.type).toBe('video/mp4');
+    expect(await bytes(files['opname.mp4'].blob)).toEqual([1, 2, 3]);
+    expect(files['Schermopname.mov'].blob?.type).toBe('video/mp4');
+  });
+
+  it('leest een gekozen video niet in: de Blob verwijst naar het bestand', async () => {
+    const video = makeFile('game/opname.mp4', new Uint8Array([1, 2, 3]));
+    Object.defineProperty(video, 'arrayBuffer', {
+      value: () => {
+        throw new Error('de video had niet ingelezen mogen worden');
+      },
+    });
+    const { files } = await readUploadedFiles(
+      [makeFile('game/speler.gd', 'extends Node'), video],
+      metVideo,
+    );
+    expect(files['opname.mp4'].blob?.size).toBe(3);
   });
 
   it('pakt een video uit een zip uit, naast een losse video', async () => {
@@ -623,8 +642,27 @@ describe('readUploadedFiles — video van de game (issue 239)', () => {
       [makeFile('project.zip', zip), makeFile('los.mp4', new Uint8Array([1]))],
       metVideo,
     );
-    expect(files['game/demo.webm'].content).toBe('data:video/webm;base64,CQk=');
-    expect(files['los.mp4'].content).toBe('data:video/mp4;base64,AQ==');
+    expect(files['game/demo.webm'].blob?.type).toBe('video/webm');
+    expect(await bytes(files['game/demo.webm'].blob)).toEqual([9, 9]);
+    expect(await bytes(files['los.mp4'].blob)).toEqual([1]);
+  });
+
+  it('pakt uit een zip niet meer video uit dan er gelezen wordt, en zegt welke viel', async () => {
+    const helft = Math.floor(MAX_VIDEO_TOTAL_SIZE / 2) - 10;
+    const zip = zipSync(
+      {
+        'game/speler.gd': new TextEncoder().encode('extends Node'),
+        'game/a.mp4': new Uint8Array(helft),
+        'game/b.mp4': new Uint8Array(helft),
+        'game/c.mp4': new Uint8Array(helft),
+      },
+      { level: 0 },
+    );
+    const { files, warnings } = await readUploadedFiles([makeFile('p.zip', zip)], metVideo);
+    expect(files['a.mp4'].blob).toBeDefined();
+    expect(files['b.mp4'].blob).toBeDefined();
+    expect(files['c.mp4'].blob).toBeUndefined();
+    expect(warnings.join(' ')).toContain('c.mp4');
   });
 
   it('noemt een te grote video zonder hem in te lezen', async () => {
@@ -635,7 +673,7 @@ describe('readUploadedFiles — video van de game (issue 239)', () => {
       ],
       metVideo,
     );
-    expect(files['lang.mp4'].content).toBeNull();
+    expect(files['lang.mp4'].blob).toBeUndefined();
     expect(files['lang.mp4'].tooLarge).toBe(true);
     expect(warnings.join(' ')).toContain('lang.mp4');
     expect(warnings.join(' ')).toContain('kortere video');
@@ -648,9 +686,9 @@ describe('readUploadedFiles — video van de game (issue 239)', () => {
       [groot('game/a.mp4'), groot('game/b.mp4'), groot('game/c.mp4')],
       metVideo,
     );
-    expect(files['a.mp4'].content).not.toBeNull();
-    expect(files['b.mp4'].content).not.toBeNull();
-    expect(files['c.mp4'].content).toBeNull();
+    expect(files['a.mp4'].blob).toBeDefined();
+    expect(files['b.mp4'].blob).toBeDefined();
+    expect(files['c.mp4'].blob).toBeUndefined();
     expect(warnings.join(' ')).toContain('Eén korte video is genoeg');
   });
 
@@ -671,7 +709,7 @@ describe('readUploadedFiles — video van de game (issue 239)', () => {
       ],
       { ...metVideo, videoKinds: undefined },
     );
-    expect(files['a.mp4'].content).toBeNull();
+    expect(files['a.mp4'].blob).toBeUndefined();
     expect(warnings).toEqual([]);
   });
 });

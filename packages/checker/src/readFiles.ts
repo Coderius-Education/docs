@@ -25,8 +25,8 @@ export const FOTO_RAND = 1600;
 const FOTO_HOUDEN = 1024 * 1024;
 // Een video van de game (Godot): een opname van een halve minuut met de
 // Xbox Game Bar van Windows of de schermopname van macOS is 10 tot 40 MB.
-// Hij wordt helemaal ingelezen en bij de beoordeling bewaard, dus niet
-// onbegrensd; een video kan de browser niet verkleinen.
+// Hij wordt bij de beoordeling bewaard, in de browser van de docent, dus
+// niet onbegrensd; een video kan de browser niet verkleinen.
 export const MAX_VIDEO_FILE_SIZE = 60 * 1024 * 1024;
 export const MAX_VIDEO_TOTAL_SIZE = 120 * 1024 * 1024;
 
@@ -175,7 +175,7 @@ export interface ReadOptions {
   classify: (path: string) => string;
   textKinds: string[];
   imageKinds?: string[];
-  /** Kinds die als video (data-URL) worden ingelezen, zonder verkleinen. */
+  /** Kinds die als video (Blob, zie ProjectFile.blob) worden meegenomen. */
   videoKinds?: string[];
   /**
    * Hoe een grote foto kleiner wordt; standaard met een canvas in de browser.
@@ -209,12 +209,15 @@ interface RawEntry {
   size: number;
   /** null als de bytes niet beschikbaar zijn (bewust niet gedecomprimeerd). */
   getBytes: (() => Promise<Uint8Array>) | null;
+  /** Het bestand als Blob, zonder het in te lezen (alleen een gekozen bestand). */
+  getBlob?: (type: string) => Blob;
 }
 
 function fileToRawEntry(file: File, relativePath: string): RawEntry {
   return {
     relativePath,
     size: file.size,
+    getBlob: (type) => file.slice(0, file.size, type),
     getBytes: async () => {
       try {
         return new Uint8Array(await file.arrayBuffer());
@@ -309,6 +312,8 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
   const videoKinds = opts.videoKinds ?? [];
   const meta: { name: string; size: number }[] = [];
   const bytes = new Uint8Array(await file.arrayBuffer());
+  // Uitpakken kost geheugen: niet meer video dan er straks gelezen wordt.
+  let videoTeUitpakken = MAX_VIDEO_TOTAL_SIZE;
 
   let unzipped: Record<string, Uint8Array>;
   try {
@@ -327,7 +332,9 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
         const kind = opts.classify(f.name);
         const wantText = opts.textKinds.includes(kind) && size <= MAX_TEXT_FILE_SIZE;
         const wantImage = imageKinds.includes(kind) && size <= maxFoto(opts);
-        const wantVideo = videoKinds.includes(kind) && size <= MAX_VIDEO_FILE_SIZE;
+        const wantVideo =
+          videoKinds.includes(kind) && size <= MAX_VIDEO_FILE_SIZE && size <= videoTeUitpakken;
+        if (wantVideo) videoTeUitpakken -= size;
         // Een zip in een zip pakken we uit als hij het enige is (zie onder).
         const wantZip = diepte === 0 && /\.zip$/i.test(f.name);
         return wantText || wantImage || wantVideo || wantZip;
@@ -493,6 +500,7 @@ async function entriesToProjectFiles(
     const isVideoKind = videoKinds.includes(kind);
 
     let content: string | null = null;
+    let blob: Blob | undefined;
     let tooLarge = false;
 
     // De grootte-check staat vóór de getBytes-guard, want bij een zip zijn de
@@ -534,16 +542,26 @@ async function entriesToProjectFiles(
     } else if (isVideoKind && entry.size > MAX_VIDEO_FILE_SIZE) {
       tooLarge = true;
       teGroteVideos.push(path);
-    } else if (isVideoKind && entry.getBytes) {
-      if (entry.size > videoBudget) {
-        teVeelVideos.push(path);
-      } else {
-        content = await bytesToDataUrl(await entry.getBytes(), mimeTypeForPath(path));
-        videoBudget -= entry.size;
-      }
+    } else if (isVideoKind && (entry.size > videoBudget || (!entry.getBlob && !entry.getBytes))) {
+      // Ook een video die het uitpakken van een zip al oversloeg: die telde
+      // daar voor het totaal.
+      teVeelVideos.push(path);
+    } else if (isVideoKind) {
+      const type = mimeTypeForPath(path);
+      blob = entry.getBlob
+        ? entry.getBlob(type)
+        : new Blob([(await entry.getBytes?.()) as BlobPart], { type });
+      videoBudget -= entry.size;
     }
 
-    files[path] = { path, kind, content, sizeBytes: entry.size, tooLarge };
+    files[path] = {
+      path,
+      kind,
+      content,
+      sizeBytes: entry.size,
+      tooLarge,
+      ...(blob ? { blob } : {}),
+    };
   }
 
   // Welke: eerst stond er alleen een aantal, en als main.py zelf te groot
