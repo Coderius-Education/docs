@@ -1,0 +1,61 @@
+---
+title: Inleiding
+sidebar_position: 3
+---
+
+# Inleiding
+
+<Definitie gewoneTaal="waarom je dit onderzocht, welke vraag je stelt, en wat de lezer verder in je werkstuk tegenkomt.">
+
+De **inleiding** is het eerste hoofdstuk van je profielwerkstuk. Je vertelt wat je op het onderwerp bracht en waarom het ertoe doet, je stelt je hoofdvraag en deelvragen, en je laat zien hoe de rest van je werkstuk is opgebouwd.
+
+</Definitie>
+
+## Wat hoort erin
+
+Een inleiding werkt als een trechter. Je begint bij iets wat de lezer kan zien of herkennen, en elke alinea brengt hem dichter bij jouw vraag. Meestal in deze volgorde:
+
+1. Aanleiding: wat bracht je op dit onderwerp? Een waarneming, een probleem op school, een nieuwsbericht.
+2. Belang: waarom is het de moeite waard om uit te zoeken, en voor wie?
+3. Hoofdvraag en deelvragen: precies zoals je ze onderzocht hebt, de deelvragen als genummerde lijst. Zie [hoofdvraag](site:onderzoek/vragen/hoofdvraag) en [deelvragen](site:onderzoek/vragen/deelvragen).
+4. Hypothese, als je die hebt. Hier noem je hem kort; waar hij vandaan komt, laat je in de [achtergrond](site:onderzoek/schrijven/achtergrond) zien. Zie [hypothese](site:onderzoek/vragen/hypothese).
+5. Leeswijzer: per hoofdstuk één zin over wat erin staat.
+
+Zo kan dat klinken bij een werkstuk natuurkunde, met de leeswijzer ingekort:
+
+> Op het dak van onze school liggen sinds vorig jaar zonnepanelen. De conciërge vertelde dat ze op de heetste dagen van de zomer minder stroom leverden dan hij had verwacht, terwijl de zon dan volop scheen.
+>
+> De school wil weten hoeveel stroom de panelen over een heel jaar opleveren. Daarvoor moet ze weten hoe groot dat verlies op warme dagen is.
+>
+> Mijn hoofdvraag is: *Hoe hangt de stroomopbrengst van een zonnepaneel op het dak van onze school af van de temperatuur van het paneel?* Ik verwacht dat de opbrengst daalt als het paneel warmer wordt.
+>
+> In hoofdstuk 2 lees je hoe een zonnecel werkt en wat er bekend is over het effect van temperatuur. Hoofdstuk 3 beschrijft hoe ik de temperatuur en de opbrengst van één paneel mat. (…)
+
+Na vier korte alinea's weet de lezer wat er speelt, waarom het telt, welke vraag je stelt en wat je verwacht. Meer hoeft een inleiding niet te doen. Reken op ongeveer een tiende van je tekst.
+
+## Wat hoort er niet in
+
+- Wat je vond. "Uit mijn onderzoek blijkt dat…" hoort in je resultaten en je conclusie. De lezer moet eerst weten hoe je het onderzocht, anders kan hij je uitkomst niet beoordelen.
+- De theorie. Definities en wat de literatuur zegt, staan in de achtergrond. In de inleiding is één zin genoeg die het onderwerp plaatst.
+- Je methode in detail. In de leeswijzer zeg je in één zin wat voor onderzoek het is; hoe je het precies deed, staat in de [methodologie](site:onderzoek/schrijven/methodologie).
+- Een begin bij het begin der tijden. "Energie is heel belangrijk in onze samenleving" past boven elk werkstuk over energie en brengt de lezer nergens heen. Begin bij jouw aanleiding.
+- Hoe het samenwerken ging en wie je wilt bedanken. Dat hoort in een voorwoord, als je school daarom vraagt. Een persoonlijke aanleiding mag wel in de inleiding, als hij naar je vraag leidt.
+
+:::caution[Valkuil]
+Je schrijft de inleiding aan het begin van het project en kijkt er daarna niet meer naar. Intussen is je hoofdvraag scherper geworden of een deelvraag afgevallen, en nu stelt de inleiding een andere vraag dan de [conclusie](site:onderzoek/schrijven/conclusie) beantwoordt. Herschrijf de inleiding als laatste, en leg dan je hoofdvraag uit de inleiding woord voor woord naast die in je conclusie.
+:::
+
+<WelNiet
+  wel="‘De conciërge vertelde dat de zonnepanelen op de heetste dagen minder stroom leverden.’ Een aanleiding die naar jouw vraag leidt."
+  niet="‘Tegenwoordig is duurzaamheid een belangrijk onderwerp.’ Dat geldt voor honderd werkstukken, en de lezer weet nog niet waar het jouwe over gaat."
+/>
+
+Bij [ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht) is de aanleiding een probleem en de hoofdvraag een ontwerpvraag. In plaats van een hypothese zeg je dat je je ontwerp toetst aan eisen die je vooraf opstelt; welke eisen dat zijn, werk je verderop uit. Hoe je zo'n werkstuk verder opbouwt, lees je bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
+
+## Hangt samen met
+
+- [Hoofdvraag](site:onderzoek/vragen/hoofdvraag): hoe je van aanleiding naar een goede vraag komt
+- [Deelvragen](site:onderzoek/vragen/deelvragen): de stappen naar je antwoord, die je in de inleiding opsomt
+- [Hypothese](site:onderzoek/vragen/hypothese): wat je verwacht, en welke eisen hij moet halen
+- [Conclusie](site:onderzoek/schrijven/conclusie): waar de vraag uit je inleiding zijn antwoord krijgt, in dezelfde woorden
+- [De opbouw van je profielwerkstuk](site:onderzoek/schrijven/opbouw): waarom je de inleiding als laatste herschrijft

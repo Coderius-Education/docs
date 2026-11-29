@@ -13,6 +13,7 @@ export const hoofdstukken = [
   },
   { id: 'opzet', naam: 'Onderzoek opzetten', mappen: ['opzet', 'gegevens'] },
   { id: 'literatuurstudie', naam: 'Literatuurstudie', mappen: ['literatuurstudie'] },
+  { id: 'schrijven', naam: 'Wetenschappelijk schrijven', mappen: ['schrijven'] },
   { id: 'academie', naam: 'De academische wereld', mappen: ['academie'] },
 ];
 

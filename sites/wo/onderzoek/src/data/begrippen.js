@@ -681,6 +681,73 @@ const begrippen = {
     lang: 'De indeling van Hume van alle zinvolle uitspraken in analytische (a priori) en synthetische (a posteriori); de namen zelf zijn later door Kant bedacht. Wat in geen van beide vakken past, noemde Hume onzin.',
     url: '/kennisleer/vork-van-hume',
   },
+  // Wetenschappelijk schrijven (november 2026)
+  inleiding: {
+    term: 'Inleiding',
+    kort: 'Het eerste hoofdstuk van je werkstuk: aanleiding, belang, hoofdvraag en deelvragen, en een leeswijzer.',
+    lang: 'Het eerste hoofdstuk van je profielwerkstuk, opgebouwd als een trechter van aanleiding en belang naar je hoofdvraag, je deelvragen en eventueel je hypothese. Een leeswijzer zegt per hoofdstuk wat erin staat; wat je vond, hoort er niet in.',
+    url: '/schrijven/inleiding',
+  },
+  achtergrond: {
+    term: 'Achtergrond (theoretisch kader)',
+    kort: 'Het hoofdstuk waarin je laat zien wat er al bekend is, geordend per onderwerp en niet per bron.',
+    lang: 'Het hoofdstuk, ook wel theoretisch kader genoemd, waarin je de begrippen uit je vraag definieert en ordent wat de literatuur zegt. Het loopt uit op je hypothese of op wat nog niet bekend is.',
+    url: '/schrijven/achtergrond',
+  },
+  synthese: {
+    term: 'Synthese',
+    kort: 'Bronnen samen tot één verhaal verwerken: vergelijken waar ze het eens of oneens zijn, in plaats van ze een voor een samen te vatten.',
+    lang: 'In een theoretisch kader orden je wat bronnen zeggen per onderwerp en vergelijk je ze. Zo ontstaat één verhaal dat uitloopt op je eigen vraag, in plaats van een rij losse samenvattingen.',
+    url: '/schrijven/achtergrond',
+  },
+  methodologie: {
+    term: 'Methodologie',
+    kort: 'Het hoofdstuk dat zo precies beschrijft hoe je onderzocht, dat een ander het kan overdoen.',
+    lang: 'Het hoofdstuk waarin je in de verleden tijd beschrijft wie of wat je onderzocht, met welke materialen, in welke stappen, hoe je mat en hoe je de gegevens verwerkte. Het hoort bij de spelregel transparant: een ander moet je onderzoek kunnen herhalen.',
+    url: '/schrijven/methodologie',
+  },
+  resultaten: {
+    term: 'Resultaten',
+    kort: 'Het hoofdstuk waarin je laat zien wat je onderzoek opleverde, zonder uitleg of mening.',
+    lang: 'Het hoofdstuk van je verslag waarin je je gegevens per deelvraag laat zien in tabellen, figuren en tekst. Wat de uitkomsten betekenen, staat er niet in; dat bespreek je in de discussie.',
+    url: '/schrijven/resultaten',
+  },
+  uitschieter: {
+    term: 'Uitschieter',
+    kort: 'Een meting die ver van de andere metingen ligt.',
+    lang: 'Een meting die ver van de rest ligt, door toeval, een meetfout of iets bijzonders. Je laat hem in je resultaten zien en zegt of je hem hebt meegeteld; weglaten omdat hij niet past, mag niet.',
+    url: '/schrijven/resultaten',
+  },
+  discussie: {
+    term: 'Discussie',
+    kort: 'Het hoofdstuk waarin je uitlegt wat je resultaten betekenen en hoe zeker ze zijn.',
+    lang: 'Het hoofdstuk waarin je je resultaten uitlegt, ze vergelijkt met eerder onderzoek en zegt of je hypothese standhoudt. Je noemt er ook de beperkingen van je onderzoek, wat die betekenen voor je antwoord, en wat een vervolgonderzoek zou moeten doen.',
+    url: '/schrijven/discussie',
+  },
+  beperking: {
+    term: 'Beperking',
+    kort: 'Een zwak punt van je onderzoek waardoor je antwoord minder zeker is of voor minder mensen geldt.',
+    lang: 'Een zwak punt van je onderzoek, zoals een kleine groep, een meting die niet precies meet wat je wilt weten, of een storende variabele. In de discussie noem je de belangrijkste beperkingen en zeg je wat ze betekenen voor je antwoord.',
+    url: '/schrijven/discussie',
+  },
+  tussenconclusie: {
+    term: 'Tussenconclusie',
+    kort: 'Een korte conclusie na één experiment: wat eruit kwam en wat je daardoor in het volgende experiment deed.',
+    lang: 'Een korte conclusie aan het eind van het hoofdstuk van één experiment, als experimenten op elkaar voortbouwen. Hij geeft de uitkomst en wat je daardoor in het volgende experiment deed; uitleg en beperkingen horen in de discussie.',
+    url: '/schrijven/meer-experimenten',
+  },
+  parafraseren: {
+    term: 'Parafraseren',
+    kort: 'Weergeven wat een bron zegt in je eigen woorden en zinsbouw, met een verwijzing.',
+    lang: 'Weergeven wat een bron zegt in je eigen woorden en zinsbouw, met een verwijzing naar die bron. Een paar woorden van een zin vervangen is geen parafrase maar plagiaat.',
+    url: '/schrijven/verwijzen',
+  },
+  literatuurlijst: {
+    term: 'Literatuurlijst',
+    kort: 'De lijst achter je conclusie met de volledige gegevens van elke bron waarnaar je in de tekst verwijst.',
+    lang: 'De lijst achter je conclusie met de volledige gegevens van elke bron waarnaar je in de tekst verwijst, op alfabet van de achternaam van de eerste auteur. Elke bron in de lijst komt in de tekst voor, en omgekeerd.',
+    url: '/schrijven/verwijzen',
+  },
 };
 
 export default begrippen;

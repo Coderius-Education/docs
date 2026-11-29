@@ -98,6 +98,22 @@ Hoort bij het vak wetenschapsoriëntatie en staat op https://wo.coderius.nl/onde
   of "combineren") opent met "Het verband in één zin". Op een werkvorm met een kolom "Van wie?"
   staat elke uitspraak uit die kolom maar één keer op de pagina: anders verklapt het blad zelf
   van wie hij is.
+- **Wetenschappelijk schrijven** (`docs/schrijven/`, november 2026): de opbouw van het
+  profielwerkstuk in acht vaste onderdelen, in de volgorde van de opdrachtgever: titelpagina,
+  inhoudsopgave, inleiding, achtergrond, methodologie, resultaten, discussie, conclusie (daarna
+  literatuurlijst en bijlagen). De tabel op `opbouw.mdx` legt vast wat in elk onderdeel hoort en
+  wat niet; de pagina per onderdeel heeft `## Wat hoort erin` en `## Wat hoort er niet in`, en
+  mag niet van die tabel afwijken. De twee grenzen waar leerlingen het vaakst de mist in gaan,
+  hebben een verbandpagina (resultaten vs. discussie, discussie vs. conclusie). `meer-experimenten`
+  geeft de keuzeregel bij meer experimenten (los: dezelfde nummering in methodologie en resultaten;
+  voortbouwend: een hoofdstuk per experiment met een tussenconclusie; per deelvraag), en
+  `ontwerp-beschrijven` dezelfde onderdelen bij ontwerpgericht onderzoek. Geen doorlopend voorbeeld:
+  elke pagina heeft eigen, korte voorbeelden uit verschillende vakken (keuze van de opdrachtgever).
+  Een hypothese "houdt stand" of "wordt verworpen". APA volgt de zevende editie in het Nederlands
+  (`verwijzen.md`). De werkvormen `welk-deel` (kaartjesvel in drie kolommen, `kaartjesvel-drie`,
+  één A4) en `skelet-profielwerkstuk` (`ruimte-groot`, `ruimte-middel`, voor- en achterkant)
+  horen erbij. `src/data/schrijven.test.ts` bewaakt de acht onderdelen in de tabel en hun
+  pagina's, de vaste koppen, de sidebar en de quizantwoorden.
 - Twee categorieën met hetzelfde label in de sidebar (Denkers bij Kennisleer en bij
   Wetenschapsfilosofie) krijgen elk een eigen `key`: anders geven ze dezelfde vertaalsleutel
   en stopt de build.

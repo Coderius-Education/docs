@@ -213,6 +213,35 @@ const sidebars = {
     },
     {
       type: 'category',
+      label: 'Wetenschappelijk schrijven',
+      items: [
+        'schrijven/opbouw',
+        {
+          type: 'category',
+          label: 'De onderdelen',
+          items: [
+            'schrijven/titelpagina-en-inhoudsopgave',
+            'schrijven/inleiding',
+            'schrijven/achtergrond',
+            'schrijven/methodologie',
+            'schrijven/resultaten',
+            'schrijven/discussie',
+            'schrijven/conclusie',
+          ],
+        },
+        {
+          type: 'category',
+          label: 'De lastige grenzen',
+          items: ['schrijven/resultaten-vs-discussie', 'schrijven/discussie-vs-conclusie'],
+        },
+        'schrijven/meer-experimenten',
+        'schrijven/ontwerp-beschrijven',
+        'schrijven/schrijfstijl',
+        'schrijven/verwijzen',
+      ],
+    },
+    {
+      type: 'category',
       label: 'De academische wereld',
       items: [
         'academie/academische-wereld',
@@ -231,6 +260,8 @@ const sidebars = {
         'werkvormen/van-vijftig-naar-drie',
         'werkvormen/methoden-kennisleer',
         'werkvormen/wetenschapsfilosofie-op-een-vel',
+        'werkvormen/welk-deel',
+        'werkvormen/skelet-profielwerkstuk',
       ],
     },
     'termen',

@@ -332,6 +332,37 @@
   min-height: 3.6cm;
 }
 
+/* Kleinere kaartjes met een zin erop, in drie kolommen (werkvorm Welk deel?):
+   zo passen zes naamkaartjes en twintig zinnen op één A4. */
+.kaartjesvel-drie {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0.4rem 0;
+}
+
+.kaartjesvel-drie .kaartje {
+  min-height: 2cm;
+  gap: 0.1rem;
+  padding: 1.2rem 0.6rem 0.4rem;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.kaartjesvel-drie .kaartje-naam {
+  min-height: 1.4cm;
+  padding: 0.4rem 0.6rem;
+}
+
+/* Meer schrijfruimte per rij (werkvorm Het skelet van je profielwerkstuk):
+   een paar regels per onderdeel van het eigen werkstuk. Twee klassen, zodat
+   het ook de printregel van invulschema-kort wint. */
+.invulschema.ruimte-groot {
+  --schrijfruimte: 4.2cm;
+}
+
+.invulschema.ruimte-middel {
+  --schrijfruimte: 3cm;
+}
+
 .kaartje-label {
   position: absolute;
   top: 0.4rem;
