@@ -221,6 +221,7 @@ const sidebars = {
           label: 'De onderdelen',
           items: [
             'schrijven/titelpagina-en-inhoudsopgave',
+            'schrijven/samenvatting',
             'schrijven/inleiding',
             'schrijven/achtergrond',
             'schrijven/methodologie',
@@ -229,7 +230,6 @@ const sidebars = {
             'schrijven/conclusie',
           ],
         },
-        'schrijven/samenvatting',
         {
           type: 'category',
           label: 'De lastige grenzen',
@@ -237,8 +237,26 @@ const sidebars = {
         },
         'schrijven/meer-experimenten',
         'schrijven/ontwerp-beschrijven',
-        'schrijven/schrijfstijl',
-        'schrijven/verwijzen',
+        {
+          type: 'category',
+          label: 'Schrijfstijl',
+          items: [
+            'schrijven/schrijfstijl',
+            'schrijven/stellig-of-voorzichtig',
+            'schrijven/welke-tijd',
+            'schrijven/ik-of-lijdende-vorm',
+            'schrijven/getallen-en-eenheden',
+          ],
+        },
+        {
+          type: 'category',
+          label: 'Bronnen',
+          items: [
+            'schrijven/verwijzen',
+            'schrijven/literatuurlijst',
+            'schrijven/bronvermelding-in-word',
+          ],
+        },
       ],
     },
     {

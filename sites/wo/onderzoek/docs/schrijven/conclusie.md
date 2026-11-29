@@ -19,19 +19,26 @@ Een of twee zinnen per <B t="deelvraag" tekst="deelvraag"/>, in dezelfde volgord
 
 Ook een deelvraag die je met literatuur beantwoordde, krijgt hier zijn antwoord, met een verwijzing naar de paragraaf van je achtergrond waar dat antwoord staat. Dat is niets nieuws: het staat al in je werkstuk.
 
+Deed je meer experimenten, dan beantwoord je hier je deelvragen, niet elk experiment apart. Een experiment dat pas onderweg ontstond, staat in je herschreven inleiding als deelvraag en krijgt hier dus ook zijn antwoord (zie [meer experimenten in één werkstuk](site:onderzoek/schrijven/meer-experimenten)).
+
 ### De hoofdvraag, letterlijk, met het antwoord
 
 Laat de <B t="hoofdvraag" tekst="hoofdvraag"/> precies zo terugkomen als in je inleiding, en beantwoord hem in de woorden van de vraag. Vraagt hij "in hoeverre", dan geef je een mate; vraagt hij "welk effect", dan noem je het effect.
 
 ### Hoe zeker het antwoord is, in één zin
 
-Geen hele rij beperkingen: die staan in de discussie. Je zegt alleen voor wie of wat het antwoord geldt, en verwijst naar de discussie. Wil je iets zeggen over meer dan je onderzocht, dan alleen met een voorbehoud: "Mogelijk geldt dit ook voor andere steden, maar dat is niet onderzocht."
+In de conclusie zeg je in één zin voor wie of wat het antwoord geldt. Waarom het niet verder reikt, en wat dat met je uitkomst doet, leg je uit in de discussie; hier verwijs je daar alleen naar.
+
+- "Dit antwoord geldt voor de leerlingen van 4 havo op mijn school." Dat zegt voor wie het geldt, en mag in de conclusie.
+- "Omdat alleen 4 havo meedeed en jongere leerlingen misschien anders reageren, kan het antwoord voor de onderbouw anders uitpakken." Dat is de reden en wat die met je uitkomst doet: discussie.
+
+Wil je iets zeggen over meer dan je onderzocht, dan alleen met een voorbehoud: "Mogelijk geldt dit ook voor andere steden, maar dat is niet onderzocht."
 
 Een voorbeeld bij een onderzoek naar supermarktprijzen, met drie deelvragen:
 
 > Uit de literatuur bleek dat de huur van een winkelpand in het centrum van een stad meestal hoger is dan aan de rand (deelvraag 1, paragraaf 2.3). Een pakket van twintig vaste producten kostte in de drie supermarkten in het centrum gemiddeld 54,20 euro, en in de drie aan de rand van de stad 49,10 euro (deelvraag 2). Het verschil zat vooral in vers fruit en groente; bij huismerken was het bijna nul (deelvraag 3).
 >
-> De hoofdvraag was: *In hoeverre zijn boodschappen in de supermarkten in het centrum van onze stad duurder dan aan de rand?* In de zes onderzochte supermarkten was hetzelfde pakket in het centrum ongeveer 10 procent duurder, vooral door de prijs van vers fruit en groente. Omdat ik zes winkels in één week vergeleek, geldt dit antwoord voor die winkels in die week; de discussie gaat daar verder op in.
+> De hoofdvraag was: *In hoeverre zijn boodschappen in de supermarkten in het centrum van onze stad duurder dan aan de rand?* In de zes onderzochte supermarkten was hetzelfde pakket in het centrum ongeveer 10 procent duurder, vooral door de prijs van vers fruit en groente. Dit antwoord geldt voor deze zes winkels in de week van het onderzoek; waarom het niet verder reikt, staat in de discussie.
 
 Lees na het schrijven je inleiding en je conclusie achter elkaar. Krijgt elke vraag uit de inleiding hier zijn antwoord, en staat er niets in de conclusie waar de inleiding niet naar vroeg?
 
@@ -40,7 +47,7 @@ Lees na het schrijven je inleiding en je conclusie achter elkaar. Krijgt elke vr
 - **Nieuwe gegevens.** Een getal, een citaat of een uitkomst die nog niet in je resultaten stond.
 - **Nieuwe bronnen.** Een vergelijking met de literatuur hoort in de discussie.
 - **Nieuwe uitleg.** Waarom het zo uitpakte, heb je al in de discussie besproken.
-- **Een lange twijfel.** Eén zin over hoe zeker het is, en een verwijzing; meer niet.
+- **Een uitleg van je beperkingen.** Eén zin over voor wie het antwoord geldt, en een verwijzing; de reden staat in de discussie.
 
 Nieuw betekent hier: iets wat nog nergens in je werkstuk staat. Ook aanbevelingen laat je weg; die staan in de discussie, bij de beperking of de uitkomst waar ze uit volgen. Vraagt je school om een paragraaf Aanbevelingen, dan komt die na de conclusie.
 
@@ -53,7 +60,7 @@ Een antwoord op een andere vraag dan je stelde. Je vroeg naar 4 havo op je eigen
 :::
 
 <WelNiet
-  wel="‘Het antwoord op de hoofdvraag is dat de tien geteste fietslampen gemiddeld 40 procent minder licht gaven dan op de verpakking stond.’ In de woorden van de vraag, en over de lampen die je testte."
+  wel="‘De hoofdvraag was: In hoeverre geven fietslampen zoveel licht als op de verpakking staat? De tien geteste lampen gaven gemiddeld 40 procent minder licht dan op de verpakking stond.’ De vraag komt letterlijk terug, het antwoord geeft een mate, en het gaat over de lampen die je testte."
   niet="‘Een consumentenrapport dat ik na mijn metingen vond, laat zien dat dit bij alle merken zo is.’ Dat is een nieuwe bron, en die hoort niet in de conclusie."
 />
 

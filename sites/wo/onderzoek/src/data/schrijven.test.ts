@@ -78,7 +78,7 @@ describe('Wetenschappelijk schrijven', () => {
     const paginas = readdirSync(SCHRIJVEN)
       .filter((naam) => /\.mdx?$/.test(naam))
       .map((naam) => `schrijven/${naam.replace(/\.mdx?$/, '')}`);
-    expect(paginas.length).toBeGreaterThanOrEqual(14);
+    expect(paginas.length).toBeGreaterThanOrEqual(21);
     const werkvormen = ['werkvormen/welk-deel', 'werkvormen/skelet-profielwerkstuk'];
     expect([...paginas, ...werkvormen].filter((id) => !inSidebar.has(id))).toEqual([]);
   });
@@ -120,7 +120,7 @@ describe('Wetenschappelijk schrijven', () => {
     const metEa = readdirSync(DOCS, { recursive: true })
       .map(String)
       .filter((pad) => /\.mdx?$/.test(pad))
-      .filter((pad) => /\be\.a\.\s*\(/.test(lees(pad)));
+      .filter((pad) => /\be\.a\.[\s,)]/.test(lees(pad)));
     expect(metEa).toEqual([]);
   });
 
@@ -133,6 +133,55 @@ describe('Wetenschappelijk schrijven', () => {
       ),
     );
     expect(met).toEqual([]);
+  });
+
+  it('het hoofdstuk noemt de methodologie nooit "de methode"', () => {
+    // "Methode" is op de site de manier van gegevens verzamelen (enquête,
+    // interview); het hoofdstuk heet Methodologie, ook in een voorbeeld-
+    // inhoudsopgave (review, november 2026).
+    const bestanden = [
+      ...readdirSync(SCHRIJVEN).map((naam) => `schrijven/${naam}`),
+      'werkvormen/welk-deel.mdx',
+      'werkvormen/skelet-profielwerkstuk.mdx',
+    ];
+    const fout = bestanden.flatMap((pad) =>
+      lees(pad)
+        .split('\n')
+        .filter((regel) => /^\s*\d+(\.\d+)?\s+Methode\b|\bin (de|je) methode\b/i.test(regel))
+        .map((regel) => `${pad}: ${regel.trim().slice(0, 60)}`),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('de pagina over hoofd- en deelvragen zet het antwoord op een deelvraag in de conclusie', () => {
+    // Daar stond "In je resultaten, per deelvraag", terwijl het hoofdstuk een
+    // deelvraag met literatuur in de achtergrond beantwoordt en de conclusie
+    // elke deelvraag kort beantwoordt.
+    const rij = lees('vragen/hoofd-en-deelvragen.mdx')
+      .split('\n')
+      .find((regel) => regel.includes('Waar komt het antwoord?'));
+    const deelvragen = rij?.split('|')[3] ?? '';
+    expect(deelvragen).toContain('conclusie');
+    expect(deelvragen).toContain('achtergrond');
+  });
+
+  it('een hypothese hoort bij een deelvraag, ook in het begrip', () => {
+    const b = (begrippen as Record<string, { kort: string; lang?: string }>).hypothese;
+    expect(b.kort).toContain('deelvraag');
+    expect(`${b.kort} ${b.lang}`).not.toMatch(/\(deel\)vraag|niet klopt/);
+  });
+
+  it('het hoofdstuk geeft geen advies over hoe lang een onderdeel is', () => {
+    // Op verzoek van de opdrachtgever (november 2026): de overzichtspagina had
+    // een tabel met het deel van de tekst per onderdeel, de verbandpagina een
+    // rij Lengte en de samenvatting een aantal woorden. De lengte bepaalt de
+    // school.
+    const lengte =
+      /hoe lang is|\*\*Lengte\*\*|\d+ tot \d+ woorden|een (tiende|vijfde|zesde|twintigste|kwart) van je tekst|deel van de tekst/i;
+    const fout = readdirSync(SCHRIJVEN).filter((naam) =>
+      lengte.test(readFileSync(join(SCHRIJVEN, naam), 'utf8')),
+    );
+    expect(fout).toEqual([]);
   });
 
   it('elke quizvraag wijst een antwoord aan dat bestaat', () => {

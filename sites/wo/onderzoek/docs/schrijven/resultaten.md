@@ -7,7 +7,7 @@ sidebar_position: 6
 
 <Definitie gewoneTaal="hier laat je zien wat eruit kwam, en verder niets: geen uitleg, geen mening, geen waarom.">
 
-In het hoofdstuk **resultaten** beschrijf je wat je onderzoek heeft opgeleverd: je metingen, de antwoorden op je enquête, wat er in je interviews werd gezegd. Je begint met hoeveel gegevens je echt had, ordent de rest per <B t="deelvraag" tekst="deelvraag"/>, zet het in tabellen en figuren, en zegt in de tekst wat de lezer daarin moet zien. Wat het betekent, bewaar je voor de discussie.
+In het hoofdstuk **resultaten** beschrijf je wat je onderzoek heeft opgeleverd: je metingen, de antwoorden op je enquête, wat er in je interviews werd gezegd. Je begint met wie er meededen en hoeveel gegevens je echt had, ordent de rest per <B t="deelvraag" tekst="deelvraag"/>, zet het in tabellen en figuren, en zegt in de tekst wat de lezer daarin moet zien. Wat het betekent, bewaar je voor de discussie.
 
 </Definitie>
 
@@ -15,9 +15,9 @@ In het hoofdstuk **resultaten** beschrijf je wat je onderzoek heeft opgeleverd: 
 
 ### Wie meededen, en wat je niet gebruikte
 
-Het hoofdstuk opent met de gegevens die je echt had. Wie je benaderde en hoeveel vragenlijsten je uitdeelde, staat al in je [methodologie](site:onderzoek/schrijven/methodologie). Hier staat hoeveel er meededen of ingevuld terugkwamen, welke gegevens je niet gebruikte, en waarom.
+Het hoofdstuk opent met de gegevens die je echt had. Wie je benaderde en hoeveel vragenlijsten je uitdeelde, staat al in je [methodologie](site:onderzoek/schrijven/methodologie). Hier staat hoeveel er meededen of ingevuld terugkwamen, wie dat waren (hoeveel meisjes en jongens, uit welke klassen), welke gegevens je niet gebruikte, en waarom.
 
-> Van de 52 uitgedeelde vragenlijsten kwamen er 41 terug. Drie daarvan waren voor minder dan de helft ingevuld en zijn niet meegeteld. De resultaten gaan dus over 38 leerlingen.
+> Van de 52 uitgedeelde vragenlijsten kwamen er 41 terug. Drie daarvan waren voor minder dan de helft ingevuld; die heb ik niet meegeteld. De resultaten gaan dus over 38 leerlingen: 21 meisjes en 17 jongens, 20 uit 4 havo A en 18 uit 4 havo B.
 
 Bij metingen werkt het net zo: "Van de 120 keer dat het programma draaide, liep het 4 keer vast; die runs zijn niet meegeteld." Wat er bij een meting misging en wat je toen deed, beschreef je in de methodologie. Hier staat wat er daardoor van je gegevens overbleef.
 
@@ -63,7 +63,7 @@ Een figuur laat een patroon sneller zien dan een tabel; een tabel is beter als d
 
 ### Interviews en open vragen
 
-Uit interviews of open vragen orden je de antwoorden in thema's, met bij elk thema hoeveel mensen het noemden en een of twee korte citaten die het thema goed laten zien. Vervang namen door een code (ondernemer A, leerling 3): dat vraagt de spelregel [aanvaardbaar](site:onderzoek/spelregels/aanvaardbaar). Alleen een deskundige die je toestemming gaf om met naam genoemd te worden, mag met naam in je werkstuk staan.
+Ook antwoorden uit interviews of open vragen staan bij de deelvraag waar ze bij horen. Binnen de paragraaf van die deelvraag orden je ze in thema's, met bij elk thema hoeveel mensen het noemden en een of twee korte citaten die het thema goed laten zien. Welke thema's je vooraf vastlegde of uit de interviews haalde, staat in je methodologie. Vervang namen door een code (ondernemer A, leerling 3): dat vraagt de spelregel [aanvaardbaar](site:onderzoek/spelregels/aanvaardbaar). Alleen een deskundige die je toestemming gaf om met naam genoemd te worden, mag met naam in je werkstuk staan.
 
 > Vier van de zes marktkooplui noemden de kosten van pinnen als reden om liever contant geld te krijgen. "Elke betaling kost me een paar cent, en dat tikt aan," zei ondernemer B. Twee anderen noemden juist het gemak: ze hoeven geen wisselgeld meer mee te nemen.
 
@@ -76,7 +76,7 @@ Je meetlijsten, de uitgeschreven interviews en de antwoorden per invuller zet je
 - **Uitleg en verklaringen.** "Dit komt waarschijnlijk doordat asfalt warmte vasthoudt" is discussie.
 - **Een oordeel.** Of je hypothese standhoudt of je ontwerp een eis haalt, staat in de discussie. Hier staan de getallen waarop dat oordeel rust.
 - **Literatuur.** Een vergelijking met eerder onderzoek hoort in de discussie, en een deelvraag die je met literatuur beantwoordde, in de achtergrond.
-- **Een beschrijving van je methode.** Hoe je mat en wie je benaderde, staat in de methodologie. Hier staat alleen wat eruit kwam.
+- **Een beschrijving van je aanpak.** Hoe je mat en wie je benaderde, staat in de methodologie. Hier staat alleen wat eruit kwam.
 
 :::caution[Valkuil]
 Een tabel zonder tekst, of een tekst die de tabel voorleest. Bij de eerste weet de lezer niet waar hij naar moet kijken; bij de tweede leest hij alles twee keer en mist hij nog steeds het patroon. Schrijf bij elke tabel en elk figuur een paar zinnen: wat valt op, en welk getal laat dat zien?
@@ -87,11 +87,12 @@ Een tabel zonder tekst, of een tekst die de tabel voorleest. Bij de eerste weet 
   niet="‘Na het aanpassen van de code was de pagina veel sneller, omdat de afbeeldingen nu kleiner zijn.’ Dat is een oordeel met een verklaring, en dat hoort in de discussie."
 />
 
-Deed je [ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht), dan zijn je resultaten de uitkomsten van je tests. Zet per eis de uitkomst naast de norm uit die eis, zonder oordeel: "Eis 3, de app opent binnen 2 seconden: gemiddeld 3,1 seconde over tien pogingen." Een tabel met elke eis, de norm en de gemeten uitkomst werkt daar goed. Of het ontwerp de eis haalt en wat dat betekent, staat in de discussie. Hoe je het ontwerp zelf en de tests opschrijft, lees je bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
+Deed je [ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht), dan heeft dit hoofdstuk twee delen, in de volgorde waarin je ze deed. Eerst het vooronderzoek: wat de gesprekken met gebruikers opleverden over het probleem en wat ze nodig hebben, net als bij andere interviews in thema's. Die paragraaf eindigt met de lijst eisen, elk met een norm en met waar hij vandaan komt: een bron uit je achtergrond, of de gesprekken. Daarna het ontwerp en de tests. Laat eerst het ontwerp zelf zien, zoals het nu is: een foto, een schema, een stukje code. Zet dan per eis de testuitkomst naast de norm, zonder oordeel: "Eis 3, de app opent binnen 2 seconden: gemiddeld 3,1 seconde over tien pogingen." Een tabel met elke eis, de norm en de gemeten uitkomst werkt daar goed. Of het ontwerp de eis haalt en wat dat betekent, staat in de discussie. Hoe je het ontwerp zelf en de tests opschrijft, lees je bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
 
 ## Hangt samen met
 
 - [Resultaten vs. discussie](site:onderzoek/schrijven/resultaten-vs-discussie): waar de grens ligt tussen wat je vond en wat het betekent
+- [Meer experimenten in één werkstuk](site:onderzoek/schrijven/meer-experimenten): een paragraaf per experiment, met dezelfde nummers als in je methodologie
 - [Discussie](site:onderzoek/schrijven/discussie): het hoofdstuk waar je uitlegt wat je hier laat zien
 - [Transparant](site:onderzoek/spelregels/transparant): de spelregel achter zichtbare gegevens en eerlijk gemelde uitval
 - [Kwantitatief](site:onderzoek/gegevens/kwantitatief) en [kwalitatief](site:onderzoek/gegevens/kwalitatief): de twee soorten gegevens die je hier op een andere manier laat zien

@@ -22,7 +22,7 @@ Bovenaan staat de titel. Een onderwerp alleen is te weinig: noem ook wat je erme
 | Alleen een onderwerp | Een titel die zegt wat je onderzocht |
 |---|---|
 | Kroos | Groeit kroos sneller bij meer fosfaat? Een experiment met slootwater |
-| Huizenprijzen | Huizenprijzen in twee Groningse dorpen vóór en na een zware aardbeving |
+| Huizenprijzen | Huizenprijzen in twee Groningse dorpen: een dorp met en een dorp zonder aardbevingsschade |
 | Papieren helikopters | Hoe hangt de valtijd van een papieren helikopter af van de lengte van de wieken? |
 | De watersnood van 1953 | Hoe schreven een Zeeuwse en een landelijke krant over de watersnood van 1953? |
 
@@ -61,24 +61,29 @@ De **inhoudsopgave** staat op de bladzijde na de titelpagina. Hij noemt elk hoof
 
 ### Wat erin hoort
 
-Elk hoofdstuk krijgt een nummer, elke paragraaf het nummer van zijn hoofdstuk met een punt erachter: 2, 2.1, 2.2. De literatuurlijst en de bijlagen staan er ook in, zonder hoofdstuknummer. Dat geldt ook voor een [samenvatting](site:onderzoek/schrijven/samenvatting) vóór de inleiding, maar die staat er alleen als je school erom vraagt. Zo ziet dat eruit bij een werkstuk over kroos:
+Elk hoofdstuk krijgt een nummer, elke paragraaf het nummer van zijn hoofdstuk, een punt en een eigen volgnummer: 2.1, 2.2. De literatuurlijst en de bijlagen staan er ook in, zonder hoofdstuknummer. Dat geldt ook voor een voorwoord en een [samenvatting](site:onderzoek/schrijven/samenvatting) vóór de inleiding, als je school erom vraagt; het voorwoord komt eerst. Zo ziet dat eruit bij een werkstuk over kroos:
 
 ```text
-Samenvatting ........................................  3
-1  Inleiding ........................................  4
-2  Achtergrond ......................................  6
-   2.1  Hoe kroos groeit ............................  6
-   2.2  Fosfaat in slootwater .......................  8
-3  Methodologie ..................................... 10
-   3.1  Opstelling en materialen .................... 10
-   3.2  Meten en verwerken .......................... 11
-4  Resultaten ....................................... 13
-5  Discussie ........................................ 17
-6  Conclusie ........................................ 19
-Literatuurlijst ..................................... 20
-Bijlage A  Meetgegevens per bak ..................... 22
-Bijlage B  Foto's van de opstelling ................. 24
+Voorwoord ...........................................  3
+Samenvatting ........................................  4
+1  Inleiding ........................................  5
+2  Achtergrond ......................................  7
+   2.1  Hoe kroos groeit ............................  7
+   2.2  Hoeveel fosfaat zit er in slootwater? .......  9
+3  Methodologie ..................................... 11
+   3.1  Opstelling en materialen .................... 11
+   3.2  Meten en verwerken .......................... 12
+4  Resultaten ....................................... 14
+   4.1  Groei per hoeveelheid fosfaat ............... 14
+   4.2  Kleur van het kroos ......................... 16
+5  Discussie ........................................ 18
+6  Conclusie ........................................ 20
+Literatuurlijst ..................................... 21
+Bijlage A  Meetgegevens per bak ..................... 23
+Bijlage B  Foto's van de opstelling ................. 25
 ```
+
+Paragraaf 2.2 beantwoordt een deelvraag met literatuur en eindigt met het antwoord. Onder Resultaten staat een paragraaf per deelvraag waarvoor je zelf gegevens verzamelde.
 
 Typ zo'n lijst niet zelf. Geef in Word of Google Docs elke hoofdstuktitel de stijl **Kop 1** en elke paragraaftitel **Kop 2**, met het nummer in de kop zelf ("2.1 Hoe kroos groeit"). Daarna voeg je de inhoudsopgave in: in Word via het tabblad Verwijzingen, in Google Docs via Invoegen. Het programma zoekt de koppen en de bladzijden zelf op. Verschuift er later iets, dan werk je de inhoudsopgave bij met één klik.
 

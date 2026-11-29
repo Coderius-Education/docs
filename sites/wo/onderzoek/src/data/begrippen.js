@@ -288,8 +288,8 @@ const begrippen = {
   },
   hypothese: {
     term: 'Hypothese',
-    kort: 'Je verwachte antwoord, opgesteld vóórdat je gegevens verzamelt; een hypothese die niet klopt is óók een geldig resultaat.',
-    lang: 'Je verwachte antwoord op je (deel)vraag, opgesteld vóórdat je gegevens verzamelt. Centraal in verklarend-toetsend onderzoek — en een hypothese die niet klopt is óók een geldig resultaat.',
+    kort: 'Je verwachte antwoord op een deelvraag, opgesteld vóórdat je gegevens verzamelt; een hypothese die wordt verworpen is óók een geldig resultaat.',
+    lang: 'Je verwachte antwoord op een deelvraag, opgesteld vóórdat je gegevens verzamelt. Centraal in verklarend-toetsend onderzoek; een werkstuk kan er meer hebben, of geen. Een hypothese die wordt verworpen is óók een geldig resultaat.',
     url: '/vragen/hypothese',
   },
   idealisme: {
@@ -722,7 +722,7 @@ const begrippen = {
   discussie: {
     term: 'Discussie',
     kort: 'Het hoofdstuk waarin je uitlegt wat je resultaten betekenen en hoe zeker ze zijn.',
-    lang: 'Het hoofdstuk waarin je je resultaten uitlegt, ze vergelijkt met eerder onderzoek en zegt of je hypothese standhoudt. Je noemt er ook de beperkingen van je onderzoek, wat die betekenen voor je antwoord, en wat een vervolgonderzoek zou moeten doen.',
+    lang: 'Het hoofdstuk waarin je je resultaten uitlegt, ze vergelijkt met eerder onderzoek en zegt per hypothese, als je er een had, of hij standhoudt. Je noemt er ook de beperkingen van je onderzoek, wat die betekenen voor je antwoord, en wat een vervolgonderzoek zou moeten doen.',
     url: '/schrijven/discussie',
   },
   beperking: {
@@ -745,9 +745,9 @@ const begrippen = {
   },
   literatuurlijst: {
     term: 'Literatuurlijst',
-    kort: 'De lijst achter je conclusie met de volledige gegevens van elke bron waarnaar je in de tekst verwijst.',
-    lang: 'De lijst achter je conclusie met de volledige gegevens van elke bron waarnaar je in de tekst verwijst, op alfabet van de achternaam van de eerste auteur. Elke bron in de lijst komt in de tekst voor, en omgekeerd.',
-    url: '/schrijven/verwijzen',
+    kort: 'De lijst achter je laatste hoofdstuk met de volledige gegevens van elke bron waarnaar je in de tekst verwijst.',
+    lang: 'De lijst achter je laatste hoofdstuk met de volledige gegevens van elke bron waarnaar je in de tekst verwijst, op alfabet van de achternaam van de eerste auteur. Elke bron in de lijst komt in de tekst voor, en omgekeerd.',
+    url: '/schrijven/literatuurlijst',
   },
 };
 

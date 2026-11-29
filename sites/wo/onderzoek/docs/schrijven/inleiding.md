@@ -29,13 +29,13 @@ Zo kan dat klinken bij een werkstuk natuurkunde, met de leeswijzer ingekort:
 >
 > Mijn hoofdvraag is: *Hoe hangt de stroomopbrengst van een zonnepaneel op het dak van onze school af van de temperatuur van het paneel?* Om die vraag te beantwoorden, zoek ik drie dingen uit:
 >
-> 1. Hoeveel stroom leverden de panelen per maand in het afgelopen jaar?
+> 1. Hoeveel stroom leverden de panelen per maand in het afgelopen jaar, volgens de meterstanden van de school?
 > 2. Hoe warm wordt een paneel op het dak op een zonnige dag?
 > 3. Hoe verandert de opbrengst van een paneel als het warmer wordt? Bij deze deelvraag verwacht ik dat de opbrengst daalt als het paneel warmer wordt.
 >
-> In hoofdstuk 2 lees je hoe een zonnecel werkt en wat er bekend is over het effect van temperatuur. Hoofdstuk 3 beschrijft hoe ik de temperatuur en de opbrengst van één paneel mat. (…)
+> In hoofdstuk 2 lees je hoe een zonnecel werkt en wat er bekend is over het effect van temperatuur. Hoofdstuk 3 beschrijft welke meterstanden van de school ik gebruikte en hoe ik de temperatuur en de opbrengst van één paneel mat. (…)
 
-Na vier korte alinea's weet de lezer wat er speelt, waarom het telt, welke vraag je stelt en wat je verwacht. Alleen de derde deelvraag heeft een hypothese: bij de eerste twee breng je in kaart hoe het zit, en daar valt weinig te verwachten. Meer hoeft een inleiding niet te doen. Reken op ongeveer een tiende van je tekst.
+Na vier korte alinea's weet de lezer wat er speelt, waarom het telt, welke vraag je stelt en wat je verwacht. Alleen de derde deelvraag heeft een hypothese: bij de eerste twee breng je in kaart hoe het zit, en daar valt weinig te verwachten. De eerste deelvraag beantwoord je met de meterstanden van de school. Dat is geen literatuur, ook al heb je die getallen niet zelf gemeten: jij verwerkt ze, dus waar ze vandaan komen staat in je methodologie en wat eruit komt in je resultaten. Meer hoeft een inleiding niet te doen.
 
 ## Wat hoort er niet in
 
@@ -43,10 +43,10 @@ Na vier korte alinea's weet de lezer wat er speelt, waarom het telt, welke vraag
 - De theorie. Definities en wat de literatuur zegt, staan in de achtergrond. In de inleiding is één zin genoeg die het onderwerp plaatst.
 - Je aanpak in detail. In de leeswijzer zeg je in één zin wat voor onderzoek het is; hoe je het precies deed, staat in de [methodologie](site:onderzoek/schrijven/methodologie).
 - Een begin bij het begin der tijden. "Energie is heel belangrijk in onze samenleving" past boven elk werkstuk over energie en brengt de lezer nergens heen. Begin bij jouw aanleiding.
-- Hoe het samenwerken ging en wie je wilt bedanken. Dat hoort in een voorwoord, als je school daarom vraagt. Een persoonlijke aanleiding mag wel in de inleiding, als hij naar je vraag leidt.
+- Hoe het samenwerken ging en wie je wilt bedanken. Dat hoort in een voorwoord, als je school daarom vraagt, en dat staat niet in de inleiding maar ervoor, nog vóór de [samenvatting](site:onderzoek/schrijven/samenvatting). Een persoonlijke aanleiding mag wel in de inleiding, als hij naar je vraag leidt.
 
 :::caution[Valkuil]
-Je schrijft de inleiding aan het begin van het project en kijkt er daarna niet meer naar. Intussen is je hoofdvraag scherper geworden of een deelvraag afgevallen, en nu stelt de inleiding een andere vraag dan de [conclusie](site:onderzoek/schrijven/conclusie) beantwoordt. Herschrijf de inleiding als laatste, en leg dan je hoofdvraag uit de inleiding woord voor woord naast die in je conclusie.
+Je schrijft de inleiding aan het begin van het project en kijkt er daarna niet meer naar. Intussen is je hoofdvraag scherper geworden of een deelvraag afgevallen, en nu stelt de inleiding een andere vraag dan de [conclusie](site:onderzoek/schrijven/conclusie) beantwoordt. Herschrijf de inleiding als laatste, en leg dan je hoofdvraag uit de inleiding woord voor woord naast die in je conclusie. Kwam er onderweg een experiment bij, dan staat ook die vraag nu als deelvraag in je inleiding.
 :::
 
 <WelNiet
@@ -54,7 +54,7 @@ Je schrijft de inleiding aan het begin van het project en kijkt er daarna niet m
   niet="‘Tegenwoordig is duurzaamheid een belangrijk onderwerp.’ Dat geldt voor honderd werkstukken, en de lezer weet nog niet waar het jouwe over gaat."
 />
 
-Maak je een ontwerp ([ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht)), dan is de aanleiding een probleem en de hoofdvraag een ontwerpvraag. In plaats van een hypothese zeg je dat je je ontwerp toetst aan eisen die je vooraf opstelt. De eisen zelf, elk met een norm, staan aan het begin van je methodologie. Hoe je zo'n werkstuk verder opbouwt, lees je bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
+Maak je een ontwerp ([ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht)), dan is de aanleiding een probleem en de hoofdvraag een ontwerpvraag. De eerste deelvragen horen bij je vooronderzoek: wat is het probleem precies, voor wie, en aan welke eisen moet een oplossing voldoen? Daarna volgen het ontwerpen en testen. In plaats van een hypothese zeg je dat je je ontwerp toetst aan de eisen uit dat vooronderzoek. De lijst eisen zelf, elk met een norm, is een uitkomst en staat in je resultaten. Hoe je zo'n werkstuk verder opbouwt, lees je bij [een ontwerp beschrijven](site:onderzoek/schrijven/ontwerp-beschrijven).
 
 ## Hangt samen met
 

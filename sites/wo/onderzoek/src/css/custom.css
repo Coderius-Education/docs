@@ -352,15 +352,36 @@
   padding: 0.4rem 0.6rem;
 }
 
+/* Op papier vullen de kaartjes het vel: iets grotere letters en hogere
+   kaartjes, zodat er onder de laatste rij geen kwart A4 leeg blijft. */
+@media print {
+  .kaartjesvel-drie .kaartje {
+    min-height: 2.15cm;
+    font-size: 10pt;
+  }
+
+  .kaartjesvel-drie .kaartje-naam {
+    min-height: 1.5cm;
+  }
+}
+
 /* Meer schrijfruimte per rij (werkvorm Het skelet van je profielwerkstuk):
    een paar regels per onderdeel van het eigen werkstuk. Twee klassen, zodat
    het ook de printregel van invulschema-kort wint. */
 .invulschema.ruimte-groot {
-  --schrijfruimte: 4.2cm;
+  --schrijfruimte: 4.6cm;
+}
+
+/* Op papier is de kolom om in te schrijven de breedste: de vraag erin neemt
+   dan minder regels, en er blijft meer ruimte over. */
+@media print {
+  .ruimte-groot thead th:last-child {
+    width: 46%;
+  }
 }
 
 .invulschema.ruimte-middel {
-  --schrijfruimte: 3cm;
+  --schrijfruimte: 2.3cm;
 }
 
 /* Een tabel van precies de breedte van het vel verloor op papier zijn
@@ -432,7 +453,11 @@
  * Een tabel van drie of vier kolommen tekst (de onderdelen van het
  * profielwerkstuk, zo niet / zo wel) was op 390 pixels breder dan het scherm,
  * en de laatste kolom viel buiten beeld zonder dat iets dat zei. Kleinere
- * letters, minder opvulling en afbreken binnen een woord laten hem passen.
+ * letters en minder opvulling helpen elke tabel; afbreken binnen een woord
+ * alleen de cellen van een tabel met hooguit vier kolommen, en nooit een kop of
+ * de eerste kolom: in de literatuurmatrix (zes kolommen) brak het eerst
+ * "slaap t" en "Pa- ra- gra af". Een bredere tabel schuift binnen zijn eigen
+ * blok, zoals Infima hem neerzet.
  */
 @media screen and (max-width: 600px) {
   .markdown table {
@@ -443,14 +468,9 @@
   .markdown table td {
     padding: 0.35rem 0.45rem;
     hyphens: auto;
-    overflow-wrap: anywhere;
   }
 
-  /* De eerste kolom (de naam van het onderdeel, "Inhoudsopgave") breekt niet
-     midden in een woord: hij werd anders zo smal dat de kop "Onderdee l" werd.
-     Zo is hij breed genoeg voor zijn kop, en geven de andere kolommen ruimte. */
-  .markdown table td:first-child {
-    overflow-wrap: normal;
-    hyphens: manual;
+  .markdown table:not(:has(tr > :nth-child(5))) td:not(:first-child) {
+    overflow-wrap: anywhere;
   }
 }
