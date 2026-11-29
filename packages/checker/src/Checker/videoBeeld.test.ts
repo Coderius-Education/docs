@@ -71,12 +71,12 @@ describe('stilBeeld', () => {
     expect(gezocht).toBe(1);
   });
 
-  it('zegt alleen geluid bij een video zonder beeld, niet "kan hem niet afspelen"', async () => {
+  it('zegt geen beeld bij een video die laadt zonder beeld (geluid, of HEVC met geluid)', async () => {
     metVideo((v) => {
       v.duration = 8;
       v.dispatchEvent(new Event('loadeddata'));
     });
-    expect(await stilBeeld('blob:x')).toEqual({ beeld: null, duur: 8, reden: 'alleen-geluid' });
+    expect(await stilBeeld('blob:x')).toEqual({ beeld: null, duur: 8, reden: 'geen-beeld' });
   });
 
   it('zegt onspeelbaar bij een fout van de browser (HEVC)', async () => {

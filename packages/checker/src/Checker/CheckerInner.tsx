@@ -456,6 +456,7 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
           onError={handleError}
           busy={busy || exporting}
           setBusy={setBusy}
+          docent={isDocent}
         />
         {/* De leerlingpagina zegt dit zelf, in zijn lestekst; de docentpagina
             heeft geen lestekst, en daar uploadt iemand het werk van anderen. */}

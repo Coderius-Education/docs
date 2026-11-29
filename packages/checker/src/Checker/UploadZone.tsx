@@ -9,9 +9,18 @@ interface UploadZoneProps {
   onError: (message: string) => void;
   busy: boolean;
   setBusy: (busy: boolean) => void;
+  /** De docentweergave: die bewaart de upload, dus video meteen inlezen. */
+  docent?: boolean;
 }
 
-export function UploadZone({ config, onLoaded, onError, busy, setBusy }: UploadZoneProps) {
+export function UploadZone({
+  config,
+  onLoaded,
+  onError,
+  busy,
+  setBusy,
+  docent = false,
+}: UploadZoneProps) {
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -25,6 +34,10 @@ export function UploadZone({ config, onLoaded, onError, busy, setBusy }: UploadZ
           textKinds: config.textKinds,
           imageKinds: config.imageKinds,
           videoKinds: config.videoKinds,
+          videoInGeheugen: docent,
+          isBibliotheek: config.bibliotheek
+            ? (pad) => config.bibliotheek?.(pad, '') ?? false
+            : undefined,
         });
         onLoaded(files, warnings, losseBestanden);
       } catch (err) {
@@ -33,7 +46,7 @@ export function UploadZone({ config, onLoaded, onError, busy, setBusy }: UploadZ
         setBusy(false);
       }
     },
-    [config, onLoaded, onError, setBusy],
+    [config, onLoaded, onError, setBusy, docent],
   );
 
   const handleFileInputChange = useCallback(

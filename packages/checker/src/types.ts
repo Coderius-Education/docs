@@ -252,6 +252,18 @@ export interface CheckerConfig {
   /** De kop boven de foto's en video's in het rapport; standaard "Foto's". */
   beeldenTitel?: string;
   /**
+   * Hoe de strip een beeld noemt, enkelvoud en meervoud; standaard
+   * afbeelding(en). Godot: schermafbeelding, want "Afbeeldingen" zijn daar in
+   * het bestandsoverzicht de sprites.
+   */
+  beeldNamen?: [string, string];
+  /**
+   * Toont de leerling de strip ("Dit ziet je docent bij de beoordeling")?
+   * Alleen waar de beelden het bewijs zijn (Godot, robotica): bij web en play
+   * zag de leerling anders elk plaatje van zijn site onder "Foto's".
+   */
+  beeldenVoorLeerling?: boolean;
+  /**
    * Wat het rapport zegt als er geen beelden zijn (een eigen regel onder de
    * kop, ook in de PDF), voor de docent en voor de leerling. Zonder deze
    * tekst staat er dan niets. De leerling krijgt een eigen zin: "Geen

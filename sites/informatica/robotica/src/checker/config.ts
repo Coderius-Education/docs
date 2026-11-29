@@ -450,6 +450,9 @@ export const roboticaConfig: CheckerConfig = {
     return { 'py-import-eigen': code(patroon) };
   },
   imageKinds: ['image'],
+  // De foto's zijn hier het bewijs: de leerling ziet ze ook, met "Dit ziet je
+  // docent bij de beoordeling".
+  beeldenVoorLeerling: true,
   // Bewust geen .heic: telefoons maken dat formaat wel, maar Chrome kan het
   // niet tonen. De leerlingpagina vraagt daarom om JPG of PNG.
   accept: '.zip,.py,.png,.jpg,.jpeg,.webp',

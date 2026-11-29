@@ -581,34 +581,66 @@ export function waarschuwingen(files: ProjectFiles): string[] {
  * Afbeeldingen, en zag de docent hem niet.
  */
 function beeldenMeldingen(files: ProjectFiles): string[] {
+  const alle = Object.values(files);
   // Zonder scripts en scènes is er een grotere fout, en die melding gaat voor:
   // een melding van de cursus houdt de algemene "geen code" tegen.
-  if (!Object.values(files).some((f) => f.kind === 'gd' || f.kind === 'tscn')) return [];
-  const project = Object.values(files).find((f) => f.kind === 'godot');
+  if (!alle.some((f) => f.kind === 'gd' || f.kind === 'tscn')) return [];
+  const regel =
+    'Een plaatje telt als schermafbeelding als het in de map screenshots staat, of als zijn naam begint met Schermafbeelding, Schermafdruk of Screenshot en een spatie.';
+  const namen = (lijst: string[]) =>
+    lijst.length > 3
+      ? `${lijst.slice(0, 3).join(', ')} en ${lijst.length - 3} andere`
+      : lijst.join(', ');
+  const project = alle.find((f) => f.kind === 'godot');
   const map = project ? project.path.slice(0, -'project.godot'.length) : null;
-  // project.godot bovenin, of nergens (losse bestanden): dan valt niet te
-  // zien wat buiten het project staat.
-  if (!map) return [];
   // Een HTML5-export naast het project heeft zijn eigen plaatjes (index.png).
   const exportMappen = new Set(
-    Object.values(files)
+    alle
       .filter((f) => f.kind === 'export')
       .map((f) => f.path.slice(0, f.path.lastIndexOf('/') + 1)),
   );
-  const los = Object.values(files)
+  const plaatjes = alle.filter(
+    (f) => f.kind === 'image' && !exportMappen.has(f.path.slice(0, f.path.lastIndexOf('/') + 1)),
+  );
+  // Buiten de map van project.godot kan een plaatje geen sprite zijn: Godot
+  // laadt alleen wat onder res:// staat. (Staat project.godot bovenin, of
+  // nergens, dan is niet te zien wat erbuiten staat.)
+  const los = map
+    ? plaatjes
+        .filter((f) => !f.path.startsWith(map))
+        .map((f) => f.path)
+        .sort()
+    : [];
+  if (los.length > 0) {
+    return [
+      `Niet herkend als schermafbeelding: ${namen(los)}. ${regel} Zet ze in de map screenshots in je projectmap.`,
+    ];
+  }
+  // Geen enkel beeld, maar wel plaatjes die geen scène of script gebruikt: dat
+  // kunnen schermafbeeldingen met een andere naam zijn. Eerst verdween een
+  // hernoemde menu.png in de projectmap stil onder Afbeeldingen.
+  if (alle.some((f) => f.kind === 'schermafbeelding' || f.kind === 'video')) return [];
+  const tekst = alle
+    .filter((f) => (f.kind === 'gd' || f.kind === 'tscn' || f.kind === 'godot') && f.content)
+    .map((f) => f.content)
+    .join('\n');
+  // Alleen direct in de projectmap: een assetpack in een eigen map heeft vaak
+  // honderden plaatjes die geen scène gebruikt, en dat zijn geen schermafbeeldingen.
+  const bovenin = (pad: string) => !pad.slice((map ?? '').length).includes('/');
+  const ongebruikt = plaatjes
     .filter(
       (f) =>
-        f.kind === 'image' &&
-        !f.path.startsWith(map) &&
-        !exportMappen.has(f.path.slice(0, f.path.lastIndexOf('/') + 1)),
+        (map === null || f.path.startsWith(map)) &&
+        bovenin(f.path) &&
+        !tekst.includes(f.path.slice(f.path.lastIndexOf('/') + 1)),
     )
     .map((f) => f.path)
     .sort();
-  if (los.length === 0) return [];
-  const namen =
-    los.length > 3 ? `${los.slice(0, 3).join(', ')} en ${los.length - 3} andere` : los.join(', ');
+  if (ongebruikt.length === 0) return [];
   return [
-    `Niet herkend als schermafbeelding: ${namen}. Een plaatje telt als beeld van je game als het in een map screenshots staat, of als zijn naam begint met Schermafbeelding, Schermafdruk of Screenshot.`,
+    ongebruikt.length === 1
+      ? `Geen scène of script gebruikt ${ongebruikt[0]}. Is dit een schermafbeelding van je game? Zet hem dan in de map screenshots in je projectmap. ${regel}`
+      : `Geen scène of script gebruikt ${namen(ongebruikt)}. Zijn dit schermafbeeldingen van je game? Zet ze dan in de map screenshots in je projectmap. ${regel}`,
   ];
 }
 
@@ -686,6 +718,8 @@ export const godotConfig: CheckerConfig = {
   imageKinds: ['schermafbeelding'],
   videoKinds: ['video'],
   beeldenTitel: 'Beelden van de game',
+  beeldNamen: ['schermafbeelding', 'schermafbeeldingen'],
+  beeldenVoorLeerling: true,
   beeldenLeeg: {
     docent: 'Geen schermafbeeldingen of video in de upload.',
     leerling:

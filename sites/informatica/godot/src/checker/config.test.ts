@@ -1431,9 +1431,12 @@ describe('godotConfig — melding bij een plaatje dat geen schermafbeelding is (
     expect(meldingen[0]).not.toContain('speler.png');
   });
 
-  it('zegt niets over sprites, een herkende schermafbeelding of een project bovenin', () => {
+  it('zegt niets over sprites of een herkende schermafbeelding', () => {
     expect(w(project)).toEqual([]);
     expect(w({ ...project, 'Schermafbeelding (1).png': null })).toEqual([]);
+    // Met project.godot bovenin is niet te zien wat buiten het project staat;
+    // een plaatje naast project.godot dat niets gebruikt, noemt hij wel (de
+    // derde review: een hernoemde schermafbeelding verdween daar stil).
     expect(
       w({
         'project.godot': '[application]',
@@ -1441,7 +1444,7 @@ describe('godotConfig — melding bij een plaatje dat geen schermafbeelding is (
         'level.tscn': '[node name="L" type="Node2D"]',
         'level1.png': null,
       }),
-    ).toEqual([]);
+    ).toEqual([expect.stringContaining('Geen scène of script gebruikt level1.png.')]);
   });
 
   it('zegt niets over de plaatjes van een HTML5-export naast het project', () => {
@@ -1504,5 +1507,59 @@ describe('godotConfig — Game checken zegt wat de nakijker doet (issue 239)', (
   it('de zin voor de leerling zonder beelden wijst naar een kop die bestaat', () => {
     expect(godotConfig.beeldenLeeg?.leerling).toContain('Beelden van je game');
     expect(pagina).toContain('## Beelden van je game');
+  });
+});
+
+describe('godotConfig — derde review van de beelden (issue 239)', () => {
+  const w = (entries: Record<string, string | null>) =>
+    godotConfig.waarschuwingen?.(files(entries)) ?? [];
+  const project = {
+    'mijn-game/project.godot': '[application]\nconfig/icon="res://icon.svg"',
+    'mijn-game/icon.svg': null,
+    'mijn-game/speler.gd': 'extends Node',
+    'mijn-game/level.tscn':
+      '[ext_resource type="Texture2D" path="res://sprites/speler.png" id="1"]\n[node name="L" type="Node2D"]',
+    'mijn-game/sprites/speler.png': null,
+  };
+
+  it('een naam met een spatie na het woord telt, zoals de pagina en de melding zeggen', () => {
+    expect(godotConfig.classify('Screenshot level1.png')).toBe('schermafbeelding');
+    // Met een streep of liggend streepje erna is het een sprite; de pagina
+    // zegt daarom "en daarna een spatie".
+    expect(godotConfig.classify('Screenshot-level1.png')).toBe('image');
+    expect(godotConfig.classify('Screenshot_menu.png')).toBe('image');
+    const pagina = readFileSync(
+      fileURLToPath(new URL('../pages/game-checken.mdx', import.meta.url)),
+      'utf8',
+    );
+    expect(pagina).toContain('`Screenshot` en daarna een spatie');
+    expect(w({ ...project, 'level1.png': null })[0]).toContain('Screenshot en een spatie');
+  });
+
+  it('noemt een ongebruikt plaatje bovenin de projectmap als er geen beelden zijn', () => {
+    const meldingen = w({ ...project, 'mijn-game/menu.png': null });
+    expect(meldingen).toHaveLength(1);
+    expect(meldingen[0]).toContain('Geen scène of script gebruikt mijn-game/menu.png.');
+    expect(meldingen[0]).toContain(
+      'Is dit een schermafbeelding van je game? Zet hem dan in de map screenshots',
+    );
+    expect(w({ ...project, 'mijn-game/menu.png': null, 'mijn-game/level.png': null })[0]).toContain(
+      'Zijn dit schermafbeeldingen van je game? Zet ze dan',
+    );
+    // De sprite die de scène gebruikt en het icoon uit project.godot niet.
+    expect(meldingen[0]).not.toContain('speler.png');
+    expect(meldingen[0]).not.toContain('icon.svg');
+  });
+
+  it('zegt niets over een assetpack in een eigen map, of als er al beelden zijn', () => {
+    expect(w({ ...project, 'mijn-game/kenney/tile_0001.png': null })).toEqual([]);
+    expect(
+      w({ ...project, 'mijn-game/menu.png': null, 'mijn-game/screenshots/a.png': null }),
+    ).toEqual([]);
+  });
+
+  it('laat de leerling de strip zien, met schermafbeelding als naam', () => {
+    expect(godotConfig.beeldenVoorLeerling).toBe(true);
+    expect(godotConfig.beeldNamen).toEqual(['schermafbeelding', 'schermafbeeldingen']);
   });
 });

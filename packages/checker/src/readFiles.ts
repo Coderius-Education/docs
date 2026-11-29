@@ -181,6 +181,17 @@ export interface ReadOptions {
   /** Kinds die als video (Blob, zie ProjectFile.blob) worden meegenomen. */
   videoKinds?: string[];
   /**
+   * Lees een video meteen helemaal in (de docent). Een Blob van een gekozen
+   * bestand verwijst naar de schijf: was de USB-stick of netwerkmap weg
+   * voordat de beoordeling bewaard was, dan mislukte elke volgende poging,
+   * ook voor de vinkjes. De leerling bewaart niets en leest niets in.
+   */
+  videoInGeheugen?: boolean;
+  /** Is dit bestand van een ander (een addon)? Daarover geen melding over video. */
+  isBibliotheek?: (path: string) => boolean;
+  /** Kleinere grenzen voor een test; anders die hierboven. */
+  grenzen?: { videoBestand: number; videoTotaal: number };
+  /**
    * Hoe een grote foto kleiner wordt; standaard met een canvas in de browser.
    * Een test geeft er een mee, want node heeft geen canvas.
    */
@@ -190,6 +201,9 @@ export interface ReadOptions {
 function verkleinerVan(opts: ReadOptions) {
   return opts.verkleiner ?? { kan: browserKanVerkleinen(), verklein: browserVerkleiner };
 }
+
+const videoBestand = (opts: ReadOptions) => opts.grenzen?.videoBestand ?? MAX_VIDEO_FILE_SIZE;
+const videoTotaal = (opts: ReadOptions) => opts.grenzen?.videoTotaal ?? MAX_VIDEO_TOTAL_SIZE;
 
 /** De grootste foto die we nog inlezen. */
 const maxFoto = (opts: ReadOptions) =>
@@ -337,7 +351,7 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
         const kind = opts.classify(f.name);
         const wantText = opts.textKinds.includes(kind) && size <= MAX_TEXT_FILE_SIZE;
         const wantImage = imageKinds.includes(kind) && size <= maxFoto(opts);
-        if (videoKinds.includes(kind) && size <= MAX_VIDEO_FILE_SIZE) videos.add(f.name);
+        if (videoKinds.includes(kind) && size <= videoBestand(opts)) videos.add(f.name);
         // Een zip in een zip pakken we uit als hij het enige is (zie onder).
         const wantZip = diepte === 0 && /\.zip$/i.test(f.name);
         return wantText || wantImage || wantZip;
@@ -492,7 +506,7 @@ async function entriesToProjectFiles(
   const verkleiner = verkleinerVan(opts);
   let textBudget = MAX_TEXT_TOTAL_SIZE;
   let imageBudget = MAX_IMAGE_TOTAL_SIZE;
-  let videoBudget = MAX_VIDEO_TOTAL_SIZE;
+  let videoBudget = videoTotaal(opts);
 
   // Ondiep eerst: de eigen code staat bovenin (main.py, scripts/), en een map
   // vol code van een ander dieper. Zo valt bij een te groot project het werk
@@ -547,7 +561,7 @@ async function entriesToProjectFiles(
         content = klein?.dataUrl ?? (await bytesToDataUrl(bytes, mimeTypeForPath(path)));
         imageBudget -= grootte;
       }
-    } else if (isVideoKind && entry.size > MAX_VIDEO_FILE_SIZE) {
+    } else if (isVideoKind && entry.size > videoBestand(opts)) {
       tooLarge = true;
       teGroteVideos.push(path);
     } else if (isVideoKind && entry.size > videoBudget) {
@@ -561,7 +575,8 @@ async function entriesToProjectFiles(
         // te lezen was, zonder fout, en zag de docent "kan hem niet afspelen".
         // Eén byte lezen geeft hier dezelfde melding als bij een foto.
         try {
-          await blob.slice(0, 1).arrayBuffer();
+          if (opts.videoInGeheugen) blob = new Blob([await blob.arrayBuffer()], { type });
+          else await blob.slice(0, 1).arrayBuffer();
         } catch {
           throw new LeesFout(ONLEESBAAR(entry.relativePath));
         }
@@ -609,12 +624,12 @@ async function entriesToProjectFiles(
   }
   if (teGroteVideos.length > 0) {
     warnings.push(
-      `Niet bekeken, want groter dan ${MAX_VIDEO_FILE_SIZE / (1024 * 1024)} MB: ${opsomming(teGroteVideos)}. Neem een kortere video op (een halve minuut is genoeg) en upload opnieuw.`,
+      `Niet bekeken, want groter dan ${videoBestand(opts) / (1024 * 1024)} MB: ${opsomming(teGroteVideos)}. Neem een kortere video op (een halve minuut is genoeg) en upload opnieuw.`,
     );
   }
   if (teVeelVideos.length > 0) {
     warnings.push(
-      `Niet bekeken, want de video's zijn samen groter dan ${MAX_VIDEO_TOTAL_SIZE / (1024 * 1024)} MB: ${opsomming(teVeelVideos)}. Eén korte video is genoeg; kies de video die het meest laat zien en upload opnieuw.`,
+      `Niet bekeken, want de video's zijn samen groter dan ${videoTotaal(opts) / (1024 * 1024)} MB: ${opsomming(teVeelVideos)}. Eén korte video is genoeg; kies de video die het meest laat zien en upload opnieuw.`,
     );
   }
   if (nietGelezen.length > 0) {
@@ -647,7 +662,9 @@ async function entriesToProjectFiles(
       `Een browser kan HEIC-foto's niet tonen: ${opsomming(heic)}. Zet je telefoon op "Meest compatibel" (iPhone: Instellingen, Camera, Formaten) of stuur de foto als JPG.`,
     );
   }
-  const metSoort = (re: RegExp) => gekozen.filter(({ path }) => re.test(path)).map((g) => g.path);
+  // Een video in een addon is niet van de leerling: daar geen advies over.
+  const metSoort = (re: RegExp) =>
+    gekozen.filter(({ path }) => re.test(path) && !opts.isBibliotheek?.(path)).map((g) => g.path);
   const mkv = metSoort(MKV);
   const andereVideos = metSoort(ANDERE_VIDEO);
   if (videoKinds.length > 0 && mkv.length > 0) {

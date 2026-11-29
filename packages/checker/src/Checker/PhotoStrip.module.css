@@ -154,3 +154,8 @@
   font-weight: 600;
   color: var(--ifm-font-color-base);
 }
+
+/* Op een telefoon stond de knop Code bekijken tegen de kop van de strip. */
+.section {
+  margin-top: 1.5rem;
+}

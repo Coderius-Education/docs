@@ -17,8 +17,12 @@ export type GeenBeeld =
   | 'onleesbaar'
   /** De browser kan de video niet decoderen (HEVC in Chrome, .avi). */
   | 'onspeelbaar'
-  /** Hij speelt, maar heeft geen beeld: alleen geluid. */
-  | 'alleen-geluid'
+  /**
+   * Hij laadt, maar zonder beeld: alleen geluid, of een beeld dat de browser
+   * niet decodeert. Chrome zonder HEVC speelt van een iPhone-video met geluid
+   * alleen het geluid, zonder fout; de twee zijn dus niet uit elkaar te houden.
+   */
+  | 'geen-beeld'
   /** Het beeld was er niet binnen de wachttijd (een trage computer). */
   | 'te-traag';
 
@@ -83,9 +87,9 @@ export function stilBeeld(src: string, wachtMs = BEELD_WACHT_MS): Promise<VideoB
     video.playsInline = true;
     video.addEventListener('error', () => stop({ beeld: null, duur: null, reden: 'onspeelbaar' }));
     const pak = () => {
-      // Alleen geluid: de video laadt, met een lengte, maar zonder beeld.
+      // Geen beeld: de video laadt, met een lengte, maar zonder beeld.
       if (video.videoWidth === 0) {
-        stop({ beeld: null, duur: duur(), reden: 'alleen-geluid' });
+        stop({ beeld: null, duur: duur(), reden: 'geen-beeld' });
         return;
       }
       try {

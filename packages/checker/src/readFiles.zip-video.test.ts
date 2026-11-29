@@ -1,6 +1,6 @@
 import { zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
-import { MAX_VIDEO_TOTAL_SIZE, type ReadOptions, readUploadedFiles } from './readFiles';
+import { type ReadOptions, readUploadedFiles } from './readFiles';
 
 // Wat een zip uitpakt, telt hier mee: de uitkomst van readUploadedFiles is
 // met en zonder grens dezelfde (een video boven het totaal valt toch af),
@@ -24,6 +24,9 @@ const metVideo: ReadOptions = {
   textKinds: ['gd'],
   videoKinds: ['video'],
 };
+// Kleine grenzen: met de echte (60 en 120 MB) bouwde deze test een zip van
+// 180 MB, en dat was op een drukke runner te traag.
+const klein: ReadOptions = { ...metVideo, grenzen: { videoBestand: 600, videoTotaal: 1200 } };
 
 function zipFile(inhoud: Record<string, Uint8Array>): File {
   return new File([zipSync(inhoud, { level: 0 }) as BlobPart], 'p.zip');
@@ -32,7 +35,7 @@ function zipFile(inhoud: Record<string, Uint8Array>): File {
 describe('readUploadedFiles — een video uit een zip pakt hij pas uit als hij hem neemt', () => {
   it('pakt een video boven het totaal en in een reservekopie niet uit', async () => {
     uitgepakt.length = 0;
-    const helft = Math.floor(MAX_VIDEO_TOTAL_SIZE / 2) - 10;
+    const helft = 590;
     const { files } = await readUploadedFiles(
       [
         zipFile({
@@ -43,7 +46,7 @@ describe('readUploadedFiles — een video uit een zip pakt hij pas uit als hij h
           'game - kopie/d.mp4': new Uint8Array(1),
         }),
       ],
-      metVideo,
+      klein,
     );
     expect(files['game/c.mp4'].blob).toBeUndefined();
     expect(uitgepakt).toContain('game/a.mp4');

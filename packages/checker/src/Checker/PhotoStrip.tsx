@@ -40,6 +40,7 @@ export function PhotoStrip({ files, config, variant = 'docent' }: PhotoStripProp
   const imageKinds = config.imageKinds ?? [];
   const videoKinds = config.videoKinds ?? [];
   if (imageKinds.length === 0 && videoKinds.length === 0) return null;
+  if (variant === 'leerling' && !config.beeldenVoorLeerling) return null;
 
   const vanSoort = Object.values(files).filter(
     (f) => imageKinds.includes(f.kind) || videoKinds.includes(f.kind),
@@ -55,25 +56,27 @@ export function PhotoStrip({ files, config, variant = 'docent' }: PhotoStripProp
   const titel = config.beeldenTitel ?? "Foto's";
 
   if (items.length === 0) {
-    if (!config.beeldenLeeg) return null;
+    if (!config.beeldenLeeg && nietBekeken === 0) return null;
     // Ook in de PDF: zonder deze regel was alleen een 0 in het overzicht het
-    // spoor dat er niets was.
+    // spoor dat er niets was. Is er wel iets ingeleverd maar niets bekeken (te
+    // groot), dan zegt hij dat: eerst stond er "Je hebt geen video
+    // meegestuurd … 1 niet bekeken".
+    const tekst =
+      nietBekeken > 0
+        ? `${nietBekeken === 1 ? 'Eén bestand is' : `${nietBekeken} bestanden zijn`} niet bekeken: te groot of te veel. Zie de melding${variant === 'leerling' ? ' bovenaan' : ''}.`
+        : (config.beeldenLeeg?.[variant] ?? '');
     return (
       <section className={styles.section}>
         <h2>{titel}</h2>
-        <p className={styles.leeg}>
-          {config.beeldenLeeg[variant]}
-          {nietBekeken > 0 && ` ${nietBekeken} niet bekeken, zie de meldingen.`}
-        </p>
+        <p className={styles.leeg}>{tekst}</p>
       </section>
     );
   }
+  const [enkel, meer] = config.beeldNamen ?? ['afbeelding', 'afbeeldingen'];
   const aantalVideos = items.filter((f) => videoKinds.includes(f.kind)).length;
   const aantalFotos = items.length - aantalVideos;
   const telling = [
-    ...(aantalFotos > 0
-      ? [`${aantalFotos} ${aantalFotos === 1 ? 'afbeelding' : 'afbeeldingen'}`]
-      : []),
+    ...(aantalFotos > 0 ? [`${aantalFotos} ${aantalFotos === 1 ? enkel : meer}`] : []),
     ...(aantalVideos > 0 ? [`${aantalVideos} ${aantalVideos === 1 ? 'video' : "video's"}`] : []),
     ...(nietBekeken > 0 ? [`${nietBekeken} niet bekeken`] : []),
   ].join(', ');
@@ -142,6 +145,9 @@ export function PhotoStrip({ files, config, variant = 'docent' }: PhotoStripProp
   );
 }
 
+/** Langer dan anderhalve minuut: dan zegt de strip het tegen de leerling. */
+const LANG = 90;
+
 /** Wat de strip zegt als er geen beeld is, voor de docent en voor de leerling. */
 export const REDEN: Record<GeenBeeld, { docent: string; leerling: string }> = {
   onleesbaar: {
@@ -152,11 +158,12 @@ export const REDEN: Record<GeenBeeld, { docent: string; leerling: string }> = {
   onspeelbaar: {
     docent: 'Deze browser speelt hem niet af.',
     leerling:
-      'Je docent kan deze video waarschijnlijk niet afspelen. Neem hem opnieuw op als MP4 en upload opnieuw.',
+      'Je docent kan deze video waarschijnlijk niet afspelen. Komt hij van een telefoon, neem hem dan op met de computer, zoals deze pagina uitlegt.',
   },
-  'alleen-geluid': {
-    docent: 'Alleen geluid, geen beeld.',
-    leerling: 'Deze video heeft alleen geluid, geen beeld. Neem je game opnieuw op.',
+  'geen-beeld': {
+    docent: 'Geen beeld: alleen geluid, of een beeld dat deze browser niet afspeelt.',
+    leerling:
+      'Je docent ziet in deze video geen beeld. Komt hij van een telefoon, neem hem dan op met de computer, zoals deze pagina uitlegt.',
   },
   'te-traag': {
     docent: 'Geen voorbeeld: het maken duurde te lang. Klik om hem af te spelen.',
@@ -229,6 +236,12 @@ function VideoItem({
   }, [file.blob]);
 
   const duur = beeld?.duur != null ? `, ${duurTekst(beeld.duur)}` : '';
+  // Een halve minuut is genoeg (zo staat het op de pagina); een video van drie
+  // minuten ging eerst zonder opmerking mee.
+  const telang =
+    variant === 'leerling' && beeld?.duur != null && beeld.duur > LANG
+      ? `Deze video duurt ${duurTekst(beeld.duur)}. Een halve minuut is genoeg.`
+      : null;
   const reden = beeld && !beeld.beeld ? REDEN[beeld.reden ?? 'onspeelbaar'][variant] : null;
   const label =
     beeld === null
@@ -262,9 +275,10 @@ function VideoItem({
         )}
       </button>
       <span className={styles.naam}>
-        Video{duur}: {file.path}
+        {file.path} (video{duur})
       </span>
       {reden && <span className={styles.reden}>{reden}</span>}
+      {telang && <span className={styles.reden}>{telang}</span>}
     </li>
   );
 }
