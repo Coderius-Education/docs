@@ -1,3 +1,9 @@
+import {
+  BEELDEN_ACCEPT,
+  BEELD_SOORTEN,
+  beeldSoort,
+  beeldenConfig,
+} from '@coderius/checker/beelden';
 import { zonderCommentaar } from '@coderius/checker/commentaar';
 import { leerdoelenNaarConfig } from '@coderius/checker/leerdoelen';
 import type {
@@ -35,29 +41,10 @@ import leerdoelenJson from '../leerdoelen.json';
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.bmp']);
 
-// Beelden van de game (issue 239): een docent wil zien dat de game draait, en
-// dat staat niet in de scripts. Een plaatje in een Godot-project is meestal
-// een sprite, dus alleen een schermafbeelding telt als beeld: in een map
-// `screenshots` of `schermafbeeldingen`, of met de naam die Windows en macOS
-// hem zelf geven ("Schermafbeelding 2026-11-25 101523.png", "Screenshot …"),
-// of uit de map Captures waarin de Xbox Game Bar van Windows ze zet (met de
-// naam van het venster). Een video is altijd een opname: Godot speelt zelf
-// alleen .ogv af.
-const SCHERM_MAP = /(?:^|\/)(?:screenshots?|schermafbeeldingen?|captures)\//i;
-// Het woord, en dan een spatie, een punt of een nummer: "Screenshot (12).png",
-// "Screenshot_20261125-101523.png" (Android), "Schermafdruk van …" (Linux).
-// Een sprite als `screenshot_knop.png` of `screenshots_bg.png` niet.
-const SCHERM_NAAM =
-  /(?:^|\/)(?:screenshot|screen shot|schermafbeelding|schermafdruk|schermopname)(?:[\s.]|[_-]?\d)[^/]*$/i;
-// De Xbox Game Bar noemt een schermafbeelding naar het venster, met datum en
-// tijd: "Godot Engine 25-11-2026 10_15_23.png" (of 2026-11-25 10_15_23).
-const GAME_BAR = /(?:\d{1,2}[-.]\d{1,2}[-.]\d{4}|\d{4}-\d{2}-\d{2}) \d{1,2}_\d{2}_\d{2}\.\w+$/;
-const VIDEO = /\.(?:mp4|m4v|mov|webm)$/i;
-
-/** Is dit een schermafbeelding van de game, en geen sprite? */
-export function isSchermafbeelding(path: string): boolean {
-  return SCHERM_MAP.test(path) || SCHERM_NAAM.test(path) || GAME_BAR.test(path);
-}
+// Beelden van de game (issue 239): schermafbeeldingen en een video. Welk
+// plaatje een schermafbeelding is en welke video een opname, staat voor elke
+// nakijker in `packages/checker/src/beelden.ts`. In Godot is elke video een
+// opname (`videoAltijd`): Godot speelt zelf alleen .ogv af.
 
 // Wat de leerling niet zelf maakt, heeft een eigen soort in het overzicht:
 // een addon, een export van de game, en de .import- en .uid-bestanden die
@@ -67,18 +54,24 @@ export function isSchermafbeelding(path: string): boolean {
 // bekijken in de addon.
 const EXPORT = /\.(?:pck|exe|x86_64|x86_32|arm64|apk|aab|wasm|dmg|app)$/i;
 
+function extVan(lower: string): string {
+  const dot = lower.lastIndexOf('.');
+  return dot === -1 ? '' : lower.slice(dot);
+}
+
 function classify(path: string): string {
   const lower = path.toLowerCase();
   if (isAddon(path)) return 'addon';
   if (EXPORT.test(lower)) return 'export';
   if (/\.(?:import|uid)$/.test(lower)) return 'intern';
-  if (VIDEO.test(lower)) return 'video';
+  const beeld = beeldSoort(path, { isPlaatje: IMAGE_EXT.has(extVan(lower)), videoAltijd: true });
+  if (beeld) return beeld;
   if (lower.endsWith('.gd')) return 'gd';
   if (lower.endsWith('.tscn')) return 'tscn';
   if (lower.endsWith('project.godot')) return 'godot';
   const dot = lower.lastIndexOf('.');
   const ext = dot === -1 ? '' : lower.slice(dot);
-  if (IMAGE_EXT.has(ext)) return isSchermafbeelding(path) ? 'schermafbeelding' : 'image';
+  if (IMAGE_EXT.has(ext)) return 'image';
   return 'other';
 }
 
@@ -619,7 +612,7 @@ function beeldenMeldingen(files: ProjectFiles): string[] {
   // Geen enkel beeld, maar wel plaatjes die geen scène of script gebruikt: dat
   // kunnen schermafbeeldingen met een andere naam zijn. Eerst verdween een
   // hernoemde menu.png in de projectmap stil onder Afbeeldingen.
-  if (alle.some((f) => f.kind === 'schermafbeelding' || f.kind === 'video')) return [];
+  if (alle.some((f) => f.kind === 'schermafbeelding' || f.kind === 'opname')) return [];
   const tekst = alle
     .filter((f) => (f.kind === 'gd' || f.kind === 'tscn' || f.kind === 'godot') && f.content)
     .map((f) => f.content)
@@ -703,8 +696,7 @@ export const godotConfig: CheckerConfig = {
     { id: 'tscn', label: 'Scenes' },
     { id: 'godot', label: 'Project' },
     { id: 'image', label: 'Afbeeldingen' },
-    { id: 'schermafbeelding', label: 'Schermafbeeldingen' },
-    { id: 'video', label: "Video's" },
+    ...BEELD_SOORTEN,
     { id: 'other', label: 'Overig' },
     { id: 'addon', label: 'Addons (telt niet)' },
     { id: 'export', label: 'Export (telt niet)' },
@@ -716,15 +708,7 @@ export const godotConfig: CheckerConfig = {
   // keybindings in.
   textKinds: ['gd', 'tscn', 'godot'],
   imageKinds: ['schermafbeelding'],
-  videoKinds: ['video'],
-  beeldenTitel: 'Beelden van de game',
-  beeldNamen: ['schermafbeelding', 'schermafbeeldingen'],
-  beeldenVoorLeerling: true,
-  beeldenLeeg: {
-    docent: 'Geen schermafbeeldingen of video in de upload.',
-    leerling:
-      'Je hebt geen schermafbeeldingen of video meegestuurd. Dat hoeft niet, tenzij je docent erom vraagt: zie Beelden van je game op deze pagina.',
-  },
+  ...beeldenConfig({ titel: 'Beelden van de game', kop: 'Beelden van je game' }),
   commentaar: { gd: 'gdscript' },
   afgeleid: [{ kind: 'tscn-gd', van: ['tscn'], maak: ingebouwdeScripts }],
   bibliotheek: isAddon,
@@ -748,8 +732,7 @@ export const godotConfig: CheckerConfig = {
       'gd-modulaire-functies': modulaireFuncties(koppelingen(files)),
     };
   },
-  accept:
-    '.zip,.gd,.tscn,.godot,.tres,.import,.png,.jpg,.jpeg,.gif,.svg,.webp,.mp4,.m4v,.mov,.webm',
+  accept: `.zip,.gd,.tscn,.godot,.tres,.import,.png,.jpg,.jpeg,.gif,.svg,.webp,${BEELDEN_ACCEPT}`,
 
   teacher: {
     password: 'coderius-docent',

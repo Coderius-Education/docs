@@ -2,6 +2,7 @@
 title: Project checken
 ---
 
+import { BeeldenUitleg } from '@coderius/checker/BeeldenUitleg';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
 import { Checker } from '@coderius/checker/Checker';
@@ -22,6 +23,17 @@ Heb je je FastAPI-project af, of ben je een eind op weg? Upload je projectmap (m
 Laat je scripts uit Gegevens opslaan (zoals `aanpassen.py`) in je map staan: de nakijker telt ze mee.
 
 Doe je Veiligheid of Online zetten, neem dan ook je `.gitignore`, `requirements.txt`, `README.md`, `Dockerfile` en `compose.yaml` mee: die herkent de nakijker aan hun naam. Je `.venv` en je databases (`*.db`) hoeven er niet in.
+
+## Beelden van je app
+
+<BeeldenUitleg
+  wat="dat je app draait"
+  voorbeelden="de homepagina, een formulier dat je invult, en wat er daarna in je database staat"
+  werk="je app"
+  bestand="main.py"
+  kop="Beelden van de app"
+  plaatje="een plaatje van je site"
+/>
 
 <Checker config={fullstackConfig} variant="leerling" />
 

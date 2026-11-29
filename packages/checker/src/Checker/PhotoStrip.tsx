@@ -37,7 +37,7 @@ type Groot = { soort: 'foto' | 'video'; src: string; naam: string };
 export function PhotoStrip({ files, config, variant = 'docent' }: PhotoStripProps) {
   const venster = useRef<HTMLDialogElement>(null);
   const [groot, setGroot] = useState<Groot | null>(null);
-  const imageKinds = config.imageKinds ?? [];
+  const imageKinds = config.beeldKinds ?? config.imageKinds ?? [];
   const videoKinds = config.videoKinds ?? [];
   if (imageKinds.length === 0 && videoKinds.length === 0) return null;
   if (variant === 'leerling' && !config.beeldenVoorLeerling) return null;
@@ -158,12 +158,12 @@ export const REDEN: Record<GeenBeeld, { docent: string; leerling: string }> = {
   onspeelbaar: {
     docent: 'Deze browser speelt hem niet af.',
     leerling:
-      'Je docent kan deze video waarschijnlijk niet afspelen. Komt hij van een telefoon, neem hem dan op met de computer, zoals deze pagina uitlegt.',
+      'Je docent kan deze video waarschijnlijk niet afspelen. Komt hij van een iPhone, zet dan Instellingen, Camera, Formaten op Meest compatibel en neem hem opnieuw op, of neem hem op met de computer.',
   },
   'geen-beeld': {
     docent: 'Geen beeld: alleen geluid, of een beeld dat deze browser niet afspeelt.',
     leerling:
-      'Je docent ziet in deze video geen beeld. Komt hij van een telefoon, neem hem dan op met de computer, zoals deze pagina uitlegt.',
+      'Je docent ziet in deze video geen beeld. Komt hij van een iPhone, zet dan Instellingen, Camera, Formaten op Meest compatibel en neem hem opnieuw op, of neem hem op met de computer.',
   },
   'te-traag': {
     docent: 'Geen voorbeeld: het maken duurde te lang. Klik om hem af te spelen.',

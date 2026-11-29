@@ -1,11 +1,11 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isSchermafbeelding } from '@coderius/checker/beelden';
 import { levelVoor } from '@coderius/checker/conceptLevel';
 import { geldigeTrack } from '@coderius/checker/leerdoelen';
 import { computeLevelSummary, voorstelOnderdelen } from '@coderius/checker/levelSummary';
 import { analyze } from '@coderius/checker/matchConcepts';
-import { MAX_VIDEO_FILE_SIZE } from '@coderius/checker/readFiles';
 import type { CheckReport, ConceptMatch, ProjectFiles } from '@coderius/checker/types';
 import { validateCheckerConfig } from '@coderius/checker/validateConfig';
 import { BLOOM, moeilijkheidVoorstel } from '@coderius/shared/leerdoelen';
@@ -18,7 +18,6 @@ import {
   CURSUS_SPRONG,
   godotConfig,
   ingebouwdeScripts,
-  isSchermafbeelding,
 } from './config';
 
 function files(entries: Record<string, string | null>): ProjectFiles {
@@ -1395,7 +1394,7 @@ describe('godotConfig — beelden van de game (issue 239)', () => {
       'game.webm',
       'a.m4v',
     ]) {
-      expect(godotConfig.classify(pad), pad).toBe('video');
+      expect(godotConfig.classify(pad), pad).toBe('opname');
     }
     expect(godotConfig.classify('intro.ogv')).toBe('other');
     expect(godotConfig.classify('addons/x/demo.mp4')).toBe('addon');
@@ -1403,7 +1402,7 @@ describe('godotConfig — beelden van de game (issue 239)', () => {
 
   it('leest beelden en video in, en de bestandskiezer laat ze toe', () => {
     expect(godotConfig.imageKinds).toEqual(['schermafbeelding']);
-    expect(godotConfig.videoKinds).toEqual(['video']);
+    expect(godotConfig.videoKinds).toEqual(['opname']);
     for (const ext of ['.png', '.jpg', '.mp4', '.mov', '.webm']) {
       expect(godotConfig.accept.split(',')).toContain(ext);
     }
@@ -1472,41 +1471,28 @@ describe('godotConfig — melding bij een plaatje dat geen schermafbeelding is (
   });
 });
 
-describe('godotConfig — Game checken zegt wat de nakijker doet (issue 239)', () => {
+describe('godotConfig — Game checken gebruikt de gedeelde uitleg (issue 239)', () => {
   const pagina = readFileSync(
     fileURLToPath(new URL('../pages/game-checken.mdx', import.meta.url)),
     'utf8',
   );
-  const beelden = pagina.slice(pagina.indexOf('## Beelden van je game'));
 
-  it('elke naam die de pagina noemt, telt als schermafbeelding', () => {
-    const zin = /begint met (.*?)\. /.exec(beelden)?.[1] ?? '';
-    const namen = [...zin.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
-    expect(namen.length).toBeGreaterThanOrEqual(3);
-    for (const naam of namen) {
-      expect(godotConfig.classify(`mijn-game/${naam} (1).png`), naam).toBe('schermafbeelding');
-    }
-    expect(beelden).toContain('een map `screenshots`');
-    expect(godotConfig.classify('mijn-game/screenshots/level.png')).toBe('schermafbeelding');
-  });
-
-  it('elke soort video die de pagina noemt, kan de leerling kiezen en telt als video', () => {
-    const soorten = ['MP4', 'WebM', 'MOV'].filter((s) => beelden.includes(s));
-    expect(soorten).toHaveLength(3);
-    for (const soort of soorten) {
-      const ext = `.${soort.toLowerCase()}`;
-      expect(godotConfig.accept.split(','), ext).toContain(ext);
-      expect(godotConfig.classify(`opname${ext}`), ext).toBe('video');
-    }
-  });
-
-  it('de grens op de pagina is die van de nakijker', () => {
-    expect(beelden).toContain(`hooguit ${MAX_VIDEO_FILE_SIZE / (1024 * 1024)} MB`);
-  });
-
-  it('de zin voor de leerling zonder beelden wijst naar een kop die bestaat', () => {
-    expect(godotConfig.beeldenLeeg?.leerling).toContain('Beelden van je game');
+  it('met de kop die de zin zonder beelden noemt, en de kop van de strip', () => {
+    // De tekst zelf legt BeeldenUitleg.test.tsx naast de regel van beelden.ts.
     expect(pagina).toContain('## Beelden van je game');
+    expect(godotConfig.beeldenLeeg?.leerling).toContain('Beelden van je game');
+    expect(pagina).toMatch(/<BeeldenUitleg[\s\S]*kop="Beelden van de game"/);
+    expect(godotConfig.beeldenTitel).toBe('Beelden van de game');
+    // Elke video is in Godot een opname, en dat zegt de uitleg dan ook.
+    expect(pagina).toMatch(/<BeeldenUitleg[\s\S]*videoAltijd/);
+    expect(pagina).toMatch(/<BeeldenUitleg[\s\S]*bestand="project.godot"/);
+  });
+
+  it('elke soort video kan de leerling kiezen en telt als opname', () => {
+    for (const ext of ['.mp4', '.mov', '.webm', '.m4v']) {
+      expect(godotConfig.accept.split(','), ext).toContain(ext);
+      expect(godotConfig.classify(`opname${ext}`), ext).toBe('opname');
+    }
   });
 });
 
@@ -1528,11 +1514,6 @@ describe('godotConfig — derde review van de beelden (issue 239)', () => {
     // zegt daarom "en daarna een spatie".
     expect(godotConfig.classify('Screenshot-level1.png')).toBe('image');
     expect(godotConfig.classify('Screenshot_menu.png')).toBe('image');
-    const pagina = readFileSync(
-      fileURLToPath(new URL('../pages/game-checken.mdx', import.meta.url)),
-      'utf8',
-    );
-    expect(pagina).toContain('`Screenshot` en daarna een spatie');
     expect(w({ ...project, 'level1.png': null })[0]).toContain('Screenshot en een spatie');
   });
 

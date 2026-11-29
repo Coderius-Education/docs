@@ -154,8 +154,11 @@ describe('roboticaConfig — voorbeeldprojecten scoren', () => {
       .split(',')
       .filter((ext) => ext !== '.zip' && ext !== '.py');
 
+    // Een video van de rijdende robot (issue 239) is een opname, een foto een foto.
     for (const ext of uitAccept) {
-      expect(roboticaConfig.classify(`foto${ext}`), ext).toBe('image');
+      expect(roboticaConfig.classify(`foto${ext}`), ext).toBe(
+        /^\.(?:mp4|m4v|mov|webm)$/.test(ext) ? 'opname' : 'image',
+      );
     }
     for (const ext of ['.gif', '.bmp', '.svg', '.heic']) {
       expect(roboticaConfig.classify(`foto${ext}`), ext).toBe('other');

@@ -2,6 +2,7 @@
 title: Game checken
 ---
 
+import { BeeldenUitleg } from '@coderius/checker/BeeldenUitleg';
 import { Checker } from '@coderius/checker/Checker';
 import { godotConfig } from '@site/src/checker/config';
 
@@ -21,26 +22,15 @@ Kies de map waarin `project.godot` staat, of een zip van die map. Die map vind j
 
 ## Beelden van je game
 
-Met een paar schermafbeeldingen of een korte video laat je zien dat je game draait. Dat hoeft niet, tenzij je docent erom vraagt. Laat bijvoorbeeld het menu zien, een level, en wat je zelf aan de game hebt toegevoegd.
-
-Maak ze terwijl je game draait:
-
-- Schermafbeelding op Windows: druk op Windows-toets + PrtScn (op een laptop soms met Fn erbij). Windows bewaart het hele scherm in de map Afbeeldingen, in de map voor schermafbeeldingen daarin. Zet dus eerst andere vensters, zoals een chat, aan de kant.
-- Schermafbeelding op macOS: druk op Cmd + Shift + 3. Hij komt op je bureaublad.
-- Video op Windows 11: open het Knipprogramma, zet het op opnemen (het icoon van een filmcamera), klik op Nieuw, kies het venster van je game en klik op Start. Staat de video na het stoppen niet vanzelf in Video's, bewaar hem dan met Ctrl + S. Op Windows 10 werkt Windows-toets + Alt + R (de Xbox Game Bar), als je school die toestaat; de video komt dan in Video's, in de map Captures.
-- Video op macOS: druk op Cmd + Shift + 5, kies Neem volledig scherm op en klik op Neem op. Stoppen doe je met de knop in de menubalk. De video komt op je bureaublad.
-
-Een halve minuut video is genoeg: een video mag hooguit 60 MB zijn. De programma's hierboven maken een video die de nakijker leest (MP4, MOV of WebM). Een video van een telefoon speelt niet altijd af: neem je game liever op met de computer.
-
-Zet ze daarna in je project:
-
-1. Maak in je projectmap (de map met `project.godot`) een map `screenshots`.
-2. Kopieer je schermafbeeldingen en je video naar die map.
-3. Upload je projectmap zoals hierboven. Lever je een zip in, maak die dan opnieuw, zodat de map `screenshots` erin zit.
-
-Na het uploaden zie je ze onder Beelden van de game, zoals je docent ze ziet. Kan je docent een video niet afspelen, dan staat dat erbij.
-
-Staat een schermafbeelding ergens anders in je projectmap, dan telt hij alleen als zijn naam begint met `Schermafbeelding`, `Schermafdruk` of `Screenshot` en daarna een spatie, zoals Windows en macOS hem noemen. Een ander plaatje in je project is een sprite van je game.
+<BeeldenUitleg
+  wat="dat je game draait"
+  voorbeelden="het menu, een level, en wat je zelf aan de game hebt toegevoegd"
+  werk="je game"
+  bestand="project.godot"
+  kop="Beelden van de game"
+  plaatje="een sprite van je game"
+  videoAltijd
+>
 
 <details>
 <summary>Exporteer je je game? Houd de schermafbeeldingen erbuiten</summary>
@@ -48,5 +38,7 @@ Staat een schermafbeelding ergens anders in je projectmap, dan telt hij alleen a
 Godot neemt elk plaatje in je project mee in een export, ook die in `screenshots`. Een leeg bestand `.gdignore` in die map voorkomt dat. Op Windows maak je het zo: open Kladblok, kies Opslaan als, zet Opslaan als type op Alle bestanden en typ als naam `.gdignore`. Met Nieuw > Tekstdocument krijg je `.gdignore.txt`, en dat werkt niet.
 
 </details>
+
+</BeeldenUitleg>
 
 <Checker config={godotConfig} variant="leerling" />

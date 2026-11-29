@@ -1,3 +1,9 @@
+import {
+  BEELDEN_ACCEPT,
+  BEELD_SOORTEN,
+  beeldSoort,
+  beeldenConfig,
+} from '@coderius/checker/beelden';
 import { lijktBibliotheek } from '@coderius/checker/bibliotheek';
 import { leerdoelenNaarConfig } from '@coderius/checker/leerdoelen';
 import type { CheckerConfig, ConceptDetect, ExtraConcept } from '@coderius/checker/types';
@@ -34,6 +40,11 @@ function classify(path: string): string {
   if (ext === '.html' || ext === '.htm') return 'html';
   if (ext === '.css') return 'css';
   if (ext === '.js' || ext === '.mjs') return 'js';
+  // Een schermafbeelding of opname van de site (issue 239). Een video kan ook
+  // op de site staan (<video>): die telt alleen in de map screenshots of met
+  // de naam van een schermopname.
+  const beeld = beeldSoort(path, { isPlaatje: IMAGE_EXT.has(ext) });
+  if (beeld) return beeld;
   if (IMAGE_EXT.has(ext)) return 'image';
   return 'other';
 }
@@ -364,6 +375,7 @@ export const webConfig: CheckerConfig = {
     { id: 'css', label: 'CSS' },
     { id: 'js', label: 'JavaScript' },
     { id: 'image', label: 'Afbeeldingen' },
+    ...BEELD_SOORTEN,
     { id: 'other', label: 'Overig' },
   ],
 
@@ -384,8 +396,13 @@ export const webConfig: CheckerConfig = {
     { kind: HTML_TAGS, van: ['html', 'js'], maak: alleenTags },
     { kind: CSS_CODE, van: ['css', 'html'], maak: alleenCss },
   ],
-  imageKinds: ['image'],
-  accept: '.zip,.html,.htm,.css,.js,.png,.jpg,.jpeg,.gif,.svg,.webp,.ico',
+  // De plaatjes van de site gaan mee naar de online editor; in de strip staan
+  // alleen de schermafbeeldingen (eerst stond elk plaatje van de site er als
+  // "Foto's").
+  imageKinds: ['image', 'schermafbeelding'],
+  beeldKinds: ['schermafbeelding'],
+  ...beeldenConfig({ titel: 'Beelden van de website', kop: 'Beelden van je website' }),
+  accept: `.zip,.html,.htm,.css,.js,.png,.jpg,.jpeg,.gif,.svg,.webp,.ico,${BEELDEN_ACCEPT}`,
 
   ide: { url: SITES_BY_ID.ide.url },
   teacher: {

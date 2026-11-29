@@ -16,6 +16,8 @@
     "./validateConfig": "./src/validateConfig.ts",
     "./leerdoelen": "./src/leerdoelen.ts",
     "./readFiles": "./src/readFiles.ts",
+    "./beelden": "./src/beelden.ts",
+    "./BeeldenUitleg": "./src/Checker/BeeldenUitleg.tsx",
     "./package.json": "./package.json"
   },
   "scripts": {

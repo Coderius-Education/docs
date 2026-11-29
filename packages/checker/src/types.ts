@@ -244,6 +244,12 @@ export interface CheckerConfig {
   /** Kinds die als data-URL worden ingelezen (optioneel; bv. afbeeldingen). */
   imageKinds?: string[];
   /**
+   * Welke van de imageKinds in de strip staan; standaard allemaal. Web leest
+   * ook de plaatjes van de site in (voor de online editor), maar in de strip
+   * horen alleen de schermafbeeldingen.
+   */
+  beeldKinds?: string[];
+  /**
    * Kinds die als video (een Blob, zie ProjectFile.blob) worden meegenomen en
    * in de strip met beelden staan, met een stilstaand beeld voor de PDF.
    * Godot: een opname van de game.

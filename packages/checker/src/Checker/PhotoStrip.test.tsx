@@ -272,7 +272,7 @@ describe('PhotoStrip — video van de game (issue 239)', () => {
     expect(screen.getByText('Dit ziet je docent bij de beoordeling.')).toBeTruthy();
     expect(
       await screen.findByText(
-        'Je docent kan deze video waarschijnlijk niet afspelen. Komt hij van een telefoon, neem hem dan op met de computer, zoals deze pagina uitlegt.',
+        'Je docent kan deze video waarschijnlijk niet afspelen. Komt hij van een iPhone, zet dan Instellingen, Camera, Formaten op Meest compatibel en neem hem opnieuw op, of neem hem op met de computer.',
       ),
     ).toBeTruthy();
   });
