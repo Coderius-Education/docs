@@ -253,9 +253,12 @@ export interface CheckerConfig {
   beeldenTitel?: string;
   /**
    * Wat het rapport zegt als er geen beelden zijn (een eigen regel onder de
-   * kop, ook in de PDF). Zonder deze tekst staat er dan niets.
+   * kop, ook in de PDF), voor de docent en voor de leerling. Zonder deze
+   * tekst staat er dan niets. De leerling krijgt een eigen zin: "Geen
+   * schermafbeeldingen in de upload" las bij hem als een fout, terwijl
+   * beelden niet hoeven.
    */
-  beeldenLeeg?: string;
+  beeldenLeeg?: { docent: string; leerling: string };
   /** Accept-attribuut voor de bestandskiezer. */
   accept: string;
   /** Zacht docentwachtwoord (geen echte beveiliging op een statische site). */

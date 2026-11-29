@@ -7,7 +7,7 @@ import { godotConfig } from '@site/src/checker/config';
 
 # Game checken
 
-Heb je je Godot-game af, of ben je een eind op weg? Upload je projectmap (of een zip ervan) en zie meteen hoeveel scripts en scènes je hebt.
+Heb je je Godot-game af, of ben je een eind op weg? Upload je projectmap (of een zip ervan) en zie meteen hoeveel scripts en scènes je hebt, en welke beelden van je game je docent te zien krijgt.
 
 **Let op:** je bestanden gaan nooit naar een server. Alles gebeurt in je eigen browser.
 
@@ -21,25 +21,32 @@ Kies de map waarin `project.godot` staat, of een zip van die map. Die map vind j
 
 ## Beelden van je game
 
-Laat zien dat je game draait, met een paar schermafbeeldingen of een korte video. Na het uploaden zie je ze onder Beelden van de game, zoals je docent ze ziet.
+Met een paar schermafbeeldingen of een korte video laat je zien dat je game draait. Dat hoeft niet, tenzij je docent erom vraagt. Laat bijvoorbeeld het menu zien, een level, en wat je zelf aan de game hebt toegevoegd.
 
 Maak ze terwijl je game draait:
 
-- Schermafbeelding op Windows: druk op Windows-toets + PrtScn. Hij komt in Afbeeldingen, in de map Schermafbeeldingen.
+- Schermafbeelding op Windows: druk op Windows-toets + PrtScn (op een laptop soms met Fn erbij). Windows bewaart het hele scherm in Afbeeldingen, in de map Schermafbeeldingen of Schermopnamen. Zet dus eerst andere vensters, zoals een chat, aan de kant.
 - Schermafbeelding op macOS: druk op Cmd + Shift + 3. Hij komt op je bureaublad.
-- Video op Windows 11: open het Knipprogramma, kies Opnemen en klik op Nieuw. De video komt in Video's, in de map Schermopnamen. Op Windows 10 werkt Windows-toets + Alt + R (de Xbox Game Bar), als je school die toestaat; de video komt dan in Video's, in de map Captures.
+- Video op Windows 11: open het Knipprogramma, zet het op opnemen (het icoon van een filmcamera) en klik op Nieuw. Staat de video na het stoppen niet vanzelf in Video's, bewaar hem dan met Ctrl + S. Op Windows 10 werkt Windows-toets + Alt + R (de Xbox Game Bar), als je school die toestaat; de video komt dan in Video's, in de map Captures.
 - Video op macOS: druk op Cmd + Shift + 5, kies Neem volledig scherm op en klik op Neem op. Stoppen doe je met de knop in de menubalk. De video komt op je bureaublad.
 
-Een halve minuut video is genoeg: een video mag hooguit 60 MB zijn, en de nakijker speelt MP4, MOV en WebM af.
+Een halve minuut video is genoeg: een video mag hooguit 60 MB zijn. Kies MP4 of WebM. Een MOV kan ook, maar een video van een iPhone speelt niet in elke browser af.
 
 Zet ze daarna in je project:
 
 1. Maak in je projectmap (de map met `project.godot`) een map `screenshots`.
 2. Kopieer je schermafbeeldingen en je video naar die map.
-3. Upload je projectmap of zip zoals hierboven.
+3. Upload je projectmap zoals hierboven. Lever je een zip in, maak die dan opnieuw, zodat de map `screenshots` erin zit.
 
-Exporteer je je game, dan neemt Godot de plaatjes in die map mee. Wil je dat niet, zet dan in de map `screenshots` een leeg bestand dat `.gdignore` heet.
+Na het uploaden zie je ze onder Beelden van de game, zoals je docent ze ziet. Kan je docent een video niet afspelen, dan staat dat erbij.
 
-Een plaatje buiten de map `screenshots` telt ook als zijn naam begint met `Schermafbeelding`, `Schermafdruk` of `Screenshot`. Een ander plaatje in je project is een sprite.
+Staat een schermafbeelding ergens anders in je projectmap, dan telt hij alleen als zijn naam begint met `Schermafbeelding`, `Schermafdruk` of `Screenshot`. Een ander plaatje in je project is een sprite van je game.
+
+<details>
+<summary>Exporteer je je game? Houd de schermafbeeldingen erbuiten</summary>
+
+Godot neemt elk plaatje in je project mee in een export, ook die in `screenshots`. Een leeg bestand `.gdignore` in die map voorkomt dat. Op Windows maak je het zo: open Kladblok, kies Opslaan als, zet Opslaan als type op Alle bestanden en typ als naam `.gdignore`. Met Nieuw > Tekstdocument krijg je `.gdignore.txt`, en dat werkt niet.
+
+</details>
 
 <Checker config={godotConfig} variant="leerling" />

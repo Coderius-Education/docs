@@ -5,6 +5,7 @@ import { levelVoor } from '@coderius/checker/conceptLevel';
 import { geldigeTrack } from '@coderius/checker/leerdoelen';
 import { computeLevelSummary, voorstelOnderdelen } from '@coderius/checker/levelSummary';
 import { analyze } from '@coderius/checker/matchConcepts';
+import { MAX_VIDEO_FILE_SIZE } from '@coderius/checker/readFiles';
 import type { CheckReport, ConceptMatch, ProjectFiles } from '@coderius/checker/types';
 import { validateCheckerConfig } from '@coderius/checker/validateConfig';
 import { BLOOM, moeilijkheidVoorstel } from '@coderius/shared/leerdoelen';
@@ -1457,11 +1458,51 @@ describe('godotConfig — melding bij een plaatje dat geen schermafbeelding is (
   });
 
   it('heeft een tekst voor een rapport zonder beelden', () => {
-    expect(godotConfig.beeldenLeeg).toBe('Geen schermafbeeldingen of video in de upload.');
+    expect(godotConfig.beeldenLeeg?.docent).toBe('Geen schermafbeeldingen of video in de upload.');
+    // Voor de leerling geen fout: beelden hoeven niet (Game checken zegt het ook).
+    expect(godotConfig.beeldenLeeg?.leerling).toContain('Dat hoeft niet');
   });
 
   it('laat de melding over een upload zonder scripts voorgaan', () => {
     const meldingen = w({ 'mijn-game/project.godot': '[application]', 'a.png': null });
     expect(meldingen.join(' ')).not.toContain('Niet herkend');
+  });
+});
+
+describe('godotConfig — Game checken zegt wat de nakijker doet (issue 239)', () => {
+  const pagina = readFileSync(
+    fileURLToPath(new URL('../pages/game-checken.mdx', import.meta.url)),
+    'utf8',
+  );
+  const beelden = pagina.slice(pagina.indexOf('## Beelden van je game'));
+
+  it('elke naam die de pagina noemt, telt als schermafbeelding', () => {
+    const zin = /begint met (.*?)\. /.exec(beelden)?.[1] ?? '';
+    const namen = [...zin.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+    expect(namen.length).toBeGreaterThanOrEqual(3);
+    for (const naam of namen) {
+      expect(godotConfig.classify(`mijn-game/${naam} (1).png`), naam).toBe('schermafbeelding');
+    }
+    expect(beelden).toContain('een map `screenshots`');
+    expect(godotConfig.classify('mijn-game/screenshots/level.png')).toBe('schermafbeelding');
+  });
+
+  it('elke soort video die de pagina noemt, kan de leerling kiezen en telt als video', () => {
+    const soorten = ['MP4', 'WebM', 'MOV'].filter((s) => beelden.includes(s));
+    expect(soorten).toHaveLength(3);
+    for (const soort of soorten) {
+      const ext = `.${soort.toLowerCase()}`;
+      expect(godotConfig.accept.split(','), ext).toContain(ext);
+      expect(godotConfig.classify(`opname${ext}`), ext).toBe('video');
+    }
+  });
+
+  it('de grens op de pagina is die van de nakijker', () => {
+    expect(beelden).toContain(`hooguit ${MAX_VIDEO_FILE_SIZE / (1024 * 1024)} MB`);
+  });
+
+  it('de zin voor de leerling zonder beelden wijst naar een kop die bestaat', () => {
+    expect(godotConfig.beeldenLeeg?.leerling).toContain('Beelden van je game');
+    expect(pagina).toContain('## Beelden van je game');
   });
 });

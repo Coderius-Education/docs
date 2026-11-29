@@ -686,7 +686,11 @@ export const godotConfig: CheckerConfig = {
   imageKinds: ['schermafbeelding'],
   videoKinds: ['video'],
   beeldenTitel: 'Beelden van de game',
-  beeldenLeeg: 'Geen schermafbeeldingen of video in de upload.',
+  beeldenLeeg: {
+    docent: 'Geen schermafbeeldingen of video in de upload.',
+    leerling:
+      'Je hebt geen schermafbeeldingen of video meegestuurd. Dat hoeft niet, tenzij je docent erom vraagt: zie Beelden van je game op deze pagina.',
+  },
   commentaar: { gd: 'gdscript' },
   afgeleid: [{ kind: 'tscn-gd', van: ['tscn'], maak: ingebouwdeScripts }],
   bibliotheek: isAddon,

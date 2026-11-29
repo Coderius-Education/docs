@@ -207,12 +207,27 @@ describe('PhotoStrip — video van de game (issue 239)', () => {
   });
 
   it('zegt het als er geen beelden zijn, en telt wat niet bekeken is', async () => {
-    const leeg = { ...godot, beeldenLeeg: 'Geen schermafbeeldingen of video in de upload.' };
+    const leeg = {
+      ...godot,
+      beeldenLeeg: {
+        docent: 'Geen schermafbeeldingen of video in de upload.',
+        leerling: 'Je hebt geen beelden meegestuurd. Dat hoeft niet.',
+      },
+    };
     const { rerender } = render(
       <PhotoStrip files={{ 'speler.png': godotFiles['speler.png'] }} config={leeg} />,
     );
     expect(screen.getByRole('heading').textContent).toBe('Beelden van de game');
     expect(screen.getByText('Geen schermafbeeldingen of video in de upload.')).toBeTruthy();
+    // De leerling krijgt zijn eigen zin: bij hem las de zin van de docent als een fout.
+    rerender(
+      <PhotoStrip
+        files={{ 'speler.png': godotFiles['speler.png'] }}
+        config={leeg}
+        variant="leerling"
+      />,
+    );
+    expect(screen.getByText('Je hebt geen beelden meegestuurd. Dat hoeft niet.')).toBeTruthy();
     // Een video die te groot was: het overzicht telt hem, de strip zegt het.
     const teGroot = {
       ...godotFiles,

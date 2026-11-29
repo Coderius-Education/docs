@@ -15,6 +15,7 @@
     "./conceptLevel": "./src/conceptLevel.ts",
     "./validateConfig": "./src/validateConfig.ts",
     "./leerdoelen": "./src/leerdoelen.ts",
+    "./readFiles": "./src/readFiles.ts",
     "./package.json": "./package.json"
   },
   "scripts": {

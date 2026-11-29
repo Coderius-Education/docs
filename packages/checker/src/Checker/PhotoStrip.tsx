@@ -62,7 +62,7 @@ export function PhotoStrip({ files, config, variant = 'docent' }: PhotoStripProp
       <section className={styles.section}>
         <h2>{titel}</h2>
         <p className={styles.leeg}>
-          {config.beeldenLeeg}
+          {config.beeldenLeeg[variant]}
           {nietBekeken > 0 && ` ${nietBekeken} niet bekeken, zie de meldingen.`}
         </p>
       </section>
