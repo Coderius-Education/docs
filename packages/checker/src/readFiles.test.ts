@@ -1,6 +1,11 @@
 import { zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { MAX_FILE_COUNT, MAX_TEXT_FILE_SIZE, readUploadedFiles } from './readFiles';
+import {
+  MAX_FILE_COUNT,
+  MAX_TEXT_FILE_SIZE,
+  MAX_VIDEO_FILE_SIZE,
+  readUploadedFiles,
+} from './readFiles';
 import type { ReadOptions } from './readFiles';
 
 // Een echt File-object met het pad dat de browser bij een mapupload meegeeft.
@@ -580,5 +585,292 @@ describe("readUploadedFiles — foto's van een telefoon", () => {
     );
     expect(verkleind).toBe(0);
     expect(files['scherm.png'].content).toMatch(/^data:image\/png;base64,/);
+  });
+});
+
+describe('readUploadedFiles — video van de game (issue 239)', () => {
+  const metVideo: ReadOptions = {
+    classify: (path) => {
+      if (path.endsWith('.gd')) return 'gd';
+      if (/\.(?:mp4|mov|webm)$/i.test(path)) return 'video';
+      return 'other';
+    },
+    textKinds: ['gd'],
+    videoKinds: ['video'],
+  };
+  // Kleine grenzen: met de echte (60 en 120 MB) bouwde een test een zip van
+  // 180 MB, en dat was op een drukke runner te traag.
+  const klein: ReadOptions = { ...metVideo, grenzen: { videoBestand: 600, videoTotaal: 1200 } };
+
+  const bytes = async (b?: Blob) => (b ? Array.from(new Uint8Array(await b.arrayBuffer())) : null);
+
+  it('neemt een video mee als Blob, een .mov als mp4 zodat Chrome hem afspeelt', async () => {
+    const { files, warnings } = await readUploadedFiles(
+      [
+        makeFile('game/speler.gd', 'extends Node'),
+        makeFile('game/opname.mp4', new Uint8Array([1, 2, 3])),
+        makeFile('game/Schermopname.mov', new Uint8Array([4])),
+      ],
+      metVideo,
+    );
+    expect(warnings).toEqual([]);
+    // Geen data-URL: die was een derde groter in de opslag van de docent.
+    expect(files['opname.mp4'].content).toBeNull();
+    expect(files['opname.mp4'].blob?.type).toBe('video/mp4');
+    expect(await bytes(files['opname.mp4'].blob)).toEqual([1, 2, 3]);
+    expect(files['Schermopname.mov'].blob?.type).toBe('video/mp4');
+  });
+
+  it('leest een gekozen video niet in: de Blob verwijst naar het bestand', async () => {
+    const video = makeFile('game/opname.mp4', new Uint8Array([1, 2, 3]));
+    Object.defineProperty(video, 'arrayBuffer', {
+      value: () => {
+        throw new Error('de video had niet ingelezen mogen worden');
+      },
+    });
+    const { files } = await readUploadedFiles(
+      [makeFile('game/speler.gd', 'extends Node'), video],
+      metVideo,
+    );
+    expect(files['opname.mp4'].blob?.size).toBe(3);
+  });
+
+  it('pakt een video uit een zip uit, naast een losse video', async () => {
+    const zip = zipSync({
+      'game/speler.gd': new TextEncoder().encode('extends Node'),
+      'game/demo.webm': new Uint8Array([9, 9]),
+    });
+    const { files } = await readUploadedFiles(
+      [makeFile('project.zip', zip), makeFile('los.mp4', new Uint8Array([1]))],
+      metVideo,
+    );
+    expect(files['game/demo.webm'].blob?.type).toBe('video/webm');
+    expect(await bytes(files['game/demo.webm'].blob)).toEqual([9, 9]);
+    expect(await bytes(files['los.mp4'].blob)).toEqual([1]);
+  });
+
+  it('pakt uit een zip niet meer video uit dan er gelezen wordt, en zegt welke viel', async () => {
+    const helft = 590;
+    const zip = zipSync(
+      {
+        'game/speler.gd': new TextEncoder().encode('extends Node'),
+        'game/a.mp4': new Uint8Array(helft),
+        'game/b.mp4': new Uint8Array(helft),
+        'game/c.mp4': new Uint8Array(helft),
+      },
+      { level: 0 },
+    );
+    const { files, warnings } = await readUploadedFiles([makeFile('p.zip', zip)], klein);
+    expect(files['a.mp4'].blob).toBeDefined();
+    expect(files['b.mp4'].blob).toBeDefined();
+    expect(files['c.mp4'].blob).toBeUndefined();
+    expect(warnings.join(' ')).toContain('c.mp4');
+  });
+
+  it('noemt een te grote video zonder hem in te lezen', async () => {
+    const { files, warnings } = await readUploadedFiles(
+      [
+        makeFile('game/speler.gd', 'extends Node'),
+        fakeFile('game/lang.mp4', MAX_VIDEO_FILE_SIZE + 1),
+      ],
+      metVideo,
+    );
+    expect(files['lang.mp4'].blob).toBeUndefined();
+    expect(files['lang.mp4'].tooLarge).toBe(true);
+    expect(warnings.join(' ')).toContain('lang.mp4');
+    expect(warnings.join(' ')).toContain('kortere video');
+  });
+
+  it("zegt het als de video's samen te groot zijn", async () => {
+    const helft = 590;
+    const groot = (pad: string) => makeFile(pad, new Uint8Array(helft));
+    const { files, warnings } = await readUploadedFiles(
+      [groot('game/a.mp4'), groot('game/b.mp4'), groot('game/c.mp4')],
+      klein,
+    );
+    expect(files['a.mp4'].blob).toBeDefined();
+    expect(files['b.mp4'].blob).toBeDefined();
+    expect(files['c.mp4'].blob).toBeUndefined();
+    expect(warnings.join(' ')).toContain('Eén korte video is genoeg');
+  });
+
+  it('zegt wat er met een .mkv en een .avi moet, elk met zijn eigen reden', async () => {
+    const { warnings } = await readUploadedFiles(
+      [
+        makeFile('game/speler.gd', 'extends Node'),
+        makeFile('game/opname.mkv', 'x'),
+        // De Movie Maker van Godot: daar hoort geen advies voor OBS bij.
+        makeFile('game/movie.avi', 'x'),
+      ],
+      metVideo,
+    );
+    const mkv = warnings.find((w) => w.includes('opname.mkv')) ?? '';
+    const avi = warnings.find((w) => w.includes('movie.avi')) ?? '';
+    expect(mkv).toContain('niet elke browser speelt een .mkv af');
+    expect(mkv).toContain('Opnames remuxen');
+    expect(avi).toContain('Neem hem opnieuw op als MP4');
+    expect(avi).not.toContain('OBS');
+  });
+
+  it('geeft het advies alleen bij een video die als opname zou tellen', async () => {
+    // Zoals play: een video in de map screenshots is een opname, een video in
+    // assets is van het spel. Een .avi van het spel kreeg eerst "neem hem
+    // opnieuw op als MP4".
+    const playAchtig: ReadOptions = {
+      classify: (path) =>
+        path.endsWith('.py')
+          ? 'py'
+          : /\.mp4$/.test(path)
+            ? /(?:^|\/)screenshots\//.test(path)
+              ? 'opname'
+              : 'video'
+            : /\.png$/.test(path)
+              ? /(?:^|\/)screenshots\//.test(path)
+                ? 'schermafbeelding'
+                : 'image'
+              : 'other',
+      textKinds: ['py'],
+      imageKinds: ['schermafbeelding'],
+      videoKinds: ['opname'],
+    };
+    const { warnings } = await readUploadedFiles(
+      [
+        makeFile('spel/main.py', 'import play'),
+        makeFile('spel/assets/intro.avi', 'x'),
+        makeFile('spel/assets/sprite.heic', 'x'),
+        makeFile('spel/screenshots/level.avi', 'x'),
+        makeFile('spel/screenshots/menu.heic', 'x'),
+      ],
+      playAchtig,
+    );
+    const alles = warnings.join(' ');
+    expect(alles).toContain('screenshots/level.avi');
+    expect(alles).toContain('screenshots/menu.heic');
+    expect(alles).not.toContain('intro.avi');
+    expect(alles).not.toContain('sprite.heic');
+  });
+
+  it('meldt een video die niet te lezen is (OneDrive) meteen, zoals een foto', async () => {
+    const video = makeFile('game/opname.mp4', new Uint8Array([1, 2, 3]));
+    Object.defineProperty(video, 'slice', {
+      value: () => ({
+        slice: () => ({
+          arrayBuffer: () => Promise.reject(new DOMException('weg', 'NotReadableError')),
+        }),
+      }),
+    });
+    await expect(
+      readUploadedFiles([makeFile('game/speler.gd', 'extends Node'), video], metVideo),
+    ).rejects.toThrow('OneDrive');
+  });
+
+  it('laat een video in een reservekopie de echte niet verdringen', async () => {
+    const helft = 610;
+    const zip = zipSync(
+      {
+        'MijnGame - kopie/a.mp4': new Uint8Array(helft),
+        'MijnGame - kopie/b.mp4': new Uint8Array(helft),
+        'MijnGame/speler.gd': new TextEncoder().encode('extends Node'),
+        'MijnGame/screenshots/echt.mp4': new Uint8Array([5]),
+      },
+      { level: 0 },
+    );
+    const { files, warnings } = await readUploadedFiles([makeFile('p.zip', zip)], klein);
+    expect(await bytes(files['MijnGame/screenshots/echt.mp4'].blob)).toEqual([5]);
+    expect(warnings.join(' ')).not.toContain('samen groter');
+  });
+
+  it('laat bij een map en een zip dezelfde video vallen: de ondiepste gaan voor', async () => {
+    const helft = 590;
+    const inhoud = {
+      'game/speler.gd': 'extends Node',
+      'game/diep/z.mp4': new Uint8Array(helft),
+      'game/a.mp4': new Uint8Array(helft),
+      'game/b.mp4': new Uint8Array(helft),
+    };
+    const alsMap = await readUploadedFiles(
+      Object.entries(inhoud).map(([pad, c]) => makeFile(pad, c)),
+      klein,
+    );
+    const alsZip = await readUploadedFiles(
+      [
+        makeFile(
+          'game.zip',
+          zipSync(
+            Object.fromEntries(
+              Object.entries(inhoud).map(([pad, c]) => [
+                pad,
+                typeof c === 'string' ? new TextEncoder().encode(c) : c,
+              ]),
+            ),
+            { level: 0 },
+          ),
+        ),
+      ],
+      klein,
+    );
+    for (const { files } of [alsMap, alsZip]) {
+      expect(files['a.mp4'].blob).toBeDefined();
+      expect(files['b.mp4'].blob).toBeDefined();
+      expect(files['diep/z.mp4'].blob).toBeUndefined();
+    }
+  });
+
+  it('leest geen video in als de site dat niet vraagt', async () => {
+    const { files, warnings } = await readUploadedFiles(
+      [
+        makeFile('game/speler.gd', 'extends Node'),
+        makeFile('game/opname.mkv', 'x'),
+        makeFile('game/a.mp4', 'x'),
+      ],
+      { ...metVideo, videoKinds: undefined },
+    );
+    expect(files['a.mp4'].blob).toBeUndefined();
+    expect(warnings).toEqual([]);
+  });
+});
+
+describe('readUploadedFiles — video bij de docent (review van PR #244)', () => {
+  const metVideo: ReadOptions = {
+    classify: (path) =>
+      path.startsWith('addons/')
+        ? 'addon'
+        : path.endsWith('.gd')
+          ? 'gd'
+          : /\.mp4$/.test(path)
+            ? 'video'
+            : 'other',
+    textKinds: ['gd'],
+    videoKinds: ['video'],
+  };
+
+  it('leest een video bij de docent meteen in, zodat het bewaren niet van de schijf afhangt', async () => {
+    const video = makeFile('game/opname.mp4', new Uint8Array([1, 2, 3]));
+    const delen: Blob[] = [];
+    const echteSlice = video.slice.bind(video);
+    Object.defineProperty(video, 'slice', {
+      value: (...args: Parameters<File['slice']>) => {
+        const deel = echteSlice(...args);
+        delen.push(deel);
+        return deel;
+      },
+    });
+    const lees = (opts: ReadOptions) =>
+      readUploadedFiles([makeFile('game/speler.gd', 'extends Node'), video], opts);
+    // De leerling: een verwijzing naar het bestand (een stuk van de File).
+    const leerling = (await lees(metVideo)).files['opname.mp4'].blob;
+    expect(delen).toContain(leerling);
+    // De docent: een eigen Blob in het geheugen, met dezelfde bytes.
+    const docent = (await lees({ ...metVideo, videoInGeheugen: true })).files['opname.mp4'].blob;
+    expect(delen).not.toContain(docent);
+    expect(Array.from(new Uint8Array(await (docent as Blob).arrayBuffer()))).toEqual([1, 2, 3]);
+  });
+
+  it('geeft geen advies over een video in een addon: die is niet van de leerling', async () => {
+    const { warnings } = await readUploadedFiles(
+      [makeFile('game/speler.gd', 'extends Node'), makeFile('game/addons/x/demo.avi', 'x')],
+      { ...metVideo, isBibliotheek: (pad) => pad.startsWith('addons/') },
+    );
+    expect(warnings.join(' ')).not.toContain('demo.avi');
   });
 });

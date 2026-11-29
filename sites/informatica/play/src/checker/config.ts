@@ -1,3 +1,9 @@
+import {
+  BEELDEN_ACCEPT,
+  BEELD_SOORTEN,
+  beeldSoort,
+  beeldenConfig,
+} from '@coderius/checker/beelden';
 import { leerdoelenNaarConfig } from '@coderius/checker/leerdoelen';
 import type { CheckerConfig, ConceptDetect } from '@coderius/checker/types';
 import { storageKey } from '@coderius/shared/opslag';
@@ -33,6 +39,11 @@ function classify(path: string): string {
   if (lower.endsWith('.json')) return 'json';
   const dot = lower.lastIndexOf('.');
   const ext = dot === -1 ? '' : lower.slice(dot);
+  // Een schermafbeelding of opname van het spel (issue 239), voor de docent.
+  // Een video kan hier ook bij het spel horen (play.new_video): die telt alleen
+  // in de map screenshots of met de naam van een schermopname.
+  const beeld = beeldSoort(path, { isPlaatje: IMAGE_EXT.has(ext) });
+  if (beeld) return beeld;
   if (IMAGE_EXT.has(ext)) return 'image';
   if (AUDIO_EXT.has(ext)) return 'audio';
   if (VIDEO_EXT.has(ext)) return 'video';
@@ -150,13 +161,17 @@ export const playConfig: CheckerConfig = {
     { id: 'image', label: 'Afbeeldingen' },
     { id: 'audio', label: 'Geluid' },
     { id: 'video', label: "Video's" },
+    ...BEELD_SOORTEN,
     { id: 'other', label: 'Overig' },
   ],
 
   classify,
   textKinds: ['py', 'json'],
-  imageKinds: ['image'],
-  accept: '.zip,.py,.json,.png,.jpg,.jpeg,.gif,.webp,.bmp,.mp3,.wav,.ogg,.mp4',
+  // Alleen de schermafbeeldingen: de plaatjes van het spel stonden eerst als
+  // "Foto's" in het rapport.
+  imageKinds: ['schermafbeelding'],
+  ...beeldenConfig({ titel: 'Beelden van het spel', kop: 'Beelden van je spel' }),
+  accept: `.zip,.py,.json,.png,.jpg,.jpeg,.gif,.webp,.bmp,.mp3,.wav,.ogg,${BEELDEN_ACCEPT}`,
 
   teacher: {
     password: 'coderius-docent',

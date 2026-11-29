@@ -508,3 +508,33 @@ export function geheugenOpslag(): Opslag {
     },
   };
 }
+
+/**
+ * Deelt de bestanden van een bewaarde beoordeling opnieuw in met de regels van
+ * nu. De soort staat in de opslag, en een regel kan intussen veranderd zijn:
+ * een schermafbeelding van vóór issue 239 heette `image`, en verdween dan uit
+ * de strip, met "Geen schermafbeeldingen" in de PDF. Een bestand krijgt alleen
+ * een nieuwe soort als het de inhoud heeft die die soort nodig heeft (een
+ * data-URL voor een plaatje, een Blob voor een video, tekst voor code);
+ * anders houdt het de oude.
+ */
+export function herindeel(files: ProjectFiles, config: CheckerConfig): ProjectFiles {
+  const plaatje = new Set(config.imageKinds ?? []);
+  const video = new Set(config.videoKinds ?? []);
+  const tekst = new Set(config.textKinds);
+  const uit: ProjectFiles = {};
+  for (const [pad, f] of Object.entries(files)) {
+    const soort = config.classify(pad);
+    const past =
+      soort === f.kind ||
+      (plaatje.has(soort)
+        ? typeof f.content === 'string' && f.content.startsWith('data:')
+        : video.has(soort)
+          ? f.blob !== undefined
+          : tekst.has(soort)
+            ? typeof f.content === 'string' && !f.content.startsWith('data:')
+            : f.content === null && f.blob === undefined);
+    uit[pad] = past && soort !== f.kind ? { ...f, kind: soort } : f;
+  }
+  return uit;
+}

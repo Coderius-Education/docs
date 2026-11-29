@@ -37,6 +37,16 @@ describe('validateCheckerConfig', () => {
     expect(validateCheckerConfig(config([concept()]))).toEqual([]);
   });
 
+  it('meldt een soort in beeldKinds die niet ingelezen wordt', () => {
+    // Zonder data-URL toont de strip hem stil niet.
+    const problemen = validateCheckerConfig(
+      config([concept()], { imageKinds: ['image'], beeldKinds: ['schermafbeelding'] }),
+    );
+    expect(problemen).toEqual([
+      "Bestandssoort 'schermafbeelding' staat in beeldKinds maar niet in imageKinds.",
+    ]);
+  });
+
   it('kent basis, gevorderd en expert, en meldt een ander niveau', () => {
     expect(validateCheckerConfig(config([concept({ level: 'expert' })]))).toEqual([]);
     expect(

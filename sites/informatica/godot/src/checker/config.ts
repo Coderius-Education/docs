@@ -1,3 +1,9 @@
+import {
+  BEELDEN_ACCEPT,
+  BEELD_SOORTEN,
+  beeldSoort,
+  beeldenConfig,
+} from '@coderius/checker/beelden';
 import { zonderCommentaar } from '@coderius/checker/commentaar';
 import { leerdoelenNaarConfig } from '@coderius/checker/leerdoelen';
 import type {
@@ -35,6 +41,11 @@ import leerdoelenJson from '../leerdoelen.json';
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.ico', '.bmp']);
 
+// Beelden van de game (issue 239): schermafbeeldingen en een video. Welk
+// plaatje een schermafbeelding is en welke video een opname, staat voor elke
+// nakijker in `packages/checker/src/beelden.ts`. In Godot is elke video een
+// opname (`videoAltijd`): Godot speelt zelf alleen .ogv af.
+
 // Wat de leerling niet zelf maakt, heeft een eigen soort in het overzicht:
 // een addon, een export van de game, en de .import- en .uid-bestanden die
 // Godot naast elk bestand zet. Eerst telde het overzicht ze als GDScript,
@@ -43,11 +54,22 @@ const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.i
 // bekijken in de addon.
 const EXPORT = /\.(?:pck|exe|x86_64|x86_32|arm64|apk|aab|wasm|dmg|app)$/i;
 
+function extVan(lower: string): string {
+  const dot = lower.lastIndexOf('.');
+  return dot === -1 ? '' : lower.slice(dot);
+}
+
 function classify(path: string): string {
   const lower = path.toLowerCase();
   if (isAddon(path)) return 'addon';
   if (EXPORT.test(lower)) return 'export';
   if (/\.(?:import|uid)$/.test(lower)) return 'intern';
+  const beeld = beeldSoort(path, {
+    isPlaatje: IMAGE_EXT.has(extVan(lower)),
+    videoAltijd: true,
+    overal: true,
+  });
+  if (beeld) return beeld;
   if (lower.endsWith('.gd')) return 'gd';
   if (lower.endsWith('.tscn')) return 'tscn';
   if (lower.endsWith('project.godot')) return 'godot';
@@ -546,6 +568,80 @@ const OOK_GEBRUIKT: ExtraConcept[] = [
  * leerling alleen tellers.
  */
 export function waarschuwingen(files: ProjectFiles): string[] {
+  return [...projectMeldingen(files), ...beeldenMeldingen(files)];
+}
+
+/**
+ * Een plaatje buiten de map van project.godot kan geen sprite zijn (Godot
+ * laadt alleen wat onder res:// staat): dat is een schermafbeelding met een
+ * andere naam. Eerst verdween zo'n `level1.png` zonder melding onder
+ * Afbeeldingen, en zag de docent hem niet.
+ */
+function beeldenMeldingen(files: ProjectFiles): string[] {
+  const alle = Object.values(files);
+  // Zonder scripts en scènes is er een grotere fout, en die melding gaat voor:
+  // een melding van de cursus houdt de algemene "geen code" tegen.
+  if (!alle.some((f) => f.kind === 'gd' || f.kind === 'tscn')) return [];
+  const regel =
+    'Een plaatje telt als schermafbeelding als het in de map screenshots staat, of als zijn naam begint met Schermafbeelding, Schermafdruk of Screenshot en een spatie.';
+  const namen = (lijst: string[]) =>
+    lijst.length > 3
+      ? `${lijst.slice(0, 3).join(', ')} en ${lijst.length - 3} andere`
+      : lijst.join(', ');
+  const project = alle.find((f) => f.kind === 'godot');
+  const map = project ? project.path.slice(0, -'project.godot'.length) : null;
+  // Een HTML5-export naast het project heeft zijn eigen plaatjes (index.png).
+  const exportMappen = new Set(
+    alle
+      .filter((f) => f.kind === 'export')
+      .map((f) => f.path.slice(0, f.path.lastIndexOf('/') + 1)),
+  );
+  const plaatjes = alle.filter(
+    (f) => f.kind === 'image' && !exportMappen.has(f.path.slice(0, f.path.lastIndexOf('/') + 1)),
+  );
+  // Buiten de map van project.godot kan een plaatje geen sprite zijn: Godot
+  // laadt alleen wat onder res:// staat. (Staat project.godot bovenin, of
+  // nergens, dan is niet te zien wat erbuiten staat.)
+  const los = map
+    ? plaatjes
+        .filter((f) => !f.path.startsWith(map))
+        .map((f) => f.path)
+        .sort()
+    : [];
+  if (los.length > 0) {
+    return [
+      `Niet herkend als schermafbeelding: ${namen(los)}. ${regel} Zet ze in de map screenshots in je projectmap.`,
+    ];
+  }
+  // Geen enkel beeld, maar wel plaatjes die geen scène of script gebruikt: dat
+  // kunnen schermafbeeldingen met een andere naam zijn. Eerst verdween een
+  // hernoemde menu.png in de projectmap stil onder Afbeeldingen.
+  if (alle.some((f) => f.kind === 'schermafbeelding' || f.kind === 'opname')) return [];
+  const tekst = alle
+    .filter((f) => (f.kind === 'gd' || f.kind === 'tscn' || f.kind === 'godot') && f.content)
+    .map((f) => f.content)
+    .join('\n');
+  // Alleen direct in de projectmap: een assetpack in een eigen map heeft vaak
+  // honderden plaatjes die geen scène gebruikt, en dat zijn geen schermafbeeldingen.
+  const bovenin = (pad: string) => !pad.slice((map ?? '').length).includes('/');
+  const ongebruikt = plaatjes
+    .filter(
+      (f) =>
+        (map === null || f.path.startsWith(map)) &&
+        bovenin(f.path) &&
+        !tekst.includes(f.path.slice(f.path.lastIndexOf('/') + 1)),
+    )
+    .map((f) => f.path)
+    .sort();
+  if (ongebruikt.length === 0) return [];
+  return [
+    ongebruikt.length === 1
+      ? `Geen scène of script gebruikt ${ongebruikt[0]}. Is dit een schermafbeelding van je game? Zet hem dan in de map screenshots in je projectmap. ${regel}`
+      : `Geen scène of script gebruikt ${namen(ongebruikt)}. Zijn dit schermafbeeldingen van je game? Zet ze dan in de map screenshots in je projectmap. ${regel}`,
+  ];
+}
+
+function projectMeldingen(files: ProjectFiles): string[] {
   const van = (kind: string) => Object.values(files).filter((f) => f.kind === kind);
   const exports = van('export').map((f) => f.path);
   const scripts = van('gd').length;
@@ -604,6 +700,7 @@ export const godotConfig: CheckerConfig = {
     { id: 'tscn', label: 'Scenes' },
     { id: 'godot', label: 'Project' },
     { id: 'image', label: 'Afbeeldingen' },
+    ...BEELD_SOORTEN,
     { id: 'other', label: 'Overig' },
     { id: 'addon', label: 'Addons (telt niet)' },
     { id: 'export', label: 'Export (telt niet)' },
@@ -614,6 +711,8 @@ export const godotConfig: CheckerConfig = {
   // project.godot wordt nu als tekst gelezen, want daar staan de eigen
   // keybindings in.
   textKinds: ['gd', 'tscn', 'godot'],
+  imageKinds: ['schermafbeelding'],
+  ...beeldenConfig({ titel: 'Beelden van de game', kop: 'Beelden van je game' }),
   commentaar: { gd: 'gdscript' },
   afgeleid: [{ kind: 'tscn-gd', van: ['tscn'], maak: ingebouwdeScripts }],
   bibliotheek: isAddon,
@@ -637,7 +736,7 @@ export const godotConfig: CheckerConfig = {
       'gd-modulaire-functies': modulaireFuncties(koppelingen(files)),
     };
   },
-  accept: '.zip,.gd,.tscn,.godot,.tres,.import,.png,.jpg,.jpeg,.gif,.svg,.webp',
+  accept: `.zip,.gd,.tscn,.godot,.tres,.import,.png,.jpg,.jpeg,.gif,.svg,.webp,${BEELDEN_ACCEPT}`,
 
   teacher: {
     password: 'coderius-docent',

@@ -1,3 +1,4 @@
+import { BEELDEN_ACCEPT, isOpname } from '@coderius/checker/beelden';
 import { leerdoelenNaarConfig } from '@coderius/checker/leerdoelen';
 import type {
   CheckerConfig,
@@ -38,6 +39,9 @@ function classify(path: string): string {
   const dot = path.lastIndexOf('.');
   const ext = dot === -1 ? '' : path.slice(dot).toLowerCase();
   if (ext === '.py') return 'py';
+  // Een video van de robot (issue 239): een robot heeft zelf geen video's, dus
+  // elke video telt.
+  if (isOpname(path, true)) return 'opname';
   if (IMAGE_EXT.has(ext)) return 'image';
   return 'other';
 }
@@ -235,9 +239,13 @@ export function waarschuwingen(files: ProjectFiles): string[] {
       `Je code importeert ${opsomming(ontbreekt)}, maar ${ontbreekt.length === 1 ? 'dat bestand zit' : 'die bestanden zitten'} niet in de upload. Upload ${bestanden} mee: alleen dan telt wat erin staat.`,
     );
   }
+  // Een video laat zien dat de robot rijdt, maar niet de onderkant met de
+  // sensoren: ook met een video vraagt de melding om foto's.
   if (!alle.some((f) => f.kind === 'image')) {
     uit.push(
-      "Er staat geen foto in de upload. Aan je code is niet te zien of je robot gebouwd is en rijdt: voeg een paar foto's toe.",
+      alle.some((f) => f.kind === 'opname')
+        ? "Er staat geen foto in de upload. Je video laat zien dat je robot rijdt, maar niet hoe hij gebouwd is: voeg ook een paar foto's toe, met de onderkant met de sensoren."
+        : "Er staat geen foto in de upload. Aan je code is niet te zien of je robot gebouwd is en rijdt: voeg een paar foto's of een korte video toe.",
     );
   }
   return uit;
@@ -417,6 +425,7 @@ export const roboticaConfig: CheckerConfig = {
   fileKinds: [
     { id: 'py', label: 'Python' },
     { id: 'image', label: "Foto's" },
+    { id: 'opname', label: "Video's", verbergLeeg: true },
     { id: 'other', label: 'Overig' },
   ],
 
@@ -450,9 +459,19 @@ export const roboticaConfig: CheckerConfig = {
     return { 'py-import-eigen': code(patroon) };
   },
   imageKinds: ['image'],
+  videoKinds: ['opname'],
+  beeldenTitel: "Foto's en video's",
+  // Het overzicht zegt Foto's; de strip noemde ze eerst afbeeldingen.
+  beeldNamen: ['foto', "foto's"],
+  // Een rijdende robot neem je op met een telefoon, niet met de computer.
+  videoAdvies:
+    'Neem hem opnieuw op met je telefoon. Met een iPhone zet je eerst Instellingen, Camera, Formaten op Meest compatibel.',
+  // De foto's zijn hier het bewijs: de leerling ziet ze ook, met "Dit ziet je
+  // docent bij de beoordeling".
+  beeldenVoorLeerling: true,
   // Bewust geen .heic: telefoons maken dat formaat wel, maar Chrome kan het
   // niet tonen. De leerlingpagina vraagt daarom om JPG of PNG.
-  accept: '.zip,.py,.png,.jpg,.jpeg,.webp',
+  accept: `.zip,.py,.png,.jpg,.jpeg,.webp,${BEELDEN_ACCEPT}`,
 
   teacher: {
     password: 'coderius-docent',

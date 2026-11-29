@@ -15,7 +15,8 @@ export default function NakijkenDocent(): ReactNode {
         <h1>Game checken — docent</h1>
         <p>
           Upload de map van je leerling waarin project.godot staat, of een zip ervan. De map .godot,
-          addons en een export tellen niet mee.
+          addons en een export tellen niet mee. Schermafbeeldingen en een video van de game staan
+          onder Beelden van de game, en komen in de PDF (een video als stilstaand beeld).
         </p>
         <Checker config={godotConfig} variant="docent" />
       </main>

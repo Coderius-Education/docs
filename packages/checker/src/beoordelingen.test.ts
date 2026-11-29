@@ -10,11 +10,12 @@ import {
   databaseNaam,
   geheugenOpslag,
   gekozenMoeilijkheid,
+  herindeel,
   opslagMelding,
   pdfNaamMetLeerling,
   verlopen,
 } from './beoordelingen';
-import type { ProjectFiles } from './types';
+import type { CheckerConfig, ProjectFiles } from './types';
 
 // Een docent neemt achter elkaar mondelingen af en maakt de PDF's later. Deze
 // tests leggen vast dat een beoordeling blijft staan als er een volgende
@@ -133,6 +134,30 @@ describe('Bewaarder: beoordelingen bewaren', () => {
       notes: 'Goed verteld.',
     });
     expect(terug?.project.files['index.html'].content).toBe('<h1>Sam</h1>');
+  });
+
+  it('bewaart een video als Blob en geeft hem na herladen terug (issue 239)', async () => {
+    const opslag = geheugenOpslag();
+    const { b } = bewaarder(opslag);
+    const video = new Blob([new Uint8Array([1, 2, 3])], { type: 'video/mp4' });
+    const p = project('Sam');
+    p.files['opname.mp4'] = {
+      path: 'opname.mp4',
+      kind: 'video',
+      content: null,
+      blob: video,
+      sizeBytes: 3,
+      tooLarge: false,
+    };
+    const sam = b.nieuw('Sam', p, null);
+    await stil(b);
+    const { b: na } = bewaarder(opslag);
+    await na.klaar;
+    const terug = (await na.open(sam.id))?.project.files['opname.mp4'].blob;
+    expect(terug?.type).toBe('video/mp4');
+    expect(Array.from(new Uint8Array((await terug?.arrayBuffer()) ?? new ArrayBuffer(0)))).toEqual([
+      1, 2, 3,
+    ]);
   });
 
   it('begint elke nieuwe leerling leeg, zonder vinkjes of opmerkingen van de vorige', () => {
@@ -599,5 +624,61 @@ describe('gekozenMoeilijkheid', () => {
   it('geeft een oude beoordeling de route die hij had', () => {
     const oud = { track: '3', moeilijkheid: 'expert' } as unknown as Beoordeling;
     expect(aangevuld(oud).moeilijkheidRoute).toBe('3');
+  });
+});
+
+describe('herindeel', () => {
+  // Een beoordeling van vóór issue 239: screenshots/menu.png heette toen
+  // image. Zonder opnieuw indelen verdween hij uit de strip, en stond er
+  // "Geen schermafbeeldingen" in de PDF. Een video uit de preview heette video.
+  const config = {
+    classify: (pad: string) =>
+      pad.startsWith('screenshots/')
+        ? pad.endsWith('.mp4')
+          ? 'opname'
+          : 'schermafbeelding'
+        : pad.endsWith('.png')
+          ? 'image'
+          : pad.endsWith('.html')
+            ? 'html'
+            : 'other',
+    textKinds: ['html'],
+    imageKinds: ['image', 'schermafbeelding'],
+    videoKinds: ['opname'],
+  } as unknown as CheckerConfig;
+  const bestand = (path: string, kind: string, content: string | null, blob?: Blob) => ({
+    path,
+    kind,
+    content,
+    ...(blob ? { blob } : {}),
+    sizeBytes: 1,
+    tooLarge: false,
+  });
+
+  it('geeft een bewaard bestand de soort van nu, als het de inhoud daarvoor heeft', () => {
+    const blob = new Blob(['x']);
+    const oud: ProjectFiles = {
+      'screenshots/menu.png': bestand(
+        'screenshots/menu.png',
+        'image',
+        'data:image/png;base64,eA==',
+      ),
+      'screenshots/spel.mp4': bestand('screenshots/spel.mp4', 'video', null, blob),
+      'index.html': bestand('index.html', 'html', '<h1>Hoi</h1>'),
+    };
+    const nu = herindeel(oud, config);
+    expect(nu['screenshots/menu.png'].kind).toBe('schermafbeelding');
+    expect(nu['screenshots/spel.mp4'].kind).toBe('opname');
+    expect(nu['screenshots/spel.mp4'].blob).toBe(blob);
+    expect(nu['index.html']).toBe(oud['index.html']);
+  });
+
+  it('houdt de oude soort als de inhoud ontbreekt', () => {
+    // Te groot, dus nooit ingelezen: als schermafbeelding stond hij anders als
+    // "niet bekeken" in de strip, met een melding die er toen niet was.
+    const oud: ProjectFiles = {
+      'screenshots/groot.png': bestand('screenshots/groot.png', 'image', null),
+    };
+    expect(herindeel(oud, config)['screenshots/groot.png'].kind).toBe('image');
   });
 });
