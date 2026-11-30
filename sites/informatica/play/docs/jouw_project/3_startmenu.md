@@ -7,7 +7,7 @@ sidebar_position: 3
 Veel spellen beginnen met een startmenu. Hier maak je een simpel menu met een knop Start die overschakelt naar het spel. De spatiebalk doet hetzelfde.
 
 :::info
-In deze tutorial gebruik je `play.new_button` (zie [7.1 Een knop maken](site:play/docs/ui/knop)), het `global` keyword (zie [4.5 Een score bijhouden](site:play/docs/gebeurtenissen/score_bijhouden)) en `@play.when_key_pressed` (zie [4.1 Toetsenbord](site:play/docs/gebeurtenissen/toetsenbord)).
+In deze tutorial gebruik je `play.new_button` (zie [7.1 Een knop maken](site:play/docs/ui/knop)), het `global` keyword (zie [4.5 Een score bijhouden](site:play/docs/gebeurtenissen/score_bijhouden)) en `@play.when_key_pressed` (zie [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord)).
 :::
 
 ## Het idee

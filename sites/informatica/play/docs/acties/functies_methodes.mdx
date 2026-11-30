@@ -27,31 +27,31 @@ Oftewel, is **distance_to()** niet gewoon een functie? Het antwoord is: ja en ne
 
 Het doel van een functie is om een aantal Python-commando's te bundelen, zodat je niet elke keer dezelfde regels code hoeft te typen:
 
-<PygbagRunner code={`def happy_birthday(name):
-    print("Happy birthday to you!")
-    print("Happy birthday to you!")
-    print(f"Happy birthday, dear {name}.")
-    print("Happy birthday to you!")
+<PygbagRunner code={`def lang_zal_ze_leven(naam):
+    print("Lang zal ze leven,")
+    print("lang zal ze leven,")
+    print(f"lang zal {naam} leven")
+    print("in de gloria.")
 
-happy_birthday("Rachab")`} height={200} />
+lang_zal_ze_leven("Rachab")`} height={200} />
 
-Kijk in het **console-paneel** onder het scherm — daar zie je de uitvoer van `print()`.
+Kijk in het **console-paneel** onder het scherm: daar zie je de uitvoer van `print()`.
 
-Een vraag: hoeveel regels code komen erbij als je ook "Happy birthday" wilt zingen voor de tweelingzus Rachel?
+Een vraag: hoeveel regels code komen erbij als je het lied ook wilt zingen voor de tweelingzus Rachel?
 
 <details>
     <summary>Klik hier voor het antwoord.</summary>
 
 Slechts één. De functie wordt maar één keer gedefinieerd. Daarna heb je iedere keer maar één regel code nodig om de functie aan te roepen.
 
-<PygbagRunner code={`def happy_birthday(name):
-    print("Happy birthday to you!")
-    print("Happy birthday to you!")
-    print(f"Happy birthday, dear {name}.")
-    print("Happy birthday to you!")
+<PygbagRunner code={`def lang_zal_ze_leven(naam):
+    print("Lang zal ze leven,")
+    print("lang zal ze leven,")
+    print(f"lang zal {naam} leven")
+    print("in de gloria.")
 
-happy_birthday("Rachab")
-happy_birthday("Rachel")`} height={200} />
+lang_zal_ze_leven("Rachab")
+lang_zal_ze_leven("Rachel")`} height={200} />
 
 </details>
 
@@ -70,7 +70,7 @@ In dit voorbeeld zit de methode **distance_to()** vast aan het **cirkel**-object
 
 ## Opdracht 3.2.a: Functie of methode?
 
-Hieronder zie je een programma met **vier** verschillende aanroepen. Bekijk de code en probeer voor jezelf te beantwoorden: welke zijn functies en welke zijn methodes?
+Hieronder zie je een programma met **vier** aanroepen. Bekijk de code en probeer voor jezelf te beantwoorden: welke zijn functies en welke zijn methodes?
 
 ```python
 import play
@@ -80,8 +80,6 @@ blok = play.new_box(x=100)
 
 afstand = cirkel.distance_to(blok)
 print(afstand)
-willekeurig = play.random_number(1, 10)
-cirkel.hide()
 ```
 
 <details>
@@ -98,8 +96,6 @@ Kijk goed naar de punt (`.`). Wat staat er *vóór* de punt, en wat *erna*?
 - **`play.new_box(x=100)`** — functie van de `play`-bibliotheek
 - **`cirkel.distance_to(blok)`** — methode, vastgeplakt aan het `cirkel`-object
 - **`print(afstand)`** — functie (een ingebouwde Python-functie, geen punt ervoor)
-- **`play.random_number(1, 10)`** — functie van de `play`-bibliotheek
-- **`cirkel.hide()`** — methode, vastgeplakt aan het `cirkel`-object
 
 Een vuistregel: staat er een variabele (zoals `cirkel`) gevolgd door een punt, dan is het een **methode**. Staat er alleen `play.` of een woord op zichzelf, dan is het een **functie**.
 

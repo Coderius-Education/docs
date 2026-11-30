@@ -11,7 +11,7 @@ sidebar_position: 3
   ]}
 />
 
-Nu je weet hoe `async` en `await` werken, kun je ook eenvoudig animaties maken. Met `@play.repeat_forever` in combinatie met `async` kun je code steeds opnieuw laten uitvoeren.
+Met `async` en `await` kun je ook animaties maken. `@play.repeat_forever` ken je uit [4.3 De muis gebruiken](site:play/docs/gebeurtenissen/muis): play voert de functie eronder steeds opnieuw uit. Zet je er `async` bij, dan mag die functie ook wachten.
 
 ## Kleur laten veranderen
 
@@ -43,14 +43,15 @@ De bal verandert nu steeds van kleur: rood → oranje → geel → groen → bla
 async def verander_kleur():
     ...
 ```
-Deze functie wordt steeds opnieuw uitgevoerd, totdat het programma stopt. Door `async` ervoor te zetten kan de functie wachten zonder het hele spel te pauzeren.
+Play voert deze functie steeds opnieuw uit, net als in 4.3, totdat het programma stopt. Het verschil met 4.3: door `async` mag de functie wachten zonder het hele spel te pauzeren. Een nieuwe ronde begint pas als de vorige klaar is met wachten.
 
 ```python
 bal.color = 'orange'
 ```
 We veranderen de kleur van de bal naar oranje door simpelweg een nieuwe waarde toe te wijzen.
 
-```
+{/* niet-compileren: fragment, await staat in het voorbeeld in een async def */}
+```python
 await play.timer(seconds=0.5)
 ```
 We wachten 0.5 seconden voordat we de volgende kleur instellen. Dit blijft maar herhalen.
@@ -73,7 +74,7 @@ In deze opdracht gebruik je het `global` keyword en `if`-statements. Ken je die 
 1. Maak een variabele `animatie` met de waarde `'kleur'`
 2. Maak een functie met `@play.when_key_pressed('left')` die `animatie` naar `'kleur'` zet (gebruik `global animatie` bovenaan de functie)
 3. Maak een functie met `@play.when_key_pressed('right')` die `animatie` naar `'grootte'` zet
-4. Maak een `@play.repeat_forever` async functie die met `if animatie == 'kleur':` en `if animatie == 'grootte':` kiest welke animatie draait
+4. Maak een `@play.repeat_forever` async functie die met `if animatie == 'kleur':` en `if animatie == 'grootte':` kiest welke animatie draait.
 
 <PygbagRunner code={`import play
 `} height={300} />
@@ -81,7 +82,7 @@ In deze opdracht gebruik je het `global` keyword en `if`-statements. Ken je die 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Het stappenplan hierboven loopt de opzet al door. De kern is dat de animatie-functie blijft draaien en met een `if` kijkt welke animatie op dit moment aan de beurt is.
+Het stappenplan loopt de opzet al door. De kern is dat de animatie-functie blijft draaien en met een `if` kijkt welke animatie op dit moment aan de beurt is. Houd elke animatie kort: pas na een ronde kijkt de functie opnieuw welke aan de beurt is. Geef de bal in de kleur-animatie daarom per ronde één nieuwe kleur, met `play.random_color()` uit 3.3.
 
 </details>
 
@@ -106,23 +107,12 @@ def kies_grootte():
 @play.repeat_forever
 async def animeer():
     if animatie == 'kleur':
-        bal.color = 'orange'
-        await play.timer(seconds=0.5)
-        bal.color = 'yellow'
-        await play.timer(seconds=0.5)
-        bal.color = 'green'
-        await play.timer(seconds=0.5)
-        bal.color = 'blue'
-        await play.timer(seconds=0.5)
-        bal.color = 'red'
+        bal.radius = 50
+        bal.color = play.random_color()
         await play.timer(seconds=0.5)
 
     if animatie == 'grootte':
-        bal.radius = 60
-        await play.timer(seconds=0.3)
         bal.radius = 70
-        await play.timer(seconds=0.3)
-        bal.radius = 60
         await play.timer(seconds=0.3)
         bal.radius = 50
         await play.timer(seconds=0.3)`} height={300} />

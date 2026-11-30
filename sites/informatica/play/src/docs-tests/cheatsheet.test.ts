@@ -49,6 +49,14 @@ describe('de cheatsheet van play', () => {
     expect(fout).toEqual([]);
   });
 
+  it('stable betekent dat de vorm niet draait, niet dat hij niet beweegt', () => {
+    // Doorloop als leerling (november 2026): play geeft een vorm met
+    // stable=True een oneindig traagheidsmoment. Een blok met stable=True en
+    // zwaartekracht werd 345 pixels weggeduwd door een bal.
+    expect(tekst).not.toMatch(/zal deze niet bewegen/);
+    expect(tekst).toMatch(/\| stable \| True: de vorm draait niet/);
+  });
+
   it('een markering "nieuw in" is een versie van play', () => {
     const nieuw = summaries.map((s) => splitsLabel(s).nieuw).filter(Boolean);
     expect(nieuw.length).toBeGreaterThan(10);

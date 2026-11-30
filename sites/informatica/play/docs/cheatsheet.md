@@ -315,7 +315,7 @@ tekst.start_physics(can_move=False, sensor=True)
 | x_speed | hoe hard wil je dat de bal beweegt op de horizontale as? | 
 | y_speed | hoe hard wil je dat de bal beweegt op de verticale as? | 
 | can_move | True --> de vorm mag bewegen, False, de vorm staat altijd stil | 
-| stable | True --> als iets botst tegen vorm, zal deze niet bewegen, False, de vorm zal bewegen bij een botsing.
+| stable | True: de vorm draait niet en valt niet om. Samen met `obeys_gravity=False` is hij kinematic. False: de vorm kan draaien als iets ertegen botst.
 | bounciness | 1.0 is het maximum: de vorm kaatst net zo hard terug als dat deze aankwam. 0 --> vorm kaatst niet terug bij botsing. Standaard: 1.0 (maximaal stuiteren). |
 | mass | hoe 'zwaar' is je vorm? Een zwaardere vorm duwt een lichtere vorm makkelijker weg bij een botsing. Standaard: 10. | 
 | friction | 0 --> geen frictie (energie blijft behouden). |
@@ -1357,6 +1357,8 @@ Je gebruikt **play.controllers.when_button_pressed** om te checken of een knop o
 - `index` dit is de index van de controller, vaak is dit 0 als je maar één controller gebruikt
 - `button_id` het nummer dat bij een knop hoort
 
+Play geeft het nummer van de knop mee aan je functie, dus die heeft een parameter (`button`), ook als je hem niet gebruikt.
+
 Bijvoorbeeld:
 ```python 
 import play 
@@ -1365,7 +1367,7 @@ play.new_text('Welke kleur is knop 0?', y=200, font_size=40)
 play.new_text('Probeer de knoppen uit', y=100, font_size=40)
 
 @play.controllers.when_button_pressed(0, 0)
-def controller_0_knop_0():
+def controller_0_knop_0(button):
     play.new_text('Die knop dus')
 ```
 
@@ -1380,6 +1382,8 @@ Je gebruikt **play.controllers.when_button_released** om te checken of een knop 
 - `index` dit is de index van de controller, vaak is dit 0 als je maar één controller gebruikt
 - `button_id` het nummer dat bij een knop hoort
 
+Play geeft het nummer van de knop mee aan je functie, dus die heeft een parameter (`button`), ook als je hem niet gebruikt.
+
 ```python 
 import play 
 
@@ -1387,7 +1391,7 @@ play.new_text('Welke kleur is knop 0?', y=200, font_size=40)
 play.new_text('Probeer de knoppen uit', y=100, font_size=40)
 
 @play.controllers.when_button_released(0, 0)
-def controller_0_knop_0():
+def controller_0_knop_0(button):
     play.new_text('Die knop dus')
 ```
 

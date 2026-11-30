@@ -58,13 +58,15 @@ import play
 tekst = play.new_text(words="Druk op een knop!", font_size=40)
 
 @play.controllers.when_button_pressed(0, 0)
-def knop_ingedrukt():
+def knop_ingedrukt(button):
     tekst.words = "Knop 0 ingedrukt!"
 ```
 
 De twee getallen zijn:
-- `0` — de index van de controller
-- `0` — het nummer van de knop
+- `0`: de index van de controller
+- `0`: het nummer van de knop
+
+Play geeft het nummer van de knop mee aan je functie. Daarom staat er `button` tussen de haakjes van `knop_ingedrukt`, ook als je het nummer niet gebruikt. Zonder `button` stopt je programma bij de eerste knop met een `ValueError`.
 
 Maar welk nummer hoort bij welke knop? Dat kun je uitvinden.
 

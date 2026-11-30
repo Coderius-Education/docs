@@ -9,7 +9,6 @@ sidebar_position: 3
 <Voorkennis
   items={[
     {site: 'python', to: '/docs/beslissen/05b-if-else', label: 'If en else'},
-    {site: 'python', to: '/docs/beslissen/05c-and-or-elif', label: 'And, or en elif'},
   ]}
 />
 
@@ -25,6 +24,7 @@ def update():
 
 - `play.mouse.x` geeft de x-positie van de muis
 - `play.mouse.y` geeft de y-positie van de muis
+- `@play.repeat_forever` laat play de functie eronder elk frame opnieuw uitvoeren, vele keren per seconde, zolang het spel draait. Zo zet de functie steeds de nieuwste muispositie in de tekst.
 
 ## Een vorm de muis laten volgen
 
@@ -62,7 +62,7 @@ Met `@play.while_mouse_pressed` kun je iets laten gebeuren **elk frame** zolang 
 cirkel = play.new_circle(color='blue', radius=20)
 
 @play.while_mouse_pressed
-def teken():
+def volg_ingedrukt():
     cirkel.x = play.mouse.x
     cirkel.y = play.mouse.y`} height={300} />
 
@@ -80,7 +80,7 @@ Maak een programma waarbij:
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-De muispositie vraag je elk frame opnieuw op, dus dit hoort in een functie die zich blijft herhalen. Zoek in de cheatsheet naar `repeat_forever`.
+De muispositie vraag je elk frame opnieuw op, dus dit hoort in een functie met `@play.repeat_forever` erboven, zoals in het tabblad Muispositie opvragen.
 
 </details>
 
@@ -148,7 +148,7 @@ def update():
 ## Opdracht 4.3.c: Kleur wisselen bij klik
 
 :::info
-In deze opdracht gebruik je het `global` keyword. Ken je dat nog niet? Kijk dan bij [4.5 Een score bijhouden](site:play/docs/gebeurtenissen/score_bijhouden).
+In deze opdracht verander je in een functie een variabele van buiten die functie. Daarvoor zet je bovenaan de functie `global` met de naam van de variabele; zonder die regel stopt je programma met een `UnboundLocalError` (zie [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden)).
 :::
 
 Maak een programma waarbij een cirkel elke keer als je klikt van kleur wisselt: blauw → rood → blauw → rood...
@@ -176,9 +176,10 @@ def wissel_kleur():
     global is_blauw
     if is_blauw:
         cirkel.color = 'red'
+        is_blauw = False
     else:
         cirkel.color = 'blue'
-    is_blauw = not is_blauw`} height={300} />
+        is_blauw = True`} height={300} />
 
 </details>
 
