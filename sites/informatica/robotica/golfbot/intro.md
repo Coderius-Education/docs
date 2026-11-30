@@ -38,7 +38,7 @@ Wil je zelf sleutelen aan het model? <a href={useBaseUrl('/golfbot/golfer.io')} 
 
 <Voorspel soort="Controlevraag" vraag="Welke van deze machines is een robot?">
   <Keuze uitleg="Een ventilator heeft een motor, maar merkt niets van wat er om hem heen gebeurt. Hij draait gewoon zolang hij aan staat.">Een ventilator die draait zolang de stekker erin zit</Keuze>
-  <Keuze uitleg="Een rekenmachine doet wat jij intypt, maar merkt niets van wat er om hem heen gebeurt.">Een rekenmachine die uitrekent wat jij intypt</Keuze>
+  <Keuze uitleg="Een rekenmachine doet wat jij intypt, maar merkt niets van wat er om hem heen gebeurt.">Jouw rekenmachine, die uitrekent wat jij intypt</Keuze>
   <Keuze goed uitleg="Hij merkt zelf waar de bank staat, en zijn programma zegt wat hij dan doet.">Een stofzuiger die zelf om de bank heen rijdt</Keuze>
   <Uitleg>
 
