@@ -10,9 +10,9 @@ import LesTabs, {
   LesVeld,
   LesVoorbeeld,
 } from '@coderius/shared/components/LesTabs';
+import NaslagZoeker from '@coderius/shared/components/NaslagZoeker';
 import SiteLink from '@coderius/shared/components/SiteLink';
 import Voorkennis from '@coderius/shared/components/Voorkennis';
-import NaslagZoeker from '@coderius/shared/components/NaslagZoeker';
 import { Werkvormen } from '@coderius/shared/components/Werkvorm';
 import PygbagRunner from '@site/src/components/PygbagRunner';
 import MDXComponents from '@theme-original/MDXComponents';

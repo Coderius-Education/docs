@@ -112,3 +112,35 @@ def maat_gekozen(waarde):
     cirkel.radius = int(waarde)`} height={340} />
 
 </details>
+
+## Er gaat iets mis
+
+### when_changed op een rondje
+
+Je zet `when_changed` op één keuzerondje in plaats van op de groep:
+
+```python
+# FOUT
+makkelijk = play.new_radio_button(label="Makkelijk", value="makkelijk", group=groep)
+
+@makkelijk.when_changed
+def gekozen(waarde):
+    tekst.words = f"Niveau: {waarde}"
+```
+
+Het programma stopt meteen met:
+
+```
+AttributeError: 'RadioButton' object has no attribute 'when_changed'. Did you mean: 'when_clicked'?
+```
+
+**Oorzaak:** een los rondje weet niet wanneer de keuze verandert. Gaat er een ander rondje aan, dan gaat dit rondje uit zonder dat er op geklikt is. Alleen de groep ziet elke wissel.
+
+**Oplossing:** zet `when_changed` op de groep. De functie krijgt de `value` van het rondje dat aan ging.
+
+```python
+# GOED
+@groep.when_changed
+def gekozen(waarde):
+    tekst.words = f"Niveau: {waarde}"
+```

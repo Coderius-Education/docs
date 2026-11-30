@@ -128,3 +128,31 @@ pygame.quit()
 ```
 
 </details>
+
+## Er gaat iets mis
+
+### font not initialized
+
+```
+pygame.error: font not initialized
+```
+
+**Oorzaak:** `pygame.init()` ontbreekt. Het venster start zichzelf ook zonder die regel, maar het lettertype niet: `pygame.font.SysFont()` stopt met deze fout.
+
+**Oplossing:** zet `pygame.init()` direct onder `import pygame`.
+
+```python
+# FOUT
+import pygame
+
+scherm = pygame.display.set_mode((800, 600))
+font = pygame.font.SysFont("arial", 40)
+
+# GOED
+import pygame
+
+pygame.init()
+
+scherm = pygame.display.set_mode((800, 600))
+font = pygame.font.SysFont("arial", 40)
+```

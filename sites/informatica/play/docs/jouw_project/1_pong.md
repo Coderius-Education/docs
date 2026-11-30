@@ -35,12 +35,12 @@ Kijk naar `obeys_gravity` en `x_speed` bij `start_physics()` in de [Cheatsheet](
 
 Een batje wordt bestuurd door de speler, niet door de zwaartekracht. Dat is **kinematic** gedrag.
 
-Maak twee rechthoeken: één links en één rechts op het scherm. Geef ze fysica zonder zwaartekracht en zonder snelheid.
+Maak twee rechthoeken: één links en één rechts op het scherm. Geef ze fysica zonder zwaartekracht en met `stable=True`, zodat de bal ze niet wegduwt. Dat is de rij kinematic in de tabel van [2.2 Soorten fysica](site:play/docs/fysica/physics_info).
 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Gebruik `x` om de batjes links en rechts te plaatsen, bijvoorbeeld `x=-350` en `x=350`.
+Gebruik `x` om de batjes links en rechts te plaatsen, bijvoorbeeld `x=-350` en `x=350`, en `start_physics(obeys_gravity=False, stable=True)` voor de fysica.
 
 </details>
 
@@ -97,7 +97,7 @@ Ben je klaar, of wil je weten hoe ver je bent? Upload je project bij [Spel check
 ## Mogelijke uitbreidingen
 - Wanneer heeft iemand gewonnen?
 - Kun je een batje door de computer laten besturen? (tip: kijk eens naar `distance_to` in de [Cheatsheet](site:play/docs/cheatsheet))
-- Hoe maak je een startmenu?
+- Hoe maak je een startmenu? Dat staat in het project [Een startmenu maken](site:play/docs/jouw_project/startmenu).
 - Power-ups: een groter batje, een snellere bal, of een tijdelijke onzichtbare bal.
 - Versnelling: verhoog de balsnelheid na elke keer dat een batje wordt geraakt.
 - Speltimer: voeg een timer toe die aftelt tot het einde van het spel.

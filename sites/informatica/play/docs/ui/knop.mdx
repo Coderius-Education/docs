@@ -58,7 +58,7 @@ Koppelt de functie eronder aan de knop. Bij elke klik roept play `geklikt()` aan
 </Regel>
 
 <Regel n={9}>
-Zonder `global` zou `teller` op de volgende regel een nieuwe variabele binnen de functie worden, en begon het tellen elke klik opnieuw.
+Zonder `global` ziet Python `teller` op de volgende regel als een nieuwe variabele binnen de functie. Die heeft nog geen waarde als `teller + 1` hem leest, en elke klik geeft een `UnboundLocalError`, net als in 4.5.
 </Regel>
 
 <Regel n={11}>

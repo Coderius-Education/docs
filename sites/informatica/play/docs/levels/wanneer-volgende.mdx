@@ -6,7 +6,6 @@ sidebar_position: 3
 
 <Voorkennis
   items={[
-    {to: '/docs/levels/andere-vormen', label: '9.2 Levels met andere vormen'},
     {to: '/docs/fysica/eigenschappen', label: '2.3 Fysica-eigenschappen'},
   ]}
 />
@@ -107,7 +106,7 @@ Deze gebeurtenis hoort bij de bal, niet bij het spel. Hij staat daarom wél in `
 </Regel>
 
 <Regel n={8}>
-`volgende_level()` ruimt de bal op die deze functie zelf aanriep. Dat mag: play handelt de gebeurtenis eerst af en pas daarna verdwijnt de vorm.
+Play roept `gehaald()` aan omdat deze bal het doel raakt. `volgende_level()` haalt via `bouw_level()` precies die bal weg en maakt een nieuwe. Dat mag: `gehaald()` loopt nog tot het eind, ook al is de bal waar hij bij hoort dan al weg.
 </Regel>
 
 </CodeUitleg>
@@ -198,12 +197,42 @@ De vormen ruim je hier zelf op, want `bouw_level()` wordt niet meer aangeroepen.
 
 ## Opdracht 9.3.b: Twee manieren om te winnen
 
-Geef de speler naast de finish een tweede route: met de toets `s` slaat hij het level over. Zorg dat beide manieren via dezelfde functie lopen.
+Geef de speler naast de finish een tweede route: met de toets `s` slaat hij het level over. Zorg dat beide manieren via dezelfde functie lopen. Het veld begint met het spel met de finish.
+
+<PygbagRunner code={`import play
+
+level = 1
+vormen = []
+tekst = play.new_text(words="", y=220, font_size=40)
+
+def bouw_level():
+    for vorm in vormen:
+        vorm.remove()
+    vormen.clear()
+    tekst.words = f"Level {level}"
+
+    doel = play.new_box(x=250, width=60, height=200, color='green', transparency=50)
+    doel.start_physics(sensor=True, can_move=False, stable=True)
+    bal = play.new_circle(x=-250, radius=25, color='red')
+    bal.start_physics(obeys_gravity=False, x_speed=60 * level)
+    vormen.append(doel)
+    vormen.append(bal)
+
+    @bal.when_touching(doel)
+    def gehaald():
+        volgende_level()
+
+def volgende_level():
+    global level
+    level = level + 1
+    bouw_level()
+
+bouw_level()`} height={340} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-`volgende_level()` bestaat al. Je hebt alleen nog een toets nodig die hem aanroept — buiten `bouw_level()`, want anders komt er per level een luisteraar bij.
+`volgende_level()` bestaat al. Je hebt alleen nog een toets nodig die hem aanroept, buiten `bouw_level()`: anders komt er per level een luisteraar bij.
 
 </details>
 

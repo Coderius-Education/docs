@@ -26,7 +26,7 @@ Een `STATIC` body beweegt nooit, ongeacht hoeveel kracht erop wordt uitgeoefend.
 vloer_shape = pymunk.Segment(vloer_body, (0, 550), (800, 550), 5)
 ```
 
-Een `Segment` is een lijn van punt `(0, 550)` naar punt `(800, 550)` met dikte `5`. Precies wat je nodig hebt voor een vloer.
+Een `Segment` is een lijn van punt `(0, 550)` naar punt `(800, 550)`. De `5` is de straal: de lijn is aan elke kant 5 pixels dik, samen 10. Precies wat je nodig hebt voor een vloer.
 
 ## Elasticity: stuiteren
 
@@ -105,7 +105,7 @@ Verander in het programma uit de stap Het volledige programma de `elasticity` va
 
 1. De bal stuitert eindeloos op dezelfde hoogte (geen energieverlies)
 2. De bal valt en blijft liggen (geen stuitering)
-3. De bal stuitert nog steeds, maar minder hoog. De elasticity van een botsing wordt berekend uit beide vormen.
+3. De bal valt en blijft liggen, net als bij 2. Pymunk vermenigvuldigt de elasticity van de twee vormen die botsen: 1.0 × 0.0 = 0.0. Eén vorm met `0.0` is dus genoeg om het stuiteren tegen te houden.
 
 </details>
 
@@ -137,7 +137,9 @@ space.add(linker_muur, rechter_muur)
 ```
 
 En teken ze in de game loop:
-```
+
+{/* niet-compileren: fragment uit de game loop, dus ingesprongen */}
+```python
     pygame.draw.line(scherm, (255, 255, 255), (0, 0), (0, 600), 5)
     pygame.draw.line(scherm, (255, 255, 255), (800, 0), (800, 600), 5)
 ```
