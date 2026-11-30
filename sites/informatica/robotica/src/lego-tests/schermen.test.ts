@@ -305,6 +305,27 @@ describe('wat de tweede doorloop als leerling vond', () => {
       );
   });
 
+  it('in de Golfbot zegt de naam van een tabblad of stap wat je er doet', () => {
+    // De opdrachtgever (november 2026): "de namen van de stappen zijn niet
+    // echt duidelijk". Zes stappen heetten De basis, twee tabbladen Keuze 1
+    // en Keuze 2, en de IR-sensor had twee stappen Het programma. Een stap
+    // heet naar zijn inhoud, en geen twee stappen in een les heten hetzelfde.
+    const golfbot = lessen.filter((les) => les.naam.startsWith('golfbot/'));
+    const vaag = golfbot.flatMap((les) =>
+      les.schermen
+        .filter((s) => /(^|› )De basis$|^Keuze \d/.test(s.naam) || /^Keuze \d/.test(s.tab))
+        .map((s) => `${les.naam}: ${s.naam}`),
+    );
+    expect(vaag).toEqual([]);
+    const dubbel = golfbot.flatMap((les) => {
+      const stappen = les.schermen.map((s) => s.naam.split(' › ').at(-1) ?? s.naam);
+      return stappen
+        .filter((naam, i) => stappen.indexOf(naam) !== i)
+        .map((naam) => `${les.naam}: ${naam}`);
+    });
+    expect(dubbel).toEqual([]);
+  });
+
   it('het antwoord op een controlevraag noemt geen pin die de pagina nog niet noemde', () => {
     // Materiaal van de lijnsensor vroeg "op welke pinnen sluit je hem aan?"
     // voordat er één pin genoemd was, en het antwoord bij het scherm zei

@@ -7,6 +7,8 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 Naast het robotje maak je ook een **houten baan** van dunne plankjes. Je docent heeft ze al uitgesneden met een lasersnijder. Op de baan staat je Golfbot, naast de plek waar de bal ligt. De sensor ziet of de bal er ligt. Straks slaat de arm hem weg, en rolt de bal de helling op naar het gat.
 
+## Materiaal
+
 Dit heb je nodig:
 
 - de plankjes van je docent: de bodemplaat, de lange helling met het ronde gat, een klein steunplankje, een gebogen zijplankje en een blokje voor de sensor;
@@ -20,7 +22,9 @@ Werk de foto's van boven naar beneden af. Zo groeit de baan onder je handen in e
 Twijfel je hoe een onderdeel eruitziet of waar het komt? Bekijk het [3D-model op de intropagina](site:robotica/golfbot/intro), of kijk nog eens bij [de bouwstappen](site:robotica/golfbot/bouwen). Je kunt het 3D-model draaien en zoomen.
 :::
 
-## Stap voor stap
+## De baan bouwen
+
+### Plankjes en sensor
 
 <figure>
   <img src={useBaseUrl('/golfbot/hout/hout-8.jpg')} width="600" alt="De houten bodemplaat: een lang plankje met een halve ronding aan de rand, en aan het eind een breder stuk met vier gaatjes." />
@@ -62,13 +66,13 @@ Twijfel je hoe een onderdeel eruitziet of waar het komt? Bekijk het [3D-model op
   <figcaption>De sensor vastgezet op de baan. Het blauwe schroefje laat je met rust: in dit project lees je de sensor uit als een getal, en dat getal verandert er niet van. Hoe gevoelig je robot is, stel je straks in je programma in.</figcaption>
 </figure>
 
-### De toren erop
+### Toren op de baan
 
 Staat de baan in elkaar? Zet je toren dan met de vier hoeken van het Lego-frame op de vier gaatjes van de bodemplaat. Hij staat er los op; of hij vast moet, en hoe, zegt je docent. Kijk daarna of de sensor en de servo nog goed aan het shield zitten, en vergelijk je draden met het hele schema:
 
 ![Het hele schema: links de sensor op de rij van A0, rechts de servo op de rij van D9, allebei op het shield met de Arduino Nano in het midden.](@site/static/fritzing/golfbot_bb.png)
 
-## Ziet de sensor de bal op de baan?
+## Ziet de sensor de bal? \{#ziet-de-sensor-de-bal-op-de-baan}
 
 Op tafel hield je de bal zelf voor de sensor. Nu zit de sensor vast, en ligt de bal in de halve ronding. Kijk of je robot hem daar ook ziet.
 

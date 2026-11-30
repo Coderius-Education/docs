@@ -6,23 +6,17 @@ import ObjViewer from '@site/src/components/ObjViewer';
 
 # De Golfbot
 
+## Welkom
+
 Leuk dat je er bent. Je gaat je eigen **Golfbot** bouwen: een robotje van Lego dat een balletje wegtikt, net als bij minigolf. Eerst leer je de onderdelen kennen en programmeer je ze met **blokken**. Daarna bouw je het robotje en de baan.
 
 Je hoeft hier niets voor te kunnen. Ook als je nog nooit hebt geprogrammeerd, kom je er helemaal doorheen.
 
-## Bekijk het robotje
-
-Hieronder staat de Golfbot in 3D. Sleep met je muis of vinger om hem te draaien, en zoom met het scrollwiel of met twee vingers. **Volledig scherm** rechtsboven in het model maakt hem zo groot als je scherm; Esc of **Sluiten** brengt je terug.
-
-<ObjViewer src="/models/golfer.obj" mtl="/models/golfer.mtl" />
-
-Wil je zelf sleutelen aan het model? <a href={useBaseUrl('/golfbot/golfer.io')} download>Download het model</a> en open het in het gratis programma BrickLink Studio.
-
-## Wat is een robot?
+#### Wat is een robot?
 
 Jouw Golfbot voelt straks met een sensor of er een balletje ligt, en slaat het dan weg. Zo'n machine heet een **robot**: je kunt hem programmeren, en hij reageert zelf op wat er om hem heen gebeurt.
 
-## Wat ga je doen?
+#### Wat ga je doen?
 
 1. Leer [de microcontroller](site:robotica/golfbot/microcontroller) kennen, het brein van je robot, en zet er in [Easybloqs](site:robotica/golfbot/easybloqs) je eerste programma op.
 2. Sluit [de IR-sensor](site:robotica/golfbot/ir-sensor) aan, die de bal ziet.
@@ -31,6 +25,14 @@ Jouw Golfbot voelt straks met een sensor of er een balletje ligt, en slaat het d
 5. [Bouw de toren](site:robotica/golfbot/bouwen) van Lego en maak [de houten baan](site:robotica/golfbot/hout).
 6. Maak [de arm](site:robotica/golfbot/arm), en sla een hole in one.
 7. Kies [een uitbreiding](site:robotica/golfbot/uitbreiding): een eigen hoofd uit de 3D-printer, of een lampje dat een hole in one viert.
+
+## Bekijk het robotje
+
+Hieronder staat de Golfbot in 3D. Sleep met je muis of vinger om hem te draaien, en zoom met het scrollwiel of met twee vingers. **Volledig scherm** rechtsboven in het model maakt hem zo groot als je scherm; Esc of **Sluiten** brengt je terug.
+
+<ObjViewer src="/models/golfer.obj" mtl="/models/golfer.mtl" />
+
+Wil je zelf sleutelen aan het model? <a href={useBaseUrl('/golfbot/golfer.io')} download>Download het model</a> en open het in het gratis programma BrickLink Studio.
 
 ## Controlevraag
 

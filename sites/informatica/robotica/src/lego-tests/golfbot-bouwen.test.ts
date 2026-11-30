@@ -229,8 +229,10 @@ describe('de stand van de servo ligt vast als de arm op de as komt', () => {
 describe('de arm', () => {
   it('je kiest tussen de arm namaken en de arm zelf maken', () => {
     const inhoud = tekst('arm.md');
-    expect(inhoud).toMatch(/^## Keuze 1: de arm namaken \\\{#namaken\}$/m);
-    expect(inhoud).toMatch(/^## Keuze 2: de arm zelf maken \\\{#zelf-maken\}$/m);
+    // De tabbladen heten naar wat je doet: "Keuze 1" en "Keuze 2" zeiden een
+    // leerling niet waar hij moest klikken (november 2026). De ankers blijven.
+    expect(inhoud).toMatch(/^## Arm namaken \\\{#namaken\}$/m);
+    expect(inhoud).toMatch(/^## Arm zelf maken \\\{#zelf-maken\}$/m);
     // Allebei beginnen na het tandwiel, met de servo op 90°.
     expect(inhoud.indexOf('## Kies je arm')).toBeGreaterThan(inhoud.indexOf('stap-11.jpg'));
   });
@@ -253,9 +255,14 @@ describe('de arm', () => {
     // op 90° en het tandwiel van stap 11. Wie klikte, zette de arm op een
     // willekeurige stand.
     const inhoud = tekst('arm.md');
-    for (const kop of ['## Keuze 1', '## Keuze 2']) {
+    for (const kop of ['## Arm namaken', '## Arm zelf maken']) {
       const begin = inhoud.indexOf(kop);
-      const eerste = inhoud.slice(begin).split('\n\n')[1];
+      // De eerste alinea onder de kop, na de kop van de eerste stap.
+      const eerste = inhoud
+        .slice(begin)
+        .split('\n\n')
+        .slice(1)
+        .find((blok) => !blok.startsWith('#'));
       expect(eerste, kop).toMatch(/servo op 90°/);
       expect(eerste, kop).toMatch(/\]\(#servo-op-90\)/);
     }
@@ -264,7 +271,7 @@ describe('de arm', () => {
   it('een eigen arm zit met een asgat op de as, en wordt getest voordat hij op de baan komt', () => {
     // In een rond gat draait de as door: dan beweegt de arm niet.
     const inhoud = tekst('arm.md');
-    const eigen = inhoud.slice(inhoud.indexOf('## Keuze 2'), inhoud.indexOf('## Hole in one'));
+    const eigen = inhoud.slice(inhoud.indexOf('## Arm zelf maken'), inhoud.indexOf('## Hole in one'));
     expect(eigen).toMatch(/\*\*asgat\*\*/);
     expect(eigen).toMatch(/rond gat draait de as door/);
     expect(eigen).toMatch(/90°/);
@@ -287,7 +294,7 @@ describe('de houten baan', () => {
 
   it('de pagina zegt wat je nodig hebt en dat de plankjes en het schroefje van de docent komen', () => {
     const inhoud = tekst('hout.md');
-    const begin = inhoud.slice(0, inhoud.indexOf('## Stap voor stap'));
+    const begin = inhoud.slice(0, inhoud.indexOf('## De baan bouwen'));
     expect(begin).toMatch(/Dit heb je nodig/);
     expect(begin).toMatch(/docent/);
     expect(begin).toMatch(/schroevendraaier/);
@@ -299,7 +306,9 @@ describe('de houten baan', () => {
     // die kan pas als de arm erop zit.
     const inhoud = tekst('hout.md');
     expect(inhoud).not.toMatch(/^## Hole in one$/m);
-    expect(inhoud).toMatch(/^## Ziet de sensor de bal op de baan\?$/m);
+    expect(inhoud).toMatch(
+      /^## Ziet de sensor de bal\? \\\{#ziet-de-sensor-de-bal-op-de-baan\}$/m,
+    );
     expect(inhoud).toMatch(/^- je toren, met de servo erin;$/m);
   });
 });
@@ -413,8 +422,11 @@ describe('de uitbreiding', () => {
   const inhoud = tekst('uitbreiding.md');
 
   it('je kiest tussen een eigen hoofd en een lampje voor een hole in one', () => {
-    expect(inhoud).toMatch(/^## Een eigen hoofd$/m);
-    expect(inhoud).toMatch(/^## Een lampje voor een hole in one$/m);
+    // Twee tabbladen, elk naar wat je maakt. "Bouw zelf" geeft het eerste de
+    // werkvorm zelf maken; anders voegde de build ze samen tot één tabblad
+    // Uitleg, en zag je de keuze niet (november 2026).
+    expect(inhoud).toMatch(/^## Bouw zelf een hoofd$/m);
+    expect(inhoud).toMatch(/^## Een groen lampje$/m);
     expect(inhoud).toMatch(/\*\*TinkerCAD\*\*/);
   });
 
@@ -457,7 +469,7 @@ describe('de uitbreiding', () => {
   it('de tweede sensor zit op A1 en heeft een eigen grens', () => {
     expect(inhoud).toMatch(/rij van \*\*A1\*\*/);
     expect(inhoud).toMatch(/De eerste sensor blijft op A0/);
-    expect(inhoud).toMatch(/^### Een grens voor de tweede sensor$/m);
+    expect(inhoud).toMatch(/^#### Een grens voor de tweede sensor$/m);
     const programma = readFileSync(join(CLICK, 'blokken', 'hole-in-one.json'), 'utf8');
     expect(programma).toContain('"PIN": "A1"');
     expect(programma).toContain('"PIN": "A0"');

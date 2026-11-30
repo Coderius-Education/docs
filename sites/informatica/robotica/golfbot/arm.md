@@ -19,7 +19,9 @@ Je toren staat op de baan, en de sensor ziet de bal. Nu krijgt je Golfbot een ar
 
 Het begin is voor iedereen hetzelfde: eerst zet je de servo in de goede stand en het tandwiel op de as. Daarna ga je verder bij jouw keuze.
 
-## Onderdelenlijst
+## Onderdelen
+
+### Onderdelenlijst
 
 Maak je de arm na, dan heb je **26 Lego Technic-stukjes** nodig, het tandwiel meegeteld. Maak je hem zelf, dan pak je het tandwiel en verder de stukjes die jij wilt.
 
@@ -66,7 +68,9 @@ Kijk daarom eerst of de servo op het signaal van **D9** zit. Zet je robot weer a
 
 Duw het grijze tandwiel zo ver op de lange as dat het naast het oranje tandwiel van de servo zit, en zijn tanden tussen de tanden van het oranje tandwiel vallen.
 
-## De overbrenging: hoe de servo de arm laat draaien \{#hoe-de-servo-de-arm-laat-draaien}
+## Overbrenging \{#hoe-de-servo-de-arm-laat-draaien}
+
+### Van servo naar arm
 
 Kijk nog eens goed naar stap 11. De servo heeft zelf een oranje tandwiel. Het grijze tandwiel zit niet op de servo, maar op de lange as van [stap 10](site:robotica/golfbot/bouwen), en het grijpt met zijn tanden in het oranje tandwiel. Straks komt de arm op diezelfde lange as.
 
@@ -88,7 +92,7 @@ Zo'n rij die een beweging doorgeeft, heet een **overbrenging**. Werkt er straks 
   <Uitleg>Twee tandwielen die in elkaar grijpen, draaien altijd tegen elkaar in. Hebben ze evenveel tanden, dan draaien ze ook even ver. Daarom draait de arm net zo ver als de servo, maar de andere kant op.</Uitleg>
 </Voorspel>
 
-### De overbrenging
+### Eén tand verder
 
 <figure>
   <img src={useBaseUrl('/golfbot/overbrenging.svg')} width="420" alt="Twee tandwielen naast elkaar die in elkaar grijpen: links het oranje tandwiel van de servo, rechts het grijze op de lange as. Een pijl laat zien dat het oranje met de klok mee draait en het grijze tegen de klok in. Aan het midden van het grijze tandwiel hangt de arm recht naar beneden, met de bal ernaast." />
@@ -97,7 +101,9 @@ Zo'n rij die een beweging doorgeeft, heet een **overbrenging**. Werkt er straks 
 
 Elke tand is een zestiende van een rondje: 22,5°, een kwart van een kwart rondje. Grijpt het grijze tandwiel één tand verder in het oranje, dan staat je arm 22,5° scheef. Dat zie je goed, en zo weet je meteen waar je moet zoeken.
 
-## Eerst testen: alleen het tandwiel
+## Testen: alleen het tandwiel \{#eerst-testen-alleen-het-tandwiel}
+
+### Plakband erop
 
 De servo zit nu in de toren, met het tandwiel erop. De arm zit er nog niet aan, dus dit is het moment om te testen. Draait er straks iets niet goed met de hele arm eraan, dan weet je niet of het aan de servo ligt, aan het tandwiel of aan de arm. Met alleen een tandwiel zie je het meteen.
 
@@ -115,7 +121,7 @@ Kijk naar de tandwielen en loop deze vragen langs:
 2. Draait het soepel, zonder te zoemen, te trillen of te haperen?
 3. Zit het grijze tandwiel recht op de as, zonder te wiebelen?
 
-### De laatste vraag
+### Terug naar 90°
 
 Upload daarna weer het programma **Servo 9 op 90** uit De servo op 90°, zodat de servo in het midden staat. Nu de laatste vraag:
 
@@ -123,7 +129,7 @@ Upload daarna weer het programma **Servo 9 op 90** uit De servo op 90°, zodat d
 
 Was het antwoord bij Draait het goed? drie keer ja, en is het dat hier ook, dan werkt je overbrenging. Zet je robot uit en laat de plakband zitten: zo kun je het straks met de arm eraan nog eens nakijken. Pas dan maak je de arm.
 
-### Gaat er iets mis?
+#### Werkt het niet?
 
 Kijk dan bij welke stap van de overbrenging de beweging ophoudt.
 
@@ -136,13 +142,15 @@ Nu maak je de arm. Ga verder bij jouw keuze: [de arm namaken](#namaken) of [de a
 
 Bij allebei geldt: de servo staat op 90°, en zo moet het blijven tot de arm op de as zit. Draai de as en het tandwiel tijdens het bouwen niet met de hand.
 
-## Keuze 1: de arm namaken \{#namaken}
+## Arm namaken \{#namaken}
+
+### Servo nog op 90°?
 
 Staat je servo op 90° en zit het tandwiel erop? Zo niet, begin dan bij [Eerst de servo op 90°](#servo-op-90).
 
 In stap 12 komt de zwarte verbinder op de as, aan de voorkant. Daar komt de arm aan.
 
-### De bouwstappen
+### Bouwstap 12 tot 26
 
 <figure>
   <img src={useBaseUrl('/golfbot/bouwen/stap-12.jpg')} width="600" alt="Bouwstap 12: Een lichtgrijs busje en een zwarte verbinder komen aan de voorkant op de as. Aan die verbinder komt de arm." />
@@ -221,7 +229,9 @@ In stap 12 komt de zwarte verbinder op de as, aan de voorkant. Daar komt de arm 
 
 *Bouwstappen: ClickGolfer-werkboek, ©Stichting Leaphy.*
 
-## Keuze 2: de arm zelf maken \{#zelf-maken}
+## Arm zelf maken \{#zelf-maken}
+
+### De eisen
 
 Staat je servo op 90° en zit het tandwiel erop? Zo niet, begin dan bij [Eerst de servo op 90°](#servo-op-90).
 

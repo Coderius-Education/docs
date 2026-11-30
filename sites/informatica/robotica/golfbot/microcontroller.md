@@ -29,11 +29,13 @@ Naast elke pin van de Arduino zitten op het shield drie pinnetjes op een rij:
 
 Een onderdeel heeft daarom meestal drie draadjes: een voor het signaal, een voor 5V en een voor GND.
 
-### Welk pinnetje is het signaal?
+## Signaal en ON/OFF
+
+#### Welk pinnetje is het signaal?
 
 Boven de rijen staat bij twee pinnetjes `<5V` en `<GND`. Bij het signaal staat niets. Dat is het pinnetje het dichtst bij de naam van de pin, zoals **A0/D14** of **D9**. Bij A0 staat ook D14: die pin heeft twee namen. In deze lessen heet hij A0.
 
-### Aan en uit
+#### Aan en uit
 
 Onderaan het shield zit een schuifknop, **ON/OFF**, waarmee je je robot aan- en uitzet. Zet hem uit voordat je iets aansluit, en weer aan voordat je een programma test.
 

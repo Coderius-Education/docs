@@ -7,13 +7,13 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 
 Je sensor ziet de bal en je servo slaat. Nu komt de Golfbot van Lego eromheen. Je bouwt eerst de toren, met de servo erin. De arm komt later, als ook de houten baan klaar is.
 
-:::tip
-Twijfel je hoe een onderdeel eruitziet of waar het komt? Bekijk het [3D-model op de intropagina](site:robotica/golfbot/intro). Je kunt het draaien en zoomen. Het model komt uit een iets andere versie: sommige kleuren en pinnen wijken af. De plaatjes bij de bouwstappen kloppen met je doosje.
-:::
-
 ## Onderdelenlijst
 
 Voor de toren heb je **22 Lego Technic-stukjes** nodig plus de **Leaphy-servo**. Leg ze klaar voordat je begint.
+
+:::tip
+Twijfel je hoe een onderdeel eruitziet of waar het komt? Bekijk het [3D-model op de intropagina](site:robotica/golfbot/intro). Je kunt het draaien en zoomen. Het model komt uit een iets andere versie: sommige kleuren en pinnen wijken af. De plaatjes bij de bouwstappen kloppen met je doosje.
+:::
 
 <details>
 <summary>Welke stukjes heb je nodig?</summary>
@@ -37,13 +37,15 @@ Mist er iets in je doosje? Vraag het je docent. Die bestelt de stukjes, bijvoorb
 
 ## De toren
 
+### Voor je gaat bouwen
+
 In stap 4 gaat de servo op **D9** de toren in. Zet je robot eerst uit met de knop **ON/OFF**. De draden van de servo mogen aan het shield blijven zitten. Haal je ze toch los, sluit ze dan na stap 10 weer aan zoals bij [de servo](site:robotica/golfbot/servo), met oranje op het signaal van **D9**. Voor de arm zet je de servo straks met een programma op 90°, en dat kan alleen als hij aangesloten is.
 
 ![Uitsnede van het schema: de servo met de bruine draad op GND, de rode op 5V en de oranje op het signaal van D9.](@site/static/fritzing/golfbot_servo.png)
 
 Bij elke stap zie je linksboven welke stukjes je erbij pakt. Wat nieuw is, heeft een rode rand. Staat er onder een stap een latje met een getal in een rondje, dan is dat de lengte van de balk of de as: zoveel gaatjes lang. Tel de gaatjes van je stukje, want op je scherm is het latje niet even groot als het echte stukje. Een blauw vierkantje met twee pijlen betekent: draai je Golfbot om, het plaatje laat hem van de andere kant zien.
 
-### De bouwstappen
+### Bouwstap 1 tot 10
 
 **Let op bij stap 4:** zet de servo zo in de toren dat het snoertje van de motor **omhoog** wijst, zoals op het plaatje van stap 4 staat.
 

@@ -10,10 +10,6 @@ import drieHoeken from './blokken/servo-drie-hoeken.json';
 
 De arm van je Golfbot beweegt straks met een **servo**: een motortje dat naar een stand draait die jij kiest, en daar blijft staan. Die arm bouw je pas later van Lego. Nu test je de servo los, op tafel.
 
-:::tip
-Steek een losse Lego-as in het gat van de servo. Dan zie je goed hoe ver het asje draait.
-:::
-
 ## Aansluiten
 
 Zet je robot uit met de knop **ON/OFF**. Sluit de servo aan op de rij van **D9** op het [shield](site:robotica/golfbot/microcontroller):
@@ -30,6 +26,8 @@ Het signaal van **D9** is het pinnetje het dichtst bij de naam D9. Zit alles vas
 
 ## Graden
 
+### Wat zijn graden?
+
 Een servo draait een halve cirkel. Die halve cirkel is verdeeld in 180 stukjes: **graden**. Je schrijft dat met een klein rondje, zoals 90°.
 
 | Stand | Waar staat het asje? |
@@ -40,7 +38,7 @@ Een servo draait een halve cirkel. Die halve cirkel is verdeeld in 180 stukjes: 
 
 Alles daartussen kan ook, zoals 45° of 135°.
 
-### Probeer het
+### Schuif zelf
 
 Probeer het hier. Sleep de schuif of typ een getal bij **Servo 9 op**, en kijk waar het asje heen draait. Op je eigen servo kan 0° ook rechts liggen: dat hangt ervan af hoe hij op tafel ligt.
 
@@ -52,9 +50,13 @@ Probeer het hier. Sleep de schuif of typ een getal bij **Servo 9 op**, en kijk w
 
 Voor de servo begin je een nieuw programma. Wil je het programma van de sensor bewaren, kies dan in het menu **Mijn projecten** de knop **Opslaan als ...**, typ een naam en klik op **Opslaan**. Je laptop bewaart het dan als bestand. Haal daarna de oude blokken weg: sleep **herhaal voor altijd** uit het Leaphy-blok naar de groepen links. Alles wat erin zit gaat mee, en het Leaphy-blok blijft staan.
 
-### Het servo-blok
+#### Het servo-blok
 
 Het blok **Servo 9 op 90** uit de groep **Actuatoren** zet de servo op pin 9 in de stand van 90 graden. Als je het blok pakt, staat er eerst **Servo 2 op 90**. Klik op de 2 en kies **9**: daar zit je servo.
+
+:::tip
+Steek een losse Lego-as in het gat van de servo. Dan zie je goed hoe ver het asje draait.
+:::
 
 ### Voorspel
 

@@ -8,7 +8,7 @@ import holeInOne from './blokken/hole-in-one.json';
 
 Je Golfbot slaat de bal in het gat. Kies nu één uitbreiding: een eigen hoofd voor je robot, of een lampje dat oplicht bij een hole in one. Heb je daarna nog tijd, dan doe je de andere ook.
 
-## Een eigen hoofd
+## Bouw zelf een hoofd
 
 Je Golfbot krijgt een hoofd dat je zelf ontwerpt en met een 3D-printer print. Elk hoofd is goed, zolang het op je Golfbot past.
 
@@ -22,7 +22,9 @@ Bedenk eerst waar het hoofd vast komt, en meet hoe groot het daar mag zijn. Een 
 
 </details>
 
-## Een lampje voor een hole in one
+## Een groen lampje
+
+### Wat heb je nodig?
 
 Gaat de bal in het gat, dan wordt een lampje groen. Daarvoor heb je nodig:
 
@@ -30,7 +32,7 @@ Gaat de bal in het gat, dan wordt een lampje groen. Daarvoor heb je nodig:
 - de **RGB-led trio** van Leaphy: een bordje met een lampje dat rood, groen en blauw kan branden, met vier pinnetjes;
 - drie losse draadjes, en je docent, die zegt waar de tweede sensor op de baan vast komt.
 
-### Waarom niet het blok Led?
+#### Waarom niet het blok Led?
 
 In **Actuatoren** staat een blok **Led**, met Rood, Groen en Blauw. Dat blok hoort bij de RGB-led trio, maar je kunt het hier niet gebruiken. Het stuurt de pinnen **D11** (rood), **D10** (groen) en **D9** (blauw) aan, met de min op **D8**. Op D9 zit je servo al. Daarom sluit je het lampje met draadjes aan, en laat je blauw weg.
 
@@ -45,11 +47,11 @@ Zet je robot uit met **ON/OFF**.
 
 Zet je robot daarna weer aan met **ON/OFF**.
 
-### Een grens voor de tweede sensor
+#### Een grens voor de tweede sensor
 
 De tweede sensor heeft een eigen grens nodig, want hij kijkt naar een andere plek. Neem het programma van Uitlezen bij [de IR-sensor](site:robotica/golfbot/ir-sensor), dat het getal op je scherm toont. Klik in **Lees anapin** op **A0** en kies **A1**. Schrijf het getal op met de bal op zijn plek bij het gat, en zonder bal. Je grens ligt ertussenin.
 
-### Het programma
+### Blokken erbij
 
 Je bouwt verder op het programma uit [Zie de bal, sla de bal](site:robotica/golfbot/bal-slaan), met de eerste sensor op **A0** en de servo op **D9**.
 
@@ -58,7 +60,7 @@ Je bouwt verder op het programma uit [Zie de bal, sla de bal](site:robotica/golf
 3. Sleep uit **Actuatoren** het blok **Zet PWM** in het gat bij **dan**. Een nieuw blok staat eerst op **Zet PWM 3 op 0**. Klik op de 3 en kies **10**, en typ **255** in plaats van 0: dan gaat groen aan.
 4. Sleep nog een **Zet PWM** in het gat bij **anders**. Kies ook hier **10**, en laat de 0 staan: dan gaat groen uit.
 
-### Zo ziet het eruit
+### Programma en test
 
 <Blokken programma={holeInOne} beschrijving="Leaphy, met daarin herhaal voor altijd. Daarin: als Lees anapin A0 kleiner is dan 300, dan Servo 9 op 0, duurt 500 ms, Servo 9 op 90, duurt 2000 ms. Daaronder: als Lees anapin A1 kleiner is dan 300, dan Zet PWM 10 op 255, anders Zet PWM 10 op 0." />
 

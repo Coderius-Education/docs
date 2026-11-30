@@ -225,10 +225,10 @@ describe('de hardware-uitleg klopt', () => {
     // meteen; daarna zet je de servo terug op 90° en kies je je arm.
     const inhoud = tekst('arm.md');
     const tussen = inhoud.slice(inhoud.indexOf('stap-11.jpg'), inhoud.indexOf('stap-12.jpg'));
-    expect(tussen).toMatch(/^## Eerst testen: alleen het tandwiel$/m);
+    expect(tussen).toMatch(/^## Testen: alleen het tandwiel \\\{#eerst-testen-alleen-het-tandwiel\}$/m);
     expect(tussen).toMatch(/<Blokken programma=\{heenEnWeer\}/);
     expect(tussen).toMatch(/\*\*Servo 9 op 90\*\*/);
-    // Een stap in het tabblad Eerst testen: als eigen tabblad stond de rij
+    // Een stap in het tabblad Testen: als eigen tabblad stond de rij
     // van negen op 1280 pixels op twee regels.
     expect(tussen).toMatch(/^### Kies je arm$/m);
   });
@@ -243,11 +243,11 @@ describe('de hardware-uitleg klopt', () => {
     const arm = tekst('arm.md');
     expect(arm).not.toMatch(/as van de servo/);
     const uitleg = arm.slice(
-      arm.indexOf('## De overbrenging: hoe de servo de arm laat draaien'),
-      arm.indexOf('## Eerst testen: alleen het tandwiel'),
+      arm.indexOf('## Overbrenging \\{#hoe-de-servo-de-arm-laat-draaien}'),
+      arm.indexOf('## Testen: alleen het tandwiel'),
     );
     expect(arm.indexOf('stap-11.jpg')).toBeLessThan(
-      arm.indexOf('## De overbrenging: hoe de servo de arm laat draaien'),
+      arm.indexOf('## Overbrenging \\{#hoe-de-servo-de-arm-laat-draaien}'),
     );
     expect(uitleg).toMatch(/oranje tandwiel/);
     expect(uitleg).toMatch(/\*\*overbrenging\*\*/);
@@ -263,7 +263,7 @@ describe('de hardware-uitleg klopt', () => {
   it('de test met alleen het tandwiel kijkt met plakband of de tanden overslaan', () => {
     const arm = tekst('arm.md');
     const test = arm.slice(
-      arm.indexOf('## Eerst testen: alleen het tandwiel'),
+      arm.indexOf('## Testen: alleen het tandwiel'),
       arm.indexOf('## Kies je arm'),
     );
     // Op de platte kant: plakband op een tand maakt hem dikker, en dan lopen
