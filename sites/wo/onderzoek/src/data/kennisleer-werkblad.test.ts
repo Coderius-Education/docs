@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import begrippen from './begrippen.js';
 
 // Het werkblad Kennisleer op één vel (november 2026): de drie stromingen
-// benoemen, vijf personen en een rij begrippen bij hun stroming zetten, en
-// twaalf uitspraken koppelen. Deze test houdt de woordenbank, de vakken en de
-// antwoorden bij elkaar.
+// benoemen, zes personen en dertien begrippen aan elkaar koppelen met de
+// letters uit de woordenbank, zes begrippen uitleggen en dertien uitspraken
+// koppelen. Deze test houdt de woordenbank, de vakken en de antwoorden bij
+// elkaar.
 
 const pad = fileURLToPath(
   new URL('../../docs/werkvormen/kennisleer-op-een-vel.mdx', import.meta.url),
@@ -14,22 +15,33 @@ const pad = fileURLToPath(
 const tekst = readFileSync(pad, 'utf8');
 const [werkblad, antwoorden] = tekst.split('## Vastgelopen?');
 
-const woordenbank = (soort: string) =>
+const lijst = (soort: string) =>
   (werkblad.match(new RegExp(`\\*${soort}:\\*([^.]+)\\.`))?.[1] ?? '')
     .split(',')
     .map((w) => w.trim())
     .filter(Boolean);
+
+/** De begrippen uit de woordenbank: letter → begrip. */
+const begripMet = new Map(
+  [
+    ...(werkblad.match(/\*Begrippen:\*([^\n]+)/)?.[1] ?? '').matchAll(/\*\*([A-Z])\*\* ([^·.]+)/g),
+  ].map((m) => [m[1], m[2].trim()]),
+);
 
 const uitspraken = [...werkblad.matchAll(/^\| \*\*(\d+)\.\*\* ([^|]+) \|/gm)].map((m) => ({
   nr: Number(m[1]),
   zin: m[2].trim(),
 }));
 
+const stap = (n: number, tot: number) =>
+  antwoorden.slice(antwoorden.indexOf(`**Stap ${n}.**`), antwoorden.indexOf(`**Stap ${tot}.**`));
+
 describe('Kennisleer op één vel', () => {
-  it('de woordenbank noemt de drie stromingen en de vijf personen', () => {
-    expect(woordenbank('Stromingen').sort()).toEqual(['empirisme', 'rationalisme', 'scepticisme']);
-    expect(woordenbank('Personen').sort()).toEqual([
+  it('de woordenbank noemt de drie stromingen en de zes personen', () => {
+    expect(lijst('Stromingen').sort()).toEqual(['empirisme', 'rationalisme', 'scepticisme']);
+    expect(lijst('Personen').sort()).toEqual([
       'Aristoteles',
+      'Berkeley',
       'Descartes',
       'Hume',
       'Locke',
@@ -37,49 +49,61 @@ describe('Kennisleer op één vel', () => {
     ]);
   });
 
-  it('elk begrip uit de woordenbank is een begrip van de site', () => {
+  it('elk begrip uit de woordenbank is een begrip van de site, met een eigen letter', () => {
     // Zo heet het op het blad zoals in de termenlijst: "tabula rasa", niet
-    // "tabula rosa"; "begripsrealisme", de opvatting.
-    // Een begrip telt bij zijn term of zijn id: "objectief" is het id van
-    // de term Objectieve kennis.
+    // "tabula rosa"; "begripsrealisme", de opvatting. Een begrip telt bij zijn
+    // term of zijn id: "objectief" is het id van de term Objectieve kennis.
     const bekend = Object.entries(begrippen as Record<string, { term: string }>).flatMap(
       ([id, b]) => [id, b.term.toLowerCase()],
     );
-    const onbekend = woordenbank('Begrippen').filter(
-      (w) => !bekend.includes(w.replace(/ /g, '-')) && !bekend.includes(w),
+    const woorden = [...begripMet.values()];
+    expect(woorden.length).toBe(13);
+    expect(new Set(woorden).size).toBe(13);
+    expect(
+      woorden.filter((w) => !bekend.includes(w.replace(/ /g, '-')) && !bekend.includes(w)),
+    ).toEqual([]);
+  });
+
+  it('elke persoon heeft een begrip in de woordenbank, ook Descartes', () => {
+    // Bij Descartes paste eerst geen enkel woord, en gaf het antwoord "a
+    // priori", terwijl hij juist aan de wiskunde twijfelde (review, november
+    // 2026). Elke rij van stap 2 noemt een letter die in de bank staat.
+    const rijen = stap(2, 3)
+      .split('\n')
+      .filter((r) => r.startsWith('- ['));
+    expect(rijen.length).toBe(6);
+    const zonder = rijen.filter((r) => {
+      const letters = r.match(/; ([A-Z](?:, [A-Z])*(?: en [A-Z])?)/)?.[1] ?? '';
+      return !letters || letters.split(/, | en /).some((l) => !begripMet.has(l));
+    });
+    expect(zonder).toEqual([]);
+  });
+
+  it('stap 3 zet elke letter bij een stroming', () => {
+    const tabel = stap(3, 4);
+    const letters = [...tabel.matchAll(/^\| [^|]+ \| ([A-Z, ]+) \|/gm)].flatMap((m) =>
+      m[1].split(', ').map((l) => l.trim()),
     );
-    expect(woordenbank('Begrippen').length).toBeGreaterThanOrEqual(12);
-    expect(onbekend).toEqual([]);
+    expect([...begripMet.keys()].filter((l) => !letters.includes(l))).toEqual([]);
   });
 
-  it('elk woord uit de woordenbank komt terug in de antwoorden van de uitspraken', () => {
-    const stap4 = antwoorden.slice(antwoorden.indexOf('**Stap 4.**')).toLowerCase();
-    const alle = [
-      ...woordenbank('Stromingen'),
-      ...woordenbank('Personen'),
-      ...woordenbank('Begrippen'),
-    ];
-    expect(alle.filter((w) => !stap4.includes(w.toLowerCase()))).toEqual([]);
-  });
-
-  it('elke uitspraak heeft één antwoord, en staat maar één keer op de pagina', () => {
-    expect(uitspraken.map((u) => u.nr)).toEqual(Array.from({ length: 12 }, (_, i) => i + 1));
-    const rijen = [...antwoorden.matchAll(/^\| (\d+) \|/gm)].map((m) => Number(m[1]));
-    expect(rijen).toEqual(uitspraken.map((u) => u.nr));
+  it('elke uitspraak heeft één antwoord met een letter uit de bank, en staat één keer op de pagina', () => {
+    expect(uitspraken.map((u) => u.nr)).toEqual(Array.from({ length: 13 }, (_, i) => i + 1));
+    const rijen = [...stap(5, 99).matchAll(/^\| (\d+) \| ([A-Z]|–) \|/gm)];
+    expect(rijen.map((r) => Number(r[1]))).toEqual(uitspraken.map((u) => u.nr));
+    expect(rijen.filter((r) => r[2] !== '–' && !begripMet.has(r[2]))).toEqual([]);
     const dubbel = uitspraken.filter((u) => tekst.split(u.zin).length - 1 > 1);
     expect(dubbel).toEqual([]);
   });
 
-  it('een uitspraak in eigen woorden staat niet tussen aanhalingstekens', () => {
-    expect(uitspraken.filter((u) => /["“”]/.test(u.zin))).toEqual([]);
+  it('bijna elk begrip is het antwoord op een uitspraak', () => {
+    // Synthetische uitspraak (L) komt alleen als tweede goed antwoord voor.
+    const hoofd = [...stap(5, 99).matchAll(/^\| \d+ \| ([A-Z]) \|/gm)].map((m) => m[1]);
+    expect([...begripMet.keys()].filter((l) => !hoofd.includes(l))).toEqual(['L']);
+    expect(stap(5, 99)).toMatch(/^\| 4 \| A \| [^|]+ \| L \|/m);
   });
 
-  it('elke persoon en elk begrip uit stap 2 en 3 staat in de woordenbank', () => {
-    const vakken = [...werkblad.matchAll(/^\| \*\*([^*]+)\*\* \|/gm)].map((m) => m[1]);
-    const bank = [...woordenbank('Personen'), ...woordenbank('Begrippen')].map((w) =>
-      w.toLowerCase(),
-    );
-    expect(vakken.length).toBe(11);
-    expect(vakken.filter((v) => !bank.includes(v.toLowerCase()))).toEqual([]);
+  it('een uitspraak staat niet tussen aanhalingstekens', () => {
+    expect(uitspraken.filter((u) => /["“”]/.test(u.zin))).toEqual([]);
   });
 });
