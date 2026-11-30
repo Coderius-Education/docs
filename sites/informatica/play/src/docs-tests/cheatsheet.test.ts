@@ -22,6 +22,12 @@ describe('de cheatsheet van play', () => {
     expect(tekst).not.toMatch(/CheatsheetGrid|CheatsheetSearch/);
   });
 
+  it('heeft geen inhoudsopgave rechts: de zoeker heeft een knop per hoofdstuk', () => {
+    // Op verzoek van de opdrachtgever (november 2026): de rij knoppen van de
+    // zoeker en de inhoudsopgave noemden dezelfde achttien hoofdstukken.
+    expect(tekst).toMatch(/^hide_table_of_contents: true$/m);
+  });
+
   it('begint met de lesstof; de versies van play staan onderaan, met het oude anker', () => {
     // De navbar linkt "Nieuw: v3.5" naar #play-package.
     expect(koppen[0]).toBe('Editor');

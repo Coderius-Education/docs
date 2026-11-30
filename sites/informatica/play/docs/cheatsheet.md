@@ -3,6 +3,8 @@ sidebar_position: 99
 displayed_sidebar: null
 hide_pagination: true
 les_tabs: false
+# De knoppen per hoofdstuk van de zoeker doen al wat de inhoudsopgave deed.
+hide_table_of_contents: true
 ---
 
 # Cheatsheet
