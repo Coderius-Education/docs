@@ -20,6 +20,9 @@ describe('de cheatsheet van play', () => {
   it('heeft de gedeelde zoeker, en geen eigen rooster meer', () => {
     expect(tekst).toMatch(/<NaslagZoeker soort="cheatsheet"/);
     expect(tekst).not.toMatch(/CheatsheetGrid|CheatsheetSearch/);
+    // De onderwerpen staan niet in de volgorde van de hoofdstukken (Global
+    // na Tijd, Levels vóór Video): de inleiding belooft dat dus niet.
+    expect(tekst).not.toMatch(/volgorde van de hoofdstukken/);
   });
 
   it('heeft geen inhoudsopgave rechts: de zoeker heeft een knop per hoofdstuk', () => {

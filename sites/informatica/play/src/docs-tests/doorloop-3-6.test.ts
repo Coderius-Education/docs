@@ -177,13 +177,13 @@ describe('doorloop hoofdstuk 3 tot en met 6', () => {
       }
     }
     expect(fout).toEqual([]);
-    expect(sectie(lees('acties/meer_acties.mdx'), '## Opdracht 3.4.c')).toMatch(
+    expect(sectie(lees('acties/meer_acties.mdx'), '### Opdracht 3.4.c')).toMatch(
       /UnboundLocalError/,
     );
   });
 
   it('3.4.e noemt lijsten als voorkennis', () => {
-    const opdracht = sectie(lees('acties/meer_acties.mdx'), '## Opdracht 3.4.e');
+    const opdracht = sectie(lees('acties/meer_acties.mdx'), '### Opdracht 3.4.e');
     expect(opdracht).toMatch(/to: '\/docs\/data\/10a-lijsten-basis'/);
   });
 
@@ -227,7 +227,7 @@ describe('doorloop hoofdstuk 3 tot en met 6', () => {
 
   it('4.5 brengt if als herhaling, niet als iets nieuws', () => {
     const tekst = sectie(lees('gebeurtenissen/score_bijhouden.md'), '## Handige Python-kennis');
-    expect(tekst).toMatch(/Een `if` schreef je al in 4\.1/);
+    expect(tekst).toMatch(/Een `if` zag je al in 4\.1/);
   });
 
   it('3.2.a telt de aanroepen die er staan, met alleen wat de leerling al kent', () => {

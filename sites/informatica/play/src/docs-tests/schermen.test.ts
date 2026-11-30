@@ -77,7 +77,7 @@ describe('elk scherm van een les staat op zichzelf', () => {
 
   it('de cursus heeft tabbladen aan staan, en een staptabblad heet naar zijn inhoud', () => {
     expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(
-      /lesTabs: \{ stapNaam: true \}/,
+      /lesTabs: \{[^}]*\bstapNaam: true\b/,
     );
   });
 
@@ -192,6 +192,28 @@ describe('elk scherm van een les staat op zichzelf', () => {
     // sidebar (links-in-lestekst.test.ts bewaakt "Door naar …").
     const NAVIGATIE = /^(\[?←|\*\*Volgende:\*\*|Volgende( les)?:)|→\]\([^)]*\)\s*$/m;
     expect(lessen.filter((les) => NAVIGATIE.test(les.bron)).map((les) => les.naam)).toEqual([]);
+  });
+
+  it('"de stap X" en "het tabblad X" noemen een stap of tabblad van dezelfde les', () => {
+    // Review november 2026: 3.4.c verwees naar "de stap Het spel stoppen",
+    // maar na een splitsing smolt de uitleg samen tot één tabblad Uitleg en
+    // bestond die stap niet meer; 1.7 en 4.3 noemden een stap een tabblad.
+    const fout: string[] = [];
+    for (const les of perLes) {
+      const tabs = new Set(les.schermen.map((s) => s.tab.replace(/^\d+ /, '')));
+      const stappen = new Set(
+        les.schermen.map((s) => s.naam.split(' › ')[1]).filter((n): n is string => !!n),
+      );
+      const proza = les.bron
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/code=\{`[\s\S]*?`\}/g, '');
+      for (const m of proza.matchAll(/\b(de stap|het tabblad) ([A-Z`][^.,:;)\n]*)/g)) {
+        const namen = m[1] === 'de stap' ? stappen : tabs;
+        if (![...namen].some((n) => m[2].startsWith(n)))
+          fout.push(`${les.naam} | ${m[1]} ${m[2]} (er is: ${[...namen].join(', ')})`);
+      }
+    }
+    expect(fout).toEqual([]);
   });
 
   it('naslag heeft geen tabbladen', () => {

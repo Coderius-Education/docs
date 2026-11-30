@@ -97,7 +97,7 @@ def kloon():
 
 ### Het spel stoppen
 
-Met `play.stop_program()` kun je het spel beëindigen vanuit je code. Dit is handig voor een game-over scherm.
+Met `play.stop_program()` beëindig je het spel vanuit je code: het programma stopt meteen.
 
 De regel `@play.when_key_pressed("escape")` laat play de functie eronder uitvoeren zodra je op Escape drukt. Hoe dat werkt, lees je in [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord).
 
@@ -109,9 +109,7 @@ play.new_text(words="Druk op Escape om te stoppen", font_size=30)
 def stop():
     play.stop_program()`} height={300} />
 
-## Opdracht 3.4.c: Game over
-
-### De opdracht
+### Opdracht 3.4.c: Game over
 
 :::info
 Een variabele van buiten een functie mag je in die functie pas veranderen als er bovenaan de functie `global score` staat. Zonder die regel stopt je programma met een `UnboundLocalError`; waarom, lees je in [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden).
@@ -121,9 +119,7 @@ Maak een programma met een score die op 5 begint en op het scherm staat. Elke ke
 
 Waarom pas bij die laatste spatie? Wat je vlak vóór `play.stop_program()` op het scherm zet, tekent play niet meer: het programma stopt eerst. Met stoppen bij 0 zou je de 0 dus nooit zien.
 
-### Aan de slag
-
-Schrijf je programma in het veld. Begin met de score en de tekst, en maak daarna de functie voor de spatiebalk.
+Begin met de score en de tekst, en maak daarna de functie voor de spatiebalk.
 
 <PygbagRunner code={`import play
 `} height={300} />
@@ -228,9 +224,7 @@ play.new_text(words=f"cirkel.alive(): {cirkel.alive()}", font_size=30)`} height=
 
 Met `alive()` vraag je of een vorm nog bestaat. Na `remove()` geeft hij `False`: de cirkel is weg. Een vorm die je met `hide()` hebt verborgen, geeft nog `True`.
 
-## Opdracht 3.4.e: Eén voor één verdwijnen
-
-### De opdracht
+### Opdracht 3.4.e: Eén voor één verdwijnen
 
 <Voorkennis
   items={[
@@ -240,11 +234,7 @@ Met `alive()` vraag je of een vorm nog bestaat. Na `remove()` geeft hij `False`:
 
 Maak een programma met 3 cirkels op verschillende posities. Elke keer als je op spatie drukt, verdwijnt er eentje (met `remove()`). Na 3 keer drukken zijn ze allemaal weg.
 
-Zet de cirkels in een lijst: `cirkels[0]` is de eerste, `cirkels[1]` de tweede. Een functie start je met `@play.when_key_pressed("space")` erboven (zie [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord)). Verhoog je in die functie een teller van buiten de functie, dan staat er bovenaan `global teller` (zie [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden)).
-
-### Aan de slag
-
-Schrijf je programma in het veld. Begin met de lijst met drie cirkels en de teller op 0.
+Een functie start je met `@play.when_key_pressed("space")` erboven (zie [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord)).
 
 <PygbagRunner code={`import play
 `} height={300} />
@@ -252,7 +242,7 @@ Schrijf je programma in het veld. Begin met de lijst met drie cirkels en de tell
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Zet de cirkels in een lijst. Gebruik een teller die bijhoudt hoeveel er al verwijderd zijn.
+Zet de cirkels in een lijst: `cirkels[0]` is de eerste, `cirkels[1]` de tweede. Houd met een teller bij hoeveel er al weg zijn. Verhoog je in de functie een teller van buiten de functie, dan staat er bovenaan `global teller` (zie [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden)).
 
 </details>
 

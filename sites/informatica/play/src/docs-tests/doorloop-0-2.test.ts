@@ -62,13 +62,20 @@ describe('hoofdstuk 1: vormen', () => {
     expect(new Set(code).size).toBe(code.length);
   });
 
-  it('de voorspelvraag van 1.2 vraagt niet het programma van 1.1 terug', () => {
+  it('de voorspelvraag van 1.2 vraagt niet het programma van 1.1, en verklapt geen opdracht', () => {
     // De vraag toonde precies `play.new_circle()` uit 1.1: wie die les deed,
-    // wist het antwoord al en hoefde niets te voorspellen.
+    // wist het antwoord al en hoefde niets te voorspellen. Daarna toonde hij
+    // `color='red'`, de oplossing van 1.2.a Rood twee schermen verder.
     const eerste = speeltuinen(lees('vormen/je_eerste_programma.mdx'))[0];
-    const voorspel = speeltuinen(sectie(lees('vormen/je_eerste_cirkel.mdx'), '## Voorspel'))[0];
+    const bron = lees('vormen/je_eerste_cirkel.mdx');
+    const voorspel = speeltuinen(sectie(bron, '## Voorspel'))[0];
     expect(voorspel).toBeDefined();
     expect(voorspel).not.toBe(eerste);
+    const oplossingen = [...bron.matchAll(/<summary>[^<]*oplossing[^<]*<\/summary>([\s\S]*?)<\/details>/g)]
+      .flatMap((m) => speeltuinen(m[1]))
+      .map((c) => c.replace(/\s+/g, ''));
+    expect(oplossingen.length).toBeGreaterThan(3);
+    expect(oplossingen).not.toContain(voorspel.replace(/\s+/g, ''));
   });
 
   it('1.2 legt een RGB-waarde uit, zegt "hieronder" bij een leeg veld niet "pas aan", en noemt geen versie', () => {
@@ -139,21 +146,20 @@ describe('hoofdstuk 1: vormen', () => {
     // "Opslaan als" op het plaatje gaf de naam van de build
     // (platform-523dc….jpg), terwijl de code "platform.jpg" laadt.
     const bron = lees('vormen/je_eerste_afbeelding.mdx');
-    expect(bron).toContain(`<a href={useBaseUrl('/img/platform.jpg')} download="platform.jpg">`);
-    expect(bron).toMatch(/^import useBaseUrl from '@docusaurus\/useBaseUrl';$/m);
+    // Het bestand naast de les, niet een kopie in static/ (1,3 MB dubbel).
+    expect(bron).toContain(`<a href={require('./platform.jpg').default} download="platform.jpg">`);
     expect(bron).not.toMatch(/Opslaan als/);
-    expect(existsSync(join(SITE, 'static', 'img', 'platform.jpg'))).toBe(true);
+    expect(existsSync(join(SITE, 'static', 'img', 'platform.jpg'))).toBe(false);
   });
 
-  it('1.7 heeft een speeltuin op het scherm De uitvoer, en noemt het andere scherm een tabblad', () => {
+  it('1.7 heeft een speeltuin op het scherm De uitvoer', () => {
     // "Voer het voorbeeld uit de stap Een attribuut opvragen uit" stond op een
-    // scherm zonder speeltuin, en Een attribuut opvragen is een tabblad.
+    // scherm zonder speeltuin. Of die stap bestaat, ziet schermen.test.ts.
     const bron = lees('vormen/info_opvragen_over_vorm.mdx');
     const uitvoer = schermen('vormen/info_opvragen_over_vorm.mdx').find((s) =>
       s.naam.endsWith('De uitvoer'),
     );
     expect(uitvoer?.blokken.some((b) => b.soort === 'veld')).toBe(true);
-    expect(bron).not.toMatch(/uit de stap Een attribuut opvragen/);
     expect(speeltuinen(sectie(bron, '## De uitvoer'))[0]).toContain('print(mijn_cirkel.color)');
   });
 
@@ -308,7 +314,12 @@ describe('installatie en Voor de eerste keer Python', () => {
   it('VS Code waarschuwt voor een Arm-processor, net als Thonny', () => {
     // pymunk heeft geen wheel voor win_arm64.
     expect(lees('installatie/Thonny.md')).toMatch(/Arm-processor/);
-    expect(lees('installatie/VScode.md')).toMatch(/Arm-processor/);
+    // De waarschuwing staat vóór de verwijzing naar de editor-cursus: in
+    // stap 3 daar installeer je Python, en wie van boven naar beneden leest,
+    // had anders de versie van de Store al.
+    const vscode = lees('installatie/VScode.md');
+    expect(vscode).toMatch(/Arm-processor/);
+    expect(vscode.indexOf('Arm-processor')).toBeLessThan(vscode.indexOf('Volg [Python in VS Code]'));
   });
 
   it('Thonny noemt een concreet teken dat de installatie gelukt is', () => {

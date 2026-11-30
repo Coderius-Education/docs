@@ -2,7 +2,6 @@
 sidebar_position: 5
 ---
 
-import useBaseUrl from '@docusaurus/useBaseUrl';
 
 # 1.5 Je eerste afbeelding
 
@@ -17,7 +16,7 @@ Afbeeldingen laden werkt **niet** in de online speeltuin. Je hebt hiervoor een l
 
 ### De afbeelding downloaden
 
-Download <a href={useBaseUrl('/img/platform.jpg')} download="platform.jpg">platform.jpg</a>. Zet het bestand daarna in **dezelfde** map als je Python-bestand. Staat het in je map Downloads, verplaats het dan.
+Download <a href={require('./platform.jpg').default} download="platform.jpg">platform.jpg</a>. Zet het bestand daarna in **dezelfde** map als je Python-bestand. Staat het in je map Downloads, verplaats het dan.
 
 ![Een spelwereld met stenen platforms, munten, bomen en een hart](platform.jpg)
 

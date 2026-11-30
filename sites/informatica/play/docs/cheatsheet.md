@@ -9,7 +9,7 @@ hide_table_of_contents: true
 
 # Cheatsheet
 
-Alles uit de lessen op één pagina, in de volgorde van de hoofdstukken. Zoek met het veld hieronder: het zoekt ook in de code. Of kies een onderwerp en klik een vraag aan.
+Alles uit de lessen op één pagina. Zoek met het veld hieronder: het zoekt ook in de code. Of kies een onderwerp en klik een vraag aan.
 
 <NaslagZoeker soort="cheatsheet" voorbeeld="Zoek, bijvoorbeeld cirkel of when_clicked" />
 

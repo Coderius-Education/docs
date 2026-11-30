@@ -261,7 +261,12 @@ describe('Jouw project', () => {
   it('Pong: een kinematic batje heeft stable=True', () => {
     const tekst = les('jouw_project/1_pong.md');
     expect(tekst).not.toContain('zonder zwaartekracht en zonder snelheid');
-    expect(tekst).toContain('stable=True');
+    // In de stap van de batjes zelf, met de tabel van 2.2 erbij: play maakt
+    // er alleen met stable=True en zonder zwaartekracht een kinematic body
+    // van (physics/__init__.py), die de bal niet wegduwt.
+    const batjes = sectie(tekst, '#### De batjes');
+    expect(batjes).toMatch(/stable=True/);
+    expect(batjes).toMatch(/obeys_gravity=False, stable=True/);
     expect(tekst).toContain('site:play/docs/jouw_project/startmenu');
   });
 

@@ -13,11 +13,11 @@ sidebar_custom_props:
 **Belangrijk:** Gaaf dat je VS Code wilt gebruiken. Het kan wel uitdagend zijn vanwege de integratie van Python, een werkende virtuele omgeving en de terminal configuratie. Mocht je de installatie van VS code niet zo fijn vinden, dan kun je altijd Thonny proberen.
 :::
 
-Volg [Python in VS Code](site:editor/python) om VS Code met Python werkend te krijgen. Je hebt stap 1 tot en met 6 nodig: een projectmap, PowerShell, Python, een virtual environment (`.venv`), je project openen in VS Code en een Python-bestand uitvoeren. Stap 7 installeert FastAPI; die sla je over. Op deze pagina installeer je in plaats daarvan coderius-play.
-
 :::warning[Laptop met een Arm-processor]
-Heeft je laptop een Arm-processor, zoals een Snapdragon? Installeer Python dan via [python.org](https://www.python.org/downloads/windows/) met de **Windows installer (64-bit)**, niet via de Microsoft Store. Niet elk onderdeel van coderius-play bestaat voor Arm, en met een Arm-versie van Python lukt het installeren van coderius-play niet.
+Heeft je laptop een Arm-processor, zoals een Snapdragon? Installeer Python dan in stap 3 van Python in VS Code via [python.org](https://www.python.org/downloads/windows/) met de **Windows installer (64-bit)**, niet via de Microsoft Store. Niet elk onderdeel van coderius-play bestaat voor Arm, en met een Arm-versie van Python lukt het installeren van coderius-play niet.
 :::
+
+Volg [Python in VS Code](site:editor/python) om VS Code met Python werkend te krijgen. Je hebt stap 1 tot en met 6 nodig: een projectmap, PowerShell, Python, een virtual environment (`.venv`), je project openen in VS Code en een Python-bestand uitvoeren. Stap 7 installeert FastAPI; die sla je over. Op deze pagina installeer je in plaats daarvan coderius-play.
 
 ## coderius-play installeren
 - Klik bovenaan op `Terminal`

@@ -168,7 +168,7 @@ def reset():
 
 ## Handige Python-kennis: `if`-statements
 
-Een `if` schreef je al in 4.1, bij `if key == 'up':`. Met een score gebruik je hem om iets te laten gebeuren zodra de score een bepaalde waarde heeft:
+Een `if` zag je al in 4.1, bij `if key == 'up':`. Met een score gebruik je hem om iets te laten gebeuren zodra de score een bepaalde waarde heeft:
 
 ```python
 if score == 10:
