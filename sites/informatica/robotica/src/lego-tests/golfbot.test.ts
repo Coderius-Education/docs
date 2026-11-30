@@ -225,7 +225,9 @@ describe('de hardware-uitleg klopt', () => {
     // meteen; daarna zet je de servo terug op 90° en kies je je arm.
     const inhoud = tekst('arm.md');
     const tussen = inhoud.slice(inhoud.indexOf('stap-11.jpg'), inhoud.indexOf('stap-12.jpg'));
-    expect(tussen).toMatch(/^## Testen: alleen het tandwiel \\\{#eerst-testen-alleen-het-tandwiel\}$/m);
+    expect(tussen).toMatch(
+      /^## Testen: alleen het tandwiel \\\{#eerst-testen-alleen-het-tandwiel\}$/m,
+    );
     expect(tussen).toMatch(/<Blokken programma=\{heenEnWeer\}/);
     expect(tussen).toMatch(/\*\*Servo 9 op 90\*\*/);
     // Een stap in het tabblad Testen: als eigen tabblad stond de rij

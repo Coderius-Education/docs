@@ -271,7 +271,10 @@ describe('de arm', () => {
   it('een eigen arm zit met een asgat op de as, en wordt getest voordat hij op de baan komt', () => {
     // In een rond gat draait de as door: dan beweegt de arm niet.
     const inhoud = tekst('arm.md');
-    const eigen = inhoud.slice(inhoud.indexOf('## Arm zelf maken'), inhoud.indexOf('## Hole in one'));
+    const eigen = inhoud.slice(
+      inhoud.indexOf('## Arm zelf maken'),
+      inhoud.indexOf('## Hole in one'),
+    );
     expect(eigen).toMatch(/\*\*asgat\*\*/);
     expect(eigen).toMatch(/rond gat draait de as door/);
     expect(eigen).toMatch(/90°/);
@@ -306,9 +309,7 @@ describe('de houten baan', () => {
     // die kan pas als de arm erop zit.
     const inhoud = tekst('hout.md');
     expect(inhoud).not.toMatch(/^## Hole in one$/m);
-    expect(inhoud).toMatch(
-      /^## Ziet de sensor de bal\? \\\{#ziet-de-sensor-de-bal-op-de-baan\}$/m,
-    );
+    expect(inhoud).toMatch(/^## Ziet de sensor de bal\? \\\{#ziet-de-sensor-de-bal-op-de-baan\}$/m);
     expect(inhoud).toMatch(/^- je toren, met de servo erin;$/m);
   });
 });
