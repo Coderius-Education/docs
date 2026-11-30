@@ -7,7 +7,7 @@ les_tabs: false
 
 Programmeer je voor de eerste keer? Dan is [coderius-python](site:python/) de kortste route naar coderius-play. Je hoeft niets te installeren: je typt je code in de browser en klikt op uitvoeren.
 
-De cursus begint bij je naam op het scherm zetten en werkt in dertien lessen toe naar lijsten en dictionaries. Elke les heeft opdrachten met een tip en een uitgewerkte oplossing, zodat je verder kunt als je vastloopt.
+De cursus begint bij je naam op het scherm zetten en gaat via beslissen, herhalen, functies, lijsten en dictionaries door tot bestanden, klassen en fouten afvangen. Elke les heeft opdrachten met een tip en een uitgewerkte oplossing, zodat je verder kunt als je vastloopt.
 
 ## Wat je nodig hebt voor coderius-play
 

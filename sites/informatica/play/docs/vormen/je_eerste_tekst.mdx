@@ -21,14 +21,16 @@ Hieronder zie je een voorbeeld:
 
 play.new_text(words='hallo pythonista', font='default', font_size=30)`} height={300} />
 
+`font='default'` kiest het standaardlettertype van play. Dat krijg je ook als je `font` weglaat.
+
 ## Wat kan ik allemaal aanpassen?
 
 Voor **play.new_text** kun je de volgende attributen gebruiken:
 - **words**: De tekst die op het scherm moet verschijnen.
 - **x**: x-positie, staat standaard op 0 (het midden). Kleiner dan 0 is naar links, groter dan 0 is naar rechts.
 - **y**: y-positie, staat standaard op 0 (het midden). Kleiner dan 0 is naar beneden, groter dan 0 is naar boven.
-- **font**: het pad naar een lettertypebestand (bijvoorbeeld `'mijnfont.ttf'`). Sinds versie 3.3.3 kun je hier ook de naam van een systeemfont opgeven (bijvoorbeeld `'Arial'`) — dat werkt wanneer je het programma lokaal uitvoert. In de browser zijn systeemfonts niet beschikbaar; daar wordt automatisch het standaardfont gebruikt.
-- **font_size**: de grootte van het lettertype.
+- **font**: het lettertype, standaard `'default'`. Je kunt ook een lettertypebestand opgeven (`'mijnfont.ttf'`), of de naam van een lettertype op je computer (`'Arial'`). Dat laatste werkt alleen in Thonny of VS Code: in de browser krijg je dan het standaardlettertype.
+- **font_size**: de grootte van het lettertype. Staat standaard op 50.
 - **color**: de kleur van de tekst.
 - **transparency**: doorzichtigheid, 0 is onzichtbaar. 100 is volledig zichtbaar.
 - **angle**: de hoek van de tekst in graden. Staat standaard op 0.
@@ -52,8 +54,8 @@ play.new_text(words='Als ik zou willen dat je het begreep,')`} height={300} />
 <details>
     <summary>Klik hier voor een tip.</summary>
 
-Het zijn drie **play.new_text** aanroepen.
-De font_size is 40.
+Het zijn drie **play.new_text** aanroepen, elk met `font_size=30`.
+Zet ze met **y** onder elkaar, steeds 50 pixels lager.
 
 </details> 
 
@@ -62,8 +64,8 @@ De font_size is 40.
 
 <PygbagRunner code={`import play
 
-play.new_text(words='Als ik zou willen dat je het begreep,', y=100, font_size=40)
-play.new_text(words='zou ik het beter hebben uitgelegd', y=0, font_size=40)
-play.new_text(words='Johan Cruijff', y=-100, font_size=40)`} height={300} />
+play.new_text(words='Als ik zou willen dat je het begreep,', y=50, font_size=30)
+play.new_text(words='zou ik het beter hebben uitgelegd.', y=0, font_size=30)
+play.new_text(words='Johan Cruijff', y=-50, font_size=30)`} height={300} />
 
 </details>
