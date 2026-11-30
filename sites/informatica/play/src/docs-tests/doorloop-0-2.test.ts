@@ -71,7 +71,9 @@ describe('hoofdstuk 1: vormen', () => {
     const voorspel = speeltuinen(sectie(bron, '## Voorspel'))[0];
     expect(voorspel).toBeDefined();
     expect(voorspel).not.toBe(eerste);
-    const oplossingen = [...bron.matchAll(/<summary>[^<]*oplossing[^<]*<\/summary>([\s\S]*?)<\/details>/g)]
+    const oplossingen = [
+      ...bron.matchAll(/<summary>[^<]*oplossing[^<]*<\/summary>([\s\S]*?)<\/details>/g),
+    ]
       .flatMap((m) => speeltuinen(m[1]))
       .map((c) => c.replace(/\s+/g, ''));
     expect(oplossingen.length).toBeGreaterThan(3);
@@ -319,7 +321,9 @@ describe('installatie en Voor de eerste keer Python', () => {
     // had anders de versie van de Store al.
     const vscode = lees('installatie/VScode.md');
     expect(vscode).toMatch(/Arm-processor/);
-    expect(vscode.indexOf('Arm-processor')).toBeLessThan(vscode.indexOf('Volg [Python in VS Code]'));
+    expect(vscode.indexOf('Arm-processor')).toBeLessThan(
+      vscode.indexOf('Volg [Python in VS Code]'),
+    );
   });
 
   it('Thonny noemt een concreet teken dat de installatie gelukt is', () => {

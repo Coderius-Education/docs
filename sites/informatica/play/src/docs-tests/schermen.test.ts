@@ -204,9 +204,7 @@ describe('elk scherm van een les staat op zichzelf', () => {
       const stappen = new Set(
         les.schermen.map((s) => s.naam.split(' › ')[1]).filter((n): n is string => !!n),
       );
-      const proza = les.bron
-        .replace(/```[\s\S]*?```/g, '')
-        .replace(/code=\{`[\s\S]*?`\}/g, '');
+      const proza = les.bron.replace(/```[\s\S]*?```/g, '').replace(/code=\{`[\s\S]*?`\}/g, '');
       for (const m of proza.matchAll(/\b(de stap|het tabblad) ([A-Z`][^.,:;)\n]*)/g)) {
         const namen = m[1] === 'de stap' ? stappen : tabs;
         if (![...namen].some((n) => m[2].startsWith(n)))
