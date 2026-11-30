@@ -252,6 +252,26 @@
   width: 17%;
 }
 
+/* Kennisleer op één vel: een smalle kolom voor de stroming en een voor het
+   begrip, de rest voor het kernidee (stap 2). */
+.eerste-smal.vier-kolommen thead th:nth-child(2) {
+  width: 17%;
+}
+
+.eerste-smal.vier-kolommen thead th:nth-child(3) {
+  width: 22%;
+}
+
+/* Een uitspraak met drie smalle vakken erachter (stroming, persoon, begrip). */
+.uitspraak-breed thead th:first-child {
+  width: 50%;
+}
+
+.uitspraak-breed thead th:nth-child(2),
+.uitspraak-breed thead th:nth-child(3) {
+  width: 14%;
+}
+
 @media print {
   .werkblad-dicht {
     --schrijfruimte: 1.5cm;
@@ -277,6 +297,13 @@
 
   .werkblad-dicht .wie-smal {
     --schrijfruimte: 1.5cm;
+  }
+
+  /* Kennisleer op één vel: een regel handschrift per vak, zodat drie
+     tabellen op de voorkant passen. Na wie-smal:
+     stap 1 heeft die klasse ook. */
+  .werkblad-dicht .rij-laag {
+    --schrijfruimte: 0.9cm;
   }
 
   .werkblad-dicht > h2 {

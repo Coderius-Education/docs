@@ -50,6 +50,15 @@ Hoort bij het vak wetenschapsoriëntatie en staat op https://wo.coderius.nl/onde
   staat (de aanwijzingen, Vastgelopen?), noemt het blad zelf op papier, met een regel
   `alleen-print`. Een uitspraak in een kolom "Van wie?" staat nergens anders op de pagina, en een
   omschrijving staat niet tussen aanhalingstekens als citaat (`structuur.test.ts`).
+- `werkvormen/kennisleer-op-een-vel.mdx` (november 2026) is zo'n vel voor de kennisleer, zonder
+  vakken over het profielwerkstuk: de drie stromingen benoemen, vijf personen (Plato, Locke,
+  Aristoteles, Descartes, Hume) en zes begrippen bij hun stroming zetten, en twaalf uitspraken
+  koppelen aan een stroming, persoon of begrip. De woordenbank bovenaan gebruikt de woorden van de
+  site (scepticisme, tabula rasa, begripsrealisme); idealisme hoort bij Berkeley, die niet bij de
+  vijf staat. De voorkant past met `rij-laag` (een regel handschrift per vak).
+  `src/data/kennisleer-werkblad.test.ts` eist dat elk woord uit de woordenbank een begrip van de
+  site is en terugkomt in de antwoorden, en dat elke uitspraak één antwoord heeft en maar één keer
+  op de pagina staat.
 - `src/data/begrippen.js` is de enige bron voor definities: tooltips (`<B t="…"/>`),
   de termen-trainer en de termenlijst worden eruit gegenereerd. Nieuwe begrippen dáár toevoegen.
   Het hoofdstuk van een begrip volgt uit het eerste deel van zijn `url`; een nieuw hoofdstuk
