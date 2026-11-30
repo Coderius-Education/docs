@@ -46,7 +46,7 @@ Gebruik `x` om de batjes links en rechts te plaatsen, bijvoorbeeld `x=-350` en `
 
 #### Batjes bewegen
 
-Gebruik `@play.while_key_pressed` om de batjes omhoog en omlaag te laten bewegen. Hiermee beweegt het batje **elk frame** zolang je de toets inhoudt — precies wat je wilt bij Pong. Het linkerbatje kun je besturen met `w` en `s`, het rechterbatje met de pijltjestoetsen.
+Gebruik `@play.while_key_pressed` om de batjes omhoog en omlaag te laten bewegen. Hiermee beweegt het batje **elk frame** zolang je de toets inhoudt. Het linkerbatje kun je besturen met `w` en `s`, het rechterbatje met de pijltjestoetsen.
 
 <details>
 <summary>Klik hier voor een tip.</summary>

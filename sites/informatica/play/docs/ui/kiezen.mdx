@@ -128,7 +128,7 @@ def gekozen(waarde):
     tekst.words = f"Niveau: {waarde}"
 ```
 
-Het programma stopt meteen met:
+Het programma stopt meteen:
 
 ```
 AttributeError: 'RadioButton' object has no attribute 'when_changed'. Did you mean: 'when_clicked'?
@@ -136,11 +136,4 @@ AttributeError: 'RadioButton' object has no attribute 'when_changed'. Did you me
 
 **Oorzaak:** een los rondje weet niet wanneer de keuze verandert. Gaat er een ander rondje aan, dan gaat dit rondje uit zonder dat er op geklikt is. Alleen de groep ziet elke wissel.
 
-**Oplossing:** zet `when_changed` op de groep. De functie krijgt de `value` van het rondje dat aan ging.
-
-```python
-# GOED
-@groep.when_changed
-def gekozen(waarde):
-    tekst.words = f"Niveau: {waarde}"
-```
+**Oplossing:** zet `when_changed` op de groep, met `@groep.when_changed` boven de functie. De functie krijgt de `value` van het rondje dat aan ging.

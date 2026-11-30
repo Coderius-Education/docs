@@ -146,14 +146,4 @@ Er komt geen foutmelding, maar het spel zegt bij elk antwoord "Fout", ook als je
 
 **Oorzaak:** wat de speler in een invoerveld typt, is altijd tekst. Typ je 56, dan krijgt de functie `"56"`, en een tekst is in Python nooit gelijk aan een getal: `"56" == 56` is `False`.
 
-**Oplossing:** vergelijk met tekst, met aanhalingstekens.
-
-```python
-# GOED
-@veld.when_submit
-def antwoord_gegeven(antwoord):
-    if antwoord == "56":
-        uitslag.words = "Goed"
-    else:
-        uitslag.words = "Fout"
-```
+**Oplossing:** vergelijk met tekst, met aanhalingstekens: `if antwoord == "56":`.
