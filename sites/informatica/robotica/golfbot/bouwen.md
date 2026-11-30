@@ -115,5 +115,3 @@ Met het snoertje omlaag zit de servo andersom in de toren. Hij draait dan net zo
 
   </Uitleg>
 </Voorspel>
-
-Staat je toren? Dan maak je nu [de houten baan](site:robotica/golfbot/hout).

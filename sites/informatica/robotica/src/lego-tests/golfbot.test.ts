@@ -335,13 +335,16 @@ describe('de volgorde van de route', () => {
     expect(volgorde).toEqual(VOLGORDE);
   });
 
-  it('elke pagina wijst aan het eind naar de volgende', () => {
-    const zonder = VOLGORDE.slice(1, -1).filter((naam, i) => {
-      const volgende = VOLGORDE[i + 2];
+  it('geen pagina eindigt met een link naar de volgende les', () => {
+    // Elke les eindigde met "Werkt het? Dan … [de volgende les](…)". Dat zei
+    // hetzelfde als de knop Volgende eronder, en stond in het laatste
+    // tabblad naast een vraag die nog beantwoord moest worden (root-CLAUDE.md,
+    // Les-tabbladen; keuze van de opdrachtgever, november 2026).
+    const met = VOLGORDE.filter((naam) => {
       const slot = tekst(`${naam}.md`).trimEnd().split('\n').at(-1) ?? '';
-      return !slot.includes(`](${LINK}${volgende})`);
+      return slot.includes(`](${LINK}`);
     });
-    expect(zonder).toEqual([]);
+    expect(met).toEqual([]);
   });
 
   it('de pagina waar een blok voor het eerst voorkomt, zegt in welke groep het staat', () => {

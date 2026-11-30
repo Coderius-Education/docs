@@ -112,5 +112,3 @@ Je robot slaat zonder bal. Kies dan een nieuwe grens met de getallen die je op d
 
   </Uitleg>
 </Voorspel>
-
-Ziet de sensor de bal op de baan? Dan maak je nu [de arm](site:robotica/golfbot/arm).

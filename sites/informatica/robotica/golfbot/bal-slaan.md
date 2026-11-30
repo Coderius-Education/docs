@@ -75,5 +75,3 @@ Hij slaat niet. Het Leaphy-blok loopt maar één keer, direct na het uploaden. T
 
   </Uitleg>
 </Voorspel>
-
-Werkt het op tafel? Dan [bouw je de toren](site:robotica/golfbot/bouwen) van Lego.

@@ -153,5 +153,3 @@ Een kwart cirkel. Van 0° tot 180° is een halve cirkel. Van 0° tot 90° is de 
 
   </Uitleg>
 </Voorspel>
-
-Draait het asje? Dan laat je de servo nu [slaan als hij een bal ziet](site:robotica/golfbot/bal-slaan).

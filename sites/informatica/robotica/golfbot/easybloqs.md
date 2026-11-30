@@ -135,5 +135,3 @@ Bovenaan staat "Hallo, ik ben de Golfbot", en daaronder "Ik ben er klaar voor". 
 
   </Uitleg>
 </Voorspel>
-
-Werkt je eerste programma? Dan sluit je nu [de sensor aan](site:robotica/golfbot/ir-sensor).

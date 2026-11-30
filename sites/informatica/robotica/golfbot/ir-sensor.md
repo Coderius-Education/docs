@@ -152,5 +152,3 @@ Je programma leest de pin die in **Lees anapin** staat. Zit de sensor op A1, zet
 
   </Uitleg>
 </Voorspel>
-
-Ziet je robot de bal? Dan leer je nu [de servo](site:robotica/golfbot/servo) bewegen.

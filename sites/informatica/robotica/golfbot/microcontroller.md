@@ -55,5 +55,3 @@ Nee. Een onderdeel heeft alle drie de draadjes nodig: **5V** en **GND** voor de 
 
   </Uitleg>
 </Voorspel>
-
-Weet je hoe het shield werkt? Dan ga je nu [programmeren in Easybloqs](site:robotica/golfbot/easybloqs).

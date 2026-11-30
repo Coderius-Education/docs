@@ -333,7 +333,10 @@ describe('wat de tweede doorloop als leerling vond', () => {
     // dat 300" wees naar het scherm erna (doorloop als leerling, november
     // 2026). Een kaart bij Er gaat iets mis telt niet: die gaat over een
     // programma dat de leerling al heeft.
-    const BOUWEN = /\bsleep\w*\b[^.]*\bin (het|herhaal|als)\b/i;
+    // "Sleep … in het Leaphy-blok", of de blokken die "op die plek" komen
+    // (de slaanles: zonder "sleep" zag de eerste versie van deze test hem niet).
+    const BOUWEN =
+      /\bsleep\w*\b[^.]*\bin (het|herhaal|als)\b|blokken[^.]*op die plek|op die plek komen/i;
     const fout = lessen
       .filter((les) => les.naam.startsWith('golfbot/'))
       .flatMap((les) =>

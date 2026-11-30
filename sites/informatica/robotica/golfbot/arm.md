@@ -354,5 +354,3 @@ Er is geen getal dat bij iedereen past: elke baan en elke Golfbot is net anders.
 **Oplossing:** laat de servo op 90° staan, zoals bij [Eerst de servo op 90°](site:robotica/golfbot/arm#servo-op-90), en haal de usb-kabel uit je robot. Trek het grijze tandwiel een stukje naar buiten over de as, tot zijn tanden los zijn van het oranje tandwiel. Schuift het daarbij helemaal van de as, dan is dat niet erg. Draai de arm tot hij goed staat, en duw het grijze tandwiel weer naar binnen, met zijn tanden tussen die van het oranje. Passen de tanden net niet, draai de arm dan een heel klein beetje heen en weer tot ze in elkaar schuiven. Een nagemaakte arm staat dan zoals op het plaatje van stap 12. Een zelfgemaakte arm hangt recht naar beneden, bij de bal.
 
 </Probleem>
-
-Gaat de bal erin? Dan kies je nu [een uitbreiding](site:robotica/golfbot/uitbreiding).
