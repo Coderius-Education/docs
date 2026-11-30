@@ -111,15 +111,9 @@ def stop():
 
 ### Opdracht 3.4.c: Game over
 
-:::info
-Een variabele van buiten een functie mag je in die functie pas veranderen als er bovenaan de functie `global score` staat. Zonder die regel stopt je programma met een `UnboundLocalError`; waarom, lees je in [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden).
-:::
-
 Maak een programma met een score die op 5 begint en op het scherm staat. Elke keer als je op spatie drukt, gaat de score met 1 omlaag. Staat er `Score: 0` en druk je nog een keer op spatie, dan stopt het programma. De spatiebalk vang je op met `@play.when_key_pressed("space")` boven een functie (zie [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord)).
 
 Waarom pas bij die laatste spatie? Wat je vlak vóór `play.stop_program()` op het scherm zet, tekent play niet meer: het programma stopt eerst. Met stoppen bij 0 zou je de 0 dus nooit zien.
-
-Begin met de score en de tekst, en maak daarna de functie voor de spatiebalk.
 
 <PygbagRunner code={`import play
 `} height={300} />
@@ -127,7 +121,7 @@ Begin met de score en de tekst, en maak daarna de functie voor de spatiebalk.
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Je hebt twee dingen nodig: `global score` om de score binnen de functie te mogen verlagen, en een `if` met een `else`. Staat de score al op 0, dan stop je het programma, zoals bij de toets Escape in de stap Het spel stoppen. Anders verlaag je de score en zet je hem op het scherm.
+Je hebt twee dingen nodig: `global score` bovenaan de functie, en een `if` met een `else`. Een variabele van buiten een functie mag je in die functie pas veranderen met `global`; zonder die regel stopt je programma met een `UnboundLocalError` (zie [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden)). Staat de score al op 0, dan stop je het programma, zoals bij de toets Escape in de stap Het spel stoppen. Anders verlaag je de score en zet je hem op het scherm.
 
 </details>
 
