@@ -225,10 +225,12 @@ describe('de hardware-uitleg klopt', () => {
     // meteen; daarna zet je de servo terug op 90° en kies je je arm.
     const inhoud = tekst('arm.md');
     const tussen = inhoud.slice(inhoud.indexOf('stap-11.jpg'), inhoud.indexOf('stap-12.jpg'));
-    expect(tussen).toMatch(/^## Eerst testen: alleen het tandwiel$/m);
+    expect(tussen).toMatch(
+      /^## Testen: alleen het tandwiel \\\{#eerst-testen-alleen-het-tandwiel\}$/m,
+    );
     expect(tussen).toMatch(/<Blokken programma=\{heenEnWeer\}/);
     expect(tussen).toMatch(/\*\*Servo 9 op 90\*\*/);
-    // Een stap in het tabblad Eerst testen: als eigen tabblad stond de rij
+    // Een stap in het tabblad Testen: als eigen tabblad stond de rij
     // van negen op 1280 pixels op twee regels.
     expect(tussen).toMatch(/^### Kies je arm$/m);
   });
@@ -243,11 +245,11 @@ describe('de hardware-uitleg klopt', () => {
     const arm = tekst('arm.md');
     expect(arm).not.toMatch(/as van de servo/);
     const uitleg = arm.slice(
-      arm.indexOf('## De overbrenging: hoe de servo de arm laat draaien'),
-      arm.indexOf('## Eerst testen: alleen het tandwiel'),
+      arm.indexOf('## Overbrenging \\{#hoe-de-servo-de-arm-laat-draaien}'),
+      arm.indexOf('## Testen: alleen het tandwiel'),
     );
     expect(arm.indexOf('stap-11.jpg')).toBeLessThan(
-      arm.indexOf('## De overbrenging: hoe de servo de arm laat draaien'),
+      arm.indexOf('## Overbrenging \\{#hoe-de-servo-de-arm-laat-draaien}'),
     );
     expect(uitleg).toMatch(/oranje tandwiel/);
     expect(uitleg).toMatch(/\*\*overbrenging\*\*/);
@@ -263,7 +265,7 @@ describe('de hardware-uitleg klopt', () => {
   it('de test met alleen het tandwiel kijkt met plakband of de tanden overslaan', () => {
     const arm = tekst('arm.md');
     const test = arm.slice(
-      arm.indexOf('## Eerst testen: alleen het tandwiel'),
+      arm.indexOf('## Testen: alleen het tandwiel'),
       arm.indexOf('## Kies je arm'),
     );
     // Op de platte kant: plakband op een tand maakt hem dikker, en dan lopen
@@ -333,13 +335,16 @@ describe('de volgorde van de route', () => {
     expect(volgorde).toEqual(VOLGORDE);
   });
 
-  it('elke pagina wijst aan het eind naar de volgende', () => {
-    const zonder = VOLGORDE.slice(1, -1).filter((naam, i) => {
-      const volgende = VOLGORDE[i + 2];
+  it('geen pagina eindigt met een link naar de volgende les', () => {
+    // Elke les eindigde met "Werkt het? Dan … [de volgende les](…)". Dat zei
+    // hetzelfde als de knop Volgende eronder, en stond in het laatste
+    // tabblad naast een vraag die nog beantwoord moest worden (root-CLAUDE.md,
+    // Les-tabbladen; keuze van de opdrachtgever, november 2026).
+    const met = VOLGORDE.filter((naam) => {
       const slot = tekst(`${naam}.md`).trimEnd().split('\n').at(-1) ?? '';
-      return !slot.includes(`](${LINK}${volgende})`);
+      return slot.includes(`](${LINK}`);
     });
-    expect(zonder).toEqual([]);
+    expect(met).toEqual([]);
   });
 
   it('de pagina waar een blok voor het eerst voorkomt, zegt in welke groep het staat', () => {

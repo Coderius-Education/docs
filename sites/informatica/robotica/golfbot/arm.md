@@ -19,7 +19,9 @@ Je toren staat op de baan, en de sensor ziet de bal. Nu krijgt je Golfbot een ar
 
 Het begin is voor iedereen hetzelfde: eerst zet je de servo in de goede stand en het tandwiel op de as. Daarna ga je verder bij jouw keuze.
 
-## Onderdelenlijst
+## Onderdelen
+
+### Onderdelenlijst
 
 Maak je de arm na, dan heb je **26 Lego Technic-stukjes** nodig, het tandwiel meegeteld. Maak je hem zelf, dan pak je het tandwiel en verder de stukjes die jij wilt.
 
@@ -52,7 +54,7 @@ Maak je de arm na, dan heb je **26 Lego Technic-stukjes** nodig, het tandwiel me
 :::caution[Eerst de servo op 90°]
 Straks komt de arm op de as, en het grijze tandwiel op diezelfde as grijpt in het tandwiel van de servo. Staat de servo dan in een willekeurige stand, dan klopt 0° of 90° later niet meer met de stand van de arm: de arm slaat te ver door, of haalt de bal niet.
 
-Kijk daarom eerst of de servo op het signaal van **D9** zit. Zet je robot weer aan met **ON/OFF** en upload dan dit programma. De servo draait naar 90°, precies het midden, en blijft daar staan. Zet je robot daarna uit. Tot de arm op de as zit, moet de servo zo blijven staan: draai de as en het tandwiel niet met de hand.
+Kijk daarom eerst of de servo op het signaal van **D9** zit. Steek de usb-kabel in je robot, zet **ON/OFF** op ON en upload dan dit programma. De servo draait naar 90°, precies het midden, en blijft daar staan. Haal daarna de usb-kabel eruit en zet ON/OFF op OFF. Tot de arm op de as zit, moet de servo zo blijven staan: draai de as en het tandwiel niet met de hand.
 
 <Blokken programma={servoOp90} beschrijving="Het Leaphy-blok met daarin Servo 9 op 90." />
 :::
@@ -66,9 +68,11 @@ Kijk daarom eerst of de servo op het signaal van **D9** zit. Zet je robot weer a
 
 Duw het grijze tandwiel zo ver op de lange as dat het naast het oranje tandwiel van de servo zit, en zijn tanden tussen de tanden van het oranje tandwiel vallen.
 
-## De overbrenging: hoe de servo de arm laat draaien \{#hoe-de-servo-de-arm-laat-draaien}
+## Overbrenging \{#hoe-de-servo-de-arm-laat-draaien}
 
-Kijk nog eens goed naar stap 11. De servo heeft zelf een oranje tandwiel. Het grijze tandwiel zit niet op de servo, maar op de lange as van [stap 10](site:robotica/golfbot/bouwen), en het grijpt met zijn tanden in het oranje tandwiel. Straks komt de arm op diezelfde lange as.
+### Van servo naar arm
+
+Kijk nog eens naar het plaatje van stap 11, bij Het tandwiel erop. De servo heeft zelf een oranje tandwiel. Het grijze tandwiel zit niet op de servo, maar op de lange as van [stap 10](site:robotica/golfbot/bouwen), en het grijpt met zijn tanden in het oranje tandwiel. Straks komt de arm op diezelfde lange as.
 
 Zo gaat de beweging van de servo naar de arm:
 
@@ -88,7 +92,7 @@ Zo'n rij die een beweging doorgeeft, heet een **overbrenging**. Werkt er straks 
   <Uitleg>Twee tandwielen die in elkaar grijpen, draaien altijd tegen elkaar in. Hebben ze evenveel tanden, dan draaien ze ook even ver. Daarom draait de arm net zo ver als de servo, maar de andere kant op.</Uitleg>
 </Voorspel>
 
-### De overbrenging
+### Eén tand verder
 
 <figure>
   <img src={useBaseUrl('/golfbot/overbrenging.svg')} width="420" alt="Twee tandwielen naast elkaar die in elkaar grijpen: links het oranje tandwiel van de servo, rechts het grijze op de lange as. Een pijl laat zien dat het oranje met de klok mee draait en het grijze tegen de klok in. Aan het midden van het grijze tandwiel hangt de arm recht naar beneden, met de bal ernaast." />
@@ -97,15 +101,17 @@ Zo'n rij die een beweging doorgeeft, heet een **overbrenging**. Werkt er straks 
 
 Elke tand is een zestiende van een rondje: 22,5°, een kwart van een kwart rondje. Grijpt het grijze tandwiel één tand verder in het oranje, dan staat je arm 22,5° scheef. Dat zie je goed, en zo weet je meteen waar je moet zoeken.
 
-## Eerst testen: alleen het tandwiel
+## Testen: alleen het tandwiel \{#eerst-testen-alleen-het-tandwiel}
+
+### Plakband erop
 
 De servo zit nu in de toren, met het tandwiel erop. De arm zit er nog niet aan, dus dit is het moment om te testen. Draait er straks iets niet goed met de hele arm eraan, dan weet je niet of het aan de servo ligt, aan het tandwiel of aan de arm. Met alleen een tandwiel zie je het meteen.
 
-Plak eerst, met je robot nog uit, een klein stukje plakband op de platte kant van het oranje tandwiel, vlak bij de plek waar de twee tandwielen elkaar raken. Plak een tweede stukje op de platte kant van het grijze tandwiel, zo dat de twee stukjes naast elkaar zitten. Plak niet op de tanden zelf: dan passen ze niet meer goed in elkaar. Zo zie je straks of de tanden goed in elkaar blijven grijpen.
+Plak eerst, met de usb-kabel nog uit je robot, een klein stukje plakband op de platte kant van het oranje tandwiel, vlak bij de plek waar de twee tandwielen elkaar raken. Plak een tweede stukje op de platte kant van het grijze tandwiel, zo dat de twee stukjes naast elkaar zitten. Plak niet op de tanden zelf: dan passen ze niet meer goed in elkaar. Zo zie je straks of de tanden goed in elkaar blijven grijpen.
 
 ### Draait het goed?
 
-Zet je robot weer aan met **ON/OFF** en upload het programma uit [de servo](site:robotica/golfbot/servo) dat heen en weer draait:
+Steek de usb-kabel weer in je robot, zet **ON/OFF** op ON en upload het programma uit [de servo](site:robotica/golfbot/servo) dat heen en weer draait:
 
 <Blokken programma={heenEnWeer} beschrijving="Leaphy, met daarin herhaal voor altijd. Daarin: Servo 9 op 0, duurt 1000 ms, Servo 9 op 90, duurt 1000 ms." />
 
@@ -115,34 +121,49 @@ Kijk naar de tandwielen en loop deze vragen langs:
 2. Draait het soepel, zonder te zoemen, te trillen of te haperen?
 3. Zit het grijze tandwiel recht op de as, zonder te wiebelen?
 
-### De laatste vraag
+### Terug naar 90°
 
 Upload daarna weer het programma **Servo 9 op 90** uit De servo op 90°, zodat de servo in het midden staat. Nu de laatste vraag:
 
 4. Zitten de twee stukjes plakband weer precies naast elkaar?
 
-Was het antwoord bij Draait het goed? drie keer ja, en is het dat hier ook, dan werkt je overbrenging. Zet je robot uit en laat de plakband zitten: zo kun je het straks met de arm eraan nog eens nakijken. Pas dan maak je de arm.
+Was het antwoord bij Draait het goed? drie keer ja, en is het dat hier ook, dan werkt je overbrenging. Haal de usb-kabel eruit, zet ON/OFF op OFF en laat de plakband zitten: zo kun je het straks met de arm eraan nog eens nakijken. Pas dan maak je de arm.
 
-### Gaat er iets mis?
+#### Werkt het niet?
 
 Kijk dan bij welke stap van de overbrenging de beweging ophoudt.
 
 - Draait het oranje tandwiel niet, of zoemt de servo? Haal dan het grijze tandwiel even van de as. Draait het oranje nu wel, dan zat het grijze ergens tegenaan: kijk of het vrij kan draaien. Draait het oranje ook zonder het grijze niet, dan ligt het aan de servo: bij [de servo](site:robotica/golfbot/servo) staat onder **Er gaat iets mis** wat je dan doet.
 - Draait het oranje wel en het grijze niet, of zitten de stukjes plakband niet meer naast elkaar? Kijk dan bij **Er gaat iets mis**.
 
+### Controlevraag
+
+<Voorspel soort="Controlevraag" vraag="Je zet de arm op de as terwijl de servo op 45° staat, en niet op 90°. Daarna upload je Zie de bal, sla de bal. Wat zie je?">
+  <Keuze goed uitleg="Tussen twee slagen zet het programma de servo op 90°. De arm draait dan mee, weg van de stand waarin hij erop kwam.">De arm hangt tussen twee slagen scheef, en raakt de bal niet goed</Keuze>
+  <Keuze uitleg="Het programma zet de servo op 90°, maar de arm zat erop toen de servo op 45° stond. Wat doet de arm als de servo van 45° naar 90° draait?">Niets bijzonders, want het programma zet de servo toch op 90°</Keuze>
+  <Keuze uitleg="De servo draait gewoon. Alleen staat de arm verkeerd ten opzichte van de servo.">De servo zoemt en draait niet</Keuze>
+  <Uitleg>
+
+De arm hangt scheef. Hij hangt alleen recht naar beneden als de servo in de stand staat waarin je hem erop zette. Daarom doe je dat op 90°: daar wacht je programma tussen twee slagen.
+
+  </Uitleg>
+</Voorspel>
+
 ### Kies je arm
 
-Nu maak je de arm. Ga verder bij jouw keuze: [de arm namaken](#namaken) of [de arm zelf maken](#zelf-maken).
+Tijd voor de arm. Ga verder bij jouw keuze: [de arm namaken](#namaken) of [de arm zelf maken](#zelf-maken).
 
 Bij allebei geldt: de servo staat op 90°, en zo moet het blijven tot de arm op de as zit. Draai de as en het tandwiel tijdens het bouwen niet met de hand.
 
-## Keuze 1: de arm namaken \{#namaken}
+## Arm namaken \{#namaken}
+
+### Servo nog op 90°?
 
 Staat je servo op 90° en zit het tandwiel erop? Zo niet, begin dan bij [Eerst de servo op 90°](#servo-op-90).
 
 In stap 12 komt de zwarte verbinder op de as, aan de voorkant. Daar komt de arm aan.
 
-### De bouwstappen
+### Bouwstap 12 tot 26
 
 <figure>
   <img src={useBaseUrl('/golfbot/bouwen/stap-12.jpg')} width="600" alt="Bouwstap 12: Een lichtgrijs busje en een zwarte verbinder komen aan de voorkant op de as. Aan die verbinder komt de arm." />
@@ -215,13 +236,17 @@ In stap 12 komt de zwarte verbinder op de as, aan de voorkant. Daar komt de arm 
 </figure>
 
 <figure>
-  <img src={useBaseUrl('/golfbot/bouwen/stap-26.jpg')} width="600" alt="Bouwstap 26: Een lichtgrijze as van 4 gaten gaat door de verbinders. De Click Golfbot is klaar." />
+  <img src={useBaseUrl('/golfbot/bouwen/stap-26.jpg')} width="600" alt="Bouwstap 26: Een lichtgrijze as van 4 gaten gaat door de verbinders. De Golfbot is klaar." />
   <figcaption>Stap 26</figcaption>
 </figure>
 
 *Bouwstappen: ClickGolfer-werkboek, ©Stichting Leaphy.*
 
-## Keuze 2: de arm zelf maken \{#zelf-maken}
+Je arm is klaar. Sla Arm zelf maken over en ga verder bij Hole in one.
+
+## Arm zelf maken \{#zelf-maken}
+
+### De eisen
 
 Staat je servo op 90° en zit het tandwiel erop? Zo niet, begin dan bij [Eerst de servo op 90°](#servo-op-90).
 
@@ -243,13 +268,15 @@ Begin met een balk met een asgat, recht naar beneden aan de as. Maak hem zo lang
 <details>
 <summary>Antwoord</summary>
 
-Hier hoort geen vast antwoord bij: elke arm die de test in de volgende stap doorstaat, is goed.
+Hier hoort geen vast antwoord bij: elke arm die de test bij Hole in one doorstaat, is goed.
 
 </details>
 
+## Hole in one
+
 ### Test je arm
 
-Test je arm voordat je hem op de baan zet. Zet je robot aan met **ON/OFF**, upload het programma **Servo 9 op 90** uit De servo op 90°, en kijk of de arm naar beneden hangt. Upload daarna het programma dat heen en weer draait:
+Test je arm eerst zonder bal, of je hem nu namaakte of zelf maakte. Steek de usb-kabel in je robot, zet **ON/OFF** op ON, upload het programma **Servo 9 op 90** uit De servo op 90°, en kijk of de arm naar beneden hangt. Upload daarna het programma dat heen en weer draait:
 
 1. Draait de arm mee, zonder te slippen op de as?
 2. Draait hij soepel, zonder te zoemen of te haperen?
@@ -257,9 +284,9 @@ Test je arm voordat je hem op de baan zet. Zet je robot aan met **ON/OFF**, uplo
 
 Is het antwoord drie keer ja, dan is je arm klaar.
 
-## Hole in one
+### Op de baan
 
-Zet je Golfbot weer op de vier gaatjes van de bodemplaat, met de arm boven de halve ronding waar de bal ligt. Upload het programma uit [Zie de bal, sla de bal](site:robotica/golfbot/bal-slaan) naar je robot en leg een bal in de halve ronding, voor de sensor. Rolt de bal de helling op en in het ronde gat?
+Kijk of je Golfbot nog op de vier gaatjes van de bodemplaat staat, met de arm boven de halve ronding waar de bal ligt. Upload het programma uit [Zie de bal, sla de bal](site:robotica/golfbot/bal-slaan) naar je robot en leg een bal in de halve ronding, voor de sensor. Rolt de bal de helling op en in het ronde gat?
 
 Pas je programma aan tot de bal telkens netjes in het ronde gat gaat:
 
@@ -304,7 +331,7 @@ Er is geen getal dat bij iedereen past: elke baan en elke Golfbot is net anders.
 
 <Probleem titel="De servo draait, maar de arm beweegt niet mee.">
 
-**Oorzaak:** de beweging stopt ergens in de overbrenging, van het oranje tandwiel via het grijze tandwiel en de lange as naar de arm (zie [Hoe de servo de arm laat draaien](#hoe-de-servo-de-arm-laat-draaien)). Vaak grijpt het grijze tandwiel niet in het oranje, omdat het te ver naar buiten op de as zit. Of de arm zit niet vast op de as: bij een nagemaakte arm met de zwarte verbinder van stap 12, bij een zelfgemaakte arm met jouw stukje met een asgat.
+**Oorzaak:** de beweging stopt ergens in de overbrenging, van het oranje tandwiel via het grijze tandwiel en de lange as naar de arm (zie [Overbrenging](#hoe-de-servo-de-arm-laat-draaien)). Vaak grijpt het grijze tandwiel niet in het oranje, omdat het te ver naar buiten op de as zit. Of de arm zit niet vast op de as: bij een nagemaakte arm met de zwarte verbinder van stap 12, bij een zelfgemaakte arm met jouw stukje met een asgat.
 
 **Zelf vinden:** kijk terwijl de servo draait naar elke stap. Draait het grijze tandwiel mee? Draait de lange as mee? Draait de arm mee? Waar het ophoudt, zit de fout.
 
@@ -328,17 +355,6 @@ Er is geen getal dat bij iedereen past: elke baan en elke Golfbot is net anders.
 
 **Zelf vinden:** upload **Servo 9 op 90**. Hangt de arm dan niet recht naar beneden, bij de bal? Dan grijpt het tandwiel in de verkeerde tand.
 
-**Oplossing:** laat de servo op 90° staan, zoals bij [Eerst de servo op 90°](site:robotica/golfbot/arm#servo-op-90), en zet je robot uit. Trek het grijze tandwiel een stukje naar buiten over de as, tot zijn tanden los zijn van het oranje tandwiel. Schuift het daarbij helemaal van de as, dan is dat niet erg. Draai de arm tot hij goed staat, en duw het grijze tandwiel weer naar binnen, met zijn tanden tussen die van het oranje. Passen de tanden net niet, draai de arm dan een heel klein beetje heen en weer tot ze in elkaar schuiven. Een nagemaakte arm staat dan zoals op het plaatje van stap 12. Een zelfgemaakte arm hangt recht naar beneden, bij de bal.
+**Oplossing:** laat de servo op 90° staan, zoals bij [Eerst de servo op 90°](site:robotica/golfbot/arm#servo-op-90), haal de usb-kabel uit je robot en zet ON/OFF op OFF. Trek het grijze tandwiel een stukje naar buiten over de as, tot zijn tanden los zijn van het oranje tandwiel. Schuift het daarbij helemaal van de as, dan is dat niet erg. Draai de arm tot hij goed staat, en duw het grijze tandwiel weer naar binnen, met zijn tanden tussen die van het oranje. Passen de tanden net niet, draai de arm dan een heel klein beetje heen en weer tot ze in elkaar schuiven. Een nagemaakte arm staat dan zoals op het plaatje van stap 12. Een zelfgemaakte arm hangt recht naar beneden, bij de bal.
 
 </Probleem>
-
-**Controlevraag:** Waarom moet de servo op 90° staan als de arm op de as komt?
-
-<details>
-<summary>Antwoord</summary>
-
-Je programma's gaan ervan uit dat de arm bij 90° bij de bal hangt. Zet je de arm er in een andere stand op, dan slaat hij te ver door of haalt hij de bal niet.
-
-</details>
-
-Gaat de bal erin? Dan kies je nu [een uitbreiding](site:robotica/golfbot/uitbreiding).

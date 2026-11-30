@@ -6,23 +6,17 @@ import ObjViewer from '@site/src/components/ObjViewer';
 
 # De Golfbot
 
+## Welkom
+
 Leuk dat je er bent. Je gaat je eigen **Golfbot** bouwen: een robotje van Lego dat een balletje wegtikt, net als bij minigolf. Eerst leer je de onderdelen kennen en programmeer je ze met **blokken**. Daarna bouw je het robotje en de baan.
 
 Je hoeft hier niets voor te kunnen. Ook als je nog nooit hebt geprogrammeerd, kom je er helemaal doorheen.
 
-## Bekijk het robotje
-
-Hieronder staat de Golfbot in 3D. Sleep met je muis of vinger om hem te draaien, en zoom met het scrollwiel of met twee vingers. **Volledig scherm** rechtsboven in het model maakt hem zo groot als je scherm; Esc of **Sluiten** brengt je terug.
-
-<ObjViewer src="/models/golfer.obj" mtl="/models/golfer.mtl" />
-
-Wil je zelf sleutelen aan het model? <a href={useBaseUrl('/golfbot/golfer.io')} download>Download het model</a> en open het in het gratis programma BrickLink Studio.
-
-## Wat is een robot?
+#### Wat is een robot?
 
 Jouw Golfbot voelt straks met een sensor of er een balletje ligt, en slaat het dan weg. Zo'n machine heet een **robot**: je kunt hem programmeren, en hij reageert zelf op wat er om hem heen gebeurt.
 
-## Wat ga je doen?
+#### Wat ga je doen?
 
 1. Leer [de microcontroller](site:robotica/golfbot/microcontroller) kennen, het brein van je robot, en zet er in [Easybloqs](site:robotica/golfbot/easybloqs) je eerste programma op.
 2. Sluit [de IR-sensor](site:robotica/golfbot/ir-sensor) aan, die de bal ziet.
@@ -32,19 +26,27 @@ Jouw Golfbot voelt straks met een sensor of er een balletje ligt, en slaat het d
 6. Maak [de arm](site:robotica/golfbot/arm), en sla een hole in one.
 7. Kies [een uitbreiding](site:robotica/golfbot/uitbreiding): een eigen hoofd uit de 3D-printer, of een lampje dat een hole in one viert.
 
+## Bekijk het robotje
+
+Hieronder staat de Golfbot in 3D. Sleep met je muis of vinger om hem te draaien, en zoom met het scrollwiel of met twee vingers. **Volledig scherm** rechtsboven in het model maakt hem zo groot als je scherm; Esc of **Sluiten** brengt je terug.
+
+<ObjViewer src="/models/golfer.obj" mtl="/models/golfer.mtl" />
+
+Wil je zelf sleutelen aan het model? <a href={useBaseUrl('/golfbot/golfer.io')} download>Download het model</a> en open het in het gratis programma BrickLink Studio.
+
 ## Controlevraag
 
-<Voorspel soort="Controlevraag" vraag="Waarom kan de Golfbot een robot genoemd worden?">
-  <Keuze uitleg="Waar hij van gemaakt is, telt niet. Een huis van Lego noem je ook geen robot.">Hij is van Lego gemaakt</Keuze>
-  <Keuze uitleg="Een ventilator heeft ook een motor, en toch noem je die geen robot.">Hij heeft een motor die beweegt</Keuze>
-  <Keuze goed uitleg="Met de sensor merkt hij of de bal er ligt, en jouw programma zegt wat hij dan doet.">Je kunt hem programmeren, en hij reageert op wat er om hem heen gebeurt</Keuze>
+<Voorspel soort="Controlevraag" vraag="Welke van deze machines is een robot?">
+  <Keuze uitleg="Een ventilator heeft een motor, maar merkt niets van wat er om hem heen gebeurt. Hij draait gewoon zolang hij aan staat.">Een ventilator die draait zolang de stekker erin zit</Keuze>
+  <Keuze uitleg="Een rekenmachine doet wat jij intypt, maar merkt niets van wat er om hem heen gebeurt.">Jouw rekenmachine, die uitrekent wat jij intypt</Keuze>
+  <Keuze goed uitleg="Hij merkt zelf waar de bank staat, en zijn programma zegt wat hij dan doet.">Een stofzuiger die zelf om de bank heen rijdt</Keuze>
   <Uitleg>
 
-Een robot is een machine die je kunt programmeren en die reageert op zijn omgeving. Een motor of een mooi model alleen is niet genoeg.
+De stofzuiger. Een programma in de stofzuiger zegt wat hij doet, en met een sensor merkt hij waar de bank staat. Je Golfbot doet straks hetzelfde met de bal.
 
   </Uitleg>
 </Voorspel>
 
 ---
 
-*ClickGolfer-lesmateriaal: ©Stichting Leaphy. Robotontwerp en lesmateriaal: Roeland Smith, Ronald Moesbergen en Peter Kaim.*
+*Lesmateriaal ClickGolfer, zoals de Golfbot eerst heette: ©Stichting Leaphy. Robotontwerp en lesmateriaal: Roeland Smith, Ronald Moesbergen en Peter Kaim.*
