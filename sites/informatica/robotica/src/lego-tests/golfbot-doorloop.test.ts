@@ -205,26 +205,42 @@ describe('wat de lessen over Easybloqs zeggen, klopt met de app', () => {
 });
 
 describe('aansluiten', () => {
-  it('wie de robot uitzet om iets aan te sluiten, zet hem daarna weer aan', () => {
-    // De lessen zeiden "zet je robot uit met ON/OFF" en daarna alleen
-    // "Upload". Of de servo via usb alleen ook draait, is niet gemeten; dat
-    // je hem weer aanzet voordat je test, klopt in elk geval.
-    const zonder = ['ir-sensor', 'servo'].filter((naam) => {
+  it('wie iets aansluit, haalt de usb-kabel eruit en steekt hem er daarna weer in', () => {
+    // De lessen zeiden "zet je robot uit met ON/OFF". Het schuifje zit bij de
+    // aansluiting voor een batterij of adapter (VIN op het schema); via de
+    // usb-kabel houden de Arduino en de rij 5V stroom, en het lampje PWR
+    // blijft branden. Een leerling dacht dat zijn robot uit was, en zag dat
+    // de sensor ook op OFF werkte (doorloop als leerling, november 2026).
+    const zonder = ['ir-sensor', 'servo', 'uitbreiding'].filter((naam) => {
       const inhoud = tekst(naam);
-      const uit = inhoud.indexOf('uit met de knop **ON/OFF**');
-      return uit === -1 || !/weer aan met \*\*ON\/OFF\*\*/.test(inhoud.slice(uit));
+      const uit = inhoud.search(/usb-kabel uit je robot en zet \*\*ON\/OFF\*\* op OFF/);
+      return (
+        uit === -1 ||
+        !/usb-kabel er[^.]*weer in en zet \*\*ON\/OFF\*\* op ON/.test(inhoud.slice(uit))
+      );
     });
     expect(zonder).toEqual([]);
+  });
+
+  it('geen les zet de robot uit of aan met alleen het schuifje', () => {
+    const fout = ROUTE.flatMap((naam) =>
+      tekst(naam)
+        .split(/(?<=[.?!])\s+/)
+        .filter((zin) => /ON\/OFF\*{0,2} op OFF|robot[^.]*\b(uit|aan) met/i.test(zin))
+        .filter((zin) => !/usb-kabel/.test(zin))
+        .map((zin) => `${naam}: ${zin.slice(0, 70)}`),
+    );
+    expect(fout).toEqual([]);
+    expect(tekst('microcontroller')).toMatch(/ook met het schuifje op OFF/);
   });
 
   it('na het bouwen zet de baanles de robot weer aan, vóór de upload', () => {
     // Bij stap 4 van Bouwen gaat de robot uit. Het aanzetten stond in het
     // blok over de servo op 90°, en dat verhuisde naar de armles. De baanles
-    // liet de leerling uploaden met de robot nog uit; draaide de as dan
-    // niet, dan zocht hij de fout bij de sensor.
-    expect(tekst('bouwen')).toMatch(/uit met de knop \*\*ON\/OFF\*\*/);
+    // liet de leerling uploaden met de robot nog uit.
+    expect(tekst('bouwen')).toMatch(/usb-kabel uit je robot en zet \*\*ON\/OFF\*\* op OFF/);
     const hout = tekst('hout');
-    const aan = hout.search(/aan met \*\*ON\/OFF\*\*/);
+    const aan = hout.search(/usb-kabel erin en zet \*\*ON\/OFF\*\* op ON/);
     const upload = hout.search(/Upload/);
     expect(aan).toBeGreaterThan(-1);
     expect(aan).toBeLessThan(upload);
@@ -381,11 +397,33 @@ describe('de IR-sensor', () => {
     );
   });
 
-  it('stap 1 zegt waar herhaal voor altijd komt, vóór het voorbeeld', () => {
-    const stap1 = sectie(tekst('ir-sensor'), '## Uitlezen');
-    const plek = stap1.search(/\*\*herhaal voor altijd\*\*[^.]*in het Leaphy-blok/);
-    expect(plek).toBeGreaterThan(-1);
-    expect(plek).toBeLessThan(stap1.indexOf('<Blokken'));
+  it('de stap die zegt waar herhaal voor altijd komt, toont ook het voorbeeld', () => {
+    // Eerst stond de uitleg op Blokken neerzetten en het plaatje van het
+    // programma op de stap erna: wie bouwde, zag niet wat hij bouwde. Nu
+    // staat het plaatje naast de uitleg.
+    const uitlezen = sectie(tekst('ir-sensor'), '## Uitlezen');
+    const stap = uitlezen.slice(0, uitlezen.indexOf('### Getal aflezen'));
+    expect(stap).toMatch(/\*\*herhaal voor altijd\*\*[^.]*in het Leaphy-blok/);
+    expect(stap).toMatch(/<Blokken programma=\{uitlezen\}/);
+  });
+
+  it('Lees digipin staat in Sensoren boven Lees anapin, en de les waarschuwt ervoor', () => {
+    // In de toolbox van Easybloqs staat digital_read direct vóór
+    // analog_read. Wie het verkeerde blok pakt, ziet 0 of 1, en de kaart
+    // "Het getal verandert niet" stuurde hem naar de draadjes.
+    const inhoud = tekst('ir-sensor');
+    expect(sectie(inhoud, '## Uitlezen')).toMatch(/Pak niet \*\*Lees digipin\*\*/);
+    expect(problemen(inhoud).some((p) => /Lees digipin/.test(p.inhoud))).toBe(true);
+  });
+
+  it('wie een programma moet uploaden, bouwt het eerst na', () => {
+    // Bij de servo stond "Klik op Upload naar robot" onder het voorbeeld,
+    // terwijl de stap ervoor alleen de oude blokken weghaalde: de leerling
+    // uploadde een leeg programma.
+    const heen = sectie(tekst('servo'), '## Heen en weer');
+    const bouw = heen.search(/Bouw het programma[^.]* na/);
+    expect(bouw).toBeGreaterThan(-1);
+    expect(bouw).toBeLessThan(heen.indexOf('Upload naar robot'));
   });
 
   it('de eerste les met duurt noemt het blok Duurt en de keuzelijst, en kiest ms', () => {

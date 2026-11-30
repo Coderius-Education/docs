@@ -326,6 +326,45 @@ describe('wat de tweede doorloop als leerling vond', () => {
     expect(dubbel).toEqual([]);
   });
 
+  it('in de Golfbot staat het programma op het scherm waar je het bouwt', () => {
+    // Bij het opknippen in stappen kwam de uitleg "Sleep als … dan in herhaal
+    // voor altijd" op een andere stap dan het plaatje van het programma: wie
+    // in Easybloqs bouwde, zag niet wat hij bouwde, en "in het voorbeeld is
+    // dat 300" wees naar het scherm erna (doorloop als leerling, november
+    // 2026). Een kaart bij Er gaat iets mis telt niet: die gaat over een
+    // programma dat de leerling al heeft.
+    const BOUWEN = /\bsleep\w*\b[^.]*\bin (het|herhaal|als)\b/i;
+    const fout = lessen
+      .filter((les) => les.naam.startsWith('golfbot/'))
+      .flatMap((les) =>
+        les.schermen
+          .filter((s) => s.tab !== 'Er gaat iets mis')
+          .filter((s) => s.blokken.some((b) => BOUWEN.test(b.tekst)))
+          // Een <Blokken> telt in les-schermen.js als veld (ZICHTBAAR).
+          .filter((s) => !s.blokken.some((b) => b.soort === 'veld'))
+          .map((s) => `${les.naam}: ${s.naam}`),
+      );
+    expect(fout).toEqual([]);
+  });
+
+  it('in de Golfbot noemt een link naar een kop op dezelfde pagina die kop bij zijn naam', () => {
+    // Na het hernoemen in tabbladen en stappen wees "(zie Hoe de servo de arm
+    // laat draaien)" naar het tabblad Overbrenging. Het anker blijft voor
+    // oude links; de tekst noemt wat de leerling in de rij ziet.
+    const fout: string[] = [];
+    for (const les of lessen.filter((l) => l.naam.startsWith('golfbot/'))) {
+      const inhoud = bron(les.naam);
+      for (const [, tekst, id] of inhoud.matchAll(/\[([^\]]+)\]\(#([\w-]+)\)/g)) {
+        const kop = inhoud.match(new RegExp(`^#{2,4} (.+?) \\\\\\{#${id}\\}$`, 'm'))?.[1];
+        if (!kop) continue;
+        const gewoon = (s: string) => s.toLowerCase().replace(/^de /, '');
+        if (gewoon(tekst) !== gewoon(kop.split(':')[0]))
+          fout.push(`${les.naam}: ${tekst} → ${kop}`);
+      }
+    }
+    expect(fout).toEqual([]);
+  });
+
   it('het antwoord op een controlevraag noemt geen pin die de pagina nog niet noemde', () => {
     // Materiaal van de lijnsensor vroeg "op welke pinnen sluit je hem aan?"
     // voordat er één pin genoemd was, en het antwoord bij het scherm zei

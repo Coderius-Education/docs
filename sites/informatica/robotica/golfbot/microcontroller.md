@@ -37,19 +37,21 @@ Boven de rijen staat bij twee pinnetjes `<5V` en `<GND`. Bij het signaal staat n
 
 #### Aan en uit
 
-Onderaan het shield zit een schuifknop, **ON/OFF**, waarmee je je robot aan- en uitzet. Zet hem uit voordat je iets aansluit, en weer aan voordat je een programma test.
+Onderaan het shield zit een schuifknop, **ON/OFF**. Die zet de stroom van een batterij of adapter aan en uit. Zit de usb-kabel in je robot, dan krijgt hij ook stroom van je laptop, ook met het schuifje op OFF: het lampje op de Arduino blijft dan branden.
+
+Wil je iets aansluiten, haal dan eerst de usb-kabel uit je robot en zet ON/OFF op OFF. Pas dan staat er geen stroom meer op de pinnen.
 
 ![Uitsnede van het shield: het schuifje met ON links en OFF rechts, naast de tekst VIN = 3-16Vdc.](@site/static/fritzing/golfbot_aan-uit.png)
 
 ## Controlevraag
 
-<Voorspel soort="Controlevraag" vraag="Waarom heeft elke pin op het shield drie pinnetjes, en niet één?">
-  <Keuze uitleg="Op een rij komt maar één onderdeel. Zet je er meer op, dan weet je robot niet van welk onderdeel het signaal komt.">Zodat je drie onderdelen op één pin kunt aansluiten</Keuze>
-  <Keuze goed uitleg="Zonder stroom werkt een sensor of motor niet, ook als het signaal goed aankomt.">Eén voor het signaal, en twee voor de stroom</Keuze>
-  <Keuze uitleg="Elk pinnetje heeft zijn eigen taak: signaal, 5V of GND. Ze zijn niet hetzelfde, dus het ene kan het andere niet vervangen.">Als reserve, voor als er een kapotgaat</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je sluit een sensor aan. Het draadje van het signaal en dat van 5V zitten goed, maar het draadje van GND vergeet je. Werkt de sensor?">
+  <Keuze goed uitleg="GND is de weg terug. Zonder die weg loopt er geen stroom door de sensor.">Nee, want de stroom kan niet terug</Keuze>
+  <Keuze uitleg="Het signaal komt van de sensor zelf. Zonder stroom maakt hij geen signaal.">Ja, want het signaal komt goed aan</Keuze>
+  <Keuze uitleg="Stroom moet heen en terug: via 5V erin, en via GND terug. Alleen 5V is niet genoeg.">Ja, want 5V geeft hem stroom</Keuze>
   <Uitleg>
 
-Een onderdeel heeft behalve het signaal ook stroom nodig. Twee pinnetjes, **5V** en **GND**, geven die stroom. Over het derde gaat het signaal.
+Nee. Een onderdeel heeft alle drie de draadjes nodig: **5V** en **GND** voor de stroom, heen en terug, en het signaal voor het getal of het bericht.
 
   </Uitleg>
 </Voorspel>

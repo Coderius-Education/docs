@@ -39,7 +39,7 @@ Mist er iets in je doosje? Vraag het je docent. Die bestelt de stukjes, bijvoorb
 
 ### Voor je gaat bouwen
 
-In stap 4 gaat de servo op **D9** de toren in. Zet je robot eerst uit met de knop **ON/OFF**. De draden van de servo mogen aan het shield blijven zitten. Haal je ze toch los, sluit ze dan na stap 10 weer aan zoals bij [de servo](site:robotica/golfbot/servo), met oranje op het signaal van **D9**. Voor de arm zet je de servo straks met een programma op 90°, en dat kan alleen als hij aangesloten is.
+In stap 4 gaat de servo op **D9** de toren in. Haal eerst de usb-kabel uit je robot en zet **ON/OFF** op OFF. De draden van de servo mogen aan het shield blijven zitten. Haal je ze toch los, sluit ze dan na stap 10 weer aan zoals bij [de servo](site:robotica/golfbot/servo), met oranje op het signaal van **D9**. Voor de arm zet je de servo straks met een programma op 90°, en dat kan alleen als hij aangesloten is.
 
 ![Uitsnede van het schema: de servo met de bruine draad op GND, de rode op 5V en de oranje op het signaal van D9.](@site/static/fritzing/golfbot_servo.png)
 
@@ -95,7 +95,7 @@ Bij elke stap zie je linksboven welke stukjes je erbij pakt. Wat nieuw is, heeft
 </figure>
 
 <figure>
-  <img src={useBaseUrl('/golfbot/bouwen/stap-10.jpg')} width="600" alt="Bouwstap 10: Een lichtgrijze as van 6 gaten gaat door het midden, door de servo." />
+  <img src={useBaseUrl('/golfbot/bouwen/stap-10.jpg')} width="600" alt="Bouwstap 10: Een lichtgrijze as van 6 gaten gaat door de balken van de toren, vlak voor de servo. Hij zit nog niet aan de servo vast." />
   <figcaption>Stap 10</figcaption>
 </figure>
 

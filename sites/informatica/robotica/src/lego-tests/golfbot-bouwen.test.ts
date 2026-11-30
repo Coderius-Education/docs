@@ -179,7 +179,7 @@ describe('de stand van de servo ligt vast als de arm op de as komt', () => {
     expect(blok).toMatch(/Straks komt de arm op de as/);
     expect(blok).toMatch(/Tot de arm op de as zit/);
     // Zonder stroom draait de servo niet naar 90°.
-    expect(blok).toMatch(/Zet je robot weer aan met \*\*ON\/OFF\*\* en upload/);
+    expect(blok).toMatch(/usb-kabel in je robot, zet \*\*ON\/OFF\*\* op ON en upload/);
   });
 
   it('het tandwiel slipt niet op zijn as; een kaart met het tandwiel gaat over de tanden', () => {
@@ -302,6 +302,28 @@ describe('de houten baan', () => {
     expect(begin).toMatch(/docent/);
     expect(begin).toMatch(/schroevendraaier/);
     expect(begin).toMatch(/bal/);
+  });
+
+  it('vóór stap 11 draait de lange as niet mee: de test op de baan kijkt naar het tandwiel van de servo', () => {
+    // De lange as van stap 10 gaat door de balken, naast de servo. Pas het
+    // grijze tandwiel van stap 11 (in de armles) verbindt hem met het oranje
+    // tandwiel van de servo. De baanles zei "Draait de lange as van de servo
+    // even heen en weer? Dan ziet de sensor de bal": dat gebeurt nooit, en
+    // de kaart bij Er gaat iets mis stuurde de leerling dan naar de sensor.
+    const fout = ['bouwen.md', 'hout.md'].flatMap((f) =>
+      tekst(f)
+        .split(/(?<=[.?!])\s+|"/)
+        .filter((zin) => /\bas\b[^.]*\bdraai|draai[^.]*\b(lange )?as\b|door de servo/i.test(zin))
+        .filter((zin) => !/nog niet|pas bij|andersom/i.test(zin))
+        .map((zin) => `${f}: ${zin.slice(0, 70)}`),
+    );
+    expect(fout).toEqual([]);
+    const hout = tekst('hout.md');
+    const test = hout.slice(
+      hout.indexOf('## Ziet de sensor de bal?'),
+      hout.indexOf('## Er gaat iets mis'),
+    );
+    expect(test).toMatch(/oranje tandwiel van de servo/);
   });
 
   it('de baan komt vóór de arm, en eindigt met een test die je op de robot ziet', () => {

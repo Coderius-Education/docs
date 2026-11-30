@@ -12,7 +12,7 @@ De arm van je Golfbot beweegt straks met een **servo**: een motortje dat naar ee
 
 ## Aansluiten
 
-Zet je robot uit met de knop **ON/OFF**. Sluit de servo aan op de rij van **D9** op het [shield](site:robotica/golfbot/microcontroller):
+Haal de usb-kabel uit je robot en zet **ON/OFF** op OFF. Sluit de servo aan op de rij van **D9** op het [shield](site:robotica/golfbot/microcontroller):
 
 ![Uitsnede van het schema: de servo rechtsonder, met de bruine draad naar GND, de rode naar 5V en de oranje naar het signaal van D9 op het shield.](@site/static/fritzing/golfbot_servo.png)
 
@@ -22,7 +22,7 @@ Zet je robot uit met de knop **ON/OFF**. Sluit de servo aan op de rij van **D9**
 | rood | 5V |
 | oranje | het signaal van **D9** |
 
-Het signaal van **D9** is het pinnetje het dichtst bij de naam D9. Zit alles vast? Zet je robot dan weer aan met **ON/OFF**.
+Het signaal van **D9** is het pinnetje het dichtst bij de naam D9. Zit alles vast? Steek de usb-kabel er dan weer in en zet **ON/OFF** op ON.
 
 ## Graden
 
@@ -74,7 +74,7 @@ Het asje draait naar 0°, wacht een seconde, draait naar 90°, wacht weer een se
   </Uitleg>
 </Voorspel>
 
-Klik op **Upload naar robot** en kijk of je voorspelling klopt.
+Bouw het programma daarna na: **herhaal voor altijd** in het Leaphy-blok, en daarin om en om twee keer **Servo** en twee keer **duurt**. Klik dan op **Upload naar robot** en kijk of je voorspelling klopt.
 
 ## Probeer het zelf
 
@@ -108,7 +108,7 @@ Begin met het programma van Heen en weer. Wat moet erbij, en welke getallen vera
 
 **Oorzaak:** er zit iets in de weg, zodat het asje niet verder kan. Of de servo moet naar een stand waar hij niet komt: veel servo's zitten bij 0° en 180° al tegen hun eind aan, en blijven dan zoemen.
 
-**Oplossing:** kijk of de Lego-as ergens tegenaan zit. Zoemt hij alleen bij 0° of 180°, probeer dan 10° en 170°. Gebruik dat getal dan ook in de volgende lessen, overal waar 0 of 180 staat. Wordt de servo warm, zet je robot dan meteen uit en zoek wat het asje tegenhoudt. Draai het asje ook nooit met de hand terwijl de robot aan staat: daar kunnen de tandwieltjes in de servo kapot van gaan.
+**Oplossing:** kijk of de Lego-as ergens tegenaan zit. Zoemt hij alleen bij 0° of 180°, probeer dan 10° en 170°. Gebruik dat getal dan ook in de volgende lessen, overal waar 0 of 180 staat. Wordt de servo warm, haal dan meteen de usb-kabel eruit, zet ON/OFF op OFF en zoek wat het asje tegenhoudt. Draai het asje ook nooit met de hand terwijl de robot aan staat: daar kunnen de tandwieltjes in de servo kapot van gaan.
 
 **Zelf vinden:** haal alles van de as af. Draait de servo dan wel? Dan zat er iets in de weg.
 

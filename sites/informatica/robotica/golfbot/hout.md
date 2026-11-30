@@ -16,7 +16,7 @@ Dit heb je nodig:
 - je toren, met de servo erin;
 - een bal (vraag je docent welke).
 
-Werk de foto's van boven naar beneden af. Zo groeit de baan onder je handen in elkaar.
+Bouw de baan in de volgorde van de foto's bij De baan bouwen. Zo groeit hij onder je handen in elkaar.
 
 :::tip
 Twijfel je hoe een onderdeel eruitziet of waar het komt? Bekijk het [3D-model op de intropagina](site:robotica/golfbot/intro), of kijk nog eens bij [de bouwstappen](site:robotica/golfbot/bouwen). Je kunt het 3D-model draaien en zoomen.
@@ -76,11 +76,11 @@ Staat de baan in elkaar? Zet je toren dan met de vier hoeken van het Lego-frame 
 
 Op tafel hield je de bal zelf voor de sensor. Nu zit de sensor vast, en ligt de bal in de halve ronding. Kijk of je robot hem daar ook ziet.
 
-Je robot staat nog uit van het bouwen. Zet hem aan met **ON/OFF**. Upload dan het programma uit [Zie de bal, sla de bal](site:robotica/golfbot/bal-slaan) en leg een bal in de halve ronding. Draait de lange as van de servo even heen en weer? Dan ziet de sensor de bal. Haal de bal weg: dan staat de as stil.
+Je robot staat nog uit van het bouwen. Steek de usb-kabel erin en zet **ON/OFF** op ON. Upload dan het programma uit [Zie de bal, sla de bal](site:robotica/golfbot/bal-slaan) en leg een bal in de halve ronding. Kijk naar het oranje tandwiel van de servo, aan de zijkant van de toren. Draait het even heen en weer? Dan ziet de sensor de bal. Haal de bal weg: dan staat het tandwiel stil. De lange as draait nog niet mee: die krijgt pas bij [de arm](site:robotica/golfbot/arm) een eigen tandwiel.
 
 ## Er gaat iets mis
 
-<Probleem titel="De as draait niet als de bal in de halve ronding ligt.">
+<Probleem titel="Het tandwiel van de servo draait niet als de bal in de halve ronding ligt.">
 
 **Oorzaak:** de sensor ziet de bal niet. Hij zit scheef op het blokje, of de bal ligt verder weg dan toen je op tafel je grens koos.
 
@@ -90,7 +90,7 @@ Je robot staat nog uit van het bouwen. Zet hem aan met **ON/OFF**. Upload dan he
 
 </Probleem>
 
-<Probleem titel="De as draait steeds, ook zonder bal.">
+<Probleem titel="Het tandwiel van de servo draait steeds, ook zonder bal.">
 
 **Oorzaak:** de sensor ziet iets anders, zoals het hout van de baan, en geeft dan ook zonder bal een laag getal.
 
@@ -100,13 +100,17 @@ Je robot staat nog uit van het bouwen. Zet hem aan met **ON/OFF**. Upload dan he
 
 </Probleem>
 
-**Controlevraag:** Je legt de bal een stukje naast de halve ronding. Waarom ziet je sensor hem dan misschien niet?
+## Controlevraag
 
-<details>
-<summary>Antwoord</summary>
+<Voorspel soort="Controlevraag" vraag="Je zet de baan bij het raam, in de zon. Zonder bal geeft de sensor daar een lager getal dan in de klas. Wat kan er gebeuren?">
+  <Keuze goed uitleg="Is het getal zonder bal kleiner dan je grens, dan denkt je robot dat er een bal ligt.">Je robot slaat, ook als er geen bal ligt</Keuze>
+  <Keuze uitleg="Een lager getal komt juist makkelijker onder je grens.">Je robot slaat nooit meer</Keuze>
+  <Keuze uitleg="De grens blijft gelijk, maar het getal zonder bal niet. Daar vergelijkt je robot mee.">Er verandert niets, want de grens staat in je programma</Keuze>
+  <Uitleg>
 
-De sensor kijkt naar de halve ronding. Ligt de bal ernaast, dan ziet de sensor hem niet, en blijft het getal boven je grens.
+Je robot slaat zonder bal. Kies dan een nieuwe grens met de getallen die je op die plek ziet: één met bal en één zonder.
 
-</details>
+  </Uitleg>
+</Voorspel>
 
 Ziet de sensor de bal op de baan? Dan maak je nu [de arm](site:robotica/golfbot/arm).

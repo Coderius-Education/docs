@@ -36,17 +36,17 @@ Wil je zelf sleutelen aan het model? <a href={useBaseUrl('/golfbot/golfer.io')} 
 
 ## Controlevraag
 
-<Voorspel soort="Controlevraag" vraag="Waarom kan de Golfbot een robot genoemd worden?">
-  <Keuze uitleg="Waar hij van gemaakt is, telt niet. Een huis van Lego noem je ook geen robot.">Hij is van Lego gemaakt</Keuze>
-  <Keuze uitleg="Een ventilator heeft ook een motor, en toch noem je die geen robot.">Hij heeft een motor die beweegt</Keuze>
-  <Keuze goed uitleg="Met de sensor merkt hij of de bal er ligt, en jouw programma zegt wat hij dan doet.">Je kunt hem programmeren, en hij reageert op wat er om hem heen gebeurt</Keuze>
+<Voorspel soort="Controlevraag" vraag="Welke van deze machines is een robot?">
+  <Keuze uitleg="Een ventilator heeft een motor, maar merkt niets van wat er om hem heen gebeurt. Hij draait gewoon zolang hij aan staat.">Een ventilator die draait zolang de stekker erin zit</Keuze>
+  <Keuze goed uitleg="Zijn programma zegt wat hij doet, en met zijn sensor merkt hij waar hij tegenaan botst.">Een stofzuiger die zelf om de bank heen rijdt, omdat een sensor ziet waar hij tegenaan botst</Keuze>
+  <Keuze uitleg="Een fiets doet zelf niets: jij trapt en jij stuurt.">Jouw fiets, die rijdt zolang jij trapt</Keuze>
   <Uitleg>
 
-Een robot is een machine die je kunt programmeren en die reageert op zijn omgeving. Een motor of een mooi model alleen is niet genoeg.
+De robotstofzuiger. Je kunt hem programmeren, en hij reageert zelf op wat er om hem heen gebeurt. Je Golfbot doet straks hetzelfde met de bal.
 
   </Uitleg>
 </Voorspel>
 
 ---
 
-*ClickGolfer-lesmateriaal: ©Stichting Leaphy. Robotontwerp en lesmateriaal: Roeland Smith, Ronald Moesbergen en Peter Kaim.*
+*Lesmateriaal ClickGolfer, zoals de Golfbot eerst heette: ©Stichting Leaphy. Robotontwerp en lesmateriaal: Roeland Smith, Ronald Moesbergen en Peter Kaim.*

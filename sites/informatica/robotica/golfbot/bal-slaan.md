@@ -10,10 +10,6 @@ Je robot kan de bal zien met [de IR-sensor](site:robotica/golfbot/ir-sensor), en
 
 ## Sensor en servo samen
 
-### Servo in als … dan
-
-Alle blokken ken je al. Nieuw is alleen dat de servo-blokken nu in **als … dan** staan. Begin met het programma van Reageren bij [de IR-sensor](site:robotica/golfbot/ir-sensor). Heb je het bewaard, open het dan met **Mijn projecten** en **Open**. Zo niet, haal dan je servoprogramma weg zoals bij [de servo](site:robotica/golfbot/servo), en bouw dat programma opnieuw. Daarna haal je Toon op scherm uit als … dan, en zet je de servo-blokken op die plek. Het blok duurt 500 ms onder als … dan mag ook weg, want na een slag wacht de robot al.
-
 ### Voorspel
 
 <Blokken programma={balSlaan} beschrijving="Leaphy, met daarin herhaal voor altijd. Daarin: als Lees anapin A0 kleiner is dan 300, dan Servo 9 op 0, duurt 500 ms, Servo 9 op 90, duurt 2000 ms." />
@@ -30,6 +26,14 @@ Misschien draait het asje direct na de upload één keer naar 90°. Dat is geen 
 
   </Uitleg>
 </Voorspel>
+
+### Servo in als … dan
+
+<Blokken programma={balSlaan} beschrijving="Leaphy, met daarin herhaal voor altijd. Daarin: als Lees anapin A0 kleiner is dan 300, dan Servo 9 op 0, duurt 500 ms, Servo 9 op 90, duurt 2000 ms." />
+
+Alle blokken ken je al. Nieuw is alleen dat de servo-blokken nu in **als … dan** staan. Begin met het programma van Reageren bij [de IR-sensor](site:robotica/golfbot/ir-sensor). Heb je het bewaard, open het dan met **Mijn projecten** en **Open**. Zo niet, haal dan je servoprogramma weg zoals bij [de servo](site:robotica/golfbot/servo), en bouw dat programma opnieuw.
+
+Haal daarna Toon op scherm uit als … dan. Op die plek komen vier blokken: **Servo 9 op 0**, **duurt 500 ms**, **Servo 9 op 90** en **duurt 2000 ms**. Het blok duurt 500 ms onder als … dan mag weg, want na een slag wacht de robot al.
 
 ### Test met een bal
 
