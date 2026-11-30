@@ -384,11 +384,19 @@ describe('een nieuw programma, en het oude', () => {
 });
 
 describe('de IR-sensor', () => {
-  it('Toon op scherm gaat in het gat onder als … dan, niet achter dan', () => {
-    // Het gat van als … dan zit onder de rij, ingesprongen.
+  it('Toon op scherm gaat in het gat van als … dan, niet achter dan', () => {
+    // Het gat van als … dan zit onder de rij, ingesprongen. "Onder als … dan"
+    // betekende in één zin zowel het gat als de plek na het hele blok
+    // (doorloop als leerling, november 2026): de les zegt nu "in het gat van"
+    // en "onder het hele blok als … dan", ook in de slaanles.
     const inhoud = tekst('ir-sensor');
     expect(inhoud).not.toMatch(/achter het woord dan/);
-    expect(inhoud).toMatch(/Sleep Toon op scherm in het gat onder als … dan/);
+    expect(inhoud).toMatch(/Sleep Toon op scherm in het gat van als … dan/);
+    for (const naam of ['ir-sensor', 'bal-slaan']) {
+      const les = tekst(naam);
+      const bouw = les.slice(0, les.indexOf('## Er gaat iets mis'));
+      expect(bouw, naam).not.toMatch(/(?<!gat |het hele blok )onder als … dan/);
+    }
   });
 
   it('zegt welk van de twee als-blokken je neemt', () => {

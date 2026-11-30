@@ -76,7 +76,7 @@ Staat de baan in elkaar? Zet je toren dan met de vier hoeken van het Lego-frame 
 
 Op tafel hield je de bal zelf voor de sensor. Nu zit de sensor vast, en ligt de bal in de halve ronding. Kijk of je robot hem daar ook ziet.
 
-Je robot staat nog uit van het bouwen. Steek de usb-kabel erin en zet **ON/OFF** op ON. Upload dan het programma uit [Zie de bal, sla de bal](site:robotica/golfbot/bal-slaan) en leg een bal in de halve ronding. Kijk naar het oranje tandwiel van de servo, aan de zijkant van de toren. Draait het even heen en weer? Dan ziet de sensor de bal. Haal de bal weg: dan staat het tandwiel stil. De lange as draait nog niet mee: die krijgt pas bij [de arm](site:robotica/golfbot/arm) een eigen tandwiel.
+Je robot staat nog uit van het bouwen. Steek de usb-kabel erin en zet **ON/OFF** op ON. Upload dan het programma uit [Zie de bal, sla de bal](site:robotica/golfbot/bal-slaan) en leg een bal in de halve ronding. Kijk naar het oranje tandwiel van de servo: dat zit aan de kant van de toren waar de lange as uitsteekt. Zie je het niet, draai je toren dan om. Draait het even heen en weer? Dan ziet de sensor de bal. Haal de bal weg: dan staat het tandwiel stil. De lange as draait nog niet mee: die krijgt pas bij [de arm](site:robotica/golfbot/arm) een eigen tandwiel.
 
 ## Er gaat iets mis
 
@@ -84,7 +84,7 @@ Je robot staat nog uit van het bouwen. Steek de usb-kabel erin en zet **ON/OFF**
 
 **Oorzaak:** de sensor ziet de bal niet. Hij zit scheef op het blokje, of de bal ligt verder weg dan toen je op tafel je grens koos.
 
-**Zelf vinden:** upload het programma van Uitlezen bij [de IR-sensor](site:robotica/golfbot/ir-sensor), dat het getal op je scherm toont. Leg de bal in de halve ronding. Wordt het getal kleiner dan je grens?
+**Zelf vinden:** upload het programma van Uitlezen bij [de IR-sensor](site:robotica/golfbot/ir-sensor), dat het getal op je scherm toont. Leg de bal in de halve ronding. Wordt het getal kleiner dan je grens? Upload daarna weer het programma uit Zie de bal, sla de bal.
 
 **Oplossing:** zet de sensor recht op het blokje, zodat hij in de halve ronding kijkt. Wordt het getal met de bal wel kleiner, maar niet kleiner dan je grens? Maak je grens dan groter, maar houd hem onder het getal zonder bal.
 
@@ -102,10 +102,10 @@ Je robot staat nog uit van het bouwen. Steek de usb-kabel erin en zet **ON/OFF**
 
 ## Controlevraag
 
-<Voorspel soort="Controlevraag" vraag="Je zet de baan bij het raam, in de zon. Zonder bal geeft de sensor daar een lager getal dan in de klas. Wat kan er gebeuren?">
+<Voorspel soort="Controlevraag" vraag="Je zet de baan bij het raam, in de zon. Zonder bal geeft de sensor daar een getal dat onder je grens ligt. Wat doet je robot?">
   <Keuze goed uitleg="Is het getal zonder bal kleiner dan je grens, dan denkt je robot dat er een bal ligt.">Je robot slaat, ook als er geen bal ligt</Keuze>
-  <Keuze uitleg="Een lager getal komt juist makkelijker onder je grens.">Je robot slaat nooit meer</Keuze>
-  <Keuze uitleg="De grens blijft gelijk, maar het getal zonder bal niet. Daar vergelijkt je robot mee.">Er verandert niets, want de grens staat in je programma</Keuze>
+  <Keuze uitleg="Je robot slaat als het getal onder je grens ligt, en dat is hier al zonder bal zo.">Hij slaat nooit meer</Keuze>
+  <Keuze uitleg="De grens blijft gelijk, maar het getal zonder bal niet. Daar vergelijkt je robot mee.">Hij doet niets tot er een bal ligt, want de grens staat in je programma</Keuze>
   <Uitleg>
 
 Je robot slaat zonder bal. Kies dan een nieuwe grens met de getallen die je op die plek ziet: één met bal en één zonder.

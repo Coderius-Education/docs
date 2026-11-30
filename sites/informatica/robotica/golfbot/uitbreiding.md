@@ -93,6 +93,8 @@ Laat het lampje rood branden zolang er geen bal in het gat ligt: zet in de ander
 
 </details>
 
+Klaar? Laat je docent zien wat je Golfbot kan.
+
 ## Er gaat iets mis
 
 <Probleem titel="Het lampje gaat nooit aan.">
@@ -130,5 +132,3 @@ Laat het lampje rood branden zolang er geen bal in het gat ligt: zet in de ander
 **Oplossing:** haal het blok Led weg en gebruik **Zet PWM** op pin 10, zoals bij Blokken erbij.
 
 </Probleem>
-
-Klaar? Laat je docent zien wat je Golfbot kan.

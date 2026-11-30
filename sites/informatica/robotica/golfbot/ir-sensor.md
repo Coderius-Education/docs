@@ -40,7 +40,7 @@ Zit alles vast? Steek de usb-kabel er dan weer in en zet **ON/OFF** op ON.
 
 Sleep **herhaal voor altijd** uit **Denk stappen** in het Leaphy-blok: wat erin staat, doet je robot steeds opnieuw.
 
-Het getal van de sensor lees je met **Lees anapin A0** uit de groep **Sensoren**; anapin is kort voor analoge pin. Pak niet **Lees digipin**, dat erboven staat: dat geeft alleen 0 of 1. Sleep Toon op scherm uit Actuatoren in herhaal voor altijd, het blok met één vakje, en zet Lees anapin in dat vakje.
+Het getal van de sensor lees je met **Lees anapin A0** uit de groep **Sensoren**: een anapin is een pin die een getal geeft. Pak niet **Lees digipin**, dat erboven staat: dat geeft alleen 0 of 1. Sleep het blok Toon op scherm met één vakje uit Actuatoren in herhaal voor altijd, en zet Lees anapin in dat vakje.
 
 Onder Toon op scherm komt **duurt 500 ms** uit Denk stappen: zo kun je elk getal lezen. In Easybloqs heet het blok **Duurt** en staat er eerst 1000; typ 500. Achter het getal staat een keuzelijstje met ms, μs en s. Laat dat op **ms** staan.
 
@@ -48,7 +48,7 @@ Onder Toon op scherm komt **duurt 500 ms** uit Denk stappen: zo kun je elk getal
 
 Klik op **Upload naar robot** en open het scherm met de knop **Toon output op scherm**, zoals bij [je eerste programma](site:robotica/golfbot/easybloqs). Er verschijnt elke halve seconde een nieuw getal. Leg een bal voor de sensor en haal hem weer weg. Wordt het getal lager met een bal ervoor? Schrijf twee getallen op: een zonder bal en een met bal.
 
-<Voorspel soort="Controlevraag" vraag="Je haalt het blok duurt 500 ms weg en uploadt opnieuw. Wat zie je op het scherm?">
+<Voorspel soort="Controlevraag" vraag="Stel dat je het blok duurt 500 ms weghaalt en opnieuw uploadt. Wat zou je dan op het scherm zien?">
   <Keuze goed uitleg="Zonder duurt leest je robot meteen weer, heel vaak per seconde.">Heel veel getallen, zo snel dat je ze bijna niet kunt lezen</Keuze>
   <Keuze uitleg="Herhaal voor altijd staat er nog. Alleen het wachten is weg.">Nog maar één getal, en daarna niets meer</Keuze>
   <Keuze uitleg="De halve seconde kwam van duurt 500 ms, en dat blok is weg.">Hetzelfde als eerst: elke halve seconde een getal</Keuze>
@@ -92,12 +92,12 @@ Schuif met de muis of je vinger, of klik op een schuifje en gebruik de pijltjest
 
 <Blokken programma={balKlaar} beschrijving="Leaphy, met daarin herhaal voor altijd. Daarin: als Lees anapin A0 kleiner is dan 300, dan Toon op scherm 'klaar om te golfen!'. Daarna duurt 500 ms." />
 
-Nu beslist je robot zelf. Met **als … dan** uit **Denk stappen** kijkt hij of het getal kleiner is dan een grens; in het voorbeeld is dat 300. In die groep staan twee blokken **als**: neem het eerste, zonder **anders**. Je bouwt verder op het programma van Uitlezen:
+Je robot gaat zelf beslissen. Met **als … dan** uit **Denk stappen** kijkt hij of het getal kleiner is dan een grens; in het voorbeeld is dat 300. In die groep staan twee blokken **als**: neem het eerste, zonder **anders**. Je bouwt verder op het programma van Uitlezen:
 
 1. Sleep als … dan in herhaal voor altijd, helemaal bovenaan. Toon op scherm en duurt schuiven eronder.
-2. Sleep Toon op scherm in het gat onder als … dan. Duurt gaat mee: sleep het terug, onder als … dan.
+2. Sleep Toon op scherm in het gat van als … dan. Duurt gaat mee: sleep het terug naar onder het hele blok als … dan.
 3. Sleep het vergelijkblok uit **Getal blokken** in het gat achter het woord als. Er staat eerst `1 = 1` in.
-4. Sleep Lees anapin A0 naar het linkervakje. In Toon op scherm komt het tekstvakje terug: typ `klaar om te golfen!`.
+4. Sleep Lees anapin A0 uit Toon op scherm naar het linkervakje. In Toon op scherm komt het tekstvakje terug: typ `klaar om te golfen!`.
 5. Klik op het `=`, kies **`<`**, en typ rechts je grens.
 
 ### Klaar om te golfen

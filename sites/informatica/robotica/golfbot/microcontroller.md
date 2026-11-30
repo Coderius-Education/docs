@@ -37,7 +37,7 @@ Boven de rijen staat bij twee pinnetjes `<5V` en `<GND`. Bij het signaal staat n
 
 #### Aan en uit
 
-Onderaan het shield zit een schuifknop, **ON/OFF**. Die zet de stroom van een batterij of adapter aan en uit. Zit de usb-kabel in je robot, dan krijgt hij ook stroom van je laptop, ook met het schuifje op OFF: het lampje op de Arduino blijft dan branden.
+Onderaan het shield zit een schuifknop, **ON/OFF**. Die zet de stroom van een batterij of adapter aan en uit. Zit de usb-kabel in je robot, dan krijgt hij ook stroom van je laptop, ook met het schuifje op OFF: het lampje op de Arduino blijft dan branden. Heb je geen batterij of adapter, dan krijgt je robot zijn stroom alleen via de usb-kabel.
 
 Wil je iets aansluiten, haal dan eerst de usb-kabel uit je robot en zet ON/OFF op OFF. Pas dan staat er geen stroom meer op de pinnen.
 

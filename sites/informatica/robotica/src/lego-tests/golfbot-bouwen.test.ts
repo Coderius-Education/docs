@@ -268,7 +268,7 @@ describe('de arm', () => {
     }
   });
 
-  it('een eigen arm zit met een asgat op de as, en wordt getest voordat hij op de baan komt', () => {
+  it('een eigen arm zit met een asgat op de as, en elke arm wordt getest vóór de bal', () => {
     // In een rond gat draait de as door: dan beweegt de arm niet.
     const inhoud = tekst('arm.md');
     const eigen = inhoud.slice(
@@ -279,7 +279,20 @@ describe('de arm', () => {
     expect(eigen).toMatch(/rond gat draait de as door/);
     expect(eigen).toMatch(/90°/);
     expect(eigen).toMatch(/<summary>Tip<\/summary>/);
-    expect(eigen).toMatch(/Test je arm/);
+    // De test stond eerst alleen onder Arm zelf maken: wie de arm namaakte,
+    // kwam er met de knop Volgende pas langs via de andere keuze (doorloop
+    // als leerling, november 2026). Nu is hij de eerste stap van Hole in one,
+    // en zegt het eind van Arm namaken dat je Arm zelf maken overslaat.
+    const hole = inhoud.slice(inhoud.indexOf('## Hole in one'));
+    expect(hole.indexOf('### Test je arm')).toBeGreaterThan(-1);
+    expect(hole.indexOf('### Test je arm')).toBeLessThan(
+      hole.indexOf('Upload het programma uit [Zie de bal'),
+    );
+    const namaken = inhoud.slice(
+      inhoud.indexOf('## Arm namaken'),
+      inhoud.indexOf('## Arm zelf maken'),
+    );
+    expect(namaken).toMatch(/Sla Arm zelf maken over en ga verder bij Hole in one/);
   });
 
   it('Hole in one zegt in welk gat de bal moet', () => {
