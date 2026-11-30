@@ -175,7 +175,7 @@ if score == 10:
 
 Dit checkt of `score` gelijk is aan `10`. Let op de **dubbele** `==` (vergelijken) in plaats van een enkele `=` (toewijzen).
 
-### Er gaat iets mis?
+### Een = in plaats van ==
 
 Een veelgemaakte fout is het gebruik van `=` in plaats van `==`:
 

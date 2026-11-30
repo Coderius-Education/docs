@@ -6,7 +6,9 @@ sidebar_position: 2
 
 Een compleet ander genre dan pong: een spel waarbij de gebruiker zo snel mogelijk op een bal moet klikken.
 
-## Stap 1: De bal
+## Stap 1: Bal die verspringt
+
+#### De bal
 
 Maak een cirkel die als doelwit dient. Kies zelf een kleur en grootte.
 
@@ -17,7 +19,7 @@ Gebruik `play.new_circle()` met een `radius` en `color` naar keuze.
 
 </details>
 
-## Stap 2: De bal laten verspringen
+#### De bal laten verspringen
 
 De bal moet elke seconde naar een willekeurige plek op het scherm springen. Hiervoor heb je twee dingen nodig:
 - `play.random_number()` om willekeurige getallen te maken (of `play.random_position()` voor een willekeurige positie op het scherm)
@@ -30,7 +32,9 @@ Gebruik `@play.repeat_forever` met een `async` functie. Met `play.random_number(
 
 </details>
 
-## Stap 3: Score bijhouden
+## Stap 2: Score en afstellen
+
+#### Score bijhouden
 
 Gebruik `@bal.when_clicked` om te detecteren of de speler op de bal klikt. Houd een score bij en toon die op het scherm.
 
@@ -41,7 +45,7 @@ Je hebt `global` nodig om de score binnen een functie te veranderen. Kijk bij [4
 
 </details>
 
-## Stap 4: Testen en finetunen
+#### Testen en afstellen
 
 Draai je spel en stel de snelheid af. Verspringt de bal te snel of te langzaam? Pas de timer aan. Is de bal te groot of te klein? Pas de radius aan.
 

@@ -8,7 +8,8 @@ export default createConfig({
   tagline: 'Leer nog beter Python door het maken van games',
   siteId: 'play',
   // Elke ##-sectie van een les is een tabblad (zie de root-CLAUDE.md).
-  lesTabs: true,
+  // Een tabblad `## Stap 2: De batjes` heet in de rij "De batjes" (zoals Godot).
+  lesTabs: { stapNaam: true },
   projectName,
   matomoSiteId: 5,
   // @coderius/shared is de standaard; @coderius/checker levert de nakijker.

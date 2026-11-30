@@ -51,7 +51,7 @@ const parse = await mdxParser();
 
 const perLes = lessen.map((les) => ({
   ...les,
-  schermen: schermenVan(les.bron, parse, { velden: ['PygbagRunner'] }).map(
+  schermen: schermenVan(les.bron, parse, { velden: ['PygbagRunner'], stapNaam: true }).map(
     (s: Omit<Scherm, 'les'>) => ({ les: les.naam, ...s }),
   ) as Scherm[],
 }));
@@ -75,8 +75,27 @@ describe('elk scherm van een les staat op zichzelf', () => {
     expect(schermen.length).toBeGreaterThan(250);
   });
 
-  it('de cursus heeft tabbladen aan staan', () => {
-    expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(/lesTabs: true/);
+  it('de cursus heeft tabbladen aan staan, en een staptabblad heet naar zijn inhoud', () => {
+    expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(
+      /lesTabs: \{ stapNaam: true \}/,
+    );
+  });
+
+  it('geen tabblad of stap heet Stap N of "Er gaat iets mis?"', () => {
+    // November 2026: Pong, het klikspelletje, het startmenu, Thonny,
+    // debuggen en het eerste programma hadden een rij "Stap 1", "Stap 2", …
+    // die niet zei waar je moest klikken, en twee stappen heetten "Er gaat
+    // iets mis?" naast het tabblad Er gaat iets mis. Met stapNaam heet
+    // `## Stap 2: De batjes` in de rij "De batjes". Vooraf (een stap met
+    // alleen het blok over de speeltuin) mag: dat zegt de build zelf.
+    const fout = schermen
+      .filter((s) =>
+        s.naam
+          .split(' › ')
+          .some((n) => /^Stap \d+$|^Er gaat iets mis\?$/.test(n.replace(/^\d+ /, ''))),
+      )
+      .map((s) => `${s.les} | ${s.naam}`);
+    expect(fout).toEqual([]);
   });
 
   it('"hieronder" wijst naar iets dat in hetzelfde scherm volgt', () => {
