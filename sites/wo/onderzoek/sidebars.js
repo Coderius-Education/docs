@@ -278,6 +278,7 @@ const sidebars = {
         'werkvormen/scherp-je-vraag',
         'werkvormen/van-vijftig-naar-drie',
         'werkvormen/methoden-kennisleer',
+        'werkvormen/kennisleer-op-een-vel',
         'werkvormen/wetenschapsfilosofie-op-een-vel',
         'werkvormen/welk-deel',
         'werkvormen/skelet-profielwerkstuk',
