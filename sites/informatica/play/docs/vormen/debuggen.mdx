@@ -10,10 +10,11 @@ Programmeren is vooral fouten oplossen. Dat heet **debuggen**. Een fout in je `p
 
 Python vertelt je altijd wat er mis is. Voer de code hieronder uit:
 
+{/* niet-draaien: toont bewust de AttributeError van een tikfout */}
 <PygbagRunner code={`import play
 
 cirkel = play.new_circle(color='red')
-cirkel.colr = 'blue'`} height={300} />
+print(cirkel.colr)`} height={300} />
 
 Wat zie je in het console-paneel onder het scherm?
 
@@ -26,6 +27,8 @@ AttributeError: 'Circle' object has no attribute 'colr'. Did you mean: 'color'?
 ```
 
 Python vertelt je precies wat er mis is: `colr` bestaat niet, en hij suggereert zelfs `color`. Typ- en spelfouten zijn de meest voorkomende fouten.
+
+**Let op:** een tikfout in een attribuut dat je een waarde geeft, zoals `cirkel.colr = 'blue'`, geeft géén foutmelding. Python maakt dan een nieuw attribuut `colr` aan, en de cirkel blijft rood.
 
 :::tip[Lokaal werken?]
 In Thonny of VS Code verschijnt de foutmelding in de terminal onderaan je scherm. De inhoud is hetzelfde.
@@ -49,7 +52,7 @@ In het console-paneel onder het scherm zie je dan de waarden. Dit is handig als 
 
 ## Stap 3: Gebruik .info()
 
-Met `.info()` print je in één keer alle informatie over een vorm:
+Met `.info()` print je in één keer de soort vorm, de kleur, de positie, de grootte en de hoek:
 
 <PygbagRunner code={`import play
 
@@ -77,12 +80,12 @@ In de code hieronder zitten twee fouten. Kun je ze vinden en oplossen?
 cirkel = play.new_circle(colour='red', radius=30)
 cirkel.x = 100
 
-tekst = play.new_text(words=cirkel.x)`} height={300} />
+print(cirkel.straal)`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Voer de code uit en lees de foutmelding. De eerste fout gaat over een verkeerde parameternaam.
+Voer de code uit en lees de foutmelding. De eerste fout gaat over een verkeerde parameternaam. Heb je die opgelost, voer de code dan opnieuw uit: pas dan zie je de tweede.
 
 </details>
 
@@ -94,10 +97,10 @@ Voer de code uit en lees de foutmelding. De eerste fout gaat over een verkeerde 
 cirkel = play.new_circle(color='red', radius=30)
 cirkel.x = 100
 
-tekst = play.new_text(words=str(cirkel.x))`} height={300} />
+print(cirkel.radius)`} height={300} />
 
 De fouten waren:
-1. `colour` moet `color` zijn (Engelse spelling zonder u)
-2. `words=cirkel.x` geeft een fout omdat `words` tekst verwacht, niet een getal. Met `str()` maak je er tekst van.
+1. `colour` moet `color` zijn (de Amerikaanse spelling, zonder u). Python zegt: `TypeError: new_circle() got an unexpected keyword argument 'colour'. Did you mean 'color'?`
+2. Een cirkel heeft geen attribuut `straal`: de straal heet `radius`. Python zegt: `AttributeError: 'Circle' object has no attribute 'straal'`.
 
 </details>

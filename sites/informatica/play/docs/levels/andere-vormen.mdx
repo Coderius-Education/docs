@@ -6,8 +6,9 @@ sidebar_position: 2
 
 <Voorkennis
   items={[
-    {to: '/docs/levels/instellingen', label: '9.1 Levels met andere instellingen'},
     {site: 'python', to: '/docs/beslissen/05c-and-or-elif', label: 'And, or en elif'},
+    {site: 'python', to: '/docs/herhalen/06a-for-loop', label: 'For-loop'},
+    {site: 'python', to: '/docs/data/10b-lijst-methoden', label: 'Lijst-methoden zoals append'},
   ]}
 />
 
@@ -126,7 +127,7 @@ Elke vorm van het vorige level van het scherm halen. `remove()` haalt ook de fys
 </Regel>
 
 <Regel n={7}>
-De lijst zelf leegmaken. Vergeet je dit, dan probeer je bij de volgende wissel vormen te verwijderen die al weg zijn.
+De lijst zelf leegmaken: `clear()` haalt alles uit een lijst, en daarna is `vormen` weer `[]`. Vergeet je dit, dan probeer je bij de volgende wissel vormen te verwijderen die al weg zijn.
 </Regel>
 
 </CodeUitleg>
@@ -145,7 +146,7 @@ def bouw_level():
         volgende_level()
 ```
 
-- **Oorzaak:** elke keer dat je een level bouwt, komt er een luisteraar bij. Na drie levels reageren er drie functies op spatie, dus één druk laat je drie levels vooruit springen.
+- **Oorzaak:** elke keer dat je een level bouwt, komt er een luisteraar bij, en de oude blijven. Na de eerste druk luisteren er twee functies naar spatie. Bij de volgende druk gaan die allebei een level verder en bouwen ze allebei opnieuw, dus dan zijn het er vier, daarna acht en zestien. Het level springt heen en weer tussen 1 en 2 (level 3 zie je nooit), en elke druk bouwt twee keer zo vaak als de vorige: het spel wordt steeds trager.
 - **Oplossing:** toetsen en muis registreer je **één keer**, buiten de bouwfunctie. In `bouw_level()` horen alleen vormen thuis.
 
 ```python
@@ -162,36 +163,205 @@ Voor gebeurtenissen op een vorm zelf (`@bal.when_clicked`, `@bal.when_touching(.
 
 ## Opdracht 9.2.a: Level 4
 
-Voeg een vierde level toe: twee ballen die naar elkaar toe bewegen, links een rode en rechts een blauwe.
+Voeg een vierde level toe: twee ballen die naar elkaar toe bewegen, links een rode en rechts een blauwe. Het veld begint met het programma met drie levels.
+
+<PygbagRunner code={`import play
+
+level = 1
+vormen = []
+tekst = play.new_text(words="Level 1", y=220, font_size=40)
+
+def bouw_level():
+    for vorm in vormen:
+        vorm.remove()
+    vormen.clear()
+    tekst.words = f"Level {level}"
+
+    if level == 1:
+        bal = play.new_circle(color='red', radius=40)
+        bal.start_physics(obeys_gravity=False, x_speed=120)
+        vormen.append(bal)
+    elif level == 2:
+        for x in [-150, 0, 150]:
+            blok = play.new_box(x=x, y=100, width=60, height=60, color='blue')
+            vormen.append(blok)
+    else:
+        muur = play.new_box(y=-150, width=500, height=20, color='gray')
+        muur.start_physics(can_move=False, stable=True)
+        bal = play.new_circle(y=150, radius=25, color='purple')
+        bal.start_physics()
+        vormen.append(muur)
+        vormen.append(bal)
+
+def volgende_level():
+    global level
+    level = level + 1
+    if level > 3:
+        level = 1
+    bouw_level()
+
+@play.when_key_pressed('space')
+def spatie():
+    volgende_level()
+
+bouw_level()`} height={340} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Er komt een `elif level == 3:` bij, en het huidige `else` wordt level 4. Denk aan de grens in `volgende_level()`: die staat nu nog op 3.
+Het `else` bouwt nu level 3. Maak daar `elif level == 3:` van, en zet de twee ballen in een nieuw `else`: dat is level 4. Denk ook aan de grens in `volgende_level()`: die staat nu nog op 3.
 
 </details>
 
 <details>
 <summary>Klik hier voor de oplossing.</summary>
 
-{/* niet-compileren: fragment dat je in bouw_level plakt, dus ingesprongen */}
 ```python
+import play
+
+level = 1
+vormen = []
+tekst = play.new_text(words="Level 1", y=220, font_size=40)
+
+def bouw_level():
+    for vorm in vormen:
+        vorm.remove()
+    vormen.clear()
+    tekst.words = f"Level {level}"
+
+    if level == 1:
+        bal = play.new_circle(color='red', radius=40)
+        bal.start_physics(obeys_gravity=False, x_speed=120)
+        vormen.append(bal)
+    elif level == 2:
+        for x in [-150, 0, 150]:
+            blok = play.new_box(x=x, y=100, width=60, height=60, color='blue')
+            vormen.append(blok)
     elif level == 3:
+        muur = play.new_box(y=-150, width=500, height=20, color='gray')
+        muur.start_physics(can_move=False, stable=True)
+        bal = play.new_circle(y=150, radius=25, color='purple')
+        bal.start_physics()
+        vormen.append(muur)
+        vormen.append(bal)
+    else:
         links = play.new_circle(x=-200, radius=30, color='red')
         links.start_physics(obeys_gravity=False, x_speed=100)
         rechts = play.new_circle(x=200, radius=30, color='blue')
         rechts.start_physics(obeys_gravity=False, x_speed=-100)
         vormen.append(links)
         vormen.append(rechts)
+
+def volgende_level():
+    global level
+    level = level + 1
+    if level > 4:
+        level = 1
+    bouw_level()
+
+@play.when_key_pressed('space')
+def spatie():
+    volgende_level()
+
+bouw_level()
 ```
 
-En in `volgende_level()` wordt `if level > 3:` nu `if level > 4:`.
+<PygbagRunner code={`import play
+
+level = 1
+vormen = []
+tekst = play.new_text(words="Level 1", y=220, font_size=40)
+
+def bouw_level():
+    for vorm in vormen:
+        vorm.remove()
+    vormen.clear()
+    tekst.words = f"Level {level}"
+
+    if level == 1:
+        bal = play.new_circle(color='red', radius=40)
+        bal.start_physics(obeys_gravity=False, x_speed=120)
+        vormen.append(bal)
+    elif level == 2:
+        for x in [-150, 0, 150]:
+            blok = play.new_box(x=x, y=100, width=60, height=60, color='blue')
+            vormen.append(blok)
+    elif level == 3:
+        muur = play.new_box(y=-150, width=500, height=20, color='gray')
+        muur.start_physics(can_move=False, stable=True)
+        bal = play.new_circle(y=150, radius=25, color='purple')
+        bal.start_physics()
+        vormen.append(muur)
+        vormen.append(bal)
+    else:
+        links = play.new_circle(x=-200, radius=30, color='red')
+        links.start_physics(obeys_gravity=False, x_speed=100)
+        rechts = play.new_circle(x=200, radius=30, color='blue')
+        rechts.start_physics(obeys_gravity=False, x_speed=-100)
+        vormen.append(links)
+        vormen.append(rechts)
+
+def volgende_level():
+    global level
+    level = level + 1
+    if level > 4:
+        level = 1
+    bouw_level()
+
+@play.when_key_pressed('space')
+def spatie():
+    volgende_level()
+
+bouw_level()`} height={340} />
+
+Level 3 heeft nu zijn eigen `elif`, het nieuwe `else` bouwt level 4, en `volgende_level()` gaat pas na level 4 terug naar 1.
 
 </details>
 
 ## Opdracht 9.2.b: Opnieuw beginnen
 
-Laat de speler met de toets `r` het huidige level opnieuw starten, zonder naar het volgende te gaan.
+Laat de speler met de toets `r` het huidige level opnieuw starten, zonder naar het volgende te gaan. Het veld begint met het programma met drie levels.
+
+<PygbagRunner code={`import play
+
+level = 1
+vormen = []
+tekst = play.new_text(words="Level 1", y=220, font_size=40)
+
+def bouw_level():
+    for vorm in vormen:
+        vorm.remove()
+    vormen.clear()
+    tekst.words = f"Level {level}"
+
+    if level == 1:
+        bal = play.new_circle(color='red', radius=40)
+        bal.start_physics(obeys_gravity=False, x_speed=120)
+        vormen.append(bal)
+    elif level == 2:
+        for x in [-150, 0, 150]:
+            blok = play.new_box(x=x, y=100, width=60, height=60, color='blue')
+            vormen.append(blok)
+    else:
+        muur = play.new_box(y=-150, width=500, height=20, color='gray')
+        muur.start_physics(can_move=False, stable=True)
+        bal = play.new_circle(y=150, radius=25, color='purple')
+        bal.start_physics()
+        vormen.append(muur)
+        vormen.append(bal)
+
+def volgende_level():
+    global level
+    level = level + 1
+    if level > 3:
+        level = 1
+    bouw_level()
+
+@play.when_key_pressed('space')
+def spatie():
+    volgende_level()
+
+bouw_level()`} height={340} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>

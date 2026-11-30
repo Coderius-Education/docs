@@ -18,7 +18,7 @@ Je hebt al geleerd hoe je vormen kunt laten bewegen en welke soorten fysica er z
 
 `bounciness` bepaalt hoe hard een vorm terugkaatst na een botsing.
 
-- `1.0` = de vorm kaatst net zo hard terug als dat deze aankwam (dit is het maximum)
+- `1.0` = de vorm kaatst net zo hard terug als dat deze aankwam (dit is het maximum, en ook de standaard)
 - `0.0` = de vorm kaatst helemaal niet terug
 
 ### Een stuiterende bal
@@ -120,11 +120,9 @@ De blauwe bal (mass=10) duwt de rode bal (mass=1) makkelijk weg.
 
 ### Opdracht 2.3.b: Botsende ballen
 
-Maak twee ballen die naar elkaar toe bewegen:
-1. Eén bal met `mass=1`
-2. Eén bal met `mass=1`
+Maak twee ballen die naar elkaar toe bewegen, allebei met `mass=1`. Wat gebeurt er als ze botsen?
 
-Wat gebeurt er? Verander daarna de massa van één bal naar `mass=20`. Wat is het verschil?
+Verander daarna de massa van één bal naar `mass=20`. Wat is het verschil?
 
 <PygbagRunner code={`import play
 `} height={300} />
@@ -132,7 +130,7 @@ Wat gebeurt er? Verander daarna de massa van één bal naar `mass=20`. Wat is he
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Naar elkaar toe bewegen betekent dat de een een positieve `x_speed` heeft en de ander een negatieve. Zet `obeys_gravity=False`, anders vallen ze langs elkaar heen.
+Naar elkaar toe bewegen betekent dat de een een positieve `x_speed` heeft en de ander een negatieve. Zet ook `obeys_gravity=False`: dan blijven ze op dezelfde hoogte en zie je alleen wat de botsing doet.
 
 </details>
 
@@ -157,7 +155,7 @@ bal_a.start_physics(obeys_gravity=False, x_speed=50, mass=1)
 bal_b = play.new_circle(x=200, radius=20, color='blue')
 bal_b.start_physics(obeys_gravity=False, x_speed=-50, mass=20)`} height={300} />
 
-Bij gelijke massa kaatsen de ballen gelijk terug. Met ongelijke massa wordt de lichtere bal veel verder weggeduwd.
+Met `mass=1` voor allebei ruilen de ballen van snelheid: elk kaatst met snelheid 50 terug. Met `mass=20` rijdt de zware bal na de botsing door in zijn eigen richting, alleen wat trager. De lichte bal vliegt bijna drie keer zo snel terug als hij kwam. Wil je in een spel dat een bal iets wegslaat zonder zelf af te remmen, maak hem dan veel zwaarder.
 
 </details>
 
@@ -205,7 +203,7 @@ def in_de_zone():
 ```
 
 <Regel n={3}>
-De vloer. Deze krijgt geen `start_physics()`, dus hij staat stil en de bal blijft erop liggen.
+De vloer. Deze krijgt geen `start_physics()`, dus hij staat stil. De bal stuitert erop terug, want zijn `bounciness` staat standaard op `1.0`.
 </Regel>
 
 <Regel n={5} tot={6}>
@@ -225,7 +223,7 @@ Een lege tekst bovenin, klaar om straks gevuld te worden.
 </Regel>
 
 <Regel n={13}>
-Gaat af zolang de bal de zone raakt.
+Een regel met `@` ervoor heet een **decorator**. Hij koppelt de functie eronder aan een gebeurtenis: play roept `in_de_zone` aan zolang de bal de zone raakt, dus jij hoeft dat nergens zelf te doen. Meer over decorators lees je in [4.2 Gebeurtenissen bij een vorm](site:play/docs/gebeurtenissen/vormen#de-event-decorator).
 </Regel>
 
 <Regel n={15}>
@@ -254,27 +252,12 @@ def in_de_zone():
 
 De bal valt door de groene zone heen (want die is een sensor), maar de tekst verandert zodra ze elkaar raken.
 
-Je kunt `sensor` ook tijdens het spel veranderen:
+### Tijdens het spel
+
+Je kunt `sensor` ook tijdens het spel veranderen. Met deze regel houdt de zone de bal weer tegen:
 
 ```python
 zone.physics.sensor = False
-```
-
-### Er gaat iets mis: de zone valt weg
-
-Je zone verdwijnt onder uit het scherm, en de tekst verandert nooit.
-
-**Oorzaak:** `start_physics()` geeft een vorm zwaartekracht, ook een sensor. De
-zone valt dus net zo hard als de bal, en de bal haalt hem nooit in.
-
-**Oplossing:** geef `can_move=False` mee, dan blijft de zone staan.
-
-```python
-# FOUT
-zone.start_physics(sensor=True)
-
-# GOED
-zone.start_physics(can_move=False, sensor=True)
 ```
 
 :::info[Waar kom je dit later weer tegen?]
@@ -338,6 +321,25 @@ tekst = play.new_text("", y=250, font_size=30)
 def punt():
     tekst.words = "Punt."`} height={300} />
 
-De bal valt door de groene zone en landt op de vloer. Zodra de bal de zone raakt, verschijnt "Punt.".
+De bal valt door de groene zone en stuitert op de vloer, en daarna weer door de zone omhoog. Zodra de bal de zone raakt, verschijnt "Punt.".
 
 </details>
+
+## Er gaat iets mis
+
+### De zone valt weg
+
+Je zone verdwijnt onder uit het scherm, en de tekst verandert nooit.
+
+**Oorzaak:** `start_physics()` geeft een vorm zwaartekracht, ook een sensor. De
+zone valt dus net zo hard als de bal, en de bal haalt hem nooit in.
+
+**Oplossing:** geef `can_move=False` mee, dan blijft de zone staan.
+
+```python
+# FOUT
+zone.start_physics(sensor=True)
+
+# GOED
+zone.start_physics(can_move=False, sensor=True)
+```

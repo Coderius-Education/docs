@@ -42,7 +42,7 @@ Welk type fysica een vorm heeft, wordt bepaald door drie attributen:
 | --- | --- |
 | **can_move** | `True` = de vorm mag bewegen, `False` = de vorm staat altijd stil |
 | **obeys_gravity** | `True` = de zwaartekracht trekt de vorm naar beneden, `False` = geen zwaartekracht |
-| **stable** | `True` = de vorm beweegt niet als iets ertegen botst, `False` = de vorm wordt weggeduwd bij een botsing |
+| **stable** | `True` = de vorm draait niet en valt niet om, `False` = de vorm kan gaan draaien of omvallen bij een botsing |
 
 Door deze drie attributen te combineren, krijg je drie soorten fysica: dynamic, static en kinematic.
 
@@ -68,7 +68,7 @@ Drie instellingen samen maken deze bal **dynamic**:
 
 - **can_move=True**: de bal mag bewegen
 - **obeys_gravity=True**: de bal valt naar beneden
-- **stable=False**: als iets tegen de bal botst, wordt de bal weggeduwd
+- **stable=False**: de bal mag gaan rollen en draaien als hij ergens tegenaan botst
 </Regel>
 
 <Regel n={6}>
@@ -114,7 +114,7 @@ Deze combinatie maakt hem **static**:
 
 - **can_move=False**: de muur kan niet bewegen
 - **obeys_gravity=True**: maakt niet uit, want de muur kan toch niet bewegen
-- **stable=True**: de muur wordt niet weggeduwd bij een botsing
+- **stable=True**: maakt ook niet uit; een vorm die niet kan bewegen, draait ook niet
 </Regel>
 
 </CodeUitleg>
@@ -134,7 +134,7 @@ De muur blijft op zijn plek, wat er ook tegenaan botst.
 
 ### De instellingen van kinematic
 
-Een **kinematic** vorm beweegt volgens een vaste snelheid. De zwaartekracht heeft er geen invloed op, maar andere vormen botsen er wel tegenaan.
+Een **kinematic** vorm beweegt met een vaste snelheid. De zwaartekracht heeft er geen invloed op, en een botsing duwt hem niet weg. Een dynamic vorm botst er wel tegenaan, maar zelf gaat hij dwars door static vormen heen, ook door de rand van het scherm.
 
 <CodeUitleg>
 
@@ -148,11 +148,13 @@ platform.physics_info()
 ```
 
 <Regel n={4}>
-Deze combinatie, mét een eigen `x_speed`, maakt hem **kinematic**:
+Deze combinatie maakt hem **kinematic**, en `x_speed=40` geeft hem een vaste snelheid naar rechts:
 
 - **can_move=True**: het platform mag bewegen
 - **obeys_gravity=False**: het platform valt niet naar beneden
-- **stable=True**: het platform wordt niet weggeduwd bij een botsing
+- **stable=True**: het platform draait niet
+
+Pas door `obeys_gravity=False` en `stable=True` samen wordt een bewegende vorm kinematic.
 </Regel>
 
 </CodeUitleg>
@@ -166,15 +168,17 @@ platform.start_physics(can_move=True, obeys_gravity=False, stable=True, x_speed=
 
 platform.physics_info()`} height={300} />
 
-Het platform beweegt heen en weer, maar valt niet naar beneden.
+Het platform schuift met snelheid 40 naar rechts en valt niet naar beneden. Bij de rand stopt het niet: het schuift het scherm uit. Een kinematic vorm beweegt alleen zoals jij het zegt. Bij de batjes van Pong verander je zelf hun `y` met de toetsen.
 
 ## Overzicht
 
 | Type | can_move | obeys_gravity | stable | Voorbeeld |
 | --- | --- | --- | --- | --- |
 | **dynamic** | True | True | False | Een bal die rondstuitert |
-| **static** | False | -- | True | Een muur die stilstaat |
+| **static** | False | -- | -- | Een muur die stilstaat |
 | **kinematic** | True | False | True | Een batje dat je bestuurt |
+
+Met `can_move=False` is een vorm altijd static. Kan hij bewegen, dan is hij alleen kinematic met `obeys_gravity=False` én `stable=True`; anders is hij dynamic. Een vorm met `stable=True` die wel valt, is dus dynamic: hij valt alleen niet om.
 
 ## Opdracht 2.2.a: Welk type gebruik je?
 
@@ -199,35 +203,35 @@ Stel je maakt een pong-spel. Welk type fysica (**dynamic**, **static** of **kine
 
 ## Opdracht 2.2.b: Herken het type
 
-Maak de volgende drie vormen en voorspel voor elk welk type fysica het is. Controleer je antwoord met **physics_info()**.
+Voorspel voor elk van de drie vormen in de code welk type fysica het is. Controleer je antwoord daarna: roep voor elke vorm **physics_info()** aan.
 
 ```python
 import play
 
-vorm_a = play.new_circle()
-vorm_a.start_physics(can_move=True, obeys_gravity=True, stable=False)
+vorm_a = play.new_box(x=-200, width=60, height=60, color='blue')
+vorm_a.start_physics(can_move=True, obeys_gravity=False, stable=True, y_speed=30)
 
-vorm_b = play.new_box(y=-200, width=400, height=20)
-vorm_b.start_physics(can_move=False, obeys_gravity=True, stable=True)
+vorm_b = play.new_circle(x=200, radius=30, color='red')
+vorm_b.start_physics(can_move=False, obeys_gravity=False)
 
-vorm_c = play.new_circle(y=200, color='red')
-vorm_c.start_physics(can_move=True, obeys_gravity=False, stable=True, x_speed=50)
+vorm_c = play.new_box(y=200, width=60, height=60, color='green')
+vorm_c.start_physics(can_move=True, obeys_gravity=True, stable=True)
 
-# print hier de physics_info() van elke vorm
+# roep hier physics_info() aan voor elke vorm
 ```
 
 <PygbagRunner code={`import play
 
-vorm_a = play.new_circle()
-vorm_a.start_physics(can_move=True, obeys_gravity=True, stable=False)
+vorm_a = play.new_box(x=-200, width=60, height=60, color='blue')
+vorm_a.start_physics(can_move=True, obeys_gravity=False, stable=True, y_speed=30)
 
-vorm_b = play.new_box(y=-200, width=400, height=20)
-vorm_b.start_physics(can_move=False, obeys_gravity=True, stable=True)
+vorm_b = play.new_circle(x=200, radius=30, color='red')
+vorm_b.start_physics(can_move=False, obeys_gravity=False)
 
-vorm_c = play.new_circle(y=200, color='red')
-vorm_c.start_physics(can_move=True, obeys_gravity=False, stable=True, x_speed=50)
+vorm_c = play.new_box(y=200, width=60, height=60, color='green')
+vorm_c.start_physics(can_move=True, obeys_gravity=True, stable=True)
 
-# print hier de physics_info() van elke vorm`} height={300} />
+# roep hier physics_info() aan voor elke vorm`} height={300} />
 
 <details>
 <summary>Klik hier voor de oplossing.</summary>
@@ -235,42 +239,42 @@ vorm_c.start_physics(can_move=True, obeys_gravity=False, stable=True, x_speed=50
 ```python
 import play
 
-vorm_a = play.new_circle()
-vorm_a.start_physics(can_move=True, obeys_gravity=True, stable=False)
+vorm_a = play.new_box(x=-200, width=60, height=60, color='blue')
+vorm_a.start_physics(can_move=True, obeys_gravity=False, stable=True, y_speed=30)
 print("vorm_a:")
 vorm_a.physics_info()
 
-vorm_b = play.new_box(y=-200, width=400, height=20)
-vorm_b.start_physics(can_move=False, obeys_gravity=True, stable=True)
+vorm_b = play.new_circle(x=200, radius=30, color='red')
+vorm_b.start_physics(can_move=False, obeys_gravity=False)
 print("vorm_b:")
 vorm_b.physics_info()
 
-vorm_c = play.new_circle(y=200, color='red')
-vorm_c.start_physics(can_move=True, obeys_gravity=False, stable=True, x_speed=50)
+vorm_c = play.new_box(y=200, width=60, height=60, color='green')
+vorm_c.start_physics(can_move=True, obeys_gravity=True, stable=True)
 print("vorm_c:")
 vorm_c.physics_info()
 ```
 
 <PygbagRunner code={`import play
 
-vorm_a = play.new_circle()
-vorm_a.start_physics(can_move=True, obeys_gravity=True, stable=False)
+vorm_a = play.new_box(x=-200, width=60, height=60, color='blue')
+vorm_a.start_physics(can_move=True, obeys_gravity=False, stable=True, y_speed=30)
 print("vorm_a:")
 vorm_a.physics_info()
 
-vorm_b = play.new_box(y=-200, width=400, height=20)
-vorm_b.start_physics(can_move=False, obeys_gravity=True, stable=True)
+vorm_b = play.new_circle(x=200, radius=30, color='red')
+vorm_b.start_physics(can_move=False, obeys_gravity=False)
 print("vorm_b:")
 vorm_b.physics_info()
 
-vorm_c = play.new_circle(y=200, color='red')
-vorm_c.start_physics(can_move=True, obeys_gravity=False, stable=True, x_speed=50)
+vorm_c = play.new_box(y=200, width=60, height=60, color='green')
+vorm_c.start_physics(can_move=True, obeys_gravity=True, stable=True)
 print("vorm_c:")
 vorm_c.physics_info()`} height={300} />
 
-- **vorm_a** is dynamic (kan bewegen, zwaartekracht aan, niet stabiel)
-- **vorm_b** is static (kan niet bewegen, stabiel)
-- **vorm_c** is kinematic (kan bewegen, geen zwaartekracht, stabiel)
+- **vorm_a** is kinematic: hij kan bewegen, heeft geen zwaartekracht en is stabiel. Hij schuift langzaam omhoog en gaat door de bovenrand het scherm uit.
+- **vorm_b** is static: met `can_move=False` doen de andere twee er niet toe.
+- **vorm_c** is dynamic, ook al is hij stabiel: hij valt, want `obeys_gravity=True`. Door `stable=True` valt hij alleen niet om.
 
 </details>
 

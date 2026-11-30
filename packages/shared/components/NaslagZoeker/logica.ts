@@ -49,7 +49,17 @@ export function past(tekst: string, zoek: string): boolean {
  * "Hoe geef ik JSON terug? (@app.get)". Die code komt als label naast de
  * vraag. Zonder haakjes aan het eind blijft de tekst heel.
  */
-export function splitsLabel(summary: string): { vraag: string; label: string | null } {
-  const m = summary.trim().match(/^(.*\S)\s+\(([^()]+)\)$/);
-  return m ? { vraag: m[1], label: m[2] } : { vraag: summary.trim(), label: null };
+export function splitsLabel(summary: string): {
+  vraag: string;
+  label: string | null;
+  nieuw?: string;
+} {
+  // "(nieuw in 3.4)" aan het eind is een markering, geen code: de cheatsheet
+  // van play zet zo nieuw gedrag van een versie bij de vraag. De code staat
+  // dan ervoor: "Hoe maak ik een knop? (play.new_button) (nieuw in 3.4)".
+  const versie = summary.trim().match(/^(.*\S)\s+\(nieuw in ([\d.]+)\)$/);
+  const rest = versie ? versie[1] : summary.trim();
+  const nieuw = versie ? versie[2] : undefined;
+  const m = rest.match(/^(.*\S)\s+\(([^()]+)\)$/);
+  return m ? { vraag: m[1], label: m[2], nieuw } : { vraag: rest, label: null, nieuw };
 }

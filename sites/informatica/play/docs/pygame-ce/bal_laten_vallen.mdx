@@ -105,7 +105,9 @@ space.add(bal2_body, bal2_shape)
 ```
 
 En teken de tweede bal in de game loop:
-```
+
+{/* niet-compileren: fragment uit de game loop, dus ingesprongen */}
+```python
     bal2_x = int(bal2_body.position.x)
     bal2_y = int(bal2_body.position.y)
     pygame.draw.circle(scherm, (255, 100, 0), (bal2_x, bal2_y), 15)

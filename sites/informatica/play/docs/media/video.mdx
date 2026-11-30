@@ -20,7 +20,7 @@ Video werkt **niet** in de online speeltuin. Je hebt hiervoor een lokale install
 
 Zet een videobestand in dezelfde map als je Python-bestand.
 
-## De video afspelen
+## Afspelen en besturen \{#de-video-afspelen}
 
 Staat het bestand in de map, probeer dan:
 
@@ -32,7 +32,7 @@ video = play.new_video("intro.mp4", autoplay=True)
 
 De video verschijnt in het midden van het scherm en begint meteen te spelen. Onderaan zie je afspeelknoppen: pauzeren, doorspoelen en het geluid dempen. Die krijg je standaard; wil je ze niet, geef dan `controls=False` mee.
 
-## De video besturen
+#### De video besturen
 
 Alles wat de afspeelknoppen kunnen, kan je code ook:
 
@@ -88,12 +88,12 @@ Krijg je een `FileNotFoundError`, dan geldt hetzelfde als bij afbeeldingen en ge
 
 ## Opdracht 8.2.a: Filmpje met eigen knoppen
 
-Speel een video af zonder de ingebouwde knoppen (`controls=False`) en maak er zelf twee onder: **Pauze** en **Opnieuw**.
+Speel een video af zonder de ingebouwde knoppen (`controls=False`) en maak er zelf twee onder: **Pauze** en **Opnieuw**. Staat de video stil, dan heet de knop Pauze **Verder**; speelt hij weer, dan heet hij weer Pauze.
 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-`video.toggle_play()` is handiger dan losse play/pause: één knop kan dan allebei. Kijk in [7.1](site:play/docs/ui/knop) hoe je een knop maakt.
+`video.toggle_play()` is handiger dan losse play/pause: één knop kan dan allebei. Daarna zegt `video.playing` of de video speelt, en met `pauze.text = "Verder"` verander je de tekst op de knop. Kijk in [7.1](site:play/docs/ui/knop) hoe je een knop maakt.
 
 </details>
 
@@ -110,10 +110,17 @@ opnieuw = play.new_button(text="Opnieuw", x=100, y=-150)
 @pauze.when_clicked
 def pauzeer():
     video.toggle_play()
+    if video.playing:
+        pauze.text = "Pauze"
+    else:
+        pauze.text = "Verder"
 
 @opnieuw.when_clicked
 def herstart():
     video.restart()
+    pauze.text = "Pauze"
 ```
+
+Na `restart()` speelt de video weer, dus de knop heet dan ook weer Pauze.
 
 </details>

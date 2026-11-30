@@ -20,8 +20,8 @@ Dit zijn de attributen voor **play.new_box**:
 - **color**: Kleur, staat standaard op 'black'. [Op deze pagina](https://www.pygame.org/docs/ref/color_list.html) zie je welke kleuropties er zijn.
 - **x**: x-positie, staat standaard op 0 (het midden). Kleiner dan 0 is naar links, groter dan 0 is naar rechts.
 - **y**: y-positie, staat standaard op 0 (het midden). Kleiner dan 0 is naar beneden, groter dan 0 is naar boven.
-- **width**: de breedte van de rechthoek.
-- **height**: de hoogte van de rechthoek.
+- **width**: de breedte van de rechthoek. Staat standaard op 100.
+- **height**: de hoogte van de rechthoek. Staat standaard op 200.
 - **border_color**: kleur van de rand, staat standaard op  'light blue'. Let op, als de **border_width** 0 is, zie je de rand niet.
 - **border_width**: de breedte van de rand. Staat standaard op 0 (geen rand zichtbaar).
 - **border_radius**: de afronding van de hoeken. Staat standaard op 0 (scherpe hoeken). Hoe hoger de waarde, hoe ronder de hoeken.
@@ -41,28 +41,33 @@ play.new_box(width=200, height=200)`} height={300} />
 
 ### De opdracht
 
-We gaan deze afbeelding namaken met **play.new_box**
+Maak deze weg na met **play.new_box**: een zwarte achtergrond met drie witte strepen onder elkaar in het midden.
+Vanaf nu is het weer heel handig om te kijken in de [Cheatsheet](site:play/docs/cheatsheet).
 
-![weg](weg.png)
+![Een zwarte achtergrond met drie witte strepen onder elkaar in het midden](weg.png)
 
 ### Aan de slag
 
-Hoe maak je de weg uit de opdracht na? We helpen je een beetje op gang.
-Vanaf nu is het weer heel handig om te kijken in de [Cheatsheet](site:play/docs/cheatsheet).
+De zwarte achtergrond staat al klaar, met **play.set_backdrop** uit 1.2. Maak de witte strepen zelf.
+
+<img
+  src={require('./weg.png').default}
+  alt="Een zwarte achtergrond met drie witte strepen onder elkaar in het midden"
+  style={{ maxHeight: '120px' }}
+/>
 
 <PygbagRunner code={`import play
 
 # een zwarte achtergrond
-play.new_box(width=800, height=600)
+play.set_backdrop('black')
 
-# een eerste witte rechthoek
+# de witte strepen
 `} height={300} />
 
 <details>
     <summary>Klik hier voor een tip.</summary>
 
-Gebruik in totaal vier keer **play.new_box** (één zwarte rechthoek en drie witte rechthoeken)
-en het is nuttig om de attributen **y**, **width** en **height** te gebruiken.
+Elke streep is een witte **play.new_box**: drie keer dus. Met de attributen **y**, **width** en **height** zet je ze op hun plek en maak je ze smal.
 
 </details>
 
@@ -72,9 +77,9 @@ en het is nuttig om de attributen **y**, **width** en **height** te gebruiken.
 <PygbagRunner code={`import play
 
 # een zwarte achtergrond
-play.new_box(width=800, height=600)
+play.set_backdrop('black')
 
-# een eerste witte rechthoek
+# de witte strepen
 play.new_box(color='white', y=200, width=50, height=100)
 play.new_box(color='white', y=0, width=50, height=100)
 play.new_box(color='white', y=-200, width=50, height=100)

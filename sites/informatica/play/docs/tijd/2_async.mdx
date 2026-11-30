@@ -12,7 +12,7 @@ Op deze pagina komen drie dingen samen. Twee daarvan ken je al, één is nieuw:
 - In [4.3 De muis gebruiken](site:play/docs/gebeurtenissen/muis#reageren-op-een-muisklik) heb je `@play.when_mouse_clicked` gezien.
 - **Nieuw**: de sleutelwoorden `async` en `await`. Daar gaat deze pagina over.
 
-Lees rustig — als de muis-decorator je nog niet helemaal duidelijk is, kijk dan eerst even terug naar 4.3.
+Lees rustig. Is de muis-decorator je nog niet helemaal duidelijk, kijk dan eerst even terug naar 4.3.
 :::
 
 Ok, `time.sleep()` werkte niet. We hebben een manier nodig om een functie te laten wachten, terwijl de rest van het spel gewoon doorgaat. Hiervoor gebruiken we twee nieuwe sleutelwoorden: `async` en `await`.
@@ -23,25 +23,26 @@ Het idee is simpel:
 
 ### Zoek de verschillen
 
-In 5.1 begon de functie met `def tijdelijk_sneller():` en stond er `time.sleep(1)` om te wachten. Bekijk de code hieronder. Wat staat er nu op die twee plekken?
+In 5.1 begon de functie met `def tijdelijk_sneller():` en stond er `time.sleep(1)` om te wachten. Bekijk de code hieronder. Wat is er anders dan in 5.1?
 
 <PygbagRunner code={`import play
 
 bal = play.new_circle(color='black')
-bal.start_physics(obeys_gravity=False, x_speed=10)
+bal.start_physics(obeys_gravity=False, x_speed=50)
 
 @play.when_mouse_clicked
 async def tijdelijk_sneller():
-    bal.physics.x_speed = 100
+    bal.physics.x_speed = 500
     await play.timer(seconds=1)
-    bal.physics.x_speed = 10`} height={300} />
+    bal.physics.x_speed = 50`} height={300} />
 
 <details>
 <summary>Klik hier voor het antwoord.</summary>
 
-Er zijn twee veranderingen:
+Er zijn drie veranderingen:
 1. `def` is veranderd in `async def`
 2. `time.sleep(1)` is veranderd in `await play.timer(seconds=1)`
+3. `import time` is weg: de module `time` heb je niet meer nodig
 
 </details>
 
@@ -53,21 +54,21 @@ Er zijn twee veranderingen:
 import play
 
 bal = play.new_circle(color='black')
-bal.start_physics(obeys_gravity=False, x_speed=10)
+bal.start_physics(obeys_gravity=False, x_speed=50)
 
 @play.when_mouse_clicked
 async def tijdelijk_sneller():
-    bal.physics.x_speed = 100
+    bal.physics.x_speed = 500
     await play.timer(seconds=1)
-    bal.physics.x_speed = 10
+    bal.physics.x_speed = 50
 ```
 
-<Regel n={3} tot={4}>De bal, en de fysica die hem met snelheid 10 naar rechts stuurt.</Regel>
+<Regel n={3} tot={4}>De bal, en de fysica die hem met snelheid 50 naar rechts stuurt.</Regel>
 <Regel n={6}>Koppelt de functie eronder aan een muisklik.</Regel>
 <Regel n={7}>Hier staat **async** voor `def`. Daarmee mag deze functie wachten zonder het spel te pauzeren.</Regel>
 <Regel n={8}>De bal gaat tien keer zo snel.</Regel>
 <Regel n={9}>**await** wacht één seconde. Dit is het verschil met `time.sleep()`: alleen deze functie staat stil, het spel draait door.</Regel>
-<Regel n={10}>Na die seconde gaat de snelheid terug naar 10.</Regel>
+<Regel n={10}>Na die seconde gaat de snelheid terug naar 50.</Regel>
 
 </CodeUitleg>
 
@@ -87,7 +88,7 @@ def tijdelijk_sneller():
 
 De foutmelding die je krijgt:
 ```
-SyntaxError: 'await' outside function
+SyntaxError: 'await' outside async function
 ```
 
 De oplossing: voeg `async` toe voor `def`.
@@ -97,16 +98,23 @@ De oplossing: voeg `async` toe voor `def`.
 Een tweede fout is `play.timer` gebruiken zonder `await`:
 
 ```python
-# FOUT - play.timer zonder await doet niets
+# FOUT - zonder await wacht play.timer niet
 async def tijdelijk_sneller():
     play.timer(seconds=1)
 ```
 
-Dit geeft geen foutmelding, maar de timer wordt genegeerd. Je moet altijd `await` ervoor zetten.
+Je programma stopt hier niet, maar de functie wacht ook niet: de regel erna komt meteen. Play zet wel een waarschuwing in de console:
+
+```
+Looks like you forgot "await" before play.timer() on line 3 ...
+To fix this, write: await play.timer(...)
+```
+
+Zet dus altijd `await` voor `play.timer`.
 
 ## Opdracht 5.2.a: Knipperend vierkant
 
-Maak een vierkant dat bij een muisklik 3 keer knippert (zichtbaar → onzichtbaar → zichtbaar) en dan weer normaal is.
+Maak een rood vierkant dat bij een muisklik 3 keer knippert (zichtbaar → onzichtbaar → zichtbaar) en dan weer normaal is.
 
 <PygbagRunner code={`import play
 `} height={300} />
@@ -114,7 +122,7 @@ Maak een vierkant dat bij een muisklik 3 keer knippert (zichtbaar → onzichtbaa
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Gebruik `hide()` en `show()` met `await play.timer(seconds=0.3)` ertussen.
+Gebruik `hide()` en `show()` met `await play.timer(seconds=0.3)` ertussen. Een vierkant is een `new_box` met een even grote `width` en `height`.
 
 </details>
 
@@ -123,7 +131,7 @@ Gebruik `hide()` en `show()` met `await play.timer(seconds=0.3)` ertussen.
 
 <PygbagRunner code={`import play
 
-blok = play.new_box(color='red')
+blok = play.new_box(color='red', width=100, height=100)
 
 @play.when_mouse_clicked
 async def knipper():

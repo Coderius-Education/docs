@@ -68,7 +68,6 @@ const ZONDER_TIP = new Map([
   ['Opdracht 1.2.b', 'voorspel-vraag; een tip verklapt de uitkomst'],
   ['Opdracht 2.2.a', 'redeneervraag; de tip zou het antwoord zijn'],
   ['Opdracht 2.2.b', 'voorspellen en daarna zelf controleren met physics_info()'],
-  ['Opdracht 4.1.a', 'uitvoeren en waarnemen wat er gebeurt'],
   ['Opdracht 5.1.a', 'uitvoeren en waarnemen wat er gebeurt'],
   ['Opdracht 10.1.a', 'twee getallen aanpassen in het voorbeeld uit de uitleg'],
   ['Opdracht 10.2.a', 'drie kleuren uitproberen in het voorbeeld uit de uitleg'],

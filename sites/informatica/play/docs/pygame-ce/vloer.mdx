@@ -6,7 +6,7 @@ sidebar_position: 9
 
 In de vorige les viel de bal naar beneden en verdween van het scherm. Met een vloer eronder kan hij stuiteren.
 
-## Een static body
+## Static body en Segment \{#een-static-body}
 
 :::warning[Online speeltuin]
 De voorbeelden in dit hoofdstuk draaien niet in de online speeltuin. Een pygame-ce-programma schrijft zijn eigen game-loop, en die is in de browser niet meer te stoppen. Draai ze op je eigen computer, in Thonny of VS Code — zie [installatie](site:play/docs/installatie).
@@ -20,13 +20,13 @@ vloer_body = pymunk.Body(body_type=pymunk.Body.STATIC)
 
 Een `STATIC` body beweegt nooit, ongeacht hoeveel kracht erop wordt uitgeoefend. Net zoals `can_move=False` in coderius-play.
 
-## Een vloer als Segment
+#### Een vloer als Segment
 
 ```python
 vloer_shape = pymunk.Segment(vloer_body, (0, 550), (800, 550), 5)
 ```
 
-Een `Segment` is een lijn van punt `(0, 550)` naar punt `(800, 550)` met dikte `5`. Precies wat je nodig hebt voor een vloer.
+Een `Segment` is een lijn van punt `(0, 550)` naar punt `(800, 550)`. De `5` is de straal: de lijn is aan elke kant 5 pixels dik, samen 10. Precies wat je nodig hebt voor een vloer.
 
 ## Elasticity: stuiteren
 
@@ -105,7 +105,7 @@ Verander in het programma uit de stap Het volledige programma de `elasticity` va
 
 1. De bal stuitert eindeloos op dezelfde hoogte (geen energieverlies)
 2. De bal valt en blijft liggen (geen stuitering)
-3. De bal stuitert nog steeds, maar minder hoog. De elasticity van een botsing wordt berekend uit beide vormen.
+3. De bal valt en blijft liggen, net als bij 2. Pymunk vermenigvuldigt de elasticity van de twee vormen die botsen: 1.0 × 0.0 = 0.0. Eén vorm met `0.0` is dus genoeg om het stuiteren tegen te houden.
 
 </details>
 
@@ -137,7 +137,9 @@ space.add(linker_muur, rechter_muur)
 ```
 
 En teken ze in de game loop:
-```
+
+{/* niet-compileren: fragment uit de game loop, dus ingesprongen */}
+```python
     pygame.draw.line(scherm, (255, 255, 255), (0, 0), (0, 600), 5)
     pygame.draw.line(scherm, (255, 255, 255), (800, 0), (800, 600), 5)
 ```

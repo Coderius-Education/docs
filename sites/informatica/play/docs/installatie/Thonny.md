@@ -36,7 +36,7 @@ Mocht je meldingen krijgen zoals `Toegang geweigerd` kan het helpen om `--user` 
 pip install --upgrade --user coderius-play
 ```
 Je gaat een hele lap tekst zien verschijnen. Dat is ok, want de software wordt nu geïnstalleerd.
-Als je geen tekst meer ziet verschijnen, is waarschijnlijk de installatie gelukt.
+De installatie is gelukt als de laatste regel begint met `Successfully installed`. Staat er alleen `Requirement already satisfied`, dan had je coderius-play al.
 
 ## Stap 3: Testen of het gelukt is
 

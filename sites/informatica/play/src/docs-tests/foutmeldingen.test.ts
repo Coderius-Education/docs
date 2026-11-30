@@ -25,6 +25,9 @@ const OUD: [RegExp, string][] = [
     /referenced before assignment/,
     "cannot access local variable '…' where it is not associated with a value",
   ],
+  // Doorloop als leerling, november 2026: 5.2 citeerde de melding van
+  // Python 3.10 en ouder bij await in een gewone def.
+  [/'await' outside function/, "'await' outside async function"],
 ];
 
 describe('foutmeldingen zoals Python 3.13 ze geeft', () => {

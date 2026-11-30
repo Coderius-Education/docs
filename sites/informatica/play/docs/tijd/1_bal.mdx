@@ -18,7 +18,7 @@ We beginnen met een bewegende bal.
 <PygbagRunner code={`import play
 
 bal = play.new_circle(color='black')
-bal.start_physics(obeys_gravity=False, x_speed=10)`} height={300} />
+bal.start_physics(obeys_gravity=False, x_speed=50)`} height={300} />
 
 ## Wachten met time.sleep
 
@@ -31,13 +31,13 @@ Je meest logische gedachte is misschien om **time.sleep** te gebruiken:
 import time
 
 bal = play.new_circle(color='black')
-bal.start_physics(obeys_gravity=False, x_speed=10)
+bal.start_physics(obeys_gravity=False, x_speed=50)
 
 @play.when_mouse_clicked
 def tijdelijk_sneller():
-    bal.physics.x_speed = 1000
+    bal.physics.x_speed = 500
     time.sleep(1)
-    bal.physics.x_speed = 10`} height={300} />
+    bal.physics.x_speed = 50`} height={300} />
 
 Gaat de bal sneller bewegen? Wat gebeurt er eigenlijk?
 
@@ -50,32 +50,32 @@ def tijdelijk_sneller():
 ```
 Wanneer de muis geklikt wordt:
 - **def tijdelijk_sneller():** voeren we deze functie uit
-- **bal.physics.x_speed = 1000** we veranderen de snelheid van de bal. Via `bal.physics` kun je achteraf fysica-eigenschappen zoals `x_speed` en `y_speed` aanpassen
+- **bal.physics.x_speed = 500** we maken de bal tien keer zo snel. Via `bal.physics` kun je achteraf fysica-eigenschappen zoals `x_speed` en `y_speed` aanpassen
 - **time.sleep(1)** we wachten een seconde
-- **bal.physics.x_speed = 10** we geven de bal een lage snelheid
+- **bal.physics.x_speed = 50** we geven de bal zijn oude snelheid terug
 
 ### Opdracht 5.1.a: Zelf ervaren
 
-Voer de code met `time.sleep()` uit. Klik met je muis in het scherm.
+Voer de code met `time.sleep()` uit en klik met je muis in het scherm. Verander daarna `time.sleep(1)` in `time.sleep(3)` en klik opnieuw.
 
 <PygbagRunner code={`import play
 import time
 
 bal = play.new_circle(color='black')
-bal.start_physics(obeys_gravity=False, x_speed=10)
+bal.start_physics(obeys_gravity=False, x_speed=50)
 
 @play.when_mouse_clicked
 def tijdelijk_sneller():
-    bal.physics.x_speed = 1000
+    bal.physics.x_speed = 500
     time.sleep(1)
-    bal.physics.x_speed = 10`} height={300} />
+    bal.physics.x_speed = 50`} height={300} />
 
-Wat merk je op?
+Wat merk je op? En gaat de bal na het wachten een stuk sneller?
 
 <details>
 <summary>Klik hier voor de oplossing.</summary>
 
-Het hele scherm bevriest voor 1 seconde. De bal staat stil, je kunt niks doen. Dat is niet wat we willen in een spel.
+Het hele scherm bevriest een seconde, en met `time.sleep(3)` drie seconden. De bal staat stil, en je kunt niks doen. Daarna rijdt hij verder met zijn oude snelheid: hij is geen moment sneller gegaan. Dat is niet wat we willen in een spel.
 
 De reden: `time.sleep()` blokkeert het **hele programma**, inclusief het tekenen van het scherm en het verwerken van muisklikken.
 </details>

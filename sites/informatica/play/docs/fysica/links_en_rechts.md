@@ -66,7 +66,7 @@ cirkel.start_physics(obeys_gravity=False, x_speed=60)`} height={300} />
 <summary>Klik hier voor het antwoord.</summary>
 
 - Met `x_speed=0` staat de bal stil (er is geen horizontale snelheid).
-- Met `obeys_gravity=True` valt de bal naar beneden door de zwaartekracht.
+- Met `obeys_gravity=True` valt de bal naar beneden door de zwaartekracht. Hij stuitert tegen de onderkant terug tot ongeveer de hoogte waar hij begon, en dat blijft hij doen. Intussen gaat hij met `x_speed=60` naar rechts, kaatst tegen de rechterrand terug en gaat dan naar links: zo stuitert hij heen en weer over het hele scherm.
 
 </details>
 

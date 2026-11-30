@@ -1,5 +1,6 @@
 ---
 sidebar_position: 3
+les_tabs: false
 ---
 
 # Python leren via Informatica-ACTIEF (leerling Informatica)
@@ -20,5 +21,3 @@ Je werkt zo:
 -	Onderwerpen komen vaker terug, zodat je kunt herhalen en verdiepen
 -	Bij elke opdracht krijg je tips en antwoorden, zodat je zelf verder kunt als je vastloopt
 -	Je eindigt met één grote opdracht waarin alles samenkomt (je eigen game), met duidelijke rubrics en een template om jouw ontwerp en evaluatie vorm te geven
-
-Kortom: je leert door te doen — stap voor stap werk je toe naar je eigen game.

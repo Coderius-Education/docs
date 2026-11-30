@@ -63,7 +63,7 @@ kopie_rechts.color = 'green'`} height={300} />
 ### Opdracht 3.4.b: Kloonleger
 
 :::info
-In deze opdracht gebruik je `@play.when_key_pressed` (zie [4.1 Toetsenbord](site:play/docs/gebeurtenissen/toetsenbord)) en `play.random_number` (zie [3.3 Willekeurige waarden](site:play/docs/acties/random)).
+In deze opdracht gebruik je `@play.when_key_pressed("space")`: boven een functie laat die regel play de functie uitvoeren zodra je op de spatiebalk drukt (zie [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord)). Een willekeurige plek krijg je met `play.random_number` uit [3.3 Willekeurige waarden](site:play/docs/acties/random).
 :::
 
 Maak een programma waarbij elke keer als je op spatie drukt, er een kopie van een cirkel wordt gemaakt op een willekeurige positie.
@@ -97,7 +97,9 @@ def kloon():
 
 ### Het spel stoppen
 
-Met `play.stop_program()` kun je het spel beëindigen vanuit je code. Dit is handig voor een game-over scherm.
+Met `play.stop_program()` beëindig je het spel vanuit je code: het programma stopt meteen.
+
+De regel `@play.when_key_pressed("escape")` laat play de functie eronder uitvoeren zodra je op Escape drukt. Hoe dat werkt, lees je in [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord).
 
 <PygbagRunner code={`import play
 
@@ -109,11 +111,9 @@ def stop():
 
 ### Opdracht 3.4.c: Game over
 
-:::info
-In deze opdracht gebruik je het `global` keyword. Ken je dat nog niet? Kijk dan bij [4.5 Een score bijhouden](site:play/docs/gebeurtenissen/score_bijhouden).
-:::
+Maak een programma met een score die op 5 begint en op het scherm staat. Elke keer als je op spatie drukt, gaat de score met 1 omlaag. Staat er `Score: 0` en druk je nog een keer op spatie, dan stopt het programma. De spatiebalk vang je op met `@play.when_key_pressed("space")` boven een functie (zie [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord)).
 
-Maak een programma met een score die op 5 begint. Elke keer als je op spatie drukt, gaat de score met 1 omlaag. Staat de score op 0, dan stopt het programma.
+Waarom pas bij die laatste spatie? Wat je vlak vóór `play.stop_program()` op het scherm zet, tekent play niet meer: het programma stopt eerst. Met stoppen bij 0 zou je de 0 dus nooit zien.
 
 <PygbagRunner code={`import play
 `} height={300} />
@@ -121,7 +121,7 @@ Maak een programma met een score die op 5 begint. Elke keer als je op spatie dru
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Je hebt twee dingen nodig: `global score` om de score binnen de functie te mogen verlagen, en een `if` die na het verlagen kijkt of de score op nul staat. In die `if` stop je het programma, zoals bij de toets Escape in de stap Het spel stoppen.
+Je hebt twee dingen nodig: `global score` bovenaan de functie, en een `if` met een `else`. Een variabele van buiten een functie mag je in die functie pas veranderen met `global`; zonder die regel stopt je programma met een `UnboundLocalError` (zie [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden)). Staat de score al op 0, dan stop je het programma, zoals bij de toets Escape in de stap Het spel stoppen. Anders verlaag je de score en zet je hem op het scherm.
 
 </details>
 
@@ -136,10 +136,11 @@ tekst = play.new_text(words=f"Score: {score}", font_size=40)
 @play.when_key_pressed("space")
 def verminder():
     global score
-    score = score - 1
-    tekst.words = f"Score: {score}"
     if score == 0:
-        play.stop_program()`} height={300} />
+        play.stop_program()
+    else:
+        score = score - 1
+        tekst.words = f"Score: {score}"`} height={300} />
 
 </details>
 
@@ -147,7 +148,7 @@ def verminder():
 
 ### Een vorm verbergen
 
-Met `hide()` en `show()` kun je een vorm onzichtbaar en weer zichtbaar maken:
+Met `hide()` maak je een vorm onzichtbaar (hij bestaat nog wel), met `show()` weer zichtbaar. De functie onder `@play.when_key_pressed("h")` voert play uit zodra je op H drukt (zie [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord)).
 
 <PygbagRunner code={`import play
 
@@ -161,12 +162,15 @@ def verberg():
 def toon():
     cirkel.show()`} height={300} />
 
-- `hide()` maakt een vorm onzichtbaar (maar hij bestaat nog wel)
-- `show()` maakt een verborgen vorm weer zichtbaar
+:::info[Waar kom je dit later weer tegen?]
+Met `hide()` en `show()` wissel je in [Een startmenu maken](site:play/docs/jouw_project/startmenu) tussen twee schermen. `clone()` maakt rijen blokken in [9.2 Levels met andere vormen](site:play/docs/levels/andere-vormen) en extra ballen in [het klikspelletje](site:play/docs/jouw_project/klikspelletje).
+:::
 
 ### Opdracht 3.4.d: Verstoppertje
 
-Maak een programma met een cirkel die verdwijnt als je op 'h' drukt en weer verschijnt als je op 's' drukt.
+Maak een programma met een rode cirkel en een blauwe rechthoek. Bij de start zie je alleen de cirkel. Druk je op 'b', dan verdwijnt de cirkel en zie je de rechthoek. Druk je op 'c', dan zie je weer alleen de cirkel.
+
+Een functie start je met een toets door er `@play.when_key_pressed("b")` boven te zetten, zoals in de stap Een vorm verbergen (zie ook [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord)).
 
 <PygbagRunner code={`import play
 `} height={300} />
@@ -174,7 +178,7 @@ Maak een programma met een cirkel die verdwijnt als je op 'h' drukt en weer vers
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Gebruik `cirkel.hide()` en `cirkel.show()`.
+Verberg de rechthoek meteen nadat je hem hebt gemaakt, nog buiten een functie. Daarna heeft elke toets een functie van twee regels: de ene vorm verbergen, de andere tonen.
 
 </details>
 
@@ -184,13 +188,17 @@ Gebruik `cirkel.hide()` en `cirkel.show()`.
 <PygbagRunner code={`import play
 
 cirkel = play.new_circle(color='red', radius=30)
+blok = play.new_box(color='blue')
+blok.hide()
 
-@play.when_key_pressed("h")
-def verberg():
+@play.when_key_pressed("b")
+def toon_blok():
     cirkel.hide()
+    blok.show()
 
-@play.when_key_pressed("s")
-def toon():
+@play.when_key_pressed("c")
+def toon_cirkel():
+    blok.hide()
     cirkel.show()`} height={300} />
 
 </details>
@@ -208,18 +216,19 @@ cirkel.remove()
 
 play.new_text(words=f"cirkel.alive(): {cirkel.alive()}", font_size=30)`} height={300} />
 
-:::info[Waar kom je dit later weer tegen?]
-- `clone()` is handig zodra je meer van hetzelfde nodig hebt: rijen blokken in [9.2 Levels met andere vormen](site:play/docs/levels/andere-vormen), of extra ballen in [het klikspelletje](site:play/docs/jouw_project/klikspelletje).
-- `hide()` en `show()` gebruik je in [Een startmenu maken](site:play/docs/jouw_project/startmenu) om tussen twee schermen te wisselen.
-:::
+Met `alive()` vraag je of een vorm nog bestaat. Na `remove()` geeft hij `False`: de cirkel is weg. Een vorm die je met `hide()` hebt verborgen, geeft nog `True`.
 
 ### Opdracht 3.4.e: Eén voor één verdwijnen
 
-:::info
-In deze opdracht gebruik je het `global` keyword. Ken je dat nog niet? Kijk dan bij [4.5 Een score bijhouden](site:play/docs/gebeurtenissen/score_bijhouden).
-:::
+<Voorkennis
+  items={[
+    {site: 'python', to: '/docs/data/10a-lijsten-basis', label: 'Lijsten'},
+  ]}
+/>
 
 Maak een programma met 3 cirkels op verschillende posities. Elke keer als je op spatie drukt, verdwijnt er eentje (met `remove()`). Na 3 keer drukken zijn ze allemaal weg.
+
+Een functie start je met `@play.when_key_pressed("space")` erboven (zie [4.1 Gebeurtenissen](site:play/docs/gebeurtenissen/toetsenbord)).
 
 <PygbagRunner code={`import play
 `} height={300} />
@@ -227,7 +236,7 @@ Maak een programma met 3 cirkels op verschillende posities. Elke keer als je op 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Zet de cirkels in een lijst. Gebruik een teller die bijhoudt hoeveel er al verwijderd zijn.
+Zet de cirkels in een lijst: `cirkels[0]` is de eerste, `cirkels[1]` de tweede. Houd met een teller bij hoeveel er al weg zijn. Verhoog je in de functie een teller van buiten de functie, dan staat er bovenaan `global teller` (zie [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden)).
 
 </details>
 
