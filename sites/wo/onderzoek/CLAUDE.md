@@ -51,7 +51,7 @@ Hoort bij het vak wetenschapsoriëntatie en staat op https://wo.coderius.nl/onde
   `alleen-print`. Een uitspraak in een kolom "Van wie?" staat nergens anders op de pagina, en een
   omschrijving staat niet tussen aanhalingstekens als citaat (`structuur.test.ts`).
 - `werkvormen/kennisleer-op-een-vel.mdx` (november 2026) is zo'n vel voor de kennisleer, zonder
-  vakken over het profielwerkstuk. De woordenbank geeft dertien begrippen een letter (A tot M);
+  vakken over het profielwerkstuk. De woordenbank geeft dertien begrippen een letter (A tot M) en staat bovenaan beide kanten;
   de leerling koppelt met die letters: de drie stromingen benoemen, zes personen (Plato, Locke,
   Aristoteles, Descartes, Berkeley, Hume) met stroming, letter en kernidee, elke letter bij een
   stroming, zes begrippen uitleggen, en dertien uitspraken met één letter en een stroming of

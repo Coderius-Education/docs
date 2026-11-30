@@ -24,7 +24,7 @@ const lijst = (soort: string) =>
 /** De begrippen uit de woordenbank: letter → begrip. */
 const begripMet = new Map(
   [
-    ...(werkblad.match(/\*Begrippen:\*([^\n]+)/)?.[1] ?? '').matchAll(/\*\*([A-Z])\*\* ([^·.]+)/g),
+    ...(werkblad.match(/\*Begrippen:\*([^\n]+)/)?.[1] ?? '').matchAll(/\*\*([A-Z])\*\* ([^·.,]+)/g),
   ].map((m) => [m[1], m[2].trim()]),
 );
 
@@ -101,6 +101,16 @@ describe('Kennisleer op één vel', () => {
     const hoofd = [...stap(5, 99).matchAll(/^\| \d+ \| ([A-Z]) \|/gm)].map((m) => m[1]);
     expect([...begripMet.keys()].filter((l) => !hoofd.includes(l))).toEqual(['L']);
     expect(stap(5, 99)).toMatch(/^\| 4 \| A \| [^|]+ \| L \|/m);
+  });
+
+  it('de woordenbank staat op beide kanten, gelijk', () => {
+    // Op de achterkant koppelt de leerling met dezelfde letters; zonder de
+    // bank daar moest hij het blad steeds omdraaien (november 2026).
+    const banken = werkblad.match(/^\*\*Woordenbank\.\*\* .+$/gm) ?? [];
+    expect(banken.length).toBe(2);
+    expect(banken[1]).toBe(banken[0]);
+    const kanten = werkblad.split('nieuwe-pagina');
+    expect(kanten.map((k) => k.includes('**Woordenbank.**'))).toEqual([true, true]);
   });
 
   it('een uitspraak staat niet tussen aanhalingstekens', () => {
