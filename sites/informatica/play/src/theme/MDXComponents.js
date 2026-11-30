@@ -12,9 +12,8 @@ import LesTabs, {
 } from '@coderius/shared/components/LesTabs';
 import SiteLink from '@coderius/shared/components/SiteLink';
 import Voorkennis from '@coderius/shared/components/Voorkennis';
+import NaslagZoeker from '@coderius/shared/components/NaslagZoeker';
 import { Werkvormen } from '@coderius/shared/components/Werkvorm';
-import CheatsheetGrid from '@site/src/components/CheatsheetGrid';
-import CheatsheetSearch from '@site/src/components/CheatsheetSearch';
 import PygbagRunner from '@site/src/components/PygbagRunner';
 import MDXComponents from '@theme-original/MDXComponents';
 
@@ -27,8 +26,8 @@ export default {
   CodeUitleg,
   Regel,
   PygbagRunner,
-  CheatsheetGrid,
-  CheatsheetSearch,
+  // De cheatsheet: de gedeelde zoeker van fullstack en linux.
+  NaslagZoeker,
   // Les-tabbladen: de remark-stap zet elke ##-sectie in een <LesTab>, en in
   // een sectie met meer ###-koppen elke ### in een <LesStap>.
   LesTabs,
