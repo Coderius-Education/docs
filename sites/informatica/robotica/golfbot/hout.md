@@ -104,7 +104,7 @@ Je robot staat nog uit van het bouwen. Steek de usb-kabel erin en zet **ON/OFF**
 
 <Voorspel soort="Controlevraag" vraag="Je zet de baan bij het raam, in de zon. Zonder bal geeft de sensor daar een getal dat onder je grens ligt. Wat doet je robot?">
   <Keuze goed uitleg="Is het getal zonder bal kleiner dan je grens, dan denkt je robot dat er een bal ligt.">Je robot slaat, ook als er geen bal ligt</Keuze>
-  <Keuze uitleg="Je robot slaat als het getal onder je grens ligt, en dat is hier al zonder bal zo.">Hij slaat nooit meer</Keuze>
+  <Keuze uitleg="Je robot vergelijkt het getal met je grens, en hier ligt het al zonder bal onder je grens.">Hij slaat nooit meer</Keuze>
   <Keuze uitleg="De grens blijft gelijk, maar het getal zonder bal niet. Daar vergelijkt je robot mee.">Hij doet niets tot er een bal ligt, want de grens staat in je programma</Keuze>
   <Uitleg>
 
