@@ -32,6 +32,8 @@
     "@docusaurus/module-type-aliases": "catalog:",
     "@types/react": "catalog:",
     "monaco-editor": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

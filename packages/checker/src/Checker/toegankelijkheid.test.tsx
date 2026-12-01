@@ -40,6 +40,29 @@ describe('de upload tool met het toetsenbord', () => {
     }
   });
 
+  it('het veld voor een map kiest mappen, met elke @types/react', () => {
+    const config = { accept: '.py', textKinds: ['py'], classify: () => 'py' };
+    const { container } = render(
+      <UploadZone
+        config={config as unknown as CheckerConfig}
+        onLoaded={() => {}}
+        onError={() => {}}
+        busy={false}
+        setBusy={() => {}}
+      />,
+    );
+    const velden = Array.from(container.querySelectorAll('input[type=file]'));
+    expect(velden.filter((veld) => veld.hasAttribute('webkitdirectory'))).toHaveLength(1);
+    // @types/react kent webkitdirectory pas vanaf 19.3.3. Als gewoon attribuut
+    // keurde een oudere versie het af; met @ts-expect-error erboven keurde
+    // 19.3.3 de aanwijzing af, en was de typecheck rood op een PR die alleen
+    // versies ophoogde. Als los object klopt het met beide.
+    const bron = readFileSync(join(__dirname, 'UploadZone.tsx'), 'utf8');
+    expect(bron).toMatch(/\{\.\.\.\(\{ webkitdirectory: '' \} as Record<string, string>\)\}/);
+    // Als aanwijzing of als attribuut aan het begin van een regel; de
+    // toelichting in de bron noemt beide.
+    expect(bron).not.toMatch(/^\s*(?:\/\/ @ts-expect-error|webkitdirectory=)/m);
+  });
   it('zet na het ontgrendelen de focus op het eerste veld', () => {
     sessionStorage.clear();
     render(

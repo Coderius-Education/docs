@@ -314,7 +314,14 @@ Docusaurus als geheel in een tweede (de catalog zet elk `@docusaurus`-pakket
 op dezelfde versie), en Playwright en TypeScript elk in een eigen: een nieuwe
 Chromium kan een scherm anders meten, en een nieuwe TypeScript keurt code af
 die eerst goed was. Pyodide gaat niet mee: die upgrade is de procedure
-hierboven, en een PR van Dependabot kan de wheels niet committen. Een grote
+hierboven, en een PR van Dependabot kan de wheels niet committen. Monaco gaat
+ook niet mee: de editor staat als gecommitte kopie in
+`packages/editor/static/monaco`, en vanaf 0.53 is de distributie anders
+opgebouwd. Upgraden is de versie in de catalog ophogen, `pnpm --filter
+@coderius/editor copy:monaco`, `monaco-kopie.test.ts` bijwerken en de IDE in
+de preview nalopen. xterm en zijn addons komen samen in een eigen PR (groep
+`xterm`): addon-fit 0.11 hoort bij xterm 6, en kwam in de groep `klein` los
+omhoog terwijl de oefenterminal van linux op xterm 5 staat. Een grote
 versie van React, Docusaurus, TypeScript of biome opent hij ook niet; dat is
 een bewuste stap. Een versie wacht een week na zijn release (`cooldown`).
 `packages/shared/dependabot.test.ts` pint die keuzes vast. Groene CI zegt niet
@@ -326,6 +333,27 @@ security).
 Een PR van Dependabot draait met een token dat alleen mag lezen en zonder
 secrets. `build.yml` heeft die niet nodig; een workflow die op de branch
 moet committen (`pyodide-wheels`) kan dat daar niet.
+
+**De lockfile van een PR van Dependabot herbouw je in een schone map.**
+Dependabot werkt hem bij met `pnpm update`, en dat laat een oude versie staan
+waar een bereik hem nog toelaat. Bij de eerste run stonden er zo twee Reacts
+in (twintig testbestanden rood) en twee keer `@codemirror/state` (de editors
+van play en robotica laadden niet); `lockfile.test.ts` is dan rood.
+Herstellen: in een verse checkout zonder `node_modules` (een `git worktree`)
+de lockfile van main nemen en `pnpm install --lockfile-only` draaien. Een
+`node_modules` van een andere branch telt mee: pnpm neemt er varianten uit
+over. `pnpm dedupe` haalt dubbele versies ook weg, maar kiest daarbij de
+nieuwste die er is, ook een van gisteren. De wachttijd van een week geldt
+alleen voor wat Dependabot voorstelt, niet voor wat pnpm binnen een bereik
+kiest: bij de eerste herbouw kwamen er achttien versies jonger dan een week
+mee. Met pnpm vanaf 10.16 houdt de installatie zich er wel aan:
+`npx pnpm@10.34.9 install --lockfile-only --config.minimum-release-age=10080`
+(met `npm_config_manage_package_manager_versions=false`, anders start hij de
+pnpm uit `packageManager`). De pnpm van de repo leest die lockfile daarna
+ongewijzigd. Onze eigen packages hebben React en `typescript` als
+devDependency uit de catalog (`lockfile.test.ts`, `pakketten.test.ts`): met
+alleen een peer `*` bleven ze op de oude React staan, en gaf dezelfde invoer
+wisselend vier of zes kopieën van `@docusaurus/core`.
 
 ## Browsers
 
