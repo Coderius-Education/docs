@@ -68,7 +68,7 @@ jobs:
       # De hele geschiedenis, maar zonder blobs: git merge-base en pnpm's
       # `[<base>]`-filter hebben alleen commits en trees nodig, en git diff
       # haalt de paar gewijzigde bestanden zelf op.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -100,7 +100,7 @@ jobs:
             node scripts/wijzigingen.mjs plan --base "$BASE"
           fi
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: wijzigingen
           path: changed.json
@@ -118,7 +118,7 @@ jobs:
   registry:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Node
         uses: ./.github/actions/node-pnpm
@@ -130,7 +130,7 @@ jobs:
       - name: Register naar sites.json
         run: node scripts/sites-json.mjs > sites.json
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: registry
           path: sites.json
@@ -160,7 +160,7 @@ jobs:
       # (echte-git.test.ts, naast-git.test.ts). Zie de stappen hieronder.
       GIT_VERSIE: '2.56.1'
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Node, pnpm en dependencies
         uses: ./.github/actions/node-pnpm
@@ -184,7 +184,7 @@ jobs:
 
       - name: Git ${{ env.GIT_VERSIE }} uit de cache
         id: git-cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: ~/git-vast
           key: ${{ steps.git-sleutel.outputs.sleutel }}
@@ -205,7 +205,7 @@ jobs:
       # na een rode test de git opnieuw (een paar minuten).
       - name: Git ${{ env.GIT_VERSIE }} in de cache
         if: steps.git-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: ~/git-vast
           key: ${{ steps.git-sleutel.outputs.sleutel }}
@@ -220,11 +220,11 @@ jobs:
       # taalversie te spreken als Pyodide meelevert: 3.13, zowel in de
       # gebundelde als in de CDN-variant. De runner heeft standaard wel een
       # python3, maar niet noodzakelijk die versie.
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
 
@@ -296,7 +296,7 @@ jobs:
       BLOK_GODOT: ${{ needs.plan.outputs.godot }}
       GODOT_VERSIE: 4.7.2-stable
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Robotica en godot halen hun blokken met pnpm uit de docs; python haalt
       # zijn blokken na CPython ook door de speeltuin in Pyodide (vitest).
@@ -307,7 +307,7 @@ jobs:
       - name: Cache Godot
         id: godot-cache
         if: env.BLOK_GODOT == 'true'
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/godot-bin
           key: godot-${{ env.GODOT_VERSIE }}
@@ -329,13 +329,13 @@ jobs:
           mv "$(find /tmp/godot -type f -name 'Godot_v*' | head -1)" ~/godot-bin/godot
           chmod +x ~/godot-bin/godot
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: |
             3.12
             3.13
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
 
@@ -343,7 +343,7 @@ jobs:
       # leaphy-api.json: alleen bij een nieuwe commit opnieuw van GitHub.
       - name: Cache leaphymicropython (robotica)
         if: env.BLOK_ROBOTICA == 'true'
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/coderius
           key: leaphymicropython-${{ hashFiles('sites/informatica/robotica/src/lego-tests/leaphy-api.json') }}
@@ -351,7 +351,7 @@ jobs:
       # De wheel van matplotlib die pip voor algorithms uit de bron bouwt.
       - name: Cache pip (algorithms)
         if: env.BLOK_ALGORITHMS == 'true'
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.cache/pip
           key: pip-algorithms-${{ runner.os }}-${{ hashFiles('sites/informatica/algorithms/static/pyodide/*.whl') }}
@@ -466,7 +466,7 @@ jobs:
     if: needs.plan.outputs.fullstack == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Node, pnpm en dependencies
         uses: ./.github/actions/node-pnpm
@@ -474,14 +474,14 @@ jobs:
       - name: Codeblokken uit de docs halen
         run: pnpm --filter @coderius/fullstack-docs code:extract
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
 
       - name: Codevoorbeelden compileren
         run: python3 scripts/compileer-blokken.py sites/informatica/fullstack/code-tests/extracted --alleen changed.json
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.10'
 
@@ -531,12 +531,12 @@ jobs:
     if: needs.plan.outputs.tekst == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Node, pnpm en dependencies
         uses: ./.github/actions/node-pnpm
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
 
@@ -585,7 +585,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # biome --changed vergelijkt met de base, dus die commit moet er zijn.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -593,7 +593,7 @@ jobs:
       - name: Node, pnpm en dependencies
         uses: ./.github/actions/node-pnpm
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
 
@@ -640,7 +640,7 @@ jobs:
         # package-naam (ide heet @coderius/ide, zonder -docs-suffix).
         site: ${{ fromJSON(needs.plan.outputs.sites) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # De install pas na de sleutels (zie hieronder), en zonder de
       # pnpm-store uit de cache: zie `map` in .github/actions/node-pnpm.
@@ -681,7 +681,7 @@ jobs:
       # sleutel is een hash van alles waar de build van afhangt
       # (scripts/site-hash.mjs), dus een treffer is dezelfde build.
       - name: Build in de cache
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: ${{ steps.map.outputs.dir }}/build
           key: ${{ steps.map.outputs.sleutel }}
@@ -691,7 +691,7 @@ jobs:
       # draait iemand een rode test later opnieuw, dan publiceert `publiceer`
       # deze bundle alsnog, en die moet er dan nog zijn.
       - name: Upload gebouwde bundle
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.site }}-gebouwd
           path: ${{ steps.map.outputs.dir }}/build
@@ -720,13 +720,13 @@ jobs:
     steps:
       # Faalde de build van deze site, dan is er geen bundle; de download
       # faalt dan, en deze site wordt niet gepubliceerd. De andere wel.
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.site }}-gebouwd
           path: bundle
 
       - name: Upload static bundle
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.site }}-static
           path: bundle
@@ -748,7 +748,7 @@ jobs:
       matrix:
         site: ${{ fromJSON(needs.plan.outputs.voorraad) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # pnpm voor site-hash.mjs; de install alleen bij een misser.
       - name: Node en pnpm
@@ -765,7 +765,7 @@ jobs:
 
       - name: Uit de cache
         id: cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.map.outputs.dir }}/build
           key: ${{ steps.map.outputs.sleutel }}
@@ -786,13 +786,13 @@ jobs:
 
       - name: Build in de cache
         if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: ${{ steps.map.outputs.dir }}/build
           key: ${{ steps.map.outputs.sleutel }}
 
       - name: Upload voor cross-links
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.site }}-voorraad
           path: ${{ steps.map.outputs.dir }}/build
@@ -817,7 +817,7 @@ jobs:
       && (needs.voorraad.result == 'success' || needs.voorraad.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Het script heeft geen dependencies: alleen Node, geen pnpm.
       - name: Node
@@ -832,13 +832,13 @@ jobs:
       # raakt, gaf zo "Geen build van: fullstack": de build stond los in
       # builds/. Daarom elk patroon in een eigen map, en daarna per site een
       # map `<site>-static` (zie `Eén map per site`).
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         if: needs.plan.outputs.build == 'true'
         with:
           pattern: '*-gebouwd'
           path: geraakt
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         if: needs.plan.outputs.ongewijzigd != '[]'
         with:
           pattern: '*-voorraad'
@@ -891,7 +891,7 @@ jobs:
     env:
       GEBOUWD: ${{ contains(fromJSON(needs.plan.outputs.sites), 'python') }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Alleen de root, zoals in `schermen`.
       - name: Node, pnpm en dependencies
@@ -905,7 +905,7 @@ jobs:
           echo "dir=$(node scripts/sites-json.mjs python)" >> "$GITHUB_OUTPUT"
           echo "sleutel=site-${{ runner.os }}-python-$(node scripts/site-hash.mjs python)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         if: env.GEBOUWD == 'true'
         with:
           name: python-gebouwd
@@ -914,7 +914,7 @@ jobs:
       - name: Uit de cache
         id: cache
         if: env.GEBOUWD != 'true'
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.map.outputs.dir }}/build
           key: ${{ steps.map.outputs.sleutel }}
@@ -968,7 +968,7 @@ jobs:
     env:
       GEBOUWD: ${{ contains(fromJSON(needs.plan.outputs.sites), 'linux') }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Alleen de root, zoals in `schermen`.
       - name: Node, pnpm en dependencies
@@ -982,7 +982,7 @@ jobs:
           echo "dir=$(node scripts/sites-json.mjs linux)" >> "$GITHUB_OUTPUT"
           echo "sleutel=site-${{ runner.os }}-linux-$(node scripts/site-hash.mjs linux)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         if: env.GEBOUWD == 'true'
         with:
           name: linux-gebouwd
@@ -991,7 +991,7 @@ jobs:
       - name: Uit de cache
         id: cache
         if: env.GEBOUWD != 'true'
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.map.outputs.dir }}/build
           key: ${{ steps.map.outputs.sleutel }}
@@ -1049,7 +1049,7 @@ jobs:
     env:
       GEBOUWD: ${{ contains(fromJSON(needs.plan.outputs.sites), matrix.site) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Alleen de root: het script heeft Playwright nodig en de gebouwde site,
       # niets uit de node_modules van de sites. De hele workspace installeren
@@ -1066,7 +1066,7 @@ jobs:
           echo "dir=$(node scripts/sites-json.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
           echo "sleutel=site-${{ runner.os }}-${{ matrix.site }}-$(node scripts/site-hash.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         if: env.GEBOUWD == 'true'
         with:
           name: ${{ matrix.site }}-gebouwd
@@ -1075,7 +1075,7 @@ jobs:
       - name: Uit de cache
         id: cache
         if: env.GEBOUWD != 'true'
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.map.outputs.dir }}/build
           key: ${{ steps.map.outputs.sleutel }}
@@ -1087,7 +1087,7 @@ jobs:
           pnpm --filter "./${{ steps.map.outputs.dir }}" build
           node scripts/comprimeer.mjs "${{ steps.map.outputs.dir }}/build"
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
 

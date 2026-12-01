@@ -55,7 +55,7 @@ jobs:
       # wacht op de eerste (concurrency), en ziet zo diens wheel-commit. Met
       # github.sha zag hij die niet, ruimde hij de wheels van de eerste niet
       # op, en bleven die naast de zijne op de branch staan.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
