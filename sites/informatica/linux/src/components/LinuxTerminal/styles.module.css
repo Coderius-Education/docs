@@ -72,6 +72,21 @@
   padding: 8px;
 }
 
+/* xterm 6 schuift met een eigen schuifbalk, over de regels heen (die van VS
+   Code). Het oude vak eromheen, .xterm-viewport, is er nog: over de hele
+   terminal, ook de 8 pixels ruimte hierboven, met `overflow-y: scroll` en een
+   zwarte achtergrond uit xterm.css. De kleur van het thema staat sinds xterm
+   6 op het vak met de regels, niet meer op dit. Zo stond er een zwarte rand
+   om de terminal, en met klassieke schuifbalken (een schoolcomputer met
+   Windows) rechts een lege witte schuifbalk die niets deed, naast de echte.
+   Dit vak schuift dus niet en heeft geen eigen kleur. `.terminal` staat erbij
+   om boven xterm.css uit te komen, in welke volgorde de twee ook laden.
+   rooktest-linux.mjs meet het in Chromium. */
+.body :global(.xterm.terminal .xterm-viewport) {
+  overflow-y: hidden;
+  background-color: transparent;
+}
+
 .footer {
   display: flex;
   justify-content: space-between;
