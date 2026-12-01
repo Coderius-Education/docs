@@ -327,6 +327,19 @@ Een PR van Dependabot draait met een token dat alleen mag lezen en zonder
 secrets. `build.yml` heeft die niet nodig; een workflow die op de branch
 moet committen (`pyodide-wheels`) kan dat daar niet.
 
+**De lockfile van een PR van Dependabot herbouw je in een schone map.**
+Dependabot werkt hem bij met `pnpm update`, en dat laat een oude versie staan
+waar een bereik hem nog toelaat. Bij de eerste PR voor Docusaurus (3.10.1
+naar 3.10.2) stonden er zo twee Docusaurussen in, en stopte de build van
+robotica; `dependabot.test.ts` is dan rood. Herstellen: in een verse checkout
+zonder `node_modules` (een `git worktree`) de lockfile van main nemen, dan
+`pnpm install --lockfile-only`, en `pnpm dedupe` voor wat een pakket van
+buiten nog op de oude versie houdt. Een `node_modules` van een andere branch
+telt mee: pnpm nam er varianten uit over, acht kopieën van `@docusaurus/core`
+waar main er vier had. Een package met Docusaurus als peer heeft `typescript`
+uit de catalog (`pakketten.test.ts`): zonder gaf dezelfde invoer de ene keer
+vier en de andere keer zes kopieën.
+
 ## Browsers
 
 Voor welke browsers de sites gebouwd worden staat in één bestand,
@@ -1261,6 +1274,12 @@ stuk maakten, en wat een melding of doel zegt bij het geval ernaast:
   "3. Acties" maakte hij icoon "3" en titel ". Acties". Komt het icoon uit
   het label, dan krijgt de titel het hele label terug (`titel.jsx`; een
   `.js` in de themamap leest Rspack als script, en de build stopte).
+  Sinds Docusaurus 3.10.2 herkent hij een emoji met een regex met de
+  v-vlag, die Chrome pas vanaf 112 kent: op een oudere browser uit
+  `.browserslistrc` bleef elke overzichtspagina leeg. De herkenning draait
+  daarom niet meer: `plugins/geen-emoji.js` zet in de bundel een versie op
+  de plek van `emojiUtils.js` die nooit een emoji vindt
+  (`geen-emoji.test.ts`, ook voor een volgend bestand met zo'n regex).
 
 Een derde review vond vooral doelen die een goed antwoord afwezen of een
 fout antwoord goedkeurden:

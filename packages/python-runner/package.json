@@ -19,7 +19,8 @@
     "@coderius/shared": "workspace:*"
   },
   "devDependencies": {
-    "@docusaurus/core": "catalog:"
+    "@docusaurus/core": "catalog:",
+    "typescript": "catalog:"
   },
   "peerDependencies": {
     "@docusaurus/core": "*",

@@ -90,13 +90,15 @@ describe('dependabot.yml', () => {
     // en `pnpm dedupe`, en commit de lockfile.
     const catalog = lees('pnpm-workspace.yaml').match(/^ {2}'@docusaurus\/core': (\S+)$/m)?.[1];
     expect(catalog).toMatch(/^\d+\.\d+\.\d+$/);
-    // @docusaurus/react-loadable heeft een eigen nummering (6.x): alleen
-    // wat met de hoofdversie van core meeloopt, telt.
-    const hoofd = catalog?.split('.')[0];
+    // Elk @docusaurus-pakket loopt met core mee, op react-loadable na: dat
+    // heeft een eigen nummering (6.x). Op naam uitgezonderd, niet op
+    // hoofdversie: een Docusaurus 2 die een bereik als `^2 || ^3` binnenhaalt,
+    // is ook een tweede Docusaurus.
+    const EIGEN_NUMMERING = ['react-loadable'];
     const versies = new Set(
-      [...lees('pnpm-lock.yaml').matchAll(/^ {2}'@docusaurus\/[a-z-]+@(\d+\.\d+\.\d+)[('"]/gm)]
-        .map((m) => m[1])
-        .filter((versie) => versie.split('.')[0] === hoofd),
+      [...lees('pnpm-lock.yaml').matchAll(/^ {2}'@docusaurus\/([a-z-]+)@(\d+\.\d+\.\d+)[('"]/gm)]
+        .filter((m) => !EIGEN_NUMMERING.includes(m[1]))
+        .map((m) => m[2]),
     );
     expect([...versies]).toEqual([catalog]);
   });
@@ -104,11 +106,15 @@ describe('dependabot.yml', () => {
   it('onze eigen packages volgen de Docusaurus van de catalog', () => {
     // Met alleen een peerDependency `*` hield de lockfile ze op de oude
     // versie; als devDependency `catalog:` gaan ze mee met de catalog.
-    for (const pakket of ['shared', 'checker', 'editor', 'python-runner']) {
-      const json = JSON.parse(lees(`packages/${pakket}/package.json`));
-      expect(json.peerDependencies?.['@docusaurus/core'], pakket).toBe('*');
+    const pakketten = readdirSync(fileURLToPath(new URL('packages', ROOT)), { withFileTypes: true })
+      .filter((f) => f.isDirectory())
+      .map((f) => ({ naam: f.name, json: JSON.parse(lees(`packages/${f.name}/package.json`)) }))
+      .filter((p) => p.json.peerDependencies?.['@docusaurus/core']);
+    expect(pakketten.map((p) => p.naam)).toEqual(
+      expect.arrayContaining(['shared', 'checker', 'editor', 'python-runner']),
+    );
+    for (const { naam: pakket, json } of pakketten)
       expect(json.devDependencies?.['@docusaurus/core'], pakket).toBe('catalog:');
-    }
   });
 
   it('zet alleen kleine versies samen in één PR', () => {
