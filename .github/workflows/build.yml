@@ -42,6 +42,13 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # De nachtelijke run en een handmatige volle run meten elk scherm, ook van
+  # een build die al groen gemeten is (packages/shared/build-hash.js). Zo valt
+  # iets op wat buiten de vingerafdruk veranderde, zoals een lettertype op de
+  # runner, en is er een run om de meting zelf mee te klokken.
+  ALTIJD_METEN: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.volledig) }}
+
 jobs:
   # Wat raakt deze wijziging? Vergelijkt met de merge-base van de PR (of met
   # `before` bij een push op main), mapt de gewijzigde regels op sites, jobs
@@ -1114,7 +1121,33 @@ jobs:
         with:
           name: wijzigingen
 
+      # Is deze build al groen gemeten? Een wijziging in de workflow, de
+      # planner of een test bouwt elke cursus byte voor byte gelijk aan de
+      # vorige keer, en mat daarna elk scherm opnieuw: twintig runners, samen
+      # ruim een half uur. De vingerafdruk is die van de gebouwde site en van
+      # de meter (packages/shared/build-hash.js). Alleen als de hele cursus
+      # gemeten wordt (`heel`): bij een paar gewijzigde lessen is er weinig te
+      # winnen, en controleert het meetscript ook of de les in de build staat.
+      - name: De vingerafdruk van de build en de meter
+        id: gemeten
+        run: node scripts/build-hash.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} >> "$GITHUB_OUTPUT"
+
+      - name: Al groen gemeten?
+        id: merkje
+        if: steps.gemeten.outputs.heel == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: .schermen-gemeten
+          key: ${{ steps.gemeten.outputs.sleutel }}
+          lookup-only: true
+
+      - name: Overgeslagen
+        if: steps.merkje.outputs.cache-hit == 'true' && env.ALTIJD_METEN != 'true'
+        run: |
+          echo "::notice title=schermen ${{ matrix.site }} ${{ matrix.deel }}/${{ matrix.delen }}::Niet opnieuw gemeten: deze build is al groen gemeten (${{ steps.gemeten.outputs.sleutel }})."
+
       - name: Chromium
+        if: steps.merkje.outputs.cache-hit != 'true' || env.ALTIJD_METEN == 'true'
         # Met een grens en één herkansing, en zonder de lettertypen van apt,
         # zoals in `browser`.
         run: |
@@ -1124,7 +1157,22 @@ jobs:
             timeout 180 pnpm exec playwright install-deps chromium
 
       - name: De schermen van ${{ matrix.site }} meten
+        if: steps.merkje.outputs.cache-hit != 'true' || env.ALTIJD_METEN == 'true'
         run: node scripts/meet-les-tabs.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} --streng
+
+      # Alleen na een groene meting van de hele cursus (een rode stap hierboven
+      # slaat deze over). Een merkje dat er al is, blijft staan: ook de
+      # nachtelijke run, die altijd meet, bewaart het dan niet nog eens.
+      - name: Het merkje van deze meting
+        if: steps.gemeten.outputs.heel == 'true' && steps.merkje.outputs.cache-hit != 'true'
+        run: mkdir -p .schermen-gemeten && echo "run ${{ github.run_id }}, commit ${{ github.sha }}" > .schermen-gemeten/merkje
+
+      - name: Het merkje bewaren
+        if: steps.gemeten.outputs.heel == 'true' && steps.merkje.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .schermen-gemeten
+          key: ${{ steps.gemeten.outputs.sleutel }}
 
   # De schermen meten zonder op de job `build` te wachten.
   #
@@ -1191,7 +1239,33 @@ jobs:
         with:
           name: wijzigingen
 
+      # Is deze build al groen gemeten? Een wijziging in de workflow, de
+      # planner of een test bouwt elke cursus byte voor byte gelijk aan de
+      # vorige keer, en mat daarna elk scherm opnieuw: twintig runners, samen
+      # ruim een half uur. De vingerafdruk is die van de gebouwde site en van
+      # de meter (packages/shared/build-hash.js). Alleen als de hele cursus
+      # gemeten wordt (`heel`): bij een paar gewijzigde lessen is er weinig te
+      # winnen, en controleert het meetscript ook of de les in de build staat.
+      - name: De vingerafdruk van de build en de meter
+        id: gemeten
+        run: node scripts/build-hash.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} >> "$GITHUB_OUTPUT"
+
+      - name: Al groen gemeten?
+        id: merkje
+        if: steps.gemeten.outputs.heel == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: .schermen-gemeten
+          key: ${{ steps.gemeten.outputs.sleutel }}
+          lookup-only: true
+
+      - name: Overgeslagen
+        if: steps.merkje.outputs.cache-hit == 'true' && env.ALTIJD_METEN != 'true'
+        run: |
+          echo "::notice title=schermen ${{ matrix.site }} ${{ matrix.deel }}/${{ matrix.delen }}::Niet opnieuw gemeten: deze build is al groen gemeten (${{ steps.gemeten.outputs.sleutel }})."
+
       - name: Chromium
+        if: steps.merkje.outputs.cache-hit != 'true' || env.ALTIJD_METEN == 'true'
         # Met een grens en één herkansing, en zonder de lettertypen van apt,
         # zoals in `browser`.
         run: |
@@ -1201,7 +1275,22 @@ jobs:
             timeout 180 pnpm exec playwright install-deps chromium
 
       - name: De schermen van ${{ matrix.site }} meten
+        if: steps.merkje.outputs.cache-hit != 'true' || env.ALTIJD_METEN == 'true'
         run: node scripts/meet-les-tabs.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} --streng
+
+      # Alleen na een groene meting van de hele cursus (een rode stap hierboven
+      # slaat deze over). Een merkje dat er al is, blijft staan: ook de
+      # nachtelijke run, die altijd meet, bewaart het dan niet nog eens.
+      - name: Het merkje van deze meting
+        if: steps.gemeten.outputs.heel == 'true' && steps.merkje.outputs.cache-hit != 'true'
+        run: mkdir -p .schermen-gemeten && echo "run ${{ github.run_id }}, commit ${{ github.sha }}" > .schermen-gemeten/merkje
+
+      - name: Het merkje bewaren
+        if: steps.gemeten.outputs.heel == 'true' && steps.merkje.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .schermen-gemeten
+          key: ${{ steps.gemeten.outputs.sleutel }}
 
   # De branch protection eist een check die exact "build" heet, maar een
   # matrix-job rapporteert alleen "build (site)" per site — die eis kon dus

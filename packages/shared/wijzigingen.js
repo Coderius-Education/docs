@@ -104,10 +104,16 @@ const PER_JOB = {
   // wijziging niet bouwt: de job haalt die build uit de cache. Eerst mat hij
   // dan alleen de geraakte cursussen, en met alleen het script gewijzigd
   // geen enkele: de job viel weg en de check build was groen.
+  //
+  // Ook wat beslist of een meting wordt overgeslagen (build-hash.js): een
+  // fout daarin laat een cursus stil ongemeten, dus dan meet hij alles, en
+  // met een andere vingerafdruk van de meter bestaat er nog geen merkje.
   schermen: [
     'scripts/meet-les-tabs.mjs',
     'scripts/meet-les-tabs-uitzonderingen.json',
     'packages/shared/meet-selectie.js',
+    'scripts/build-hash.mjs',
+    'packages/shared/build-hash.js',
   ],
 };
 

@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { alleSiteMappen } from '@coderius/shared/sites';
@@ -37,6 +38,7 @@ import { describe, expect, it } from 'vitest';
 // registry (een site die verhuist moet hier niet stil uit de matrix vallen).
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const require = createRequire(import.meta.url);
 const SITES = alleSiteMappen();
 const MAP = Object.fromEntries(SITES.map((s) => [s.id, s.dir]));
 const ALLE_MAPPEN = [
@@ -631,6 +633,8 @@ describe('plan', () => {
     'scripts/meet-les-tabs.mjs',
     'scripts/meet-les-tabs-uitzonderingen.json',
     'packages/shared/meet-selectie.js',
+    'scripts/build-hash.mjs',
+    'packages/shared/build-hash.js',
   ])('de schermen: alleen %s gewijzigd meet toch elke cursus met tabbladen', (pad) => {
     const metTabbladen = ['web', 'linux'];
     const geraakt = pad.startsWith('packages/shared/')
@@ -645,6 +649,25 @@ describe('plan', () => {
       metTabbladen,
     });
     expect(p.schermen).toMatchObject({ sites: ['web', 'linux'], alles: true });
+  });
+
+  // De vingerafdruk van de meter (build-hash.js) en de planner noemen
+  // dezelfde bestanden: wat de meting bepaalt, meet bij een wijziging alles.
+  // Een bestand dat alleen in METER staat, gaf een nieuwe vingerafdruk maar
+  // geen meting van de cursussen die deze run niet bouwt.
+  it('elk bestand van de meter meet bij een wijziging alles, of is globaal', () => {
+    const { METER } = require('./build-hash.js');
+    for (const pad of METER as string[]) {
+      const p = plan({
+        bestanden: { [pad]: [[1, 1]] },
+        geraakt: pad.startsWith('packages/shared/') ? ['packages/shared', MAP.web, MAP.linux] : [],
+        alleMappen: ALLE_MAPPEN,
+        sites: SITES,
+        tests: [],
+        metTabbladen: ['web', 'linux'],
+      });
+      expect(p.volledig || p.schermen.alles, pad).toBe(true);
+    }
   });
 
   // Een package en een les samen: de les veranderde, maar speling.ts kan elke

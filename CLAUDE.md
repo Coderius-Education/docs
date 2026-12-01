@@ -172,6 +172,45 @@ en weinig meten wacht de check `build` dan op de laatste golf. Wat een volle
 run echt korter maakt, is meer runners of minder meten (1366×768 alleen
 's nachts); minder delen maakt elk deel langer en wint niets.
 
+**Een build die al groen gemeten is, wordt niet opnieuw gemeten** (december
+2026). Een wijziging in de workflow, de planner of een test bouwt elke cursus
+byte voor byte gelijk aan de vorige keer, en mat daarna elk scherm opnieuw.
+Een deel van `schermen` (en van `schermen-direct`) rekent daarom eerst een
+vingerafdruk uit (`scripts/build-hash.mjs`, logica en tests in
+`packages/shared/build-hash.js`): de gebouwde site zoals de browser hem
+laadt, en de meter (het meetscript, `meet-selectie.js`, de uitzonderingen, de
+versie van Playwright en dus van Chromium, en de regel waarmee de workflow
+het script aanroept). Was een deel groen, dan bewaart het een merkje onder
+die vingerafdruk in de cache van GitHub; staat het merkje er al, dan slaat de
+job Chromium en het meten over. Wat vastligt, elk met een test:
+
+- **Alleen als de hele cursus gemeten wordt** (`heel`, dezelfde `heleSite`
+  als het plan en het meetscript). Bij een paar gewijzigde lessen is er
+  weinig te winnen, zegt een groene meting niets over de rest, en
+  controleert het meetscript ook of de les in de build staat.
+- **Het merkje komt alleen na een groene meting**: de twee stappen die het
+  maken, zijn de laatste van de job en hebben geen `always()`.
+- **De nachtelijke run en een handmatige volle run meten altijd**
+  (`ALTIJD_METEN`), ook met een merkje. Zo valt op wat buiten de vingerafdruk
+  veranderde (een lettertype op de runner), en is er een run om de meting
+  zelf te klokken.
+- **De commit van de build telt niet mee.** Twee manifesten voor
+  docs-management dragen hem (`MET_COMMIT`; `buildCommit` in de plugins), en
+  zonder die uitzondering was geen build ooit gelijk aan een vorige. De rest
+  van die bestanden telt wel. Een nieuwe plugin met `buildCommit` maakt
+  `build-hash.test.ts` rood.
+- **Wat comprimeren erbij zet, telt niet mee** (`.gz`, `.br`):
+  `schermen-direct` comprimeert niet, en meet dezelfde site.
+- **Een wijziging aan de meter meet alles** (`PER_JOB.schermen` in
+  `wijzigingen.js` noemt ook `build-hash.js`), en geeft een nieuwe
+  vingerafdruk: dan bestaat er nog geen merkje.
+
+Een merkje van een PR is alleen in die PR te zien; een merkje van main (elke
+push, en elke nacht) in elke PR. Het merkje hoort bij een deel (`2van6`): een
+run die een cursus anders verdeelt dan de run die hem mat, meet hem opnieuw.
+Lokaal, tien cursussen twee keer gebouwd met een andere commit: tien keer
+dezelfde vingerafdruk.
+
 Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
 met main draait dan alles): start de workflow met de hand, zet `volledig` uit
 en geef bij `base` de commit waarmee vergeleken wordt.
