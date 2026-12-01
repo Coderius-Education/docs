@@ -135,6 +135,14 @@ test:
   die start meteen na `plan` en bouwt de cursus zelf, zonder comprimeren
   (hij meet alleen). Het plan zet nooit allebei aan (`meten` en `direct`).
 
+Gemeten met handmatige runs op de branch, van de start van de run tot de
+check `build`: één regel in een les van web 87 s (was 126 tot 148), één regel
+in `dependabot.yml` 85 s (was 288), één regel in de opmaak van linux, waarbij
+de hele cursus gemeten wordt, 122 s (was rond de 135). Een brede run blijft
+ruim vier minuten (264 s): daar bepalen de twintig delen van `schermen` de
+duur. Wat een smalle run nu nog kost, is de job `test` (een minuut, waarvan
+een kwart installeren) en vijf seconden per overgang naar een volgende job.
+
 Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
 met main draait dan alles): start de workflow met de hand, zet `volledig` uit
 en geef bij `base` de commit waarmee vergeleken wordt.
