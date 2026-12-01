@@ -1,0 +1,88 @@
+# Eén keer per maand kijkt Dependabot of er nieuwere versies zijn, en opent
+# daar een paar pull requests voor: zo blijft de achterstand klein, en is een
+# upgrade een stap in plaats van een sprong. Elke PR raakt de lockfile, en
+# dat is een brede CI-run (alle cursussen bouwen en meten): daarom gaan de
+# kleine updates samen in één PR en niet elk in een eigen.
+#
+# Beveiligingsupdates staan hier los van. Die zet je aan in de instellingen
+# van de repo (Code security), en komen meteen als er een advies is.
+#
+# packages/shared/dependabot.test.ts bewaakt wat hieronder met een reden
+# staat: Pyodide gaat niet mee, Docusaurus gaat als geheel, en elke map met
+# een eigen action staat erbij.
+
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    # De hele workspace: Dependabot leest pnpm-workspace.yaml, ook de catalog.
+    directory: /
+    schedule:
+      interval: monthly
+      time: '06:00'
+      timezone: Europe/Amsterdam
+    # Een versie die net uit is, wacht een week: een pakket dat gekaapt is,
+    # wordt meestal binnen een paar dagen teruggetrokken.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      # Elk @docusaurus-pakket staat in de catalog op dezelfde versie
+      # (pnpm-workspace.yaml), dus ze gaan samen omhoog of niet.
+      docusaurus:
+        patterns:
+          - '@docusaurus/*'
+      # Al het andere, zolang het geen grote versie is. Een grote versie
+      # komt als eigen PR, zodat je ziet welk pakket CI rood maakt.
+      klein:
+        patterns:
+          - '*'
+        exclude-patterns:
+          - '@docusaurus/*'
+          # De schermmeting en de rooktests draaien in de Chromium van
+          # Playwright: een nieuwe Chromium kan een scherm een paar pixels
+          # anders tekenen. Als eigen PR zie je dat het daaraan ligt.
+          - playwright
+          # Een nieuwe TypeScript keurt code af die eerst goed was, ook in
+          # een kleine versie.
+          - typescript
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Pyodide upgraden is een eigen procedure (root-CLAUDE.md, Pyodide):
+      # de wheels, de Python-versie van de blokrunners en de service worker
+      # van play gaan mee, en het resultaat loop je in de preview na.
+      - dependency-name: pyodide
+      # Een grote versie van het fundament is een bewuste stap, geen
+      # maandelijkse PR: React en Docusaurus horen bij elkaar, en een nieuwe
+      # biome formatteert de hele repo opnieuw.
+      - dependency-name: '@docusaurus/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: react
+        update-types: ['version-update:semver-major']
+      - dependency-name: react-dom
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@types/react'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@biomejs/biome'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    # `/` is .github/workflows. Een eigen action in .github/actions/ leest
+    # Dependabot alleen als zijn map hier staat.
+    directories:
+      - /
+      - /.github/actions/node-pnpm
+    schedule:
+      interval: monthly
+      time: '06:00'
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns:
+          - '*'

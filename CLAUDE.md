@@ -304,6 +304,29 @@ na; de rooktest controleert in Chromium dat een derde bezoek alleen
 de cache niet draait. Weghalen kan alleen met een `sw.js` die zichzelf
 afmeldt; een site zonder het bestand laat de oude service worker gewoon staan.
 
+## Afhankelijkheden bijwerken
+
+Dependabot kijkt op de eerste van de maand of er nieuwere versies zijn
+(`.github/dependabot.yml`), voor npm (de hele workspace, ook de catalog) en
+voor de GitHub Actions. Elke PR raakt de lockfile of `.github/`, en dat is een
+brede CI-run; daarom gaan de kleine versies samen in één PR (groep `klein`),
+Docusaurus als geheel in een tweede (de catalog zet elk `@docusaurus`-pakket
+op dezelfde versie), en Playwright en TypeScript elk in een eigen: een nieuwe
+Chromium kan een scherm anders meten, en een nieuwe TypeScript keurt code af
+die eerst goed was. Pyodide gaat niet mee: die upgrade is de procedure
+hierboven, en een PR van Dependabot kan de wheels niet committen. Een grote
+versie van React, Docusaurus, TypeScript of biome opent hij ook niet; dat is
+een bewuste stap. Een versie wacht een week na zijn release (`cooldown`).
+`packages/shared/dependabot.test.ts` pint die keuzes vast. Groene CI zegt niet
+alles: bekijk in de preview van zo'n PR een les met een oefenveld, een
+matplotlib-les van algorithms en een play-voorbeeld. Beveiligingsupdates
+staan hier los van: die zet je aan in de instellingen van de repo (Code
+security).
+
+Een PR van Dependabot draait met een token dat alleen mag lezen en zonder
+secrets. `build.yml` heeft die niet nodig; een workflow die op de branch
+moet committen (`pyodide-wheels`) kan dat daar niet.
+
 ## Browsers
 
 Voor welke browsers de sites gebouwd worden staat in één bestand,
