@@ -1,0 +1,109 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+// Dependabot opent elke maand pull requests voor nieuwere versies
+// (.github/dependabot.yml). Wat daar met een reden staat, pint deze test
+// vast: wie de regel weghaalt, krijgt een PR die groen kan zijn en toch iets
+// stukmaakt dat geen test ziet. Het bestand wordt als tekst gelezen, zonder
+// YAML-parser, net als build.yml in ci-setup.test.ts.
+
+const ROOT = new URL('../../', import.meta.url);
+const lees = (pad: string) => readFileSync(new URL(pad, ROOT), 'utf8');
+
+const config = lees('.github/dependabot.yml');
+const zonderCommentaar = config
+  .split('\n')
+  .filter((regel) => !/^\s*#/.test(regel))
+  .join('\n');
+
+/** Het blok van één ecosysteem: van zijn regel tot het volgende ecosysteem. */
+function ecosysteem(naam: string): string {
+  const begin = zonderCommentaar.indexOf(`- package-ecosystem: ${naam}\n`);
+  expect(begin, `ecosysteem ${naam}`).toBeGreaterThan(-1);
+  const rest = zonderCommentaar.slice(begin + 1);
+  const eind = rest.indexOf('\n  - package-ecosystem: ');
+  return eind === -1 ? rest : rest.slice(0, eind);
+}
+
+/** De regels van een lijst onder een sleutel, tot de inspringing terugvalt. */
+function lijst(blok: string, sleutel: string): string[] {
+  const regels = blok.split('\n');
+  const i = regels.findIndex((r) => r.trim() === `${sleutel}:`);
+  if (i === -1) return [];
+  const diepte = regels[i].search(/\S/);
+  const uit: string[] = [];
+  for (const regel of regels.slice(i + 1)) {
+    if (regel.trim() === '') continue;
+    if (regel.search(/\S/) <= diepte) break;
+    uit.push(regel.trim());
+  }
+  return uit;
+}
+
+const naam = (regel: string) => regel.replace(/^- /, '').replace(/^'(.*)'$/, '$1');
+
+describe('dependabot.yml', () => {
+  const npm = ecosysteem('npm');
+  const actions = ecosysteem('github-actions');
+
+  it('kijkt maandelijks, voor de hele workspace en voor de actions', () => {
+    for (const blok of [npm, actions]) expect(blok).toMatch(/\n {6}interval: monthly\n/);
+    expect(npm).toMatch(/\n {4}directory: \/\n/);
+  });
+
+  it('laat Pyodide staan: die upgrade is een eigen procedure', () => {
+    // De wheels, de Python-versie van de blokrunners en de service worker
+    // van play gaan mee (root-CLAUDE.md, Pyodide). Een PR van Dependabot
+    // kan de wheels ook niet committen: zijn token mag niet schrijven.
+    const regels = lijst(npm, 'ignore');
+    const i = regels.indexOf('- dependency-name: pyodide');
+    expect(i, 'pyodide onder ignore').toBeGreaterThan(-1);
+    // Zonder update-types eronder: elke versie, niet alleen de grote.
+    expect(regels[i + 1] ?? '').not.toMatch(/^update-types:/);
+    expect(lees('pnpm-workspace.yaml')).toMatch(/^ {2}pyodide: \d/m);
+  });
+
+  it('houdt elk @docusaurus-pakket in één groep, buiten de groep met de rest', () => {
+    // De catalog zet ze alle op dezelfde versie; een PR die er één ophoogt,
+    // bouwt niet.
+    const docusaurus = lijst(npm.slice(npm.indexOf('      docusaurus:')), 'patterns').map(naam);
+    expect(docusaurus).toEqual(['@docusaurus/*']);
+    const klein = npm.slice(npm.indexOf('      klein:'));
+    expect(lijst(klein, 'patterns').map(naam)).toEqual(['*']);
+    expect(lijst(klein, 'exclude-patterns').map(naam)).toContain('@docusaurus/*');
+    const catalog = [
+      ...lees('pnpm-workspace.yaml').matchAll(/^ {2}'(@docusaurus\/[^']+)': (\S+)$/gm),
+    ];
+    expect(catalog.length).toBeGreaterThan(5);
+    expect(new Set(catalog.map((m) => m[2])).size, 'één versie voor heel Docusaurus').toBe(1);
+  });
+
+  it('zet alleen kleine versies samen in één PR', () => {
+    const klein = npm.slice(npm.indexOf('      klein:'));
+    expect(lijst(klein, 'update-types').map(naam)).toEqual(['minor', 'patch']);
+  });
+
+  it('opent geen PR voor een grote versie van het fundament', () => {
+    const regels = lijst(npm, 'ignore');
+    for (const pakket of ['@docusaurus/*', 'react', 'react-dom', 'typescript', '@biomejs/biome']) {
+      const i = regels.findIndex((r) => naam(r.replace('dependency-name: ', '')) === pakket);
+      expect(i, pakket).toBeGreaterThan(-1);
+      expect(regels[i + 1], pakket).toBe("update-types: ['version-update:semver-major']");
+    }
+  });
+
+  it('noemt elke map met een eigen action', () => {
+    // `/` is alleen .github/workflows: een action in .github/actions/ die
+    // hier niet staat, houdt stil zijn oude versies van checkout en cache.
+    const mappen = lijst(actions, 'directories').map(naam);
+    expect(mappen).toContain('/');
+    const eigen = readdirSync(fileURLToPath(new URL('.github/actions', ROOT)), {
+      withFileTypes: true,
+    })
+      .filter((f) => f.isDirectory())
+      .map((f) => `/.github/actions/${f.name}`);
+    expect(eigen.length).toBeGreaterThan(0);
+    for (const map of eigen) expect(mappen).toContain(map);
+  });
+});
