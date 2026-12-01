@@ -124,8 +124,11 @@ export function UploadZone({
         ref={folderInputRef}
         type="file"
         multiple
-        // @ts-expect-error -- niet-standaard attribuut, wel breed ondersteund voor mapselectie
-        webkitdirectory=""
+        // Niet-standaard attribuut, wel breed ondersteund voor mapselectie.
+        // Als los object: @types/react kent het pas vanaf 19.3.3. Als gewoon
+        // attribuut keurt een oudere versie het af, en met @ts-expect-error
+        // erboven een nieuwere (de aanwijzing is dan overbodig).
+        {...({ webkitdirectory: '' } as Record<string, string>)}
         className={styles.hiddenInput}
         onChange={handleFileInputChange}
         // De knoppen erboven openen dit veld; zelf is het onzichtbaar. Zonder

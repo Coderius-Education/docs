@@ -26,13 +26,15 @@
     "@monaco-editor/react": "catalog:",
     "fflate": "^0.8.3",
     "idb-keyval": "catalog:",
-    "lucide-react": "^1.48.0"
+    "lucide-react": "^1.79.0"
   },
   "devDependencies": {
     "@docusaurus/core": "catalog:",
     "@docusaurus/module-type-aliases": "catalog:",
     "@types/react": "catalog:",
     "monaco-editor": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {

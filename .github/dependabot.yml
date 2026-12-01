@@ -32,6 +32,14 @@ updates:
       docusaurus:
         patterns:
           - '@docusaurus/*'
+      # Een addon van xterm hoort bij een versie van xterm zelf: addon-fit
+      # 0.11 is voor xterm 6 geschreven, en rekent de breedte van de
+      # schuifbalk anders uit dan xterm 5 hem tekent. In de groep klein kwam
+      # de addon los omhoog, terwijl xterm bleef staan (een grote versie gaat
+      # daar niet mee). In een eigen groep komen ze samen, als één PR.
+      xterm:
+        patterns:
+          - '@xterm/*'
       # Al het andere, zolang het geen grote versie is. Een grote versie
       # komt als eigen PR, zodat je ziet welk pakket CI rood maakt.
       klein:
@@ -39,6 +47,7 @@ updates:
           - '*'
         exclude-patterns:
           - '@docusaurus/*'
+          - '@xterm/*'
           # De schermmeting en de rooktests draaien in de Chromium van
           # Playwright: een nieuwe Chromium kan een scherm een paar pixels
           # anders tekenen. Als eigen PR zie je dat het daaraan ligt.
@@ -54,6 +63,10 @@ updates:
       # de wheels, de Python-versie van de blokrunners en de service worker
       # van play gaan mee, en het resultaat loop je in de preview na.
       - dependency-name: pyodide
+      # Monaco staat als gecommitte kopie in packages/editor/static/monaco
+      # (monaco-kopie.test.ts), en vanaf 0.53 is de distributie anders
+      # opgebouwd: een upgrade is de kopie opnieuw maken en de IDE nalopen.
+      - dependency-name: monaco-editor
       # Een grote versie van het fundament is een bewuste stap, geen
       # maandelijkse PR: React en Docusaurus horen bij elkaar, en een nieuwe
       # biome formatteert de hele repo opnieuw.

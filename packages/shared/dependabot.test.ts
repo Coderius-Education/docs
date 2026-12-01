@@ -131,6 +131,35 @@ describe('dependabot.yml', () => {
     }
   });
 
+  it('laat Monaco staan: de kopie in packages/editor gaat niet vanzelf mee', () => {
+    // De eerste PR van Dependabot zette 0.52 op 0.58: een andere opbouw van
+    // de distributie, en monaco-kopie.test.ts vond zijn bestanden niet meer.
+    const regels = lijst(npm, 'ignore');
+    const i = regels.indexOf('- dependency-name: monaco-editor');
+    expect(i, 'monaco-editor onder ignore').toBeGreaterThan(-1);
+    expect(regels[i + 1] ?? '').not.toMatch(/^update-types:/);
+  });
+
+  it('houdt xterm en zijn addons bij elkaar, buiten de groep met de rest', () => {
+    // De eerste run hoogde @xterm/addon-fit op naar 0.11 (voor xterm 6),
+    // terwijl de oefenterminal van linux op xterm 5 staat: de addon rekent de
+    // breedte van de schuifbalk dan anders uit dan xterm hem tekent. CI zag
+    // het niet.
+    const xterm = npm.slice(npm.indexOf('      xterm:'), npm.indexOf('      klein:'));
+    expect(lijst(xterm, 'patterns').map(naam)).toEqual(['@xterm/*']);
+    expect(lijst(xterm, 'update-types')).toEqual([]);
+    const klein = npm.slice(npm.indexOf('      klein:'));
+    expect(lijst(klein, 'exclude-patterns').map(naam)).toContain('@xterm/*');
+
+    // Welke addon-fit bij welke xterm hoort. Een nieuwe xterm: zoek in de
+    // release van xterm op welke addon erbij uitkwam, en zet hem erbij.
+    const HOORT_BIJ: Record<string, string> = { '5': '0.10', '6': '0.11' };
+    const linux = JSON.parse(lees('sites/informatica/linux/package.json')).dependencies;
+    const hoofd = linux['@xterm/xterm'].match(/\d+/)?.[0] ?? '';
+    expect(HOORT_BIJ[hoofd], `xterm ${hoofd}`).toBeDefined();
+    expect(linux['@xterm/addon-fit'].startsWith(`^${HOORT_BIJ[hoofd]}.`), 'addon-fit').toBe(true);
+  });
+
   it('noemt elke map met een eigen action', () => {
     // `/` is alleen .github/workflows: een action in .github/actions/ die
     // hier niet staat, houdt stil zijn oude versies van checkout en cache.
