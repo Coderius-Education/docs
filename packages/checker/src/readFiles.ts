@@ -127,12 +127,21 @@ function mimeTypeForPath(path: string): string {
   return IMAGE_MIME_TYPES[ext] ?? VIDEO_MIME_TYPES[ext] ?? 'application/octet-stream';
 }
 
+/**
+ * Bytes als inhoud van een Blob of File. Sinds TypeScript 5.7 is Uint8Array
+ * generiek: een gewone Uint8Array kan ook op gedeeld geheugen staan
+ * (SharedArrayBuffer), en dat neemt een Blob niet aan. Deze bytes komen uit
+ * een bestand of uit het uitpakken van een zip, dus nooit uit gedeeld
+ * geheugen.
+ */
+const alsDeel = (bytes: Uint8Array): BlobPart => bytes as BlobPart;
+
 function bytesToDataUrl(bytes: Uint8Array, mimeType: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = () => reject(reader.error ?? new Error('Kon bestand niet lezen.'));
-    reader.readAsDataURL(new Blob([bytes], { type: mimeType }));
+    reader.readAsDataURL(new Blob([alsDeel(bytes)], { type: mimeType }));
   });
 }
 
@@ -154,7 +163,7 @@ const browserVerkleiner: Verkleiner = async (bytes, mimeType) => {
   if (!browserKanVerkleinen()) return null;
   try {
     // createImageBitmap draait een staande telefoonfoto zelf rechtop (EXIF).
-    const beeld = await createImageBitmap(new Blob([bytes], { type: mimeType }));
+    const beeld = await createImageBitmap(new Blob([alsDeel(bytes)], { type: mimeType }));
     const schaal = Math.min(1, FOTO_RAND / Math.max(beeld.width, beeld.height));
     const breed = Math.max(1, Math.round(beeld.width * schaal));
     const hoog = Math.max(1, Math.round(beeld.height * schaal));
@@ -381,7 +390,11 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
     const binnen = echt[0];
     if (binnen.getBytes) {
       const naam = binnen.relativePath.split('/').pop() ?? binnen.relativePath;
-      return unzipToRawEntries(new File([await binnen.getBytes()], naam), opts, diepte + 1);
+      return unzipToRawEntries(
+        new File([alsDeel(await binnen.getBytes())], naam),
+        opts,
+        diepte + 1,
+      );
     }
   }
   return entries;
@@ -746,7 +759,10 @@ async function leesUpload(
       continue;
     }
     if (!e.getBytes) throw new LeesFout(`Kon ${e.relativePath} niet lezen.`);
-    const uitgepakt = await unzipToRawEntries(new File([await e.getBytes()], e.relativePath), opts);
+    const uitgepakt = await unzipToRawEntries(
+      new File([alsDeel(await e.getBytes())], e.relativePath),
+      opts,
+    );
     // Eén zip: zijn inhoud is het project. Meer bestanden: elke zip een eigen
     // map, zodat twee zips elkaars bestanden niet overschrijven.
     const voor =
