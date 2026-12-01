@@ -79,6 +79,44 @@ describe('dependabot.yml', () => {
     expect(new Set(catalog.map((m) => m[2])).size, 'één versie voor heel Docusaurus').toBe(1);
   });
 
+  it('de lockfile heeft één Docusaurus, die van de catalog', () => {
+    // De eerste PR van Dependabot (3.10.1 naar 3.10.2) hoogde de catalog op,
+    // maar liet in de lockfile de oude versie staan waar een bereik hem nog
+    // toeliet: de `*` van onze eigen packages en wat
+    // @easyops-cn/docusaurus-search-local meeneemt. Twee Docusaurussen door
+    // elkaar: de build van robotica stopte met "Invalid
+    // name=docusaurus-plugin-content-docs version number=3.10.1". Is deze
+    // test rood op een PR van Dependabot: draai op die branch `pnpm install`
+    // en `pnpm dedupe`, en commit de lockfile.
+    const catalog = lees('pnpm-workspace.yaml').match(/^ {2}'@docusaurus\/core': (\S+)$/m)?.[1];
+    expect(catalog).toMatch(/^\d+\.\d+\.\d+$/);
+    // Elk @docusaurus-pakket loopt met core mee, op react-loadable na: dat
+    // heeft een eigen nummering (6.x). Op naam uitgezonderd, niet op
+    // hoofdversie: een Docusaurus 2 die een bereik als `^2 || ^3` binnenhaalt,
+    // is ook een tweede Docusaurus.
+    const EIGEN_NUMMERING = ['react-loadable'];
+    const versies = new Set(
+      [...lees('pnpm-lock.yaml').matchAll(/^ {2}'@docusaurus\/([a-z-]+)@(\d+\.\d+\.\d+)[('"]/gm)]
+        .filter((m) => !EIGEN_NUMMERING.includes(m[1]))
+        .map((m) => m[2]),
+    );
+    expect([...versies]).toEqual([catalog]);
+  });
+
+  it('onze eigen packages volgen de Docusaurus van de catalog', () => {
+    // Met alleen een peerDependency `*` hield de lockfile ze op de oude
+    // versie; als devDependency `catalog:` gaan ze mee met de catalog.
+    const pakketten = readdirSync(fileURLToPath(new URL('packages', ROOT)), { withFileTypes: true })
+      .filter((f) => f.isDirectory())
+      .map((f) => ({ naam: f.name, json: JSON.parse(lees(`packages/${f.name}/package.json`)) }))
+      .filter((p) => p.json.peerDependencies?.['@docusaurus/core']);
+    expect(pakketten.map((p) => p.naam)).toEqual(
+      expect.arrayContaining(['shared', 'checker', 'editor', 'python-runner']),
+    );
+    for (const { naam: pakket, json } of pakketten)
+      expect(json.devDependencies?.['@docusaurus/core'], pakket).toBe('catalog:');
+  });
+
   it('zet alleen kleine versies samen in één PR', () => {
     const klein = npm.slice(npm.indexOf('      klein:'));
     expect(lijst(klein, 'update-types').map(naam)).toEqual(['minor', 'patch']);
