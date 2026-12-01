@@ -232,8 +232,8 @@ describe('voorraadTegelijk: niet meer jobs van voorraad dan er op de runners pas
   });
 
   // Precies wat er over is, was vier tegelijk. Bij een lege cache bouwt elke
-  // job zijn cursus zelf: veertien builds duurden zo tot 213 s na de start,
-  // en de run was pas na 265 s klaar. De helft is de ondergrens.
+  // job zijn cursus zelf: veertien builds duurden zo tot 222 s na de start,
+  // en de run was pas na 270 s klaar. De helft is de ondergrens (190 s).
   it('python en algoritmes in tien delen: de helft tegelijk, zodat het in twee rondes klaar is', () => {
     const opmaak = {
       [`${MAP.python}/src/css/custom.css`]: [[1, 1]] as [number, number][],

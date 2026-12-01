@@ -758,9 +758,10 @@ const LANGE_JOBS = 4;
  *
  * De korte jobs van `voorraad` (een cursus uit de cache, tien tot twintig
  * seconden) tellen niet mee: met hen erbij mat ook één les niet meer direct.
- * Ze krijgen wel eerst een runner, en een deel wacht daar twintig seconden
- * op. Python en algoritmes samen (tien delen, veertien jobs van `voorraad`):
- * 195 s, niet trager dan na de builds.
+ * Ze kregen wel vaak eerst een runner, en een deel wachtte daar twintig
+ * seconden op (python en algoritmes samen, tien delen en veertien jobs van
+ * `voorraad`: 195 s). Daarom draaien ze niet meer allemaal tegelijk, zie
+ * voorraadTegelijk.
  */
 const MAX_DIRECT = TEGELIJK - LANGE_JOBS;
 
@@ -820,8 +821,8 @@ function voorraadSites(p) {
  * De helft is de ondergrens voor een lege cache: dan bouwt elke job van
  * `voorraad` zijn cursus zelf, driekwart minuut in plaats van een kwart.
  * Met precies wat er over was (vier tegelijk) duurden veertien builds tot
- * 213 s na de start, wachtte cross-links daarop, en was de run pas na 265 s
- * klaar. Met de helft is het in twee rondes gedaan.
+ * 222 s na de start, wachtte cross-links daarop, en was de run pas na 270 s
+ * klaar. Met de helft is het in twee rondes gedaan: 190 s.
  *
  * @param {ReturnType<typeof plan>} p
  * @param {{ site: string }[]} matrix  de delen van schermenMatrix
