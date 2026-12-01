@@ -25,6 +25,7 @@ const { loadSettings, applySettings, deepMerge } = require('./managed-settings')
 const managedManifest = require('../plugins/managed-manifest');
 const sidebarManifest = require('../plugins/sidebar-manifest');
 const klasPlugin = require('../plugins/klas');
+const geenEmojiPlugin = require('../plugins/geen-emoji');
 const oudeOpslagPlugin = require('../plugins/oude-opslag');
 const leerdoelenPlugin = require('../plugins/leerdoelen');
 const { remarkLesTabs } = require('../plugins/les-tabs');
@@ -508,6 +509,9 @@ function createConfig(course = {}) {
       // klasweergave in de sidebar voor leerlingen.
       sidebarManifest,
       klasPlugin,
+      // De emoji-herkenning van Docusaurus draait niet op elke browser
+      // die wij beloven (plugins/geen-emoji.js).
+      geenEmojiPlugin,
       [transpileShared, { packages: sharedPackages }],
       mdxInspringing,
       cursussenRoute,

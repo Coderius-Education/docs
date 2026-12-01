@@ -336,24 +336,31 @@ moet committen (`pyodide-wheels`) kan dat daar niet.
 
 **De lockfile van een PR van Dependabot herbouw je in een schone map.**
 Dependabot werkt hem bij met `pnpm update`, en dat laat een oude versie staan
-waar een bereik hem nog toelaat. Bij de eerste run stonden er zo twee Reacts
-in (twintig testbestanden rood) en twee keer `@codemirror/state` (de editors
-van play en robotica laadden niet); `lockfile.test.ts` is dan rood.
-Herstellen: in een verse checkout zonder `node_modules` (een `git worktree`)
-de lockfile van main nemen en `pnpm install --lockfile-only` draaien. Een
-`node_modules` van een andere branch telt mee: pnpm neemt er varianten uit
-over. `pnpm dedupe` haalt dubbele versies ook weg, maar kiest daarbij de
-nieuwste die er is, ook een van gisteren. De wachttijd van een week geldt
+**De lockfile van een PR van Dependabot herbouw je in een schone map.**
+Dependabot werkt hem bij met `pnpm update`, en dat laat een oude versie staan
+waar een bereik hem nog toelaat. Bij de eerste run stonden er zo twee
+Docusaurussen in (de build van robotica stopte), twee Reacts (twintig
+testbestanden rood) en twee keer `@codemirror/state` (de editors van play en
+robotica laadden niet); `dependabot.test.ts` en `lockfile.test.ts` zijn dan
+rood. Herstellen: in een verse checkout zonder `node_modules` (een
+`git worktree`) de lockfile van main nemen en `pnpm install --lockfile-only`
+draaien. Een `node_modules` van een andere branch telt mee: pnpm nam er
+varianten uit over, acht kopieën van `@docusaurus/core` waar main er vier
+had. `pnpm dedupe` haalt weg wat een pakket van buiten nog op de oude versie
+houdt (Docusaurus 3.10.1 via de zoekplugin), maar kiest daarbij de nieuwste
+versie die er is, ook een van gisteren. De wachttijd van een week geldt
 alleen voor wat Dependabot voorstelt, niet voor wat pnpm binnen een bereik
-kiest: bij de eerste herbouw kwamen er achttien versies jonger dan een week
-mee. Met pnpm vanaf 10.16 houdt de installatie zich er wel aan:
+kiest: bij de eerste herbouw van de groep `klein` kwamen er achttien versies
+jonger dan een week mee. Met pnpm vanaf 10.16 houdt de installatie zich er
+wel aan:
 `npx pnpm@10.34.9 install --lockfile-only --config.minimum-release-age=10080`
 (met `npm_config_manage_package_manager_versions=false`, anders start hij de
 pnpm uit `packageManager`). De pnpm van de repo leest die lockfile daarna
-ongewijzigd. Onze eigen packages hebben React en `typescript` als
-devDependency uit de catalog (`lockfile.test.ts`, `pakketten.test.ts`): met
-alleen een peer `*` bleven ze op de oude React staan, en gaf dezelfde invoer
-wisselend vier of zes kopieën van `@docusaurus/core`.
+ongewijzigd. Onze eigen packages hebben Docusaurus, React en `typescript` als
+devDependency uit de catalog (`dependabot.test.ts`, `lockfile.test.ts`,
+`pakketten.test.ts`): met alleen een peer `*` bleven ze op de oude versie
+staan, en zonder `typescript` gaf dezelfde invoer wisselend vier of zes
+kopieën van `@docusaurus/core`.
 
 ## Browsers
 
@@ -1289,6 +1296,12 @@ stuk maakten, en wat een melding of doel zegt bij het geval ernaast:
   "3. Acties" maakte hij icoon "3" en titel ". Acties". Komt het icoon uit
   het label, dan krijgt de titel het hele label terug (`titel.jsx`; een
   `.js` in de themamap leest Rspack als script, en de build stopte).
+  Sinds Docusaurus 3.10.2 herkent hij een emoji met een regex met de
+  v-vlag, die Chrome pas vanaf 112 kent: op een oudere browser uit
+  `.browserslistrc` bleef elke overzichtspagina leeg. De herkenning draait
+  daarom niet meer: `plugins/geen-emoji.js` zet in de bundel een versie op
+  de plek van `emojiUtils.js` die nooit een emoji vindt
+  (`geen-emoji.test.ts`, ook voor een volgend bestand met zo'n regex).
 
 Een derde review vond vooral doelen die een goed antwoord afwezen of een
 fout antwoord goedkeurden:
