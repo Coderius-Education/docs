@@ -758,83 +758,6 @@ jobs:
           path: bundle
           if-no-files-found: error
 
-  # De schermen van een kleine wijziging, zonder op de job `build` te wachten.
-  #
-  # `schermen` wacht op de hele build-matrix, start dan pas een runner en
-  # haalt het artifact op. Bij een wijziging in één cursus (de meeste PR's)
-  # was dat het langste pad van de run: de check `build` was er na ruim twee
-  # minuten, waarvan het meten zelf twintig seconden. Deze job start meteen na
-  # `plan` en bouwt de cursus zelf; een build is byte voor byte gelijk aan die
-  # van de job `build`. Het plan kiest hem bij hoogstens een paar delen
-  # (schermenDirect in packages/shared/wijzigingen.js), en dan draait
-  # `schermen` niet. De stappen zijn die van `schermen`, op het artifact na
-  # (ci-setup.test.ts).
-  #
-  # De job staat hier, vóór `voorraad`: GitHub deelt de runners uit in de
-  # volgorde van dit bestand. Onder `voorraad` wachtte elk deel twintig
-  # seconden op de korte jobs die een cursus uit de cache halen.
-  schermen-direct:
-    name: schermen (${{ matrix.site }} ${{ matrix.deel }}/${{ matrix.delen }}, direct)
-    needs: plan
-    if: needs.plan.outputs.direct == 'true'
-    # Vast op 24.04, zoals `browser` (ci-setup.test.ts).
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.plan.outputs.schermen) }}
-    steps:
-      - uses: actions/checkout@v7
-
-      # Alleen de root: het script heeft Playwright nodig en de gebouwde site,
-      # niets uit de node_modules van de sites. De hele workspace installeren
-      # kostte hier 14 tot 22 seconden, in een job waar de check `build` op
-      # wacht.
-      - name: Node, pnpm en dependencies
-        uses: ./.github/actions/node-pnpm
-        with:
-          map: .
-
-      - name: Map en cache-sleutel van ${{ matrix.site }}
-        id: map
-        run: |
-          echo "dir=$(node scripts/sites-json.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
-          echo "sleutel=site-${{ runner.os }}-${{ matrix.site }}-$(node scripts/site-hash.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
-
-      # Een treffer als deze inhoud al eens gebouwd is (een herhaalde run).
-      - name: Uit de cache
-        id: cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ steps.map.outputs.dir }}/build
-          key: ${{ steps.map.outputs.sleutel }}
-
-      # Zonder comprimeren: deze job meet alleen. De build gaat niet naar de
-      # cache en niet naar de hostingbackend; dat doet de job `build`, die
-      # dezelfde cursus tegelijk bouwt en wel comprimeert.
-      - name: Build ${{ matrix.site }} (niet in de cache)
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          pnpm install --frozen-lockfile --filter "{./${{ steps.map.outputs.dir }}}..."
-          pnpm --filter "./${{ steps.map.outputs.dir }}" build
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: wijzigingen
-
-      - name: Chromium
-        # Met een grens en één herkansing, en zonder de lettertypen van apt,
-        # zoals in `browser`.
-        run: |
-          timeout 180 pnpm exec playwright install chromium ||
-            timeout 180 pnpm exec playwright install chromium
-          node -e "require('playwright').chromium.launch({ channel: 'chromium' }).then((b) => b.close())" && [ -n "$(fc-list ':charset=25b6')" ] ||
-            timeout 180 pnpm exec playwright install-deps chromium
-
-      - name: De schermen van ${{ matrix.site }} meten
-        run: node scripts/meet-les-tabs.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} --streng
-
   # De sites die deze wijziging niet raakt, voor cross-links: uit de cache van
   # een eerdere build (main vult hem bij elke push en elke nacht), en bij een
   # misser alsnog gebouwd. Bewust als `<site>-voorraad` en kort bewaard: de
@@ -1190,6 +1113,82 @@ jobs:
           pnpm install --frozen-lockfile --filter "{./${{ steps.map.outputs.dir }}}..."
           pnpm --filter "./${{ steps.map.outputs.dir }}" build
           node scripts/comprimeer.mjs "${{ steps.map.outputs.dir }}/build"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wijzigingen
+
+      - name: Chromium
+        # Met een grens en één herkansing, en zonder de lettertypen van apt,
+        # zoals in `browser`.
+        run: |
+          timeout 180 pnpm exec playwright install chromium ||
+            timeout 180 pnpm exec playwright install chromium
+          node -e "require('playwright').chromium.launch({ channel: 'chromium' }).then((b) => b.close())" && [ -n "$(fc-list ':charset=25b6')" ] ||
+            timeout 180 pnpm exec playwright install-deps chromium
+
+      - name: De schermen van ${{ matrix.site }} meten
+        run: node scripts/meet-les-tabs.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} --streng
+
+  # De schermen van een kleine wijziging, zonder op de job `build` te wachten.
+  #
+  # `schermen` wacht op de hele build-matrix, start dan pas een runner en
+  # haalt het artifact op. Bij een wijziging in één cursus (de meeste PR's)
+  # was dat het langste pad van de run: de check `build` was er na ruim twee
+  # minuten, waarvan het meten zelf twintig seconden. Deze job start meteen na
+  # `plan` en bouwt de cursus zelf; een build is byte voor byte gelijk aan die
+  # van de job `build`. Het plan kiest hem als de builds en de delen samen op
+  # de runners passen (schermenDirect in packages/shared/wijzigingen.js), en
+  # dan draait `schermen` niet. Bij een volle run wachtte een deel hier twee
+  # minuten op een runner; die meet na de builds. De plek in dit bestand
+  # maakt niet uit: vóór `voorraad` kregen de korte jobs daar toch eerst een
+  # runner (gemeten). De stappen zijn die van `schermen`, op het artifact na
+  # (ci-setup.test.ts).
+  schermen-direct:
+    name: schermen (${{ matrix.site }} ${{ matrix.deel }}/${{ matrix.delen }}, direct)
+    needs: plan
+    if: needs.plan.outputs.direct == 'true'
+    # Vast op 24.04, zoals `browser` (ci-setup.test.ts).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.schermen) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Alleen de root: het script heeft Playwright nodig en de gebouwde site,
+      # niets uit de node_modules van de sites. De hele workspace installeren
+      # kostte hier 14 tot 22 seconden, in een job waar de check `build` op
+      # wacht.
+      - name: Node, pnpm en dependencies
+        uses: ./.github/actions/node-pnpm
+        with:
+          map: .
+
+      - name: Map en cache-sleutel van ${{ matrix.site }}
+        id: map
+        run: |
+          echo "dir=$(node scripts/sites-json.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
+          echo "sleutel=site-${{ runner.os }}-${{ matrix.site }}-$(node scripts/site-hash.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
+
+      # Een treffer als deze inhoud al eens gebouwd is (een herhaalde run).
+      - name: Uit de cache
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.map.outputs.dir }}/build
+          key: ${{ steps.map.outputs.sleutel }}
+
+      # Zonder comprimeren: deze job meet alleen. De build gaat niet naar de
+      # cache en niet naar de hostingbackend; dat doet de job `build`, die
+      # dezelfde cursus tegelijk bouwt en wel comprimeert.
+      - name: Build ${{ matrix.site }} (niet in de cache)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "{./${{ steps.map.outputs.dir }}}..."
+          pnpm --filter "./${{ steps.map.outputs.dir }}" build
 
       - uses: actions/download-artifact@v8
         with:
