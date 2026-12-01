@@ -128,20 +128,112 @@ test:
   stappen dezelfde omgeving en dezelfde geschiedenis hebben: twee plannen
   die verschillen, testen iets anders dan er gebouwd wordt. De job draait
   dus altijd; raakt de wijziging geen test, dan slaat hij zijn stappen over.
-- **`schermen-direct` meet een kleine wijziging zonder op `build` te
-  wachten.** `schermen` wacht op de hele build-matrix en haalt het artifact
-  op; bij hoogstens `MAX_DIRECT` delen van cursussen die deze run bouwt,
-  kiest het plan `schermen-direct` (`schermenDirect` in `wijzigingen.js`):
-  die start meteen na `plan` en bouwt de cursus zelf, zonder comprimeren
-  (hij meet alleen). Het plan zet nooit allebei aan (`meten` en `direct`).
+- **`schermen-direct` meet zonder op `build` te wachten, als de builds en de
+  delen samen op de runners passen.** `schermen` wacht op de hele
+  build-matrix en haalt het artifact op; passen de builds en de delen van
+  cursussen die deze run bouwt naast de lange jobs op de twintig runners
+  (`MAX_DIRECT`, zestien), dan kiest het plan `schermen-direct`
+  (`schermenDirect` in `wijzigingen.js`): die start meteen na `plan` en bouwt
+  de cursus zelf, zonder comprimeren (hij meet alleen). Het plan zet nooit
+  allebei aan (`meten` en `direct`). Eerst lag de grens op drie delen; een
+  run met vijf cursussen duurde toen even lang als een volle. Een volle run
+  meet na de builds: direct stonden er na het plan 41 jobs klaar voor twintig
+  runners, en wachtte het laatste deel twee minuten.
 
 Gemeten met handmatige runs op de branch, van de start van de run tot de
 check `build`: één regel in een les van web 87 s (was 126 tot 148), één regel
 in `dependabot.yml` 85 s (was 288), één regel in de opmaak van linux, waarbij
-de hele cursus gemeten wordt, 122 s (was rond de 135). Een brede run blijft
-ruim vier minuten (264 s): daar bepalen de twintig delen van `schermen` de
-duur. Wat een smalle run nu nog kost, is de job `test` (een minuut, waarvan
-een kwart installeren) en vijf seconden per overgang naar een volgende job.
+de hele cursus gemeten wordt, 122 s (was rond de 135), en één regel in de
+opmaak van vijf cursussen, tien delen, 191 s (was 218 tot 233). Wat een
+smalle run nu nog kost, is de job `test` (een minuut, waarvan een kwart
+installeren) en vijf seconden per overgang naar een volgende job. In een run
+met een paar cursussen krijgen de korte jobs van `voorraad` eerst een runner,
+en wacht een deel daar twintig seconden op; de plek van de job in
+`build.yml` verandert dat niet (geprobeerd). De grens telt `voorraad` daarom
+niet mee: dan mat ook één les niet meer direct. Twee gevallen aan de rand,
+nagemeten: python en algoritmes samen, tien delen naast veertien jobs van
+`voorraad`, 195 s (in die run begon elke job twintig seconden laat; de
+gewone route was er naar schatting even lang of twintig seconden langer
+over), en vijf cursussen met een koude cache, waarbij `voorraad` elf
+cursussen bouwt, 223 s, gelijk aan de gewone route. Direct meten kost wel
+runners: elk deel bouwt zijn cursus zelf, bij algoritmes in zes delen zes
+keer, een halve minuut per deel.
+
+**Een volle run blijft ruim vier minuten** (250 tot 270 s). Het werk is
+samen 3400 tot 3800 seconden op twintig runners, en de twintig delen van
+`schermen` zijn daar 2100 tot 2350 van. Bij hun start lopen test, checks,
+blokken en fullstack nog, en willen browser, terminal, cross-links en de
+zestien jobs van `publiceer` ook een runner: zeven tot tien delen wachten,
+samen 250 tot 410 s. `publiceer` begrenzen op vier tegelijk (`max-parallel`)
+is geprobeerd en weer weggehaald: in twee runs wachtten de delen samen 275
+en 247 s en startte het laatste na 131 en 150 s, tegen 273 tot 408 s en 127
+tot 154 s zonder grens. Dat is geen verschil, en bij een run met veel builds
+en weinig meten wacht de check `build` dan op de laatste golf. Wat een volle
+run echt korter maakt, is meer runners of minder meten (1366×768 alleen
+'s nachts); minder delen maakt elk deel langer en wint niets.
+
+**Een build die al groen gemeten is, wordt niet opnieuw gemeten** (december
+2026). Een wijziging in de workflow, de planner of een test bouwt elke cursus
+byte voor byte gelijk aan de vorige keer, en mat daarna elk scherm opnieuw.
+Een deel van `schermen` (en van `schermen-direct`) rekent daarom eerst een
+vingerafdruk uit (`scripts/build-hash.mjs`, logica en tests in
+`packages/shared/build-hash.js`): de gebouwde site zoals de browser hem
+laadt, en de meter (het meetscript, `meet-selectie.js`, de uitzonderingen, de
+versie van Playwright en dus van Chromium, en de regel waarmee de workflow
+het script aanroept). Was een deel groen, dan bewaart het een merkje onder
+die vingerafdruk in de cache van GitHub; staat het merkje er al, dan slaat de
+job Chromium en het meten over. Wat vastligt, elk met een test:
+
+- **Alleen als de hele cursus gemeten wordt** (`heel`, dezelfde `heleSite`
+  als het plan en het meetscript). Bij een paar gewijzigde lessen is er
+  weinig te winnen, zegt een groene meting niets over de rest, en
+  controleert het meetscript ook of de les in de build staat.
+- **Het merkje komt alleen na een groene meting**: de twee stappen die het
+  maken, zijn de laatste van de job en hebben geen `always()`.
+- **De nachtelijke run en een handmatige volle run meten altijd**
+  (`ALTIJD_METEN`), ook met een merkje. Zo valt op wat buiten de vingerafdruk
+  veranderde (een lettertype op de runner), en is er een run om de meting
+  zelf te klokken.
+- **De commit van de build telt niet mee.** Twee manifesten voor
+  docs-management dragen hem (`MET_COMMIT`; `buildCommit` in de plugins), en
+  zonder die uitzondering was geen build ooit gelijk aan een vorige. De rest
+  van die bestanden telt wel. Een nieuwe plugin met `buildCommit` maakt
+  `build-hash.test.ts` rood.
+- **Wat comprimeren erbij zet, telt niet mee** (`.gz`, `.br`):
+  `schermen-direct` comprimeert niet, en meet dezelfde site.
+- **Een service worker bewaart die manifesten niet vooraf.** De PWA van play
+  zette van elk bestand een revisie in `sw.js`, ook van de twee manifesten:
+  `sw.js` was bij elke commit anders, de build van play dus ook, en elke
+  deploy gaf een leerling een nieuwe service worker. Ze staan nu in
+  `globIgnores` (`pwa.test.ts`, en `build-hash.test.ts` voor elke site met
+  een PWA).
+- **Twee plugins die tegelijk globale data melden, leggen hun plek vast.**
+  Docusaurus zet wat een plugin in `allContentLoaded` meldt in
+  `globalData.json` in de volgorde waarin de plugins toevallig klaar zijn.
+  Linux heeft er twee (begrippen en werkvormen): de volgorde wisselde per
+  build, en daarmee `main.js` en elke pagina. Beide melden nu in
+  `contentLoaded` een lege plek, en die volgorde is die van de plugins
+  (`globale-data.test.ts`). Een nieuwe plugin met `setGlobalData` in
+  `allContentLoaded` doet hetzelfde.
+- **Een wijziging aan de meter meet alles** (`PER_JOB.schermen` in
+  `wijzigingen.js` noemt ook `build-hash.js`), en geeft een nieuwe
+  vingerafdruk: dan bestaat er nog geen merkje.
+
+Een merkje van een PR is alleen in die PR te zien; een merkje van main (elke
+push, en elke nacht) in elke PR. Het merkje hoort bij een deel (`2van6`): een
+run die een cursus anders verdeelt dan de run die hem mat, meet hem opnieuw.
+Gemeten op de PR, volle runs waarin aan de cursussen niets veranderde: 141,
+170 en 176 s tot de check `build`, tegen 250 tot 300 s. Een deel dat zijn
+merkje vindt, is na 12 tot 35 s klaar, en de twintig delen kosten samen 410
+tot 460 seconden op de runners in plaats van 2100 tot 2350. Wat zo'n run dan
+nog bepaalt, zijn test, checks, blokken en de rooktests. Lokaal, tien
+cursussen twee keer gebouwd met een andere commit: tien keer dezelfde
+vingerafdruk. Vindt een run geen merkje waar je er een verwachtte,
+kijk dan in het log van de stap De vingerafdruk: het script zet daar per
+groep bestanden (een bestand in de root, een map op het tweede niveau) een
+korte vingerafdruk neer. Twee runs naast elkaar laten zien welke map
+verschilt. Zo vielen `sw.js` van play en `main.js` van linux op: in de
+eerste runs maten juist die twee cursussen elke keer opnieuw.
 
 Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
 met main draait dan alles): start de workflow met de hand, zet `volledig` uit

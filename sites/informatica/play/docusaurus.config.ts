@@ -53,7 +53,21 @@ export default createConfig({
         // weglaat) nog eens op een verzoek waar de route van sw.js al op
         // antwoordde: een InvalidStateError per bestand. De standaard
         // (**/node_modules/**/*) blijft erbij.
-        injectManifestConfig: { globIgnores: ['**/node_modules/**/*', 'pyodide/**'] },
+        //
+        // Ook niet de twee manifesten voor docs-management: daar staat de
+        // commit van de build in, dus hun revisie in sw.js was bij elke
+        // commit anders. Zo kreeg elke leerling bij elke deploy een nieuwe
+        // service worker, ook als er aan de cursus niets veranderde, en was
+        // geen build van play gelijk aan een vorige (build-hash.js). Een
+        // leerling heeft ze offline niet nodig.
+        injectManifestConfig: {
+          globIgnores: [
+            '**/node_modules/**/*',
+            'pyodide/**',
+            'effective-settings.json',
+            'sidebar-manifest.json',
+          ],
+        },
         pwaHead: [
           { tagName: 'link', rel: 'icon', href: '/img/merk/play-tegel.svg' },
           { tagName: 'meta', name: 'theme-color', content: '#1a1a2e' },

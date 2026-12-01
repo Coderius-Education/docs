@@ -104,10 +104,16 @@ const PER_JOB = {
   // wijziging niet bouwt: de job haalt die build uit de cache. Eerst mat hij
   // dan alleen de geraakte cursussen, en met alleen het script gewijzigd
   // geen enkele: de job viel weg en de check build was groen.
+  //
+  // Ook wat beslist of een meting wordt overgeslagen (build-hash.js): een
+  // fout daarin laat een cursus stil ongemeten, dus dan meet hij alles, en
+  // met een andere vingerafdruk van de meter bestaat er nog geen merkje.
   schermen: [
     'scripts/meet-les-tabs.mjs',
     'scripts/meet-les-tabs-uitzonderingen.json',
     'packages/shared/meet-selectie.js',
+    'scripts/build-hash.mjs',
+    'packages/shared/build-hash.js',
   ],
 };
 
@@ -730,6 +736,60 @@ function schermenMatrix(p, { siteMappen, lesAantallen, leesBron }) {
     );
 }
 
+/** Zoveel jobs draait GitHub tegelijk voor deze repo. */
+const TEGELIJK = 20;
+
+/**
+ * De jobs die naast de builds en het meten een minuut of langer een runner
+ * bezet houden: test, checks, blokken en fullstack.
+ */
+const LANGE_JOBS = 4;
+
+/**
+ * Zoveel builds en delen samen meet de job `schermen-direct` hoogstens: wat
+ * er naast de lange jobs op de runners past. Elk deel bouwt de cursus daar
+ * zelf, en een deel dat op een runner wacht, wint niets.
+ *
+ * Gemeten met handmatige runs (december 2026). Vijf cursussen in tien delen:
+ * 191 s, tegen 218 tot 233 s met de gewone job. Alle zestien cursussen in
+ * twintig delen: 300 s, tegen 250 tot 265 s. Daar stonden er na het plan 41
+ * jobs klaar voor twintig runners, kregen de builds de eerste, en wachtte het
+ * laatste deel 119 s. Een volle run meet dus na de builds, zoals eerst.
+ *
+ * De korte jobs van `voorraad` (een cursus uit de cache, tien tot twintig
+ * seconden) tellen niet mee: met hen erbij mat ook één les niet meer direct.
+ * Ze krijgen wel eerst een runner, en een deel wacht daar twintig seconden
+ * op. Python en algoritmes samen (tien delen, veertien jobs van `voorraad`):
+ * 195 s, niet trager dan na de builds.
+ */
+const MAX_DIRECT = TEGELIJK - LANGE_JOBS;
+
+/**
+ * Meet deze run de schermen direct, zonder op de job `build` te wachten?
+ *
+ * De job `schermen` wacht op de hele build-matrix en haalt dan het artifact
+ * op. Bij een wijziging in een paar cursussen (de meeste PR's) was dat het
+ * kritieke pad: plan, de langste build (een minuut), een job opstarten, het
+ * artifact ophalen, en dan pas meten. `schermen-direct` start meteen na
+ * `plan` en bouwt de cursus zelf (een build is byte voor byte gelijk, zie
+ * Docusaurus Faster): het meten begint een halve minuut tot een minuut
+ * eerder. Alleen als de builds en de delen samen op de runners passen
+ * (MAX_DIRECT), en alleen voor cursussen die deze run bouwt: een cursus uit
+ * de cache (de meting zelf veranderde) komt van `voorraad`, en daar wacht
+ * `schermen` op.
+ *
+ * @param {ReturnType<typeof plan>} p
+ * @param {{ site: string }[]} matrix  de delen van schermenMatrix
+ */
+function schermenDirect(p, matrix) {
+  // Uitdrukkelijk, en niet alleen via de telling hieronder: dat een volle run
+  // niet past, hangt anders aan het aantal cursussen in de registry.
+  if (p.volledig) return false;
+  if (matrix.length === 0) return false;
+  if (p.sites.length + matrix.length > MAX_DIRECT) return false;
+  return matrix.every((deel) => p.sites.includes(deel.site));
+}
+
 /**
  * De sites waarvan de job `voorraad` de build in de cache zet: voor
  * cross-links elke ongewijzigde site, en voor `schermen` elke cursus die hij
@@ -739,35 +799,6 @@ function schermenMatrix(p, { siteMappen, lesAantallen, leesBron }) {
  * @param {ReturnType<typeof plan>} p
  * @returns {string[]}
  */
-/**
- * Zoveel delen meet de job `schermen-direct` hoogstens. Meer delen, dan de
- * gewone job `schermen`: elk deel bouwt de cursus hier zelf, en bij een brede
- * run staan er al meer jobs klaar dan GitHub er tegelijk draait.
- */
-const MAX_DIRECT = 3;
-
-/**
- * Meet deze run de schermen direct, zonder op de job `build` te wachten?
- *
- * De job `schermen` wacht op de hele build-matrix en haalt dan het artifact
- * op. Bij een wijziging in één cursus (de meeste PR's) was dat het kritieke
- * pad: plan, de build van die cursus (40 s), een job opstarten, het artifact
- * ophalen, en dan pas meten; de check `build` was er na ruim twee minuten.
- * `schermen-direct` start meteen na `plan` en bouwt de cursus zelf (een build
- * is byte voor byte gelijk, zie Docusaurus Faster): het meten begint een
- * halve minuut eerder. Alleen bij een paar delen, en alleen voor cursussen
- * die deze run bouwt: een cursus uit de cache (de meting zelf veranderde)
- * komt van `voorraad`, en daar wacht `schermen` op.
- *
- * @param {ReturnType<typeof plan>} p
- * @param {{ site: string }[]} matrix  de delen van schermenMatrix
- */
-function schermenDirect(p, matrix) {
-  if (p.volledig || p.schermen.alles) return false;
-  if (matrix.length === 0 || matrix.length > MAX_DIRECT) return false;
-  return matrix.every((deel) => p.sites.includes(deel.site));
-}
-
 function voorraadSites(p) {
   return p.ongewijzigd.filter((id) => p.jobs.crosslinks || p.schermen.sites.includes(id));
 }
@@ -825,6 +856,8 @@ module.exports = {
   GEWICHT_ZONDER_TABS,
   lesGewicht,
   schermenMatrix,
+  TEGELIJK,
+  LANGE_JOBS,
   MAX_DIRECT,
   schermenDirect,
   voorraadSites,

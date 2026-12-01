@@ -241,8 +241,9 @@ function outputs(p) {
     schermen: JSON.stringify(matrix),
     // Ook de cursussen die `schermen` uit de cache meet (voorraadSites).
     voorraad: JSON.stringify(voorraadSites(p)),
-    // Wie meet: de job `schermen` (na de builds) of, bij een paar delen,
-    // `schermen-direct` (meteen na het plan). Nooit allebei.
+    // Wie meet: de job `schermen` (na de builds) of, als de builds en de
+    // delen samen op de runners passen, `schermen-direct` (meteen na het
+    // plan). Nooit allebei.
     meten: p.schermen.sites.length > 0 && !direct,
     direct,
   };

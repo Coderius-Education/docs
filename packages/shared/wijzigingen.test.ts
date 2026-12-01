@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { alleSiteMappen } from '@coderius/shared/sites';
@@ -6,11 +7,13 @@ import { controleer } from '@coderius/shared/stijl';
 import {
   GEWICHT_ZONDER_TABS,
   HEEL_BESTAND,
+  LANGE_JOBS,
   LESSEN_PER_DEEL,
   MAX_BESTANDEN,
   MAX_DELEN,
   MAX_DIRECT,
   MAX_SCHERMEN,
+  TEGELIJK,
   binnenWijziging,
   ciKeuze,
   cursussenMetTabbladen,
@@ -35,6 +38,7 @@ import { describe, expect, it } from 'vitest';
 // registry (een site die verhuist moet hier niet stil uit de matrix vallen).
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const require = createRequire(import.meta.url);
 const SITES = alleSiteMappen();
 const MAP = Object.fromEntries(SITES.map((s) => [s.id, s.dir]));
 const ALLE_MAPPEN = [
@@ -142,7 +146,7 @@ describe('overlap', () => {
   });
 });
 
-describe('schermenDirect: een kleine wijziging meet zonder op de build te wachten', () => {
+describe('schermenDirect: meten zonder op de build te wachten, als het op de runners past', () => {
   const les = `${MAP.python}/docs/02-variabelen/01-les.md`;
   const smal = () => planVoor({ [les]: [[3, 3]] }, [MAP.python]);
   const deel = (site: string, n = 1) =>
@@ -152,21 +156,49 @@ describe('schermenDirect: een kleine wijziging meet zonder op de build te wachte
     const p = smal();
     expect(p.sites).toEqual(['python']);
     expect(schermenDirect(p, deel('python'))).toBe(true);
-    expect(schermenDirect(p, deel('python', MAX_DIRECT))).toBe(true);
   });
 
-  it('meer delen dan MAX_DIRECT: de gewone job, na de builds', () => {
-    expect(schermenDirect(smal(), deel('python', MAX_DIRECT + 1))).toBe(false);
+  it('de builds en de delen passen samen op de runners, naast de lange jobs', () => {
+    expect(MAX_DIRECT).toBe(TEGELIJK - LANGE_JOBS);
+    const p = smal();
+    const vrij = MAX_DIRECT - p.sites.length;
+    expect(schermenDirect(p, deel('python', vrij))).toBe(true);
+    expect(schermenDirect(p, deel('python', vrij + 1))).toBe(false);
+  });
+
+  it('vijf cursussen in tien delen: direct (191 s, tegen 218 tot 233 s)', () => {
+    const sites = ['web', 'play', 'fullstack', 'robotica', 'godot'];
+    const opmaak = Object.fromEntries(
+      sites.map((id) => [`${MAP[id]}/src/css/custom.css`, [[1, 1]] as [number, number][]]),
+    );
+    const p = planVoor(
+      opmaak,
+      sites.map((id) => MAP[id]),
+    );
+    expect(p.sites.slice().sort()).toEqual(sites.slice().sort());
+    const delen = [
+      ...deel('fullstack', 4),
+      ...deel('web'),
+      ...deel('robotica', 2),
+      ...deel('play', 2),
+      ...deel('godot'),
+    ];
+    expect(schermenDirect(p, delen)).toBe(true);
   });
 
   it('niets te meten: geen van beide', () => {
     expect(schermenDirect(smal(), [])).toBe(false);
   });
 
-  it('een volledige run meet na de builds', () => {
+  it('een volledige run meet na de builds (direct: 300 s, tegen 250 tot 265 s)', () => {
+    // Elke cursus wordt gebouwd, dus direct kan. Maar dan staan er na het
+    // plan 41 jobs klaar voor twintig runners, en wacht een deel twee minuten.
     const p = planVoor({ 'pnpm-lock.yaml': [[1, 1]] }, []);
     expect(p.volledig).toBe(true);
     expect(schermenDirect(p, deel('python'))).toBe(false);
+    // Ook als er minder cursussen zijn dan de grens: de regel is 'een volle
+    // run', niet 'toevallig te veel sites'.
+    expect(schermenDirect({ ...p, sites: ['python'] }, deel('python'))).toBe(false);
   });
 
   it('een cursus die deze run niet bouwt, komt uit de cache van voorraad', () => {
@@ -601,6 +633,8 @@ describe('plan', () => {
     'scripts/meet-les-tabs.mjs',
     'scripts/meet-les-tabs-uitzonderingen.json',
     'packages/shared/meet-selectie.js',
+    'scripts/build-hash.mjs',
+    'packages/shared/build-hash.js',
   ])('de schermen: alleen %s gewijzigd meet toch elke cursus met tabbladen', (pad) => {
     const metTabbladen = ['web', 'linux'];
     const geraakt = pad.startsWith('packages/shared/')
@@ -615,6 +649,25 @@ describe('plan', () => {
       metTabbladen,
     });
     expect(p.schermen).toMatchObject({ sites: ['web', 'linux'], alles: true });
+  });
+
+  // De vingerafdruk van de meter (build-hash.js) en de planner noemen
+  // dezelfde bestanden: wat de meting bepaalt, meet bij een wijziging alles.
+  // Een bestand dat alleen in METER staat, gaf een nieuwe vingerafdruk maar
+  // geen meting van de cursussen die deze run niet bouwt.
+  it('elk bestand van de meter meet bij een wijziging alles, of is globaal', () => {
+    const { METER } = require('./build-hash.js');
+    for (const pad of METER as string[]) {
+      const p = plan({
+        bestanden: { [pad]: [[1, 1]] },
+        geraakt: pad.startsWith('packages/shared/') ? ['packages/shared', MAP.web, MAP.linux] : [],
+        alleMappen: ALLE_MAPPEN,
+        sites: SITES,
+        tests: [],
+        metTabbladen: ['web', 'linux'],
+      });
+      expect(p.volledig || p.schermen.alles, pad).toBe(true);
+    }
   });
 
   // Een package en een les samen: de les veranderde, maar speling.ts kan elke

@@ -114,7 +114,11 @@ export declare function schermenMatrix(
     leesBron?: (pad: string) => string | null;
   },
 ): { site: string; deel: number; delen: number }[];
-/** Zoveel delen meet `schermen-direct` hoogstens. */
+/** Zoveel jobs draait GitHub tegelijk voor deze repo. */
+export declare const TEGELIJK: number;
+/** De jobs die naast de builds en het meten lang een runner bezet houden. */
+export declare const LANGE_JOBS: number;
+/** Zoveel builds en delen samen meet `schermen-direct` hoogstens. */
 export declare const MAX_DIRECT: number;
 /** Meet deze run de schermen direct, zonder op de job `build` te wachten? */
 export declare function schermenDirect(p: Plan, matrix: { site: string }[]): boolean;

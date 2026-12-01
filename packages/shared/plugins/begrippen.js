@@ -77,6 +77,16 @@ module.exports = function begrippenPlugin(context) {
   lees(bestand);
   return {
     name: NAAM,
+    // De plek van deze data in globalData.json ligt hier vast. Docusaurus zet
+    // wat een plugin in allContentLoaded meldt in de volgorde waarin de
+    // plugins toevallig klaar zijn, en wat in contentLoaded gemeld is in de
+    // volgorde van de plugins. Met twee plugins die pas in allContentLoaded
+    // iets melden (linux: begrippen en werkvormen) wisselde de volgorde per
+    // build, en daarmee main.js en elke pagina: geen build van linux was
+    // zeker gelijk aan de vorige (globale-data.test.ts).
+    contentLoaded({ actions }) {
+      actions.setGlobalData({});
+    },
     async allContentLoaded({ allContent, actions }) {
       actions.setGlobalData(koppelLessen(lees(bestand), docsVan(allContent)));
     },
