@@ -108,7 +108,8 @@ hetzelfde voor de oefenterminal van linux (`scripts/rooktest-linux.mjs`: Tab
 vult aan, ook na Esc en wegklikken; Esc en dan Tab gaat naar de knop
 Volgende; het antwoord uit de les vinkt elk doel af; met een open antwoord
 blijven de terminal en zijn doelen in beeld, en schuift het antwoord in zijn
-eigen vak).
+eigen vak; naast de terminal staat geen lege schuifbalk, en het wiel schuift
+terug in wat er stond).
 
 **De job `test` draait `vitest related`, en dat loopt de imports af zonder
 mocks.** Een test die een onderdeel met `vi.mock` vervangt, is in `pnpm test`
@@ -321,7 +322,11 @@ opgebouwd. Upgraden is de versie in de catalog ophogen, `pnpm --filter
 @coderius/editor copy:monaco`, `monaco-kopie.test.ts` bijwerken en de IDE in
 de preview nalopen. xterm en zijn addons komen samen in een eigen PR (groep
 `xterm`): addon-fit 0.11 hoort bij xterm 6, en kwam in de groep `klein` los
-omhoog terwijl de oefenterminal van linux op xterm 5 staat. Een grote
+omhoog terwijl de oefenterminal van linux nog op xterm 5 stond. xterm 6
+schuift met een eigen schuifbalk en laat het oude vak eromheen staan: zonder
+twee regels in de opmaak van de terminal stond er een zwarte rand omheen en,
+met de schuifbalken van Windows, een lege witte schuifbalk ernaast. CI zag
+dat niet; het stond alleen in beeld. Een grote
 versie van React, Docusaurus, TypeScript of biome opent hij ook niet; dat is
 een bewuste stap. Een versie wacht een week na zijn release (`cooldown`).
 `packages/shared/dependabot.test.ts` pint die keuzes vast. Groene CI zegt niet
