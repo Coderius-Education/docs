@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+// Van sommige pakketten mag er maar één versie in de workspace staan. Twee
+// Reacts geven "Cannot read properties of null (reading 'useContext')", twee
+// @codemirror/state "Unrecognized extension value in extension set": elk
+// onderdeel draait dan tegen een andere kopie dan de pagina eromheen.
+//
+// Een PR van Dependabot hoogt een versie op waar hij genoemd staat, en laat
+// in de lockfile de oude staan waar een bereik hem nog toelaat (de eerste
+// run, december 2026: 20 testbestanden rood door twee Reacts). Is deze test
+// rood op zo'n PR, draai dan op die branch `pnpm install` en `pnpm dedupe`,
+// en commit de lockfile.
+
+const lock = readFileSync(new URL('../../pnpm-lock.yaml', import.meta.url), 'utf8');
+const pakketten = lock.slice(lock.indexOf('\npackages:\n'), lock.indexOf('\nsnapshots:\n'));
+
+function versies(naam: string): string[] {
+  const uit = new Set<string>();
+  for (const m of pakketten.matchAll(/^ {2}'?((?:@[^@/'\s]+\/)?[^@'\s]+)@([^:'\s]+)'?:$/gm))
+    if (m[1] === naam) uit.add(m[2]);
+  return [...uit].sort();
+}
+
+const EEN_VERSIE = [
+  'react',
+  'react-dom',
+  'scheduler',
+  '@codemirror/state',
+  '@codemirror/view',
+  '@codemirror/language',
+  '@lezer/common',
+  '@lezer/highlight',
+  'monaco-editor',
+];
+
+describe('pnpm-lock.yaml', () => {
+  it('leest de lockfile', () => {
+    // Zonder pakketten slaagt de test hieronder op niets.
+    expect(pakketten.length).toBeGreaterThan(10000);
+    expect(versies('react').length).toBeGreaterThan(0);
+  });
+
+  it.each(EEN_VERSIE)('heeft één versie van %s', (naam) => {
+    expect(versies(naam), naam).toHaveLength(1);
+  });
+});

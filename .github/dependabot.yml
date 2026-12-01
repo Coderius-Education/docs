@@ -54,6 +54,10 @@ updates:
       # de wheels, de Python-versie van de blokrunners en de service worker
       # van play gaan mee, en het resultaat loop je in de preview na.
       - dependency-name: pyodide
+      # Monaco staat als gecommitte kopie in packages/editor/static/monaco
+      # (monaco-kopie.test.ts), en vanaf 0.53 is de distributie anders
+      # opgebouwd: een upgrade is de kopie opnieuw maken en de IDE nalopen.
+      - dependency-name: monaco-editor
       # Een grote versie van het fundament is een bewuste stap, geen
       # maandelijkse PR: React en Docusaurus horen bij elkaar, en een nieuwe
       # biome formatteert de hele repo opnieuw.

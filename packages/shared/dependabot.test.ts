@@ -93,6 +93,15 @@ describe('dependabot.yml', () => {
     }
   });
 
+  it('laat Monaco staan: de kopie in packages/editor gaat niet vanzelf mee', () => {
+    // De eerste PR van Dependabot zette 0.52 op 0.58: een andere opbouw van
+    // de distributie, en monaco-kopie.test.ts vond zijn bestanden niet meer.
+    const regels = lijst(npm, 'ignore');
+    const i = regels.indexOf('- dependency-name: monaco-editor');
+    expect(i, 'monaco-editor onder ignore').toBeGreaterThan(-1);
+    expect(regels[i + 1] ?? '').not.toMatch(/^update-types:/);
+  });
+
   it('noemt elke map met een eigen action', () => {
     // `/` is alleen .github/workflows: een action in .github/actions/ die
     // hier niet staat, houdt stil zijn oude versies van checkout en cache.

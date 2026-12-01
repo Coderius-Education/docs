@@ -124,7 +124,7 @@ export function UploadZone({
         ref={folderInputRef}
         type="file"
         multiple
-        // @ts-expect-error -- niet-standaard attribuut, wel breed ondersteund voor mapselectie
+        // Niet-standaard attribuut, wel breed ondersteund voor mapselectie.
         webkitdirectory=""
         className={styles.hiddenInput}
         onChange={handleFileInputChange}
