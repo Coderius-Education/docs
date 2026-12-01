@@ -201,6 +201,12 @@ job Chromium en het meten over. Wat vastligt, elk met een test:
   `build-hash.test.ts` rood.
 - **Wat comprimeren erbij zet, telt niet mee** (`.gz`, `.br`):
   `schermen-direct` comprimeert niet, en meet dezelfde site.
+- **Een service worker bewaart die manifesten niet vooraf.** De PWA van play
+  zette van elk bestand een revisie in `sw.js`, ook van de twee manifesten:
+  `sw.js` was bij elke commit anders, de build van play dus ook, en elke
+  deploy gaf een leerling een nieuwe service worker. Ze staan nu in
+  `globIgnores` (`pwa.test.ts`, en `build-hash.test.ts` voor elke site met
+  een PWA).
 - **Een wijziging aan de meter meet alles** (`PER_JOB.schermen` in
   `wijzigingen.js` noemt ook `build-hash.js`), en geeft een nieuwe
   vingerafdruk: dan bestaat er nog geen merkje.
@@ -209,7 +215,11 @@ Een merkje van een PR is alleen in die PR te zien; een merkje van main (elke
 push, en elke nacht) in elke PR. Het merkje hoort bij een deel (`2van6`): een
 run die een cursus anders verdeelt dan de run die hem mat, meet hem opnieuw.
 Lokaal, tien cursussen twee keer gebouwd met een andere commit: tien keer
-dezelfde vingerafdruk.
+dezelfde vingerafdruk. Vindt een run geen merkje waar je er een verwachtte,
+kijk dan in het log van de stap De vingerafdruk: het script zet daar per
+groep bestanden (een bestand in de root, een map op het tweede niveau) een
+korte vingerafdruk neer. Twee runs naast elkaar laten zien welke map
+verschilt. Zo viel `sw.js` van play op.
 
 Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
 met main draait dan alles): start de workflow met de hand, zet `volledig` uit
