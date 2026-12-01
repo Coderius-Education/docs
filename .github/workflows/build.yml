@@ -260,6 +260,20 @@ jobs:
           read -ra argumenten <<< "$(node scripts/wijzigingen.mjs vitest changed.json)"
           pnpm exec vitest "${argumenten[@]}"
 
+      # De tests zonder `vi` en zonder DOM delen een proces (project `gedeeld`
+      # in vitest.config.ts). Een test die een global of een pakket van buiten
+      # blijvend verandert, raakt dan het bestand dat erna in hetzelfde proces
+      # komt, en welk bestand dat is, wisselt per run. Elke nacht daarom alles
+      # in één proces en in een andere volgorde: zo valt zo'n test binnen een
+      # dag op, in plaats van af en toe in een PR. Het getal van de dag is de
+      # volgorde: `--sequence.seed=<getal>` speelt hem na.
+      - name: Tests in een willekeurige volgorde (elke nacht)
+        if: steps.plan.outputs.test == 'true' && github.event_name == 'schedule'
+        run: |
+          volgorde="$(date -u +%Y%m%d)"
+          echo "Volgorde: --sequence.seed=$volgorde"
+          pnpm exec vitest run --project gedeeld --maxWorkers=1 --sequence.shuffle.files --sequence.seed="$volgorde"
+
       # De selectie van --alleen in de blokrunners (scripts/alleen.py).
       - name: Test (blokrunners)
         if: steps.plan.outputs.test == 'true'
@@ -555,9 +569,18 @@ jobs:
   # gewijzigde regel raken (`--regels`). Een melding over meer regels (een
   # alinea) telt als één ervan gewijzigd is. De woordenlijst, de
   # cspell-config of de stijlregels gewijzigd: alles.
+  #
+  # Wacht op de builds, al gebruikt hij ze niet. In een volle run willen na
+  # `plan` de zestien builds, test, checks, blokken en fullstack een runner:
+  # twintig, precies wat GitHub tegelijk geeft. Met `tekst` erbij wachtte één
+  # build een halve minuut op een runner (in twee runs die van home en die van
+  # ide), en op de hele matrix wachten cross-links, de rooktests en het meten
+  # van de schermen. Deze job telt niet mee voor de check `build` en kan dus
+  # het best wachten (ci-poort.test.ts).
   tekst:
-    needs: plan
-    if: needs.plan.outputs.tekst == 'true'
+    needs: [plan, build]
+    if: >-
+      !cancelled() && needs.plan.outputs.tekst == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -1372,3 +1395,38 @@ jobs:
           oordeel schermen "$SCHERMEN" "$NODIG_SCHERMEN"
           oordeel schermen-direct "$SCHERMEN_DIRECT" "$NODIG_SCHERMEN_DIRECT"
           exit $fout
+
+  # Een rode nachtelijke run meldt zich: hij opent een issue, zet er bij een
+  # volgende rode nacht een regel onder en sluit het bij de eerstvolgende
+  # groene (packages/shared/nachtmelding.js). Eerst stond een rode nacht
+  # alleen in de lijst van Actions. Bij een handmatige volle run draait de
+  # melding droog: hij haalt de issues en de jobs op en zegt wat hij zou doen,
+  # zonder te schrijven. Zo blijkt het ophalen te werken voordat een nacht
+  # rood is. Alleen deze job mag issues schrijven.
+  nachtmelding:
+    needs: build-klaar
+    if: >-
+      always() && (github.event_name == 'schedule'
+      || (github.event_name == 'workflow_dispatch' && inputs.volledig))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Node
+        uses: ./.github/actions/node-pnpm
+        with:
+          pnpm: 'false'
+          store: 'false'
+          install: 'false'
+
+      - name: Rood melden, groen sluiten
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          UITKOMST: ${{ needs.build-klaar.result }}
+          DROOG: ${{ github.event_name != 'schedule' && '--droog' || '' }}
+        run: node scripts/nachtmelding.mjs $DROOG
