@@ -18,6 +18,9 @@
   "dependencies": {
     "@coderius/shared": "workspace:*"
   },
+  "devDependencies": {
+    "typescript": "catalog:"
+  },
   "peerDependencies": {
     "@docusaurus/core": "*",
     "prism-react-renderer": "*",

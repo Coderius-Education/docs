@@ -884,9 +884,11 @@ jobs:
       !cancelled() && needs.plan.outputs.browser == 'true'
       && (needs.build.result == 'success' || needs.build.result == 'skipped')
     # Vast op 24.04, niet ubuntu-latest: op 2 november 2026 werd latest
-    # Ubuntu 26.04, en Playwright 1.56.1 installeert daar geen Chromium
-    # ("Playwright does not support chromium on ubuntu26.04-x64"). Naar latest
-    # kan pas met een Playwright die 26.04 kent (ci-setup.test.ts).
+    # Ubuntu 26.04, en Playwright 1.56.1 installeerde daar geen Chromium
+    # ("Playwright does not support chromium on ubuntu26.04-x64"). De job
+    # blijft op een vaste Ubuntu (ci-setup.test.ts): de schermmeting is op
+    # dit image geijkt, en een nieuwer image is een bewuste stap, met een
+    # volledige meting ernaast.
     runs-on: ubuntu-24.04
     env:
       GEBOUWD: ${{ contains(fromJSON(needs.plan.outputs.sites), 'python') }}
@@ -1032,8 +1034,7 @@ jobs:
     needs: [plan, build, voorraad]
     if: >-
       !cancelled() && needs.plan.outputs.meten == 'true'
-    # Vast op 24.04, zoals `browser`: Playwright 1.56.1 installeert op 26.04
-    # geen Chromium (ci-setup.test.ts).
+    # Vast op 24.04, zoals `browser` (ci-setup.test.ts).
     runs-on: ubuntu-24.04
     # Een deel is in anderhalf tot twee minuten klaar; wat een half uur
     # duurt, hangt.
