@@ -803,6 +803,37 @@ function voorraadSites(p) {
   return p.ongewijzigd.filter((id) => p.jobs.crosslinks || p.schermen.sites.includes(id));
 }
 
+/** Zoveel jobs van `voorraad` draaien er minstens tegelijk. */
+const MIN_VOORRAAD = 3;
+
+/**
+ * Hoeveel jobs van `voorraad` tegelijk draaien (`max-parallel`): wat er op
+ * de runners over is naast de lange jobs, de builds en de delen die direct
+ * meten.
+ *
+ * Elke ongewijzigde cursus heeft een eigen job van tien tot twintig seconden,
+ * bij een wijziging in een paar cursussen veertien stuks. Ze startten
+ * allemaal tegelijk met de builds en de delen van `schermen-direct`, kregen
+ * eerst een runner, en dan wachtte het meten: in de run met python en
+ * algoritmes (tien delen) begonnen zes delen 15 tot 20 s later. Wie op
+ * `voorraad` wacht (cross-links, en `schermen` na de builds), wacht ook op
+ * de builds, en die duren langer. Is er ruimte, zoals bij één les, dan
+ * draaien ze allemaal tegelijk, zoals eerst.
+ *
+ * Niet minder dan MIN_VOORRAAD: bij een lege cache bouwt een job van
+ * `voorraad` de cursus zelf, en dan is de rij lang.
+ *
+ * @param {ReturnType<typeof plan>} p
+ * @param {{ site: string }[]} matrix  de delen van schermenMatrix
+ * @returns {number}
+ */
+function voorraadTegelijk(p, matrix) {
+  const aantal = voorraadSites(p).length;
+  const direct = schermenDirect(p, matrix) ? matrix.length : 0;
+  const vrij = TEGELIJK - LANGE_JOBS - p.sites.length - direct;
+  return Math.max(1, Math.min(aantal, Math.max(MIN_VOORRAAD, vrij)));
+}
+
 /**
  * Wat `plan --ci` doet bij deze gebeurtenis van GitHub. Eerst stond dit als
  * shell in de job `plan`. De job `test` rekent het plan nu ook zelf uit (zo
@@ -861,4 +892,6 @@ module.exports = {
   MAX_DIRECT,
   schermenDirect,
   voorraadSites,
+  MIN_VOORRAAD,
+  voorraadTegelijk,
 };

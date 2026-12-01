@@ -79,6 +79,7 @@ jobs:
       meten: ${{ steps.plan.outputs.meten }}
       direct: ${{ steps.plan.outputs.direct }}
       voorraad: ${{ steps.plan.outputs.voorraad }}
+      tegelijk: ${{ steps.plan.outputs.tegelijk }}
     steps:
       # De hele geschiedenis, maar zonder blobs: git merge-base en pnpm's
       # `[<base>]`-filter hebben alleen commits en trees nodig, en git diff
@@ -797,6 +798,10 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # Niet meer tegelijk dan er naast de builds, het directe meten en de
+      # lange jobs op de runners past (voorraadTegelijk in wijzigingen.js).
+      # Eerst startten ze alle veertien tegelijk, en wachtte het meten.
+      max-parallel: ${{ fromJSON(needs.plan.outputs.tegelijk) }}
       matrix:
         site: ${{ fromJSON(needs.plan.outputs.voorraad) }}
     steps:
