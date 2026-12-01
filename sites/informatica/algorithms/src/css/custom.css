@@ -19,5 +19,3 @@
 .markdown details > summary::marker {
   color: var(--ifm-color-primary);
 }
-
-/* proef: een CI-run met twee grote cursussen meten */

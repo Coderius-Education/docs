@@ -149,7 +149,15 @@ smalle run nu nog kost, is de job `test` (een minuut, waarvan een kwart
 installeren) en vijf seconden per overgang naar een volgende job. In een run
 met een paar cursussen krijgen de korte jobs van `voorraad` eerst een runner,
 en wacht een deel daar twintig seconden op; de plek van de job in
-`build.yml` verandert dat niet (geprobeerd).
+`build.yml` verandert dat niet (geprobeerd). De grens telt `voorraad` daarom
+niet mee: dan mat ook één les niet meer direct. Twee gevallen aan de rand,
+nagemeten: python en algoritmes samen, tien delen naast veertien jobs van
+`voorraad`, 195 s (in die run begon elke job twintig seconden laat; de
+gewone route was er naar schatting even lang of twintig seconden langer
+over), en vijf cursussen met een koude cache, waarbij `voorraad` elf
+cursussen bouwt, 223 s, gelijk aan de gewone route. Direct meten kost wel
+runners: elk deel bouwt zijn cursus zelf, bij algoritmes in zes delen zes
+keer, een halve minuut per deel.
 
 **Een volle run blijft ruim vier minuten** (250 tot 270 s). Het werk is
 samen 3400 tot 3800 seconden op twintig runners, en de twintig delen van

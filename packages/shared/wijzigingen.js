@@ -749,6 +749,12 @@ const LANGE_JOBS = 4;
  * twintig delen: 300 s, tegen 250 tot 265 s. Daar stonden er na het plan 41
  * jobs klaar voor twintig runners, kregen de builds de eerste, en wachtte het
  * laatste deel 119 s. Een volle run meet dus na de builds, zoals eerst.
+ *
+ * De korte jobs van `voorraad` (een cursus uit de cache, tien tot twintig
+ * seconden) tellen niet mee: met hen erbij mat ook één les niet meer direct.
+ * Ze krijgen wel eerst een runner, en een deel wacht daar twintig seconden
+ * op. Python en algoritmes samen (tien delen, veertien jobs van `voorraad`):
+ * 195 s, niet trager dan na de builds.
  */
 const MAX_DIRECT = TEGELIJK - LANGE_JOBS;
 
