@@ -79,6 +79,38 @@ describe('dependabot.yml', () => {
     expect(new Set(catalog.map((m) => m[2])).size, 'één versie voor heel Docusaurus').toBe(1);
   });
 
+  it('de lockfile heeft één Docusaurus, die van de catalog', () => {
+    // De eerste PR van Dependabot (3.10.1 naar 3.10.2) hoogde de catalog op,
+    // maar liet in de lockfile de oude versie staan waar een bereik hem nog
+    // toeliet: de `*` van onze eigen packages en wat
+    // @easyops-cn/docusaurus-search-local meeneemt. Twee Docusaurussen door
+    // elkaar: de build van robotica stopte met "Invalid
+    // name=docusaurus-plugin-content-docs version number=3.10.1". Is deze
+    // test rood op een PR van Dependabot: draai op die branch `pnpm install`
+    // en `pnpm dedupe`, en commit de lockfile.
+    const catalog = lees('pnpm-workspace.yaml').match(/^ {2}'@docusaurus\/core': (\S+)$/m)?.[1];
+    expect(catalog).toMatch(/^\d+\.\d+\.\d+$/);
+    // @docusaurus/react-loadable heeft een eigen nummering (6.x): alleen
+    // wat met de hoofdversie van core meeloopt, telt.
+    const hoofd = catalog?.split('.')[0];
+    const versies = new Set(
+      [...lees('pnpm-lock.yaml').matchAll(/^ {2}'@docusaurus\/[a-z-]+@(\d+\.\d+\.\d+)[('"]/gm)]
+        .map((m) => m[1])
+        .filter((versie) => versie.split('.')[0] === hoofd),
+    );
+    expect([...versies]).toEqual([catalog]);
+  });
+
+  it('onze eigen packages volgen de Docusaurus van de catalog', () => {
+    // Met alleen een peerDependency `*` hield de lockfile ze op de oude
+    // versie; als devDependency `catalog:` gaan ze mee met de catalog.
+    for (const pakket of ['shared', 'checker', 'editor', 'python-runner']) {
+      const json = JSON.parse(lees(`packages/${pakket}/package.json`));
+      expect(json.peerDependencies?.['@docusaurus/core'], pakket).toBe('*');
+      expect(json.devDependencies?.['@docusaurus/core'], pakket).toBe('catalog:');
+    }
+  });
+
   it('zet alleen kleine versies samen in één PR', () => {
     const klein = npm.slice(npm.indexOf('      klein:'));
     expect(lijst(klein, 'update-types').map(naam)).toEqual(['minor', 'patch']);

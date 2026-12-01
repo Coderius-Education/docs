@@ -180,7 +180,12 @@ describe('klassen en de rest van de repo', () => {
       // Zoals DocCard: zonder emoji in het label het reserve-icoon.
       return kaartTitel({ label }, rest.trim(), emoji ?? '📄️');
     };
-    expect(extractLeadingEmoji('3. Acties').emoji).toBe('3');
+    // Tot en met Docusaurus 3.10.1 gaf dit '3'; 3.10.2 telt een cijfer niet
+    // meer als emoji. De kaart moet in beide gevallen het hele label tonen.
+    expect(['3', null]).toContain(extractLeadingEmoji('3. Acties').emoji);
+    // Ook als Docusaurus het cijfer er wel afhaalt, zoals 3.10.1 deed.
+    expect(kaartTitel({ label: '3. Acties' }, '. Acties', '3')).toBe('3. Acties');
+    expect(kaartTitel({ label: '#1 Bovenaan' }, '1 Bovenaan', '#')).toBe('#1 Bovenaan');
     expect(kaart('3. Acties')).toBe('3. Acties');
     expect(kaart('#1 Bovenaan')).toBe('#1 Bovenaan');
     expect(kaart('Voor de eerste keer Python?')).toBe('Voor de eerste keer Python?');

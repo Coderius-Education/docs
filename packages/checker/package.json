@@ -31,6 +31,7 @@
     "jspdf": "^4.2.1"
   },
   "devDependencies": {
+    "@docusaurus/core": "catalog:",
     "@docusaurus/module-type-aliases": "catalog:",
     "@types/react": "catalog:",
     "typescript": "catalog:",

@@ -29,6 +29,7 @@
     "lucide-react": "^1.48.0"
   },
   "devDependencies": {
+    "@docusaurus/core": "catalog:",
     "@docusaurus/module-type-aliases": "catalog:",
     "@types/react": "catalog:",
     "monaco-editor": "catalog:",

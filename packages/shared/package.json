@@ -129,6 +129,8 @@
     "typecheck": "tsc"
   },
   "devDependencies": {
+    "@docusaurus/core": "catalog:",
+    "@docusaurus/preset-classic": "catalog:",
     "@fontsource/atkinson-hyperlegible-mono": "5.3.0",
     "@fontsource/literata": "5.3.0",
     "opentype.js": "2.0.0"
