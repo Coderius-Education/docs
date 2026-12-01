@@ -22,7 +22,7 @@
     "@easyops-cn/docusaurus-search-local": "catalog:",
     "@mdx-js/react": "catalog:",
     "clsx": "catalog:",
-    "postcss": "^8.5.15",
+    "postcss": "^8.5.33",
     "prism-react-renderer": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

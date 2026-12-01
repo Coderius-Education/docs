@@ -23,22 +23,22 @@
     "@docusaurus/preset-classic": "catalog:",
     "@leaphy-robotics/leaphy-blocks": "4.0.0",
     "@mdx-js/react": "catalog:",
-    "@uiw/react-codemirror": "^4.25.10",
+    "@uiw/react-codemirror": "^4.25.12",
     "blockly": "^12.5.1",
     "clsx": "catalog:",
-    "lucide-react": "^1.48.0",
+    "lucide-react": "^1.79.0",
     "prism-react-renderer": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "three": "^0.182.0"
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@docusaurus/module-type-aliases": "catalog:",
     "@docusaurus/tsconfig": "catalog:",
     "@docusaurus/types": "catalog:",
-    "@types/three": "^0.182.0",
-    "sharp": "^0.34.5",
-    "tsx": "^4.23.12",
+    "@types/three": "^0.187.0",
+    "sharp": "^0.35.5",
+    "tsx": "^4.23.15",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
