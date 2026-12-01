@@ -163,10 +163,10 @@ describe('schermenDirect: een kleine wijziging meet zonder op de build te wachte
     expect(schermenDirect(smal(), [])).toBe(false);
   });
 
-  it('een volledige run meet na de builds', () => {
+  it('een volledige run bouwt elke cursus, en meet dus ook direct', () => {
     const p = planVoor({ 'pnpm-lock.yaml': [[1, 1]] }, []);
     expect(p.volledig).toBe(true);
-    expect(schermenDirect(p, deel('python'))).toBe(false);
+    expect(schermenDirect(p, deel('python'))).toBe(true);
   });
 
   it('een cursus die deze run niet bouwt, komt uit de cache van voorraad', () => {

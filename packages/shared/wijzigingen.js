@@ -744,7 +744,7 @@ function schermenMatrix(p, { siteMappen, lesAantallen, leesBron }) {
  * gewone job `schermen`: elk deel bouwt de cursus hier zelf, en bij een brede
  * run staan er al meer jobs klaar dan GitHub er tegelijk draait.
  */
-const MAX_DIRECT = 3;
+const MAX_DIRECT = 20;
 
 /**
  * Meet deze run de schermen direct, zonder op de job `build` te wachten?
@@ -763,7 +763,6 @@ const MAX_DIRECT = 3;
  * @param {{ site: string }[]} matrix  de delen van schermenMatrix
  */
 function schermenDirect(p, matrix) {
-  if (p.volledig || p.schermen.alles) return false;
   if (matrix.length === 0 || matrix.length > MAX_DIRECT) return false;
   return matrix.every((deel) => p.sites.includes(deel.site));
 }
