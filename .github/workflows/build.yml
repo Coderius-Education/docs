@@ -1117,11 +1117,6 @@ jobs:
           pnpm --filter "./${{ steps.map.outputs.dir }}" build
           node scripts/comprimeer.mjs "${{ steps.map.outputs.dir }}/build"
 
-      # TIJDELIJK: welk bestand van linux verschilt tussen twee runs?
-      - name: Proef, de bestanden van linux
-        if: matrix.site == 'linux'
-        run: cd "${{ steps.map.outputs.dir }}/build" && find . -type f ! -name '*.gz' ! -name '*.br' | sort | xargs sha256sum
-
       - uses: actions/download-artifact@v8
         with:
           name: wijzigingen

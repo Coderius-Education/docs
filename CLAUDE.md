@@ -207,6 +207,14 @@ job Chromium en het meten over. Wat vastligt, elk met een test:
   deploy gaf een leerling een nieuwe service worker. Ze staan nu in
   `globIgnores` (`pwa.test.ts`, en `build-hash.test.ts` voor elke site met
   een PWA).
+- **Twee plugins die tegelijk globale data melden, leggen hun plek vast.**
+  Docusaurus zet wat een plugin in `allContentLoaded` meldt in
+  `globalData.json` in de volgorde waarin de plugins toevallig klaar zijn.
+  Linux heeft er twee (begrippen en werkvormen): de volgorde wisselde per
+  build, en daarmee `main.js` en elke pagina. Beide melden nu in
+  `contentLoaded` een lege plek, en die volgorde is die van de plugins
+  (`globale-data.test.ts`). Een nieuwe plugin met `setGlobalData` in
+  `allContentLoaded` doet hetzelfde.
 - **Een wijziging aan de meter meet alles** (`PER_JOB.schermen` in
   `wijzigingen.js` noemt ook `build-hash.js`), en geeft een nieuwe
   vingerafdruk: dan bestaat er nog geen merkje.
@@ -214,12 +222,18 @@ job Chromium en het meten over. Wat vastligt, elk met een test:
 Een merkje van een PR is alleen in die PR te zien; een merkje van main (elke
 push, en elke nacht) in elke PR. Het merkje hoort bij een deel (`2van6`): een
 run die een cursus anders verdeelt dan de run die hem mat, meet hem opnieuw.
-Lokaal, tien cursussen twee keer gebouwd met een andere commit: tien keer
-dezelfde vingerafdruk. Vindt een run geen merkje waar je er een verwachtte,
+Gemeten op de PR, volle runs waarin aan de cursussen niets veranderde: 141,
+170 en 176 s tot de check `build`, tegen 250 tot 300 s. Een deel dat zijn
+merkje vindt, is na 12 tot 35 s klaar, en de twintig delen kosten samen 410
+tot 460 seconden op de runners in plaats van 2100 tot 2350. Wat zo'n run dan
+nog bepaalt, zijn test, checks, blokken en de rooktests. Lokaal, tien
+cursussen twee keer gebouwd met een andere commit: tien keer dezelfde
+vingerafdruk. Vindt een run geen merkje waar je er een verwachtte,
 kijk dan in het log van de stap De vingerafdruk: het script zet daar per
 groep bestanden (een bestand in de root, een map op het tweede niveau) een
 korte vingerafdruk neer. Twee runs naast elkaar laten zien welke map
-verschilt. Zo viel `sw.js` van play op.
+verschilt. Zo vielen `sw.js` van play en `main.js` van linux op: in de
+eerste runs maten juist die twee cursussen elke keer opnieuw.
 
 Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
 met main draait dan alles): start de workflow met de hand, zet `volledig` uit
