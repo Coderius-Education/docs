@@ -18,4 +18,18 @@ describe('de PWA van play', () => {
     expect(pwa, 'plugin-pwa staat in de config').toBeDefined();
     expect(pwa?.[1].injectManifestConfig?.globIgnores).toContain('pyodide/**');
   });
+
+  // In deze twee manifesten staat de commit van de build. In de precache was
+  // hun revisie in sw.js bij elke commit anders: elke deploy gaf elke leerling
+  // een nieuwe service worker, ook zonder wijziging aan de cursus, en CI mat
+  // de schermen van play bij elke run opnieuw (packages/shared/build-hash.js).
+  // Na de build controleren: build/sw.js noemt ze niet.
+  it('laat de manifesten met de commit van de build buiten de precache', () => {
+    const pwa = (config.plugins as PluginEntry[]).find(
+      (p) => Array.isArray(p) && p[0] === '@docusaurus/plugin-pwa',
+    ) as [string, { injectManifestConfig?: { globIgnores?: string[] } }] | undefined;
+    const overslaan = pwa?.[1].injectManifestConfig?.globIgnores ?? [];
+    expect(overslaan).toContain('effective-settings.json');
+    expect(overslaan).toContain('sidebar-manifest.json');
+  });
 });

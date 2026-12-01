@@ -15,6 +15,7 @@ const {
   bestandenIn,
   buildHash,
   meterHash,
+  overzicht,
   sleutel,
   zonderCommit,
 } = require('./build-hash.js');
@@ -168,6 +169,63 @@ describe('MET_COMMIT: elk bestand waar de commit van de build in staat', () => {
       .filter(Boolean)
       .filter((pad) => !pad.startsWith('packages/shared/plugins/') && !pad.endsWith('.test.ts'));
     expect(elders).toEqual([]);
+  });
+});
+
+describe('MET_COMMIT en een service worker', () => {
+  // Een PWA zet van elk bestand in zijn precache een revisie in sw.js. Met de
+  // manifesten erbij was sw.js bij elke commit anders, en dat bestand laadt
+  // de browser wel: de build van play was nooit gelijk aan een vorige.
+  it('een site met een PWA houdt die manifesten buiten de precache', () => {
+    const configs = execFileSync('git', ['ls-files', 'sites/**/docusaurus.config.ts'], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    })
+      .split('\n')
+      .filter(Boolean)
+      .filter((pad) => readFileSync(join(ROOT, pad), 'utf8').includes('plugin-pwa'));
+    expect(configs).toContain('sites/informatica/play/docusaurus.config.ts');
+    for (const pad of configs) {
+      const bron = readFileSync(join(ROOT, pad), 'utf8');
+      const overslaan = bron.match(/globIgnores:\s*\[([^\]]*)\]/)?.[1] ?? '';
+      for (const bestand of MET_COMMIT as string[]) {
+        expect(overslaan, `${pad}: ${bestand}`).toContain(`'${bestand}'`);
+      }
+    }
+  });
+});
+
+describe('overzicht: waar twee builds verschillen', () => {
+  it('een groep per bestand in de root en per map op het tweede niveau', () => {
+    const groepen = overzicht(build(SITE)).map(([groep]: [string, string]) => groep);
+    expect(groepen).toEqual([
+      'assets/css',
+      'assets/js',
+      'docs/les',
+      'effective-settings.json',
+      'index.html',
+      'sidebar-manifest.json',
+    ]);
+  });
+
+  it('alleen de groep met de wijziging verandert, en de commit telt ook hier niet', () => {
+    const per = (bestanden: Record<string, string>) =>
+      Object.fromEntries(overzicht(build(bestanden)) as [string, string][]);
+    const voor = per(SITE);
+    const na = per({
+      ...SITE,
+      'docs/les/index.html': '<h1>Les</h1><p>Anders.</p>',
+      'effective-settings.json': JSON.stringify({
+        version: 1,
+        commit: 'bbb',
+        dirty: false,
+        site: 'x',
+      }),
+      'index.html.br': 'br',
+    });
+    const anders = Object.keys(voor).filter((groep) => voor[groep] !== na[groep]);
+    expect(anders).toEqual(['docs/les']);
+    expect(Object.keys(na)).toEqual(Object.keys(voor));
   });
 });
 

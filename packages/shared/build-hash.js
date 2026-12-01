@@ -112,6 +112,28 @@ function buildHash(map) {
 }
 
 /**
+ * De vingerafdruk per groep bestanden: een bestand in de root, of een map op
+ * het tweede niveau (`docs/terminal`, `assets/js`). Het script zet dit in het
+ * log van de job. Vindt een run geen merkje waar je er een verwachtte, leg
+ * dan de lijsten van de twee runs naast elkaar: de groep die verschilt, is
+ * waar de build niet gelijk was.
+ *
+ * @param {string} map de map `build` van de site
+ * @returns {[string, string][]} groep en de eerste twaalf tekens van zijn vingerafdruk
+ */
+function overzicht(map) {
+  /** @type {Map<string, import('node:crypto').Hash>} */
+  const groepen = new Map();
+  for (const rel of bestandenIn(map)) {
+    if (AFGELEID.test(rel)) continue;
+    const groep = rel.split('/').slice(0, 2).join('/');
+    if (!groepen.has(groep)) groepen.set(groep, createHash('sha256'));
+    groepen.get(groep)?.update(`${rel}\0${sha(zonderCommit(rel, readFileSync(join(map, rel))))}\n`);
+  }
+  return [...groepen].map(([groep, h]) => [groep, h.digest('hex').slice(0, 12)]);
+}
+
+/**
  * De regels van de workflow die het meetscript aanroepen: met andere vlaggen
  * meet hetzelfde script iets anders.
  *
@@ -175,6 +197,7 @@ module.exports = {
   zonderCommit,
   bestandenIn,
   buildHash,
+  overzicht,
   aanroepen,
   meterHash,
   sleutel,

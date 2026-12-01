@@ -23,7 +23,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { buildHash, meterHash, sleutel } = require('../packages/shared/build-hash.js');
+const { buildHash, meterHash, overzicht, sleutel } = require('../packages/shared/build-hash.js');
 const { heleSite } = require('../packages/shared/meet-selectie.js');
 const { siteDir } = require('../packages/shared/sites.js');
 
@@ -80,5 +80,9 @@ console.error(
     ? `De hele cursus wordt gemeten (${reden}): een groene meting van deze build geldt opnieuw.`
     : 'Alleen de gewijzigde lessen worden gemeten: geen merkje, en niets overslaan.',
 );
+// Voor wie twee runs naast elkaar legt (overzicht in build-hash.js).
+console.error(`De build van ${site}, per groep bestanden:`);
+for (const [groep, hash] of overzicht(build)) console.error(`  ${hash}  ${groep}`);
+console.error(`De meter: ${meterHash(ROOT).slice(0, 12)}`);
 console.log(`sleutel=${uit}`);
 console.log(`heel=${reden ? 'true' : 'false'}`);
