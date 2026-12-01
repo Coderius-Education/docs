@@ -530,9 +530,11 @@ describe('een build die al groen gemeten is, wordt niet opnieuw gemeten', () => 
 
   it.each(JOBS)('%s: de vingerafdruk komt van de build die er staat, vóór het meten', (job) => {
     const lijst = stappen(job);
-    const laatsteBuild = lijst.findLastIndex(
-      (s) => /\/build(?!-hash)/.test(s.tekst) || /pnpm --filter "[^"]+" build/.test(s.tekst),
-    );
+    // De laatste stap die de build neerzet: het artifact, de cache of de build zelf.
+    const laatsteBuild = lijst
+      .map((s) => /\/build(?!-hash)/.test(s.tekst) || /pnpm --filter "[^"]+" build/.test(s.tekst))
+      .lastIndexOf(true);
+    expect(laatsteBuild).toBeGreaterThan(-1);
     const plan = lijst.findIndex((s) => s.tekst.includes('name: wijzigingen'));
     const afdruk = stap(job, 'De vingerafdruk van de build');
     expect(afdruk.i).toBeGreaterThan(laatsteBuild);
