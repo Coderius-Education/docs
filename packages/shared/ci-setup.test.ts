@@ -446,7 +446,7 @@ describe('de job schermen meet in delen', () => {
 // cursus zelf. Het plan kiest één van de twee jobs (schermenDirect); meten ze
 // allebei, dan is er iets dubbel, en meet geen van beide, dan is de check
 // groen zonder meting.
-describe('de job schermen-direct meet een kleine wijziging zonder op build te wachten', () => {
+describe('de job schermen-direct meet zonder op build te wachten', () => {
   const kop = (job: string) => {
     const begin = workflow.indexOf(`\n  ${job}:\n`);
     return workflow.slice(begin, workflow.indexOf('\n    steps:\n', begin));

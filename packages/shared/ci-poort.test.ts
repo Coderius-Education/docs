@@ -50,20 +50,6 @@ describe('de poort naar de hostingbackend', () => {
     expect(elders).not.toMatch(/name: \$\{\{ matrix\.site \}\}-static/);
   });
 
-  // Bij een brede run stonden er zestien jobs `publiceer` klaar op het moment
-  // dat de twintig delen van `schermen` een runner zochten, en GitHub draait
-  // er twintig tegelijk. Elke job duurt vijf tot vijftien seconden, maar een
-  // deel dat daarop wacht, schuift het eind van de run op: de delen wachtten
-  // samen 270 tot 410 s, en met vier tegelijk 235 s. De jobs die het werk
-  // doen waar de run op wacht, hebben zo'n grens juist niet.
-  it('publiceer houdt hoogstens vier runners bezet; build en schermen geen grens', () => {
-    const grens = /^ {6}max-parallel: (\d+)$/m;
-    expect(Number(job('publiceer').match(grens)?.[1])).toBe(4);
-    for (const naam of ['build', 'schermen', 'schermen-direct', 'voorraad']) {
-      expect(job(naam), naam).not.toMatch(grens);
-    }
-  });
-
   // Een rode test die iemand later opnieuw draait, laat `publiceer` daarna
   // de bundle uit de eerste poging ophalen. Eerst bleef die één dag bestaan:
   // na een weekend publiceerde de herhaling niets meer. De test zelf heeft

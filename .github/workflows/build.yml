@@ -737,11 +737,6 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      # Hoogstens vier tegelijk. Een job hier duurt vijf tot vijftien
-      # seconden, maar bij een brede run stonden er zestien tegelijk klaar op
-      # het moment dat de twintig delen van `schermen` een runner zochten
-      # (ci-poort.test.ts).
-      max-parallel: 4
       matrix:
         site: ${{ fromJSON(needs.plan.outputs.sites) }}
     steps:
@@ -1131,14 +1126,15 @@ jobs:
       - name: De schermen van ${{ matrix.site }} meten
         run: node scripts/meet-les-tabs.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} --streng
 
-  # De schermen van een kleine wijziging, zonder op de job `build` te wachten.
+  # De schermen meten zonder op de job `build` te wachten.
   #
   # `schermen` wacht op de hele build-matrix, start dan pas een runner en
-  # haalt het artifact op. Bij een wijziging in één cursus (de meeste PR's)
-  # was dat het langste pad van de run: de check `build` was er na ruim twee
-  # minuten, waarvan het meten zelf twintig seconden. Deze job start meteen na
-  # `plan` en bouwt de cursus zelf; een build is byte voor byte gelijk aan die
-  # van de job `build`. Het plan kiest hem als de builds en de delen samen op
+  # haalt het artifact op. Bij een wijziging in een paar cursussen (de meeste
+  # PR's) was dat het langste pad van de run: bij één les was de check `build`
+  # er na ruim twee minuten, waarvan het meten zelf twintig seconden, en een
+  # run met vijf cursussen duurde even lang als een volle. Deze job start
+  # meteen na `plan` en bouwt de cursus zelf; een build is byte voor byte
+  # gelijk aan die van de job `build`. Het plan kiest hem als de builds en de delen samen op
   # de runners passen (schermenDirect in packages/shared/wijzigingen.js), en
   # dan draait `schermen` niet. Bij een volle run wachtte een deel hier twee
   # minuten op een runner; die meet na de builds. De plek in dit bestand

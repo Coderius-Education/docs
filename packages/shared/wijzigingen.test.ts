@@ -144,7 +144,7 @@ describe('overlap', () => {
   });
 });
 
-describe('schermenDirect: een kleine wijziging meet zonder op de build te wachten', () => {
+describe('schermenDirect: meten zonder op de build te wachten, als het op de runners past', () => {
   const les = `${MAP.python}/docs/02-variabelen/01-les.md`;
   const smal = () => planVoor({ [les]: [[3, 3]] }, [MAP.python]);
   const deel = (site: string, n = 1) =>
@@ -193,8 +193,10 @@ describe('schermenDirect: een kleine wijziging meet zonder op de build te wachte
     // plan 41 jobs klaar voor twintig runners, en wacht een deel twee minuten.
     const p = planVoor({ 'pnpm-lock.yaml': [[1, 1]] }, []);
     expect(p.volledig).toBe(true);
-    expect(p.sites.length).toBeGreaterThan(MAX_DIRECT - 1);
     expect(schermenDirect(p, deel('python'))).toBe(false);
+    // Ook als er minder cursussen zijn dan de grens: de regel is 'een volle
+    // run', niet 'toevallig te veel sites'.
+    expect(schermenDirect({ ...p, sites: ['python'] }, deel('python'))).toBe(false);
   });
 
   it('een cursus die deze run niet bouwt, komt uit de cache van voorraad', () => {

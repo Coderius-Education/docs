@@ -770,6 +770,9 @@ const MAX_DIRECT = TEGELIJK - LANGE_JOBS;
  * @param {{ site: string }[]} matrix  de delen van schermenMatrix
  */
 function schermenDirect(p, matrix) {
+  // Uitdrukkelijk, en niet alleen via de telling hieronder: dat een volle run
+  // niet past, hangt anders aan het aantal cursussen in de registry.
+  if (p.volledig) return false;
   if (matrix.length === 0) return false;
   if (p.sites.length + matrix.length > MAX_DIRECT) return false;
   return matrix.every((deel) => p.sites.includes(deel.site));

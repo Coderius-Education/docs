@@ -151,16 +151,18 @@ met een paar cursussen krijgen de korte jobs van `voorraad` eerst een runner,
 en wacht een deel daar twintig seconden op; de plek van de job in
 `build.yml` verandert dat niet (geprobeerd).
 
-**Een volle run blijft ruim vier minuten** (250 tot 265 s). Het werk is
+**Een volle run blijft ruim vier minuten** (250 tot 270 s). Het werk is
 samen 3400 tot 3800 seconden op twintig runners, en de twintig delen van
 `schermen` zijn daar 2100 tot 2350 van. Bij hun start lopen test, checks,
-blokken en fullstack nog, en willen browser, terminal en cross-links ook een
-runner: zeven delen wachten. `publiceer` draait daarom hoogstens vier
-tegelijk (`max-parallel`): met zestien tegelijk wachtten de delen samen 270
-tot 410 s, nu 235 s, en het laatste deel start na 131 s in plaats van 138
-tot 154 s. Op de hele run is dat tien seconden, binnen de spreiding. Wat een
-volle run echt korter maakt, is meer runners of minder meten (1366×768
-alleen 's nachts); minder delen maakt elk deel langer en wint niets.
+blokken en fullstack nog, en willen browser, terminal, cross-links en de
+zestien jobs van `publiceer` ook een runner: zeven tot tien delen wachten,
+samen 250 tot 410 s. `publiceer` begrenzen op vier tegelijk (`max-parallel`)
+is geprobeerd en weer weggehaald: in twee runs wachtten de delen samen 275
+en 247 s en startte het laatste na 131 en 150 s, tegen 273 tot 408 s en 127
+tot 154 s zonder grens. Dat is geen verschil, en bij een run met veel builds
+en weinig meten wacht de check `build` dan op de laatste golf. Wat een volle
+run echt korter maakt, is meer runners of minder meten (1366×768 alleen
+'s nachts); minder delen maakt elk deel langer en wint niets.
 
 Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
 met main draait dan alles): start de workflow met de hand, zet `volledig` uit
