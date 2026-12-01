@@ -374,16 +374,19 @@ describe('de eigen git van de job test', () => {
     const ophalen = plek(v, 'uit de cache');
     const bouwen = plek(v, 'bouwen (niet in de cache)');
     const bewaren = v.findIndex((st) => / in de cache$/.test(st.name) && !st.name.includes('niet'));
-    expect(v[ophalen].uses).toBe('actions/cache/restore@v5');
+    // De versie zelf staat hier niet: Dependabot hoogt hem op
+    // (.github/dependabot.yml). Ophalen en bewaren horen wel bij dezelfde.
+    const versie = v[ophalen].uses.match(/^actions\/cache\/restore@(v\d+)$/)?.[1];
+    expect(versie, v[ophalen].uses).toBeDefined();
     expect(v[ophalen].tekst).toContain('key: ${{ steps.git-sleutel.outputs.sleutel }}');
     expect(bouwen).toBe(ophalen + 1);
     expect(bewaren).toBe(bouwen + 1);
-    expect(v[bewaren].uses).toBe('actions/cache/save@v5');
+    expect(v[bewaren].uses).toBe(`actions/cache/save@${versie}`);
     expect(v[bewaren].if).toBe("steps.git-cache.outputs.cache-hit != 'true'");
     expect(v[bewaren].tekst).toContain('key: ${{ steps.git-sleutel.outputs.sleutel }}');
     expect(v[bewaren].tekst).toContain('path: ~/git-vast');
     expect(
-      v.filter((st) => st.uses === 'actions/cache@v5' && st.tekst.includes('git-vast')),
+      v.filter((st) => st.uses.startsWith('actions/cache@') && st.tekst.includes('git-vast')),
     ).toEqual([]);
   });
 });
