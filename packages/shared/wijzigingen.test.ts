@@ -6,11 +6,13 @@ import { controleer } from '@coderius/shared/stijl';
 import {
   GEWICHT_ZONDER_TABS,
   HEEL_BESTAND,
+  LANGE_JOBS,
   LESSEN_PER_DEEL,
   MAX_BESTANDEN,
   MAX_DELEN,
   MAX_DIRECT,
   MAX_SCHERMEN,
+  TEGELIJK,
   binnenWijziging,
   ciKeuze,
   cursussenMetTabbladen,
@@ -152,21 +154,47 @@ describe('schermenDirect: een kleine wijziging meet zonder op de build te wachte
     const p = smal();
     expect(p.sites).toEqual(['python']);
     expect(schermenDirect(p, deel('python'))).toBe(true);
-    expect(schermenDirect(p, deel('python', MAX_DIRECT))).toBe(true);
   });
 
-  it('meer delen dan MAX_DIRECT: de gewone job, na de builds', () => {
-    expect(schermenDirect(smal(), deel('python', MAX_DIRECT + 1))).toBe(false);
+  it('de builds en de delen passen samen op de runners, naast de lange jobs', () => {
+    expect(MAX_DIRECT).toBe(TEGELIJK - LANGE_JOBS);
+    const p = smal();
+    const vrij = MAX_DIRECT - p.sites.length;
+    expect(schermenDirect(p, deel('python', vrij))).toBe(true);
+    expect(schermenDirect(p, deel('python', vrij + 1))).toBe(false);
+  });
+
+  it('vijf cursussen in tien delen: direct (191 s, tegen 218 tot 233 s)', () => {
+    const sites = ['web', 'play', 'fullstack', 'robotica', 'godot'];
+    const opmaak = Object.fromEntries(
+      sites.map((id) => [`${MAP[id]}/src/css/custom.css`, [[1, 1]] as [number, number][]]),
+    );
+    const p = planVoor(
+      opmaak,
+      sites.map((id) => MAP[id]),
+    );
+    expect(p.sites.slice().sort()).toEqual(sites.slice().sort());
+    const delen = [
+      ...deel('fullstack', 4),
+      ...deel('web'),
+      ...deel('robotica', 2),
+      ...deel('play', 2),
+      ...deel('godot'),
+    ];
+    expect(schermenDirect(p, delen)).toBe(true);
   });
 
   it('niets te meten: geen van beide', () => {
     expect(schermenDirect(smal(), [])).toBe(false);
   });
 
-  it('een volledige run bouwt elke cursus, en meet dus ook direct', () => {
+  it('een volledige run meet na de builds (direct: 300 s, tegen 250 tot 265 s)', () => {
+    // Elke cursus wordt gebouwd, dus direct kan. Maar dan staan er na het
+    // plan 41 jobs klaar voor twintig runners, en wacht een deel twee minuten.
     const p = planVoor({ 'pnpm-lock.yaml': [[1, 1]] }, []);
     expect(p.volledig).toBe(true);
-    expect(schermenDirect(p, deel('python'))).toBe(true);
+    expect(p.sites.length).toBeGreaterThan(MAX_DIRECT - 1);
+    expect(schermenDirect(p, deel('python'))).toBe(false);
   });
 
   it('een cursus die deze run niet bouwt, komt uit de cache van voorraad', () => {

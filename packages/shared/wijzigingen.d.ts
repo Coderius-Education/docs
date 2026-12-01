@@ -115,6 +115,8 @@ export declare function schermenMatrix(
   },
 ): { site: string; deel: number; delen: number }[];
 /** Zoveel delen meet `schermen-direct` hoogstens. */
+export declare const TEGELIJK: number;
+export declare const LANGE_JOBS: number;
 export declare const MAX_DIRECT: number;
 /** Meet deze run de schermen direct, zonder op de job `build` te wachten? */
 export declare function schermenDirect(p: Plan, matrix: { site: string }[]): boolean;
