@@ -1,4 +1,7 @@
 /* Site-specifieke aanvullingen op de gedeelde Coderius-huisstijl
    (packages/shared/css/). Kleuren en letters komen uit de huisstijl. */
 
-/* proef 2: een CI-run met twee grote cursussen meten */
+/* proef: een CI-run met twee grote cursussen meten */
+.ci-proef-3 {
+  outline-offset: 3px;
+}

@@ -20,4 +20,7 @@
   color: var(--ifm-color-primary);
 }
 
-/* proef 2: een CI-run met twee grote cursussen meten */
+/* proef: een CI-run met twee grote cursussen meten */
+.ci-proef-3 {
+  outline-offset: 3px;
+}
