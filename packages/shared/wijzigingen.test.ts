@@ -9,8 +9,10 @@ import {
   LESSEN_PER_DEEL,
   MAX_BESTANDEN,
   MAX_DELEN,
+  MAX_DIRECT,
   MAX_SCHERMEN,
   binnenWijziging,
+  ciKeuze,
   cursussenMetTabbladen,
   heeftLesTabs,
   isGlobaal,
@@ -20,6 +22,7 @@ import {
   parseDiff,
   plan,
   runnerAlles,
+  schermenDirect,
   schermenMatrix,
   volledigOpNamen,
   voorraadSites,
@@ -31,6 +34,7 @@ import { describe, expect, it } from 'vitest';
 // draait is groen. Daarom staat elke beslissing hier vast, met de echte
 // registry (een site die verhuist moet hier niet stil uit de matrix vallen).
 
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SITES = alleSiteMappen();
 const MAP = Object.fromEntries(SITES.map((s) => [s.id, s.dir]));
 const ALLE_MAPPEN = [
@@ -138,6 +142,86 @@ describe('overlap', () => {
   });
 });
 
+describe('schermenDirect: een kleine wijziging meet zonder op de build te wachten', () => {
+  const les = `${MAP.python}/docs/02-variabelen/01-les.md`;
+  const smal = () => planVoor({ [les]: [[3, 3]] }, [MAP.python]);
+  const deel = (site: string, n = 1) =>
+    Array.from({ length: n }, (_, i) => ({ site, deel: i + 1, delen: n }));
+
+  it('een les in één cursus: direct', () => {
+    const p = smal();
+    expect(p.sites).toEqual(['python']);
+    expect(schermenDirect(p, deel('python'))).toBe(true);
+    expect(schermenDirect(p, deel('python', MAX_DIRECT))).toBe(true);
+  });
+
+  it('meer delen dan MAX_DIRECT: de gewone job, na de builds', () => {
+    expect(schermenDirect(smal(), deel('python', MAX_DIRECT + 1))).toBe(false);
+  });
+
+  it('niets te meten: geen van beide', () => {
+    expect(schermenDirect(smal(), [])).toBe(false);
+  });
+
+  it('een volledige run meet na de builds', () => {
+    const p = planVoor({ 'pnpm-lock.yaml': [[1, 1]] }, []);
+    expect(p.volledig).toBe(true);
+    expect(schermenDirect(p, deel('python'))).toBe(false);
+  });
+
+  it('een cursus die deze run niet bouwt, komt uit de cache van voorraad', () => {
+    // De meting zelf veranderde: elke cursus wordt gemeten, ook wie niet
+    // gebouwd wordt. Die komt van `voorraad`, en daar wacht `schermen` op.
+    const p = planVoor({ 'scripts/meet-les-tabs.mjs': [[1, 1]] }, []);
+    expect(p.schermen.alles).toBe(true);
+    expect(schermenDirect(p, deel('python'))).toBe(false);
+    expect(schermenDirect(smal(), deel('web'))).toBe(false);
+  });
+});
+
+describe('ciKeuze: wat een gebeurtenis van GitHub betekent', () => {
+  const sha = 'a'.repeat(40);
+
+  it('een PR en een push vergelijken met hun base', () => {
+    expect(ciKeuze({ event: 'pull_request', volledig: false, base: sha })).toEqual({
+      volledig: false,
+      base: sha,
+    });
+    expect(ciKeuze({ event: 'push', volledig: false, base: sha })).toEqual({
+      volledig: false,
+      base: sha,
+    });
+  });
+
+  it('de nacht en een handmatige volledige run draaien alles', () => {
+    expect(ciKeuze({ event: 'schedule', volledig: true })).toEqual({
+      volledig: true,
+      reden: 'schedule',
+    });
+    expect(ciKeuze({ event: 'workflow_dispatch', volledig: true, gekozen: sha })).toEqual({
+      volledig: true,
+      reden: 'workflow_dispatch',
+    });
+  });
+
+  it('handmatig zonder volledig: een branch tegen main, main zelf alles', () => {
+    expect(
+      ciKeuze({ event: 'workflow_dispatch', volledig: false, ref: 'refs/heads/een-branch' }),
+    ).toEqual({ volledig: false, base: 'origin/main' });
+    expect(
+      ciKeuze({ event: 'workflow_dispatch', volledig: false, ref: 'refs/heads/main' }),
+    ).toEqual({ volledig: true, reden: 'handmatig op main' });
+  });
+
+  it('handmatig met een eigen base vergelijkt daarmee, ook op main', () => {
+    for (const ref of ['refs/heads/een-branch', 'refs/heads/main'])
+      expect(ciKeuze({ event: 'workflow_dispatch', volledig: false, ref, gekozen: sha })).toEqual({
+        volledig: false,
+        base: sha,
+      });
+  });
+});
+
 describe('globale bestanden', () => {
   it.each([
     'pnpm-lock.yaml',
@@ -146,6 +230,7 @@ describe('globale bestanden', () => {
     'tsconfig.base.json',
     '.browserslistrc',
     '.github/workflows/build.yml',
+    '.github/actions/node-pnpm/action.yml',
     'scripts/wijzigingen.mjs',
     'scripts/sites-json.mjs',
     'packages/shared/sites.js',
@@ -163,6 +248,40 @@ describe('globale bestanden', () => {
       expect(isGlobaal(pad)).toBe(false);
     },
   );
+
+  // De hele map .github/ was globaal: een regel in dependabot.yml bouwde en
+  // mat elke cursus (288 s op 1 december 2026), terwijl alleen
+  // dependabot.test.ts er iets over zegt.
+  it.each(['.github/dependabot.yml', '.github/workflows/pyodide-wheels.yml'])(
+    '%s bouwt niets, en draait de tests die het lezen',
+    (pad) => {
+      expect(isGlobaal(pad)).toBe(false);
+      const naam = pad.split('/').pop() ?? pad;
+      const leest = {
+        pad: 'packages/shared/leest.test.ts',
+        tekst: `readFileSync('${naam}')`,
+      };
+      const p = planVoor({ [pad]: [[1, 1]] }, [], [leest]);
+      expect(p.volledig).toBe(false);
+      expect(p.sites).toEqual([]);
+      expect(p.schermen.sites).toEqual([]);
+      expect(Object.values(p.runners).some((r) => r.draaien)).toBe(false);
+      expect(p.jobs.test).toBe(true);
+      expect(p.vitest.bestanden).toContain(leest.pad);
+    },
+  );
+
+  it('alles wat build.yml zelf aanroept, is globaal', () => {
+    // Een eigen actie of een herbruikbare workflow hoort bij de workflow:
+    // een wijziging daar moet alles draaien, net als in build.yml zelf.
+    const workflow = readFileSync(join(ROOT, '.github/workflows/build.yml'), 'utf8');
+    const eigen = [...workflow.matchAll(/uses: \.\/(\S+)/g)].map((m) => m[1]);
+    expect(eigen.length).toBeGreaterThan(5);
+    for (const pad of new Set(eigen)) {
+      const bestand = existsSync(join(ROOT, pad, 'action.yml')) ? `${pad}/action.yml` : pad;
+      expect(isGlobaal(bestand), bestand).toBe(true);
+    }
+  });
 });
 
 describe('plan', () => {
@@ -746,7 +865,6 @@ describe('cursussen met tabbladen', () => {
   });
 
   it('de lijst in deze repository, naast de config van elke site', () => {
-    const ROOT = fileURLToPath(new URL('../..', import.meta.url));
     const lees = (dir: string) => {
       const config = join(ROOT, dir, 'docusaurus.config.ts');
       return existsSync(config) ? readFileSync(config, 'utf8') : null;

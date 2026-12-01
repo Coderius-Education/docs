@@ -57,7 +57,14 @@ const GLOBAAL = [
   // Welke browsers babel en autoprefixer bedienen: raakt de build van elke site.
   '.browserslistrc',
   '.gitignore',
-  '.github/',
+  // De workflow die dit plan uitvoert, en de acties die hij aanroept. Niet de
+  // hele map .github/: een regel in dependabot.yml, of een andere workflow
+  // (nieuwe-site, pyodide-wheels), bouwde en mat anders elke cursus (bijna vijf
+  // minuten), terwijl alleen de tests die het bestand lezen iets kunnen
+  // zeggen. wijzigingen.test.ts eist dat alles wat build.yml met `uses: ./…`
+  // aanroept hier onder valt.
+  '.github/workflows/build.yml',
+  '.github/actions/',
   'scripts/wijzigingen.mjs',
   'scripts/site-hash.mjs',
   'scripts/sites-json.mjs',
@@ -732,11 +739,68 @@ function schermenMatrix(p, { siteMappen, lesAantallen, leesBron }) {
  * @param {ReturnType<typeof plan>} p
  * @returns {string[]}
  */
+/**
+ * Zoveel delen meet de job `schermen-direct` hoogstens. Meer delen, dan de
+ * gewone job `schermen`: elk deel bouwt de cursus hier zelf, en bij een brede
+ * run staan er al meer jobs klaar dan GitHub er tegelijk draait.
+ */
+const MAX_DIRECT = 3;
+
+/**
+ * Meet deze run de schermen direct, zonder op de job `build` te wachten?
+ *
+ * De job `schermen` wacht op de hele build-matrix en haalt dan het artifact
+ * op. Bij een wijziging in één cursus (de meeste PR's) was dat het kritieke
+ * pad: plan, de build van die cursus (40 s), een job opstarten, het artifact
+ * ophalen, en dan pas meten; de check `build` was er na ruim twee minuten.
+ * `schermen-direct` start meteen na `plan` en bouwt de cursus zelf (een build
+ * is byte voor byte gelijk, zie Docusaurus Faster): het meten begint een
+ * halve minuut eerder. Alleen bij een paar delen, en alleen voor cursussen
+ * die deze run bouwt: een cursus uit de cache (de meting zelf veranderde)
+ * komt van `voorraad`, en daar wacht `schermen` op.
+ *
+ * @param {ReturnType<typeof plan>} p
+ * @param {{ site: string }[]} matrix  de delen van schermenMatrix
+ */
+function schermenDirect(p, matrix) {
+  if (p.volledig || p.schermen.alles) return false;
+  if (matrix.length === 0 || matrix.length > MAX_DIRECT) return false;
+  return matrix.every((deel) => p.sites.includes(deel.site));
+}
+
 function voorraadSites(p) {
   return p.ongewijzigd.filter((id) => p.jobs.crosslinks || p.schermen.sites.includes(id));
 }
 
+/**
+ * Wat `plan --ci` doet bij deze gebeurtenis van GitHub. Eerst stond dit als
+ * shell in de job `plan`. De job `test` rekent het plan nu ook zelf uit (zo
+ * wacht hij niet op `plan`), en dan moet de keuze op één plek staan: twee
+ * kopieën die uit elkaar lopen, geven twee plannen.
+ *
+ * @param {object} invoer
+ * @param {string} invoer.event      github.event_name
+ * @param {boolean} invoer.volledig  de nachtelijke run, of handmatig met `volledig`
+ * @param {string} [invoer.base]     de base van de PR, of `before` van een push
+ * @param {string} [invoer.ref]      GITHUB_REF
+ * @param {string} [invoer.gekozen]  een handmatige run met een eigen base
+ * @returns {{ volledig: boolean, reden?: string, base?: string }}
+ */
+function ciKeuze({ event, volledig, base = '', ref = '', gekozen = '' }) {
+  if (volledig) return { volledig: true, reden: event };
+  if (event === 'workflow_dispatch') {
+    // Handmatig met een eigen base: een smalle run naspelen op een branch
+    // die ook de workflow zelf wijzigt (vergeleken met main draait dan alles).
+    if (gekozen) return { volledig: false, base: gekozen };
+    // Handmatig op een branch, zonder volledig: vergelijk met main.
+    if (ref !== 'refs/heads/main') return { volledig: false, base: 'origin/main' };
+    return { volledig: true, reden: 'handmatig op main' };
+  }
+  return { volledig: false, base };
+}
+
 module.exports = {
+  ciKeuze,
   HEEL_BESTAND,
   GLOBAAL,
   PER_JOB,
@@ -761,5 +825,7 @@ module.exports = {
   GEWICHT_ZONDER_TABS,
   lesGewicht,
   schermenMatrix,
+  MAX_DIRECT,
+  schermenDirect,
   voorraadSites,
 };

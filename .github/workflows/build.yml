@@ -25,6 +25,13 @@ on:
         description: 'Alles controleren, ook wat niet gewijzigd is'
         type: boolean
         default: true
+      # Een smalle run naspelen op een branch die ook de workflow wijzigt:
+      # vergeleken met main draait dan alles. Zet `volledig` uit en geef de
+      # commit waarmee vergeleken wordt.
+      base:
+        description: 'Vergelijk met deze commit (alleen zonder volledig)'
+        type: string
+        default: ''
 
 # Snel achter elkaar pushen op dezelfde branch: alleen de nieuwste build telt.
 # De nachtelijke run heeft een eigen groep, zodat een push hem niet afbreekt.
@@ -63,6 +70,7 @@ jobs:
       blokken: ${{ steps.plan.outputs.blokken }}
       schermen: ${{ steps.plan.outputs.schermen }}
       meten: ${{ steps.plan.outputs.meten }}
+      direct: ${{ steps.plan.outputs.direct }}
       voorraad: ${{ steps.plan.outputs.voorraad }}
     steps:
       # De hele geschiedenis, maar zonder blobs: git merge-base en pnpm's
@@ -81,24 +89,18 @@ jobs:
           store: 'false'
           install: 'false'
 
+      # Wat de gebeurtenis betekent (een PR, een push, de nacht, handmatig),
+      # beslist ciKeuze in packages/shared/wijzigingen.js. De job `test`
+      # draait precies deze stap ook, en krijgt zo hetzelfde plan zonder op
+      # deze job te wachten (ci-poort.test.ts).
       - name: Plan
         id: plan
         env:
           EVENT: ${{ github.event_name }}
           VOLLEDIG: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.volledig) }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          set -euo pipefail
-          if [ "$VOLLEDIG" = "true" ]; then
-            node scripts/wijzigingen.mjs plan --volledig --reden "$EVENT"
-          elif [ "$EVENT" = "workflow_dispatch" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
-            # Handmatig op een branch, zonder volledig: vergelijk met main.
-            node scripts/wijzigingen.mjs plan --base "$(git rev-parse origin/main)"
-          elif [ "$EVENT" = "workflow_dispatch" ]; then
-            node scripts/wijzigingen.mjs plan --volledig --reden "handmatig op main"
-          else
-            node scripts/wijzigingen.mjs plan --base "$BASE"
-          fi
+          BASE_GEKOZEN: ${{ inputs.base }}
+        run: node scripts/wijzigingen.mjs plan --ci
 
       - uses: actions/upload-artifact@v7
         with:
@@ -151,19 +153,40 @@ jobs:
   # lestekst of andere bestanden lezen in plaats van importeren (die ziet
   # related niet) uit elk package waarin iets veranderde, en de guards die over
   # alle sites lopen. De vitest-config of -setup gewijzigd: alles.
+  # Wacht niet op `plan`: de job rekent het plan zelf uit, met dezelfde stap
+  # (plan --ci). Zo begint hij bij de start van de run in plaats van een
+  # kwartminuut later, en bij een wijziging in één cursus is dit de job waar
+  # `publiceer` en de check `build` op wachten. Raakt de wijziging geen test
+  # (dat is zeldzaam: elke les en elk codebestand raakt er een), dan slaat hij
+  # de tests zelf over.
   test:
-    needs: plan
-    if: needs.plan.outputs.test == 'true'
     runs-on: ubuntu-latest
     env:
       # De git waartegen de git-simulator van de editor-cursus wordt gelegd
       # (echte-git.test.ts, naast-git.test.ts). Zie de stappen hieronder.
       GIT_VERSIE: '2.56.1'
     steps:
+      # De geschiedenis zonder blobs, zoals in `plan`: het plan vergelijkt
+      # met de base.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Node, pnpm en dependencies
         uses: ./.github/actions/node-pnpm
+
+      # Dezelfde stap als in `plan`, op de samenvatting na (--stil): die staat
+      # daar al. Vóór de eigen git hieronder, zodat beide plannen met de git
+      # van de runner rekenen.
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          VOLLEDIG: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.volledig) }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_GEKOZEN: ${{ inputs.base }}
+        run: node scripts/wijzigingen.mjs plan --ci --stil
 
       # De git van de runner ligt niet vast: op één dag zagen we 2.56.0 en
       # 2.56.1, en een nieuwe git maakte dan PR's rood die niets met de
@@ -224,23 +247,22 @@ jobs:
         with:
           python-version: '3.13'
 
-      - uses: actions/download-artifact@v8
-        with:
-          name: wijzigingen
-
       - name: Test (nakijker, editor, oefenterminal en de stap-opnemer)
+        if: steps.plan.outputs.test == 'true'
         run: |
           read -ra argumenten <<< "$(node scripts/wijzigingen.mjs vitest changed.json)"
           pnpm exec vitest "${argumenten[@]}"
 
       # De selectie van --alleen in de blokrunners (scripts/alleen.py).
       - name: Test (blokrunners)
+        if: steps.plan.outputs.test == 'true'
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
 
       # De dekking van de python-runner, met de ondergrens uit vitest.config.ts.
       # Alleen als zijn tests in de selectie zitten: een deelrun van andere
       # tests zegt niets over zijn dekking.
       - name: Dekking van de python-runner
+        if: steps.plan.outputs.test == 'true'
         run: |
           argumenten="$(node scripts/wijzigingen.mjs vitest changed.json)"
           if [ "$argumenten" = "run" ] || grep -q 'packages/python-runner/' <<< "$argumenten"; then
@@ -1104,6 +1126,79 @@ jobs:
       - name: De schermen van ${{ matrix.site }} meten
         run: node scripts/meet-les-tabs.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} --streng
 
+  # De schermen van een kleine wijziging, zonder op de job `build` te wachten.
+  #
+  # `schermen` wacht op de hele build-matrix, start dan pas een runner en
+  # haalt het artifact op. Bij een wijziging in één cursus (de meeste PR's)
+  # was dat het langste pad van de run: de check `build` was er na ruim twee
+  # minuten, waarvan het meten zelf twintig seconden. Deze job start meteen na
+  # `plan` en bouwt de cursus zelf; een build is byte voor byte gelijk aan die
+  # van de job `build`. Het plan kiest hem bij hoogstens een paar delen
+  # (schermenDirect in packages/shared/wijzigingen.js), en dan draait
+  # `schermen` niet. De stappen zijn die van `schermen`, op het artifact na
+  # (ci-setup.test.ts).
+  schermen-direct:
+    name: schermen (${{ matrix.site }} ${{ matrix.deel }}/${{ matrix.delen }}, direct)
+    needs: plan
+    if: needs.plan.outputs.direct == 'true'
+    # Vast op 24.04, zoals `browser` (ci-setup.test.ts).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.schermen) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Alleen de root: het script heeft Playwright nodig en de gebouwde site,
+      # niets uit de node_modules van de sites. De hele workspace installeren
+      # kostte hier 14 tot 22 seconden, in een job waar de check `build` op
+      # wacht.
+      - name: Node, pnpm en dependencies
+        uses: ./.github/actions/node-pnpm
+        with:
+          map: .
+
+      - name: Map en cache-sleutel van ${{ matrix.site }}
+        id: map
+        run: |
+          echo "dir=$(node scripts/sites-json.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
+          echo "sleutel=site-${{ runner.os }}-${{ matrix.site }}-$(node scripts/site-hash.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
+
+      # Een treffer als deze inhoud al eens gebouwd is (een herhaalde run).
+      - name: Uit de cache
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.map.outputs.dir }}/build
+          key: ${{ steps.map.outputs.sleutel }}
+
+      # Zonder comprimeren: deze job meet alleen. De build gaat niet naar de
+      # cache en niet naar de hostingbackend; dat doet de job `build`, die
+      # dezelfde cursus tegelijk bouwt en wel comprimeert.
+      - name: Build ${{ matrix.site }} (niet in de cache)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "{./${{ steps.map.outputs.dir }}}..."
+          pnpm --filter "./${{ steps.map.outputs.dir }}" build
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wijzigingen
+
+      - name: Chromium
+        # Met een grens en één herkansing, en zonder de lettertypen van apt,
+        # zoals in `browser`.
+        run: |
+          timeout 180 pnpm exec playwright install chromium ||
+            timeout 180 pnpm exec playwright install chromium
+          node -e "require('playwright').chromium.launch({ channel: 'chromium' }).then((b) => b.close())" && [ -n "$(fc-list ':charset=25b6')" ] ||
+            timeout 180 pnpm exec playwright install-deps chromium
+
+      - name: De schermen van ${{ matrix.site }} meten
+        run: node scripts/meet-les-tabs.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} --streng
+
   # De branch protection eist een check die exact "build" heet, maar een
   # matrix-job rapporteert alleen "build (site)" per site — die eis kon dus
   # nooit vervuld raken en mergen kon alleen met een bypass. Deze verzameljob
@@ -1124,7 +1219,7 @@ jobs:
     # en kon een PR met kapotte voorbeelden groen worden. `tekst` blijft
     # erbuiten: een spel- of stijlfout mag een merge niet tegenhouden (keuze
     # van de opdrachtgever; schrijfgids §17).
-    needs: [plan, test, build, publiceer, voorraad, checks, cross-links, fullstack, blokken, browser, terminal, schermen, registry]
+    needs: [plan, test, build, publiceer, voorraad, checks, cross-links, fullstack, blokken, browser, terminal, schermen, schermen-direct, registry]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -1143,7 +1238,7 @@ jobs:
           BROWSER: ${{ needs.browser.result }}
           TERMINAL: ${{ needs.terminal.result }}
           SCHERMEN: ${{ needs.schermen.result }}
-          NODIG_TEST: ${{ needs.plan.outputs.test }}
+          SCHERMEN_DIRECT: ${{ needs.schermen-direct.result }}
           NODIG_BUILD: ${{ needs.plan.outputs.build }}
           NODIG_CHECKS: ${{ needs.plan.outputs.checks }}
           NODIG_CROSSLINKS: ${{ needs.plan.outputs.crosslinks }}
@@ -1152,6 +1247,7 @@ jobs:
           NODIG_BROWSER: ${{ needs.plan.outputs.browser }}
           NODIG_TERMINAL: ${{ needs.plan.outputs.terminal }}
           NODIG_SCHERMEN: ${{ needs.plan.outputs.meten }}
+          NODIG_SCHERMEN_DIRECT: ${{ needs.plan.outputs.direct }}
         run: |
           fout=0
           # oordeel <job> <resultaat> <nodig volgens het plan>
@@ -1170,7 +1266,7 @@ jobs:
           }
           oordeel plan "$PLAN" true
           oordeel registry "$REGISTRY" true
-          oordeel test "$TEST" "$NODIG_TEST"
+          oordeel test "$TEST" true
           oordeel build "$BUILD" "$NODIG_BUILD"
           oordeel publiceer "$PUBLICEER" "$NODIG_BUILD"
           oordeel voorraad "$VOORRAAD" false
@@ -1181,4 +1277,5 @@ jobs:
           oordeel browser "$BROWSER" "$NODIG_BROWSER"
           oordeel terminal "$TERMINAL" "$NODIG_TERMINAL"
           oordeel schermen "$SCHERMEN" "$NODIG_SCHERMEN"
+          oordeel schermen-direct "$SCHERMEN_DIRECT" "$NODIG_SCHERMEN_DIRECT"
           exit $fout

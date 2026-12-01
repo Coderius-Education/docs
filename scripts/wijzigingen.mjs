@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const {
   plan,
+  ciKeuze,
   parseDiff,
   binnenWijziging,
   volledigOpNamen,
@@ -39,6 +40,7 @@ const {
   workspaceAfhankelijkheden,
   lesGewicht,
   schermenMatrix,
+  schermenDirect,
   voorraadSites,
 } = require('../packages/shared/wijzigingen.js');
 const { docsMappen } = require('../packages/shared/meet-selectie.js');
@@ -224,6 +226,8 @@ function schermenVan(p) {
 }
 
 function outputs(p) {
+  const matrix = schermenVan(p);
+  const direct = schermenDirect(p, matrix);
   const regels = {
     volledig: p.volledig,
     sites: JSON.stringify(p.sites),
@@ -234,10 +238,13 @@ function outputs(p) {
     ...Object.fromEntries(Object.entries(p.runners).map(([n, r]) => [n, r.draaien])),
     blokken: blokkenNodig(p),
     // Per cursus één of meer delen: { site, deel, delen } (schermenMatrix).
-    schermen: JSON.stringify(schermenVan(p)),
+    schermen: JSON.stringify(matrix),
     // Ook de cursussen die `schermen` uit de cache meet (voorraadSites).
     voorraad: JSON.stringify(voorraadSites(p)),
-    meten: p.schermen.sites.length > 0,
+    // Wie meet: de job `schermen` (na de builds) of, bij een paar delen,
+    // `schermen-direct` (meteen na het plan). Nooit allebei.
+    meten: p.schermen.sites.length > 0 && !direct,
+    direct,
   };
   return Object.entries(regels).map(([k, v]) => `${k}=${v}`);
 }
@@ -246,7 +253,8 @@ function outputs(p) {
 function schermenTekst(p) {
   const delen = new Map(schermenVan(p).map((r) => [r.site, r.delen]));
   if (delen.size === 0) return 'niets te meten';
-  return [...delen].map(([site, n]) => (n > 1 ? `${site} in ${n} delen` : site)).join(', ');
+  const wat = [...delen].map(([site, n]) => (n > 1 ? `${site} in ${n} delen` : site)).join(', ');
+  return schermenDirect(p, schermenVan(p)) ? `${wat} (direct, zonder op de build te wachten)` : wat;
 }
 
 function samenvatting(p) {
@@ -292,11 +300,23 @@ const optie = (naam) => {
 
 switch (opdracht) {
   case 'plan': {
-    const p = maakPlan({
-      base: optie('--base'),
-      volledig: rest.includes('--volledig'),
-      reden: optie('--reden'),
-    });
+    // --ci: de gebeurtenis van GitHub beslist (ciKeuze). De jobs `plan` en
+    // `test` roepen dit allebei aan, met dezelfde omgeving, en krijgen dus
+    // hetzelfde plan.
+    const keuze = rest.includes('--ci')
+      ? ciKeuze({
+          event: process.env.EVENT ?? '',
+          volledig: process.env.VOLLEDIG === 'true',
+          base: process.env.BASE ?? '',
+          ref: process.env.GITHUB_REF ?? '',
+          gekozen: process.env.BASE_GEKOZEN ?? '',
+        })
+      : {
+          base: optie('--base'),
+          volledig: rest.includes('--volledig'),
+          reden: optie('--reden'),
+        };
+    const p = maakPlan(keuze);
     const uit = optie('--uit') ?? 'changed.json';
     writeFileSync(uit, `${JSON.stringify(p, null, 2)}\n`);
     const regels = outputs(p);
@@ -304,7 +324,8 @@ switch (opdracht) {
     console.log(`\n${samenvatting(p)}`);
     if (process.env.GITHUB_OUTPUT)
       appendFileSync(process.env.GITHUB_OUTPUT, `${regels.join('\n')}\n`);
-    if (process.env.GITHUB_STEP_SUMMARY)
+    // --stil: de samenvatting staat al bij de job `plan`.
+    if (process.env.GITHUB_STEP_SUMMARY && !rest.includes('--stil'))
       appendFileSync(process.env.GITHUB_STEP_SUMMARY, samenvatting(p));
     break;
   }

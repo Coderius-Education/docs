@@ -88,7 +88,8 @@ tag als fout, en faalt het als het nergens een link vindt. En de persistente
 cache van Rspack geeft andere chunk-namen dan een koude build. De blokrunners krijgen
 `--alleen changed.json` en doen alleen de blokken op gewijzigde regels plus
 wat erop doorbouwt (`draaien-met`); de tekstcontrole krijgt `--regels`. Een
-globaal bestand (lockfile, root-config, `.github/`, de registry) of de
+globaal bestand (lockfile, root-config, `build.yml` en de acties die hij
+aanroept, de registry) of de
 nachtelijke run draait alles. De verplichte check `build` (job `build-klaar`) wacht
 op elke job die het plan aanzet, ook de blokrunners; alleen `tekst` telt
 bewust niet mee: een spel- of stijlfout mag een merge niet tegenhouden
@@ -110,6 +111,41 @@ Volgende; het antwoord uit de les vinkt elk doel af; met een open antwoord
 blijven de terminal en zijn doelen in beeld, en schuift het antwoord in zijn
 eigen vak; naast de terminal staat geen lege schuifbalk, en het wiel schuift
 terug in wat er stond).
+
+**Een wijziging in één cursus wacht niet op wat ze niet nodig heeft**
+(december 2026). Zo'n run duurde twee minuten of meer, waarvan het meten
+zelf twintig seconden; een brede run ruim vier. Drie dingen, elk met een
+test:
+
+- **Niet de hele map `.github/` is globaal.** Een regel in `dependabot.yml`
+  bouwde en mat elke cursus (288 s). Globaal zijn `build.yml` en
+  `.github/actions/`; `wijzigingen.test.ts` eist dat alles wat `build.yml`
+  met `uses: ./…` aanroept daaronder valt. Een ander bestand in `.github/`
+  draait de tests die het bij naam lezen.
+- **De job `test` wacht niet op `plan`.** Hij rekent het plan zelf uit, met
+  dezelfde stap (`plan --ci`, de keuze per gebeurtenis in `ciKeuze`), en
+  begint zo bij de start van de run. `ci-poort.test.ts` eist dat de twee
+  stappen dezelfde omgeving en dezelfde geschiedenis hebben: twee plannen
+  die verschillen, testen iets anders dan er gebouwd wordt. De job draait
+  dus altijd; raakt de wijziging geen test, dan slaat hij zijn stappen over.
+- **`schermen-direct` meet een kleine wijziging zonder op `build` te
+  wachten.** `schermen` wacht op de hele build-matrix en haalt het artifact
+  op; bij hoogstens `MAX_DIRECT` delen van cursussen die deze run bouwt,
+  kiest het plan `schermen-direct` (`schermenDirect` in `wijzigingen.js`):
+  die start meteen na `plan` en bouwt de cursus zelf, zonder comprimeren
+  (hij meet alleen). Het plan zet nooit allebei aan (`meten` en `direct`).
+
+Gemeten met handmatige runs op de branch, van de start van de run tot de
+check `build`: één regel in een les van web 87 s (was 126 tot 148), één regel
+in `dependabot.yml` 85 s (was 288), één regel in de opmaak van linux, waarbij
+de hele cursus gemeten wordt, 122 s (was rond de 135). Een brede run blijft
+ruim vier minuten (264 s): daar bepalen de twintig delen van `schermen` de
+duur. Wat een smalle run nu nog kost, is de job `test` (een minuut, waarvan
+een kwart installeren) en vijf seconden per overgang naar een volgende job.
+
+Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
+met main draait dan alles): start de workflow met de hand, zet `volledig` uit
+en geef bij `base` de commit waarmee vergeleken wordt.
 
 **De job `test` draait `vitest related`, en dat loopt de imports af zonder
 mocks.** Een test die een onderdeel met `vi.mock` vervangt, is in `pnpm test`
