@@ -13,7 +13,6 @@ import {
   MAX_DELEN,
   MAX_DIRECT,
   MAX_SCHERMEN,
-  MIN_VOORRAAD,
   TEGELIJK,
   binnenWijziging,
   ciKeuze,
@@ -232,7 +231,10 @@ describe('voorraadTegelijk: niet meer jobs van voorraad dan er op de runners pas
     expect(aantal - vrij).toBeLessThanOrEqual(1);
   });
 
-  it('python en algoritmes in tien delen: vier tegelijk, zodat elk deel meteen een runner heeft', () => {
+  // Precies wat er over is, was vier tegelijk. Bij een lege cache bouwt elke
+  // job zijn cursus zelf: veertien builds duurden zo tot 213 s na de start,
+  // en de run was pas na 265 s klaar. De helft is de ondergrens.
+  it('python en algoritmes in tien delen: de helft tegelijk, zodat het in twee rondes klaar is', () => {
     const opmaak = {
       [`${MAP.python}/src/css/custom.css`]: [[1, 1]] as [number, number][],
       [`${MAP.algorithms}/src/css/custom.css`]: [[1, 1]] as [number, number][],
@@ -240,18 +242,21 @@ describe('voorraadTegelijk: niet meer jobs van voorraad dan er op de runners pas
     const p = planVoor(opmaak, [MAP.python, MAP.algorithms]);
     const delen = [...deel('algorithms', 6), ...deel('python', 4)];
     expect(schermenDirect(p, delen)).toBe(true);
+    const aantal = voorraadSites(p).length;
+    const vrij = TEGELIJK - LANGE_JOBS - 2 - 10;
+    expect(vrij).toBeLessThan(aantal / 2);
     const tegelijk = voorraadTegelijk(p, delen);
-    expect(tegelijk).toBe(TEGELIJK - LANGE_JOBS - 2 - 10);
-    // De lange jobs, de builds, de delen en zoveel voorraad passen samen.
-    expect(LANGE_JOBS + p.sites.length + delen.length + tegelijk).toBeLessThanOrEqual(TEGELIJK);
+    expect(tegelijk).toBe(Math.ceil(aantal / 2));
+    expect(Math.ceil(aantal / tegelijk)).toBe(2);
+    // Minder dan eerst (alle tegelijk), dus er wacht minder op een runner.
+    expect(tegelijk).toBeLessThan(aantal);
   });
 
-  it('past er niets meer bij, dan toch een paar tegelijk: de rij mag niet stilvallen', () => {
+  it('past er niets meer bij, dan toch de helft: de rij mag niet stilvallen', () => {
     const p = planVoor({ [les]: [[3, 3]] }, [MAP.python]);
     const vol = deel('python', MAX_DIRECT - p.sites.length);
     expect(schermenDirect(p, vol)).toBe(true);
-    expect(voorraadTegelijk(p, vol)).toBe(MIN_VOORRAAD);
-    expect(MIN_VOORRAAD).toBeGreaterThanOrEqual(2);
+    expect(voorraadTegelijk(p, vol)).toBe(Math.ceil(voorraadSites(p).length / 2));
   });
 
   it('meet de run na de builds, dan tellen de delen niet mee: ze starten later', () => {
@@ -266,7 +271,9 @@ describe('voorraadTegelijk: niet meer jobs van voorraad dan er op de runners pas
     const delen = sites.flatMap((id) => deel(id, 3));
     expect(schermenDirect(p, delen)).toBe(false);
     const aantal = voorraadSites(p).length;
-    expect(voorraadTegelijk(p, delen)).toBe(Math.min(aantal, TEGELIJK - LANGE_JOBS - sites.length));
+    // Negen cursussen in de voorraad en negen runners vrij: alle tegelijk.
+    expect(TEGELIJK - LANGE_JOBS - sites.length).toBeGreaterThanOrEqual(aantal);
+    expect(voorraadTegelijk(p, delen)).toBe(aantal);
   });
 
   it('de meting zelf veranderd: geen builds, elke cursus uit de voorraad en zoveel mogelijk tegelijk', () => {

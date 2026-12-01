@@ -122,7 +122,5 @@ export declare const LANGE_JOBS: number;
 export declare const MAX_DIRECT: number;
 /** Meet deze run de schermen direct, zonder op de job `build` te wachten? */
 export declare function schermenDirect(p: Plan, matrix: { site: string }[]): boolean;
-/** Zoveel jobs van `voorraad` draaien er minstens tegelijk. */
-export declare const MIN_VOORRAAD: number;
-/** Hoeveel jobs van `voorraad` tegelijk draaien: wat er op de runners over is. */
+/** Hoeveel jobs van `voorraad` tegelijk draaien: wat er op de runners over is, minstens de helft. */
 export declare function voorraadTegelijk(p: Plan, matrix: { site: string }[]): number;

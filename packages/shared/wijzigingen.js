@@ -803,25 +803,25 @@ function voorraadSites(p) {
   return p.ongewijzigd.filter((id) => p.jobs.crosslinks || p.schermen.sites.includes(id));
 }
 
-/** Zoveel jobs van `voorraad` draaien er minstens tegelijk. */
-const MIN_VOORRAAD = 3;
-
 /**
  * Hoeveel jobs van `voorraad` tegelijk draaien (`max-parallel`): wat er op
  * de runners over is naast de lange jobs, de builds en de delen die direct
- * meten.
+ * meten, maar nooit minder dan de helft.
  *
  * Elke ongewijzigde cursus heeft een eigen job van tien tot twintig seconden,
  * bij een wijziging in een paar cursussen veertien stuks. Ze startten
- * allemaal tegelijk met de builds en de delen van `schermen-direct`, kregen
- * eerst een runner, en dan wachtte het meten: in de run met python en
- * algoritmes (tien delen) begonnen zes delen 15 tot 20 s later. Wie op
- * `voorraad` wacht (cross-links, en `schermen` na de builds), wacht ook op
- * de builds, en die duren langer. Is er ruimte, zoals bij één les, dan
- * draaien ze allemaal tegelijk, zoals eerst.
+ * allemaal tegelijk met de builds en de delen van `schermen-direct`. Wie dan
+ * een runner kreeg, was toeval: in de ene run met python en algoritmes (tien
+ * delen) wachtten zes delen en een build 17 tot 26 s, in de andere de jobs
+ * van `voorraad`. Wie op `voorraad` wacht (cross-links, en `schermen` na de
+ * builds), wacht ook op de builds, en die duren langer. Is er ruimte, zoals
+ * bij één les, dan draaien ze allemaal tegelijk, zoals eerst.
  *
- * Niet minder dan MIN_VOORRAAD: bij een lege cache bouwt een job van
- * `voorraad` de cursus zelf, en dan is de rij lang.
+ * De helft is de ondergrens voor een lege cache: dan bouwt elke job van
+ * `voorraad` zijn cursus zelf, driekwart minuut in plaats van een kwart.
+ * Met precies wat er over was (vier tegelijk) duurden veertien builds tot
+ * 213 s na de start, wachtte cross-links daarop, en was de run pas na 265 s
+ * klaar. Met de helft is het in twee rondes gedaan.
  *
  * @param {ReturnType<typeof plan>} p
  * @param {{ site: string }[]} matrix  de delen van schermenMatrix
@@ -831,7 +831,7 @@ function voorraadTegelijk(p, matrix) {
   const aantal = voorraadSites(p).length;
   const direct = schermenDirect(p, matrix) ? matrix.length : 0;
   const vrij = TEGELIJK - LANGE_JOBS - p.sites.length - direct;
-  return Math.max(1, Math.min(aantal, Math.max(MIN_VOORRAAD, vrij)));
+  return Math.max(1, Math.min(aantal, Math.max(vrij, Math.ceil(aantal / 2))));
 }
 
 /**
@@ -892,6 +892,5 @@ module.exports = {
   MAX_DIRECT,
   schermenDirect,
   voorraadSites,
-  MIN_VOORRAAD,
   voorraadTegelijk,
 };
