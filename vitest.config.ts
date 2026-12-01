@@ -1,3 +1,6 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { type Plugin, transformWithEsbuild } from 'vite';
 import { defineConfig } from 'vitest/config';
 
@@ -24,6 +27,71 @@ export function jsMetJsx(): Plugin {
     },
   };
 }
+
+// Vitest geeft elk testbestand standaard een eigen, schone omgeving: elk
+// bestand laadt dan alles opnieuw wat het importeert. Met 387 bestanden was
+// dat het grootste deel van de tijd: de hele suite duurde 54 s, terwijl de
+// tests zelf samen 50 s rekenen op vier cores. De meeste tests lezen alleen
+// lessen of rekenen iets uit, en zitten elkaar niet in de weg. Die delen nu
+// een proces en wat daar al geladen is (project `gedeeld`, `isolate: false`):
+// 33 s.
+//
+// Wat een ander bestand wel kan raken, draait apart, zoals eerst (project
+// `apart`):
+// - een componenttest (*.test.tsx) of een test met `@vitest-environment`: die
+//   heeft een DOM, en onderdelen onthouden per module wat ze daar deden;
+// - een test die `vi.` gebruikt. `vi.mock` vervangt een module alleen als die
+//   nog niet geladen is: in een gedeeld proces had een eerder bestand de echte
+//   al geladen, en viel store.test.ts van de editor om op "indexedDB is not
+//   defined". Een nepklok of `vi.stubGlobal` die blijft staan, raakt het
+//   volgende bestand.
+// Welke bestanden dat zijn, leest deze config bij de start uit de bron
+// (`MOET_APART`); een lijst met de hand loopt achter. Wie in watch-modus een
+// test voor het eerst `vi.` geeft, start vitest opnieuw.
+//
+// Wat de regel niet ziet, is een test die een global of een pakket van buiten
+// blijvend verandert zonder `vi` (`process.env`, een register in Blockly). De
+// nachtelijke run draait het gedeelde project daarom ook in één proces en in
+// een willekeurige volgorde (build.yml, stap Tests in een willekeurige
+// volgorde). Valt een test alleen soms om, speel dat dan zo na:
+//
+//     pnpm exec vitest run --project gedeeld --maxWorkers=1 \
+//       --sequence.shuffle.files --sequence.seed=<het getal uit het log>
+//
+// en maak de test zuiver, of geef hem een reden in `OOK_APART`.
+export const MOET_APART = /\bvi\.[a-zA-Z]|@vitest-environment/;
+
+/** Tests zonder `vi` en zonder DOM die toch een eigen omgeving nodig hebben, met de reden. */
+export const OOK_APART: Record<string, string> = {};
+
+const ROOT = fileURLToPath(new URL('.', import.meta.url));
+const NIET_IN = new Set(['node_modules', 'build', '__fixtures__']);
+
+/** Elk *.test.ts onder packages/ en sites/, als pad vanaf de root. */
+export function testsZonderDom(root = ROOT): string[] {
+  const uit: string[] = [];
+  const loop = (rel: string) => {
+    for (const e of readdirSync(join(root, rel), { withFileTypes: true })) {
+      if (e.name.startsWith('.') || NIET_IN.has(e.name)) continue;
+      const pad = `${rel}/${e.name}`;
+      if (e.isDirectory()) loop(pad);
+      else if (e.name.endsWith('.test.ts')) uit.push(pad);
+    }
+  };
+  loop('packages');
+  loop('sites');
+  return uit.sort();
+}
+
+/** De *.test.ts die een eigen omgeving krijgen. */
+export function tsApart(root = ROOT): string[] {
+  return testsZonderDom(root).filter(
+    (pad) => pad in OOK_APART || MOET_APART.test(readFileSync(join(root, pad), 'utf8')),
+  );
+}
+
+const NOOIT = ['**/node_modules/**', '**/build/**', '**/.docusaurus/**', '**/__fixtures__/**'];
+const APART = tsApart();
 
 // Bewust een brede include: elk *.test.ts in packages/ of sites/ telt mee. Een
 // smalle lijst met mappen zou een nieuwe test buiten die mappen stilzwijgend
@@ -56,9 +124,26 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['{packages,sites}/**/*.test.{ts,tsx}'],
-    exclude: ['**/node_modules/**', '**/build/**', '**/.docusaurus/**', '**/__fixtures__/**'],
     setupFiles: ['./vitest.setup.ts'],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'gedeeld',
+          include: ['{packages,sites}/**/*.test.ts'],
+          exclude: [...NOOIT, ...APART],
+          isolate: false,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'apart',
+          include: ['{packages,sites}/**/*.test.tsx', ...APART],
+          exclude: NOOIT,
+        },
+      },
+    ],
     // `pnpm test:dekking`: de dekking van de python-runner, met een
     // ondergrens. De gewone `pnpm test` meet niets. De Python in recorder.ts
     // en turtle/module.ts staat als tekst in TypeScript en telt hier niet;

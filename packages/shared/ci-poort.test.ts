@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
 
 const require = createRequire(import.meta.url);
-const { RUNNERS, EIGEN_JOB, blokkenNodig } = require('./wijzigingen.js');
+const { RUNNERS, EIGEN_JOB, LANGE_JOBS, blokkenNodig } = require('./wijzigingen.js');
 
 // De hostingbackend haalt elke `<site>-static` uit een run op, ook uit een
 // mislukte run. De builds draaien tegelijk met de tests en uploaden
@@ -139,6 +139,7 @@ describe('de poort naar de hostingbackend', () => {
 describe('de verplichte check build', () => {
   const TELT_NIET: Record<string, string> = {
     tekst: 'een spel- of stijlfout mag een merge niet tegenhouden (keuze van de opdrachtgever)',
+    nachtmelding: 'draait na de check en meldt alleen zijn uitkomst (nachtmelding.test.ts)',
   };
   // Zijn oordeel staat vast in plaats van uit het plan te komen.
   const VAST: Record<string, string> = {
@@ -211,6 +212,46 @@ describe('de verplichte check build', () => {
   );
 });
 
+// In een volle run willen na `plan` zestien builds en de lange jobs een
+// runner, en GitHub geeft er twintig tegelijk. Met `tekst` erbij waren het er
+// eenentwintig: één build wachtte een halve minuut (in twee runs die van home
+// en die van ide, 35 en 32 s), en op de hele build-matrix wachten cross-links,
+// de rooktests en het meten van de schermen. `tekst` telt niet mee voor de
+// check `build` en wacht daarom zelf, op de builds.
+describe('de eerste golf van een volle run past op de runners', () => {
+  const kop = (naam: string) => job(naam).slice(0, job(naam).indexOf('\n    steps:'));
+  const jobs = [
+    ...workflow.slice(workflow.indexOf('\njobs:\n')).matchAll(/^ {2}([a-z-]+):$/gm),
+  ].map((m) => m[1]);
+
+  it('tekst wacht op de builds, en draait ook als er geen build nodig was of een build rood is', () => {
+    const tekst = kop('tekst');
+    expect(tekst).toMatch(/^ {4}needs: \[plan, build\]$/m);
+    expect(tekst).toMatch(
+      /^ {4}if: >-\n {6}!cancelled\(\) && needs\.plan\.outputs\.tekst == 'true'$/m,
+    );
+  });
+
+  // Komt hier een job bij, dan wacht er in een volle run weer een build op
+  // een runner. Laat hem dan op iets wachten, of tel hem bij LANGE_JOBS in
+  // wijzigingen.js (dan meet een run met een paar cursussen minder snel
+  // direct).
+  it('wat meteen na plan een runner lang bezet houdt, zijn de lange jobs', () => {
+    // Kort, en klaar voordat de golf begint.
+    const KORT = ['plan', 'registry'];
+    // Een matrix: in een volle run de builds zelf, of leeg.
+    const MATRIX = ['build', 'voorraad', 'schermen-direct'];
+    const meteen = jobs.filter((naam) => {
+      const needs = kop(naam).match(/^ {4}needs: (.+)$/m)?.[1];
+      return needs === undefined || needs === 'plan';
+    });
+    const lang = meteen.filter((naam) => !KORT.includes(naam) && !MATRIX.includes(naam));
+    expect(lang.sort()).toEqual(['blokken', 'checks', 'fullstack', 'test']);
+    expect(lang).toHaveLength(LANGE_JOBS);
+    for (const naam of MATRIX) expect(meteen, naam).toContain(naam);
+  });
+});
+
 // De job `test` wachtte op `plan` (een kwartminuut: de job zelf en het
 // opstarten van de volgende), en bij een wijziging in één cursus zijn het de
 // tests waar `publiceer` en de check `build` op wachten. Hij rekent het plan
@@ -261,7 +302,8 @@ describe('test rekent het plan zelf uit, zoals plan', () => {
     const stappen = job('test')
       .split('\n      - ')
       .filter((stap) => /vitest|unittest|test:dekking/.test(stap.replace(/^ *#.*$/gm, '')));
-    expect(stappen.length).toBe(3);
+    // De tests, de volgorde-controle van de nacht, de blokrunners en de dekking.
+    expect(stappen.length).toBe(4);
     for (const stap of stappen)
       expect(stap, stap.split('\n')[0]).toContain("if: steps.plan.outputs.test == 'true'");
   });

@@ -239,6 +239,86 @@ Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
 met main draait dan alles): start de workflow met de hand, zet `volledig` uit
 en geef bij `base` de commit waarmee vergeleken wordt.
 
+**Tests die elkaar niet raken, delen een proces** (december 2026). Vitest gaf
+elk testbestand een eigen, schone omgeving, en elk bestand laadde dus opnieuw
+wat het importeert. Met 387 bestanden was dat het grootste deel van de tijd:
+de suite duurde lokaal 54 s, terwijl de tests zelf samen 50 s rekenen op vier
+cores. `vitest.config.ts` heeft nu twee projecten. In `gedeeld` (330
+bestanden, `isolate: false`) delen de bestanden van een proces wat daar
+geladen is; `apart` (de rest) draait zoals eerst. Lokaal 33 tot 36 s. Wat
+apart draait, leest de config bij de start uit de bron (`MOET_APART`):
+
+- **een componenttest (`*.test.tsx`) of een test met `@vitest-environment`**:
+  zonder isolatie en in één proces vielen twee tests van `LesTabs` om;
+- **een test die `vi.` gebruikt.** `vi.mock` vervangt een module alleen als
+  die nog niet geladen is. In een gedeeld proces had een eerder bestand de
+  echte al geladen, en viel `store.test.ts` van de editor om op "indexedDB is
+  not defined".
+
+Wat die regel niet ziet, is een test die een global of een pakket van buiten
+blijvend verandert zonder `vi`. Zo registreerden drie tests van robotica
+Blockly elk opnieuw ("Extension … is already registered"): `registreer`
+herkende de instantie aan het object van `import * as B`, en twee bestanden in
+één proces krijgen elk een eigen object om dezelfde Blockly. Hij kijkt nu naar
+`B.Blocks`. Welke bestanden een proces delen, wisselt per run, dus zo'n test
+valt maar soms om. Daarom draait de nachtelijke run het gedeelde project ook
+in één proces en in een willekeurige volgorde (stap Tests in een willekeurige
+volgorde; het getal van de dag is de volgorde). Naspelen:
+`pnpm exec vitest run --project gedeeld --maxWorkers=1 --sequence.shuffle.files --sequence.seed=<getal>`.
+Maak de test dan zuiver, of zet hem met een reden in `OOK_APART`. Acht
+volgordes waren lokaal groen; vóór de twee reparaties vielen vier van de vijf
+om. `test-isolatie.test.ts` legt de verdeling vast. `--pool=threads` is ook
+geprobeerd: vitest stopt dan met SIGABRT.
+
+In CI is de winst kleiner dan lokaal, en in de duur van een run niet terug te
+zien. De runners van GitHub verschillen een factor 1,8 in snelheid; de
+dekkingsrun van de python-runner (4,3 tot 7,9 s) is er een maat voor. In
+zeventien volle runs duurde de suite 10,4 tot 11,4 keer zo lang als die
+dekkingsrun (50 tot 88 s), in vier runs erna 7,6 tot 8,3 keer (37, 47, 57 en
+59 s): ruim een kwart minder op een gelijke runner. De job `test` is in een volle
+run klaar na 71 tot 102 s (mediaan 92, was 110). Een smalle run draait met
+`vitest related` een honderdtal tests die lessen lezen, en daar is het
+rekenen zelf het meeste werk: 28 tot 29 s op trage runners, tegen 24 s op een
+snelle ervoor. Tot de check `build` duurden drie smalle runs 87, 89 en 95 s
+(was 82 tot 87 s), en drie volle runs zonder meten 142, 205 en 322 s (was 141
+tot 176 s). In de run van 205 s wachtten twee delen van `schermen` honderd
+seconden op een runner, in die van 322 s bleef het ophalen van een artifact
+in twee jobs 181 s hangen; dat ligt aan GitHub, niet aan de wijziging. Wat
+een volle run nu bepaalt, zijn `blokken`, `fullstack` en de rooktest van de
+speeltuin (elk klaar na 100 tot 145 s) en het wachten op runners. De winst
+zit dus vooral lokaal (`pnpm test` in 35 s) en in het moment waarop
+`publiceer` kan beginnen.
+
+**`tekst` wacht op de builds, al gebruikt hij ze niet.** In een volle run
+willen na `plan` de zestien builds, test, checks, blokken en fullstack een
+runner: twintig, precies wat GitHub tegelijk geeft. Met `tekst` erbij wachtte
+één build een halve minuut (in twee runs die van home en die van ide, 35 en
+32 s), en op de hele build-matrix wachten cross-links, de rooktests en het
+meten van de schermen. `tekst` telt niet mee voor de check `build` en wacht
+daarom zelf (`ci-poort.test.ts`, dat ook eist dat er na `plan` geen lange job
+bij komt). Met een zeventiende cursus wacht er weer een build: laat dan de
+kortste job wachten, of neem het verlies. Gemeten in vier volle runs: geen
+build wachtte meer (hoogstens 6 s), de matrix was klaar na 76 tot 90 s
+(mediaan 82, was 94) en de tweede golf begon na 79 tot 93 s (mediaan 85, was
+101). De prijs: in een smalle run staan de meldingen van `tekst` er een halve
+minuut later (na 81 tot 97 s in plaats van 48 s), en in een volle run met
+meten wacht `tekst` zelf achter de delen van `schermen`.
+
+**Een rode nachtelijke run meldt zich.** Eerst stond hij alleen in de lijst
+van Actions. De job `nachtmelding` draait na de check `build`: bij een rode
+nacht opent hij het issue "De nachtelijke run van CI is rood" met de run en de
+rode jobs, bij een volgende rode nacht zet hij er een regel onder, en bij de
+eerstvolgende groene nacht sluit hij het. Een afgebroken run is geen oordeel.
+Alleen een issue dat de workflow zelf opende telt, en alleen deze job mag
+issues schrijven. De keuze staat in `packages/shared/nachtmelding.js`
+(`nachtmelding.test.ts` speelt elk geval na), het ophalen en schrijven in
+`scripts/nachtmelding.mjs`. Bij een handmatige volle run draait de melding
+droog (`--droog`): hij haalt de issues en de jobs op en zegt wat hij zou doen,
+zonder te schrijven. Zo is het ophalen in een echte run nagespeeld ("Besluit:
+niets", 66 jobs gelezen). Het openen, aanvullen en sluiten van een issue is
+alleen in de test nagespeeld, niet tegen GitHub: de eerste rode nacht is daar
+de proef van.
+
 **De job `test` draait `vitest related`, en dat loopt de imports af zonder
 mocks.** Een test die een onderdeel met `vi.mock` vervangt, is in `pnpm test`
 groen, ook als Vite dat onderdeel niet kan lezen. `related` leest het wel. Een
