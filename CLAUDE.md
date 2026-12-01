@@ -128,20 +128,39 @@ test:
   stappen dezelfde omgeving en dezelfde geschiedenis hebben: twee plannen
   die verschillen, testen iets anders dan er gebouwd wordt. De job draait
   dus altijd; raakt de wijziging geen test, dan slaat hij zijn stappen over.
-- **`schermen-direct` meet een kleine wijziging zonder op `build` te
-  wachten.** `schermen` wacht op de hele build-matrix en haalt het artifact
-  op; bij hoogstens `MAX_DIRECT` delen van cursussen die deze run bouwt,
-  kiest het plan `schermen-direct` (`schermenDirect` in `wijzigingen.js`):
-  die start meteen na `plan` en bouwt de cursus zelf, zonder comprimeren
-  (hij meet alleen). Het plan zet nooit allebei aan (`meten` en `direct`).
+- **`schermen-direct` meet zonder op `build` te wachten, als de builds en de
+  delen samen op de runners passen.** `schermen` wacht op de hele
+  build-matrix en haalt het artifact op; passen de builds en de delen van
+  cursussen die deze run bouwt naast de lange jobs op de twintig runners
+  (`MAX_DIRECT`, zestien), dan kiest het plan `schermen-direct`
+  (`schermenDirect` in `wijzigingen.js`): die start meteen na `plan` en bouwt
+  de cursus zelf, zonder comprimeren (hij meet alleen). Het plan zet nooit
+  allebei aan (`meten` en `direct`). Eerst lag de grens op drie delen; een
+  run met vijf cursussen duurde toen even lang als een volle. Een volle run
+  meet na de builds: direct stonden er na het plan 41 jobs klaar voor twintig
+  runners, en wachtte het laatste deel twee minuten.
 
 Gemeten met handmatige runs op de branch, van de start van de run tot de
 check `build`: één regel in een les van web 87 s (was 126 tot 148), één regel
 in `dependabot.yml` 85 s (was 288), één regel in de opmaak van linux, waarbij
-de hele cursus gemeten wordt, 122 s (was rond de 135). Een brede run blijft
-ruim vier minuten (264 s): daar bepalen de twintig delen van `schermen` de
-duur. Wat een smalle run nu nog kost, is de job `test` (een minuut, waarvan
-een kwart installeren) en vijf seconden per overgang naar een volgende job.
+de hele cursus gemeten wordt, 122 s (was rond de 135), en één regel in de
+opmaak van vijf cursussen, tien delen, 191 s (was 218 tot 233). Wat een
+smalle run nu nog kost, is de job `test` (een minuut, waarvan een kwart
+installeren) en vijf seconden per overgang naar een volgende job. In een run
+met een paar cursussen krijgen de korte jobs van `voorraad` eerst een runner,
+en wacht een deel daar twintig seconden op; de plek van de job in
+`build.yml` verandert dat niet (geprobeerd).
+
+**Een volle run blijft ruim vier minuten** (250 tot 265 s). Het werk is
+samen 3400 tot 3800 seconden op twintig runners, en de twintig delen van
+`schermen` zijn daar 2100 tot 2350 van. Bij hun start lopen test, checks,
+blokken en fullstack nog, en willen browser, terminal en cross-links ook een
+runner: zeven delen wachten. `publiceer` draait daarom hoogstens vier
+tegelijk (`max-parallel`): met zestien tegelijk wachtten de delen samen 270
+tot 410 s, nu 235 s, en het laatste deel start na 131 s in plaats van 138
+tot 154 s. Op de hele run is dat tien seconden, binnen de spreiding. Wat een
+volle run echt korter maakt, is meer runners of minder meten (1366×768
+alleen 's nachts); minder delen maakt elk deel langer en wint niets.
 
 Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
 met main draait dan alles): start de workflow met de hand, zet `volledig` uit

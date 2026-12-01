@@ -739,7 +739,8 @@ jobs:
       fail-fast: false
       # Hoogstens vier tegelijk. Een job hier duurt vijf tot vijftien
       # seconden, maar bij een brede run stonden er zestien tegelijk klaar op
-      # het moment dat de twintig delen van `schermen` een runner zochten.
+      # het moment dat de twintig delen van `schermen` een runner zochten
+      # (ci-poort.test.ts).
       max-parallel: 4
       matrix:
         site: ${{ fromJSON(needs.plan.outputs.sites) }}
