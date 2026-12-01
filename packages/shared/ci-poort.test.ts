@@ -144,6 +144,9 @@ describe('de verplichte check build', () => {
   const VAST: Record<string, string> = {
     plan: 'true', // altijd nodig
     registry: 'true', // altijd nodig: zonder register kent de hostingbackend een nieuwe site niet
+    // Draait altijd: hij rekent het plan zelf uit en wacht dus niet op `plan`.
+    // Vindt het plan geen test nodig, dan slaat hij zijn stappen over.
+    test: 'true',
     voorraad: 'false', // vult alleen de cache; cross-links oordeelt
   };
 
@@ -206,6 +209,62 @@ describe('de verplichte check build', () => {
       expect(env[nodig], naam).toBe(`needs.plan.outputs.${uitvoer}`);
     },
   );
+});
+
+// De job `test` wachtte op `plan` (een kwartminuut: de job zelf en het
+// opstarten van de volgende), en bij een wijziging in één cursus zijn het de
+// tests waar `publiceer` en de check `build` op wachten. Hij rekent het plan
+// nu zelf uit. Dat is alleen goed als beide jobs hetzelfde plan krijgen:
+// dezelfde stap, met dezelfde omgeving en dezelfde geschiedenis.
+describe('test rekent het plan zelf uit, zoals plan', () => {
+  const planStap = (naam: string) =>
+    job(naam).match(/\n {6}- name: Plan\n {8}id: plan\n[\s\S]*?(?=\n\n|\n {6}- )/)?.[0] ?? '';
+  const omgeving = (stap: string) =>
+    stap.slice(stap.indexOf('        env:'), stap.indexOf('        run:'));
+
+  it('test wacht niet op plan en heeft geen eigen voorwaarde', () => {
+    const kop = job('test').slice(0, job('test').indexOf('\n    steps:'));
+    expect(kop).not.toMatch(/^ {4}needs:/m);
+    expect(kop).not.toMatch(/^ {4}if:/m);
+  });
+
+  it('dezelfde stap met dezelfde omgeving, in test zonder samenvatting', () => {
+    expect(`${planStap('plan')}\n`).toContain('run: node scripts/wijzigingen.mjs plan --ci\n');
+    expect(`${planStap('test')}\n`).toContain(
+      'run: node scripts/wijzigingen.mjs plan --ci --stil\n',
+    );
+    expect(omgeving(planStap('plan'))).toMatch(
+      /EVENT:[\s\S]*VOLLEDIG:[\s\S]*BASE:[\s\S]*BASE_GEKOZEN:/,
+    );
+    expect(omgeving(planStap('test'))).toBe(omgeving(planStap('plan')));
+  });
+
+  it('beide halen de geschiedenis op, zonder blobs', () => {
+    for (const naam of ['plan', 'test']) {
+      const blok = job(naam);
+      const checkout = blok.slice(blok.indexOf('- uses: actions/checkout@'));
+      expect(checkout.slice(0, checkout.indexOf('\n\n')), naam).toMatch(
+        /with:\n {10}fetch-depth: 0\n {10}filter: blob:none/,
+      );
+    }
+  });
+
+  it('test leest zijn eigen plan, niet het artifact van plan', () => {
+    const blok = job('test');
+    expect(blok).not.toContain('name: wijzigingen');
+    // Het plan staat vóór de eerste stap die changed.json leest.
+    expect(blok.indexOf('id: plan')).toBeLessThan(blok.indexOf('changed.json'));
+    expect(blok.indexOf('id: plan')).toBeGreaterThan(-1);
+  });
+
+  it('elke stap die test, hangt aan het eigen plan', () => {
+    const stappen = job('test')
+      .split('\n      - ')
+      .filter((stap) => /vitest|unittest|test:dekking/.test(stap.replace(/^ *#.*$/gm, '')));
+    expect(stappen.length).toBe(3);
+    for (const stap of stappen)
+      expect(stap, stap.split('\n')[0]).toContain("if: steps.plan.outputs.test == 'true'");
+  });
 });
 
 // Vijf blokrunners draaien samen in de job `blokken`, de rest heeft een eigen

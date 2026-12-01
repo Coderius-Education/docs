@@ -169,19 +169,41 @@ describe('comprimeren na elke site-build', () => {
   const jobs = [...workflow.matchAll(/^ {2}([a-z-]+):$/gm)].map((m) => m[1]);
   const bouwt = (s: Stap) => /pnpm --filter "[^"]+" build/.test(s.tekst);
 
+  // Meet alleen: de build gaat nergens heen (geen cache, geen artifact), dus
+  // comprimeren kost hier alleen tijd, in de job die er het kortst over moet
+  // doen.
+  const MEET_ALLEEN = ['schermen-direct'];
+
   it('er zijn zulke jobs', () => {
     expect(jobs.filter((job) => stappen(job).some(bouwt)).sort()).toEqual([
       'browser',
       'build',
       'schermen',
+      'schermen-direct',
       'terminal',
       'voorraad',
     ]);
   });
 
+  it('een job die niet comprimeert, bewaart of uploadt zijn build niet', () => {
+    for (const job of MEET_ALLEEN) {
+      const v = stappen(job);
+      expect(v.some(bouwt), job).toBe(true);
+      expect(
+        v.filter((s) => /actions\/(cache\/save|cache|upload-artifact)@/.test(s.uses)),
+        job,
+      ).toEqual([]);
+      expect(
+        v.some((s) => s.tekst.includes('scripts/comprimeer.mjs')),
+        job,
+      ).toBe(false);
+    }
+  });
+
   it('comprimeert na de build, en vóór de cache en de upload', () => {
     const fout: string[] = [];
     for (const job of jobs) {
+      if (MEET_ALLEEN.includes(job)) continue;
       const v = stappen(job);
       const build = v.findIndex(bouwt);
       if (build === -1) continue;
@@ -227,6 +249,7 @@ describe('comprimeren na elke site-build', () => {
       'browser',
       'terminal',
       'schermen',
+      'schermen-direct',
     ]);
     for (const blok of jobs) {
       const naam = blok.slice(0, blok.indexOf(':'));
@@ -322,7 +345,7 @@ describe('een site in de browser: artifact, cache of zelf bouwen', () => {
 // `schermen` wacht de check `build`. Bouwt zo'n job de site zelf (geen
 // artifact en niets in de cache), dan installeert hij die site eerst.
 describe('een job met Chromium installeert alleen de root', () => {
-  it.each(['browser', 'terminal', 'schermen'])('%s', (job) => {
+  it.each(['browser', 'terminal', 'schermen', 'schermen-direct'])('%s', (job) => {
     const v = stappen(job);
     const setup = v.find((stap) => stap.uses === './.github/actions/node-pnpm');
     expect(setup?.tekst, job).toMatch(/^ {10}map: \.$/m);
@@ -414,5 +437,63 @@ describe('de job schermen meet in delen', () => {
     expect(v[plek(v, 'De schermen van')].tekst).toContain(
       '--deel=${{ matrix.deel }}/${{ matrix.delen }}',
     );
+  });
+});
+
+// Bij een wijziging in één cursus wachtte de meting op de job `build` en op
+// een tweede runner: het meten begon na anderhalve minuut, en de check `build`
+// was er na ruim twee. `schermen-direct` start meteen na `plan` en bouwt de
+// cursus zelf. Het plan kiest één van de twee jobs (schermenDirect); meten ze
+// allebei, dan is er iets dubbel, en meet geen van beide, dan is de check
+// groen zonder meting.
+describe('de job schermen-direct meet een kleine wijziging zonder op build te wachten', () => {
+  const kop = (job: string) => {
+    const begin = workflow.indexOf(`\n  ${job}:\n`);
+    return workflow.slice(begin, workflow.indexOf('\n    steps:\n', begin));
+  };
+
+  it('wacht alleen op het plan, en draait als het plan direct kiest', () => {
+    expect(kop('schermen-direct')).toMatch(/^ {4}needs: plan$/m);
+    expect(kop('schermen-direct')).toMatch(/^ {4}if: needs\.plan\.outputs\.direct == 'true'$/m);
+    expect(kop('schermen')).toContain("needs.plan.outputs.meten == 'true'");
+    expect(kop('schermen-direct')).toContain(
+      'include: ${{ fromJSON(needs.plan.outputs.schermen) }}',
+    );
+  });
+
+  it('het plan zet nooit allebei aan', () => {
+    const script = readFileSync(new URL('../../scripts/wijzigingen.mjs', import.meta.url), 'utf8');
+    expect(script).toMatch(/meten: p\.schermen\.sites\.length > 0 && !direct,\n\s+direct,/);
+  });
+
+  it('dezelfde stappen als schermen, op het artifact en het comprimeren na', () => {
+    const gewoon = stappen('schermen');
+    const direct = stappen('schermen-direct');
+    const zonder = (tekst: string) =>
+      tekst
+        .split('\n')
+        .filter((regel) => !/^\s*#/.test(regel))
+        .join('\n')
+        .trim();
+    for (const naam of [
+      'actions/checkout@',
+      'Node, pnpm en dependencies',
+      'Map en cache-sleutel',
+      'Chromium',
+      'De schermen van',
+    ]) {
+      const a = gewoon[plek(gewoon, naam)];
+      const b = direct[plek(direct, naam)];
+      expect(b, naam).toBeDefined();
+      expect(zonder(b.tekst), naam).toBe(zonder(a.tekst));
+    }
+    // Het plan komt van de job plan: de enige job waar hij op wacht.
+    expect(direct.some((s) => s.tekst.includes('name: wijzigingen'))).toBe(true);
+    // Geen artifact van de job build: daar wacht hij juist niet op.
+    expect(direct.some((s) => s.tekst.includes('-gebouwd'))).toBe(false);
+    expect(direct[plek(direct, 'Uit de cache')].tekst).toContain(
+      'key: ${{ steps.map.outputs.sleutel }}',
+    );
+    expect(direct[plek(direct, 'Build ')].if).toBe("steps.cache.outputs.cache-hit != 'true'");
   });
 });

@@ -60,6 +60,13 @@ export declare function opGewijzigdeRegels<M extends { regel: number; eind?: num
 ): M[];
 export declare function runnerAlles(gewijzigd: Partial<Gewijzigd>, naam: string): boolean;
 export declare function isGlobaal(pad: string): boolean;
+export declare function ciKeuze(invoer: {
+  event: string;
+  volledig: boolean;
+  base?: string;
+  ref?: string;
+  gekozen?: string;
+}): { volledig: boolean; reden?: string; base?: string };
 export declare const MAX_BESTANDEN: number;
 /** Reden voor een volledige run op grond van alleen de bestandsnamen, of null. */
 export declare function volledigOpNamen(namen: string[], max?: number): string | null;
@@ -107,3 +114,7 @@ export declare function schermenMatrix(
     leesBron?: (pad: string) => string | null;
   },
 ): { site: string; deel: number; delen: number }[];
+/** Zoveel delen meet `schermen-direct` hoogstens. */
+export declare const MAX_DIRECT: number;
+/** Meet deze run de schermen direct, zonder op de job `build` te wachten? */
+export declare function schermenDirect(p: Plan, matrix: { site: string }[]): boolean;
