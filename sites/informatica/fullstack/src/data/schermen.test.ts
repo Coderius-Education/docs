@@ -357,6 +357,7 @@ describe("pagina's waar je zoekt of afvinkt, hebben geen tabbladen", () => {
       'docs/online/index.mdx',
       'docs/FastAPI/projectstructuur.mdx',
       'docs/FastAPI/sqlitedict/op-een-rij.mdx',
+      'docs/FastAPI/eerste-server/endpoints-op-een-rij.mdx',
       'docs/voor-de-docent/schoolserver.mdx',
     ];
     const handouts = paginas.filter((p) => p.naam.startsWith(join('docs', 'unplugged')));

@@ -95,11 +95,17 @@ Schrijf je in HTML `name="naam"`, dan stuurt de browser de data als `naam=Jan`. 
 
 ## GET of POST?
 
+Welk soort verzoek er komt, kiest de browser. Jouw `@app`-regel moet erbij passen:
+
 | | GET | POST |
 |---|---|---|
+| **De browser stuurt hem als** | je een adres intypt, op een link klikt of herlaadt | je een formulier met `method="post"` verstuurt |
+| **Jouw endpoint** | `@app.get("/naam")` | `@app.post("/verstuur")` |
 | **Doel** | Data ophalen | Data versturen |
 | **Data in** | De URL | De body van het verzoek |
 | **Voorbeeld** | Pagina laden, zoeken | Formulier versturen, inloggen |
+
+De rest van een endpoint blijft zoals in [Een endpoint in vier delen](site:fullstack/docs/FastAPI/eerste-server/eerste_endpoint#een-endpoint-in-vier-delen): een pad, een functie en een antwoord. Ook een POST-endpoint geeft dus iets terug, hier JSON.
 
 Grofweg zeg je met GET "Geef me iets" en met POST "Hier is iets". Wat een formulier met POST verstuurt, staat niet in de adresbalk. In het tabblad Netwerk zie je het wel: klik op het verzoek en kies **Payload**, dan staat het onder **Formuliergegevens** (Form Data).
 

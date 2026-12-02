@@ -82,6 +82,8 @@ const ZONDER_BLOK: Record<string, string> = {
     'terminalcommando en netwerkadres, geen voorkennis uit een cursus',
   'FastAPI/projectstructuur.mdx': 'naslag over deze cursus zelf',
   'FastAPI/sqlitedict/op-een-rij.mdx': 'naslag over de zes SqliteDict-lessen, geen nieuwe stof',
+  'FastAPI/eerste-server/endpoints-op-een-rij.mdx':
+    'naslag over endpoints en hun antwoorden, geen nieuwe stof',
   'FastAPI/formulieren/post_met_templates.mdx':
     'bouwt op forms en templates, allebei in deze cursus',
   'FastAPI/berichten-verwijderen/verwijderen.mdx':

@@ -1,0 +1,56 @@
+/* De tabel met de soorten antwoord. In de laatste les heeft hij zes rijen, en
+   die moeten met een zin erboven en eronder op één scherm passen (1280×720).
+   Met de maten van Infima was hij daar 282 pixels te lang: de langste regel
+   code maakte de andere kolommen smal, en elke rij was drie of vier regels
+   hoog. Daarom iets kleinere letters, lagere regels en smalle cellen; de
+   teksten in soorten.ts zijn kort genoeg voor twee regels. */
+
+.antwoorden {
+  --ifm-table-cell-padding: 0.35rem 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.antwoorden code {
+  white-space: nowrap;
+}
+
+/* Wat er verder bij moet (response_class=…), op een eigen regel onder de code. */
+.erbij {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.85em;
+  color: var(--ifm-color-emphasis-700);
+}
+
+/* De rij die in deze les nieuw is: een balk links en het woord erbij. Een rij
+   van een tabel tekent geen rand; de balk staat daarom op de eerste cel. */
+.nieuw td:first-child {
+  border-left: 0.3rem solid var(--ifm-color-primary);
+}
+
+/* Het woord staat onder de code, niet ernaast: ernaast maakte het de kolom
+   van de code breder, en de andere twee smaller. */
+.label {
+  display: block;
+  width: fit-content;
+  margin-top: 0.15rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 0.6rem;
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--ifm-color-primary-darkest);
+  white-space: nowrap;
+}
+
+html[data-theme="dark"] .label {
+  color: var(--ifm-color-primary-lightest);
+}
+
+/* Op een smal scherm mag de code afbreken: de tabel schuift daar al. */
+@media (max-width: 996px) {
+  .antwoorden code {
+    white-space: normal;
+  }
+}

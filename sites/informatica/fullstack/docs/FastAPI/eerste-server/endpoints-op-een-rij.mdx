@@ -1,0 +1,66 @@
+---
+description: Wat een endpoint is, op welk soort verzoek het reageert en wat het kan teruggeven, op één pagina.
+les_tabs: false
+---
+
+# Endpoints op een rij
+
+Elk endpoint in je `main.py` is een afspraak met de browser: komt dit verzoek binnen, draai dan deze functie en stuur terug wat hij teruggeeft. Hier staan de keuzes die je daarbij hebt, kort bij elkaar. De uitleg staat in de lessen; bij elke keuze staat in welke.
+
+## Een endpoint in vier delen
+
+```python
+@app.get("/info")
+async def info():
+    return {"naam": "Sam"}
+```
+
+| Deel | Hier | Wat het zegt |
+|---|---|---|
+| Soort verzoek | `@app.get` | De browser vraagt iets op. |
+| Pad | `("/info")` | Het stuk van het adres na `127.0.0.1:8000`. |
+| Functie | `async def info():` | Wat je server doet als zo'n verzoek binnenkomt. De naam van de functie ziet de browser nooit. |
+| Antwoord | `return {…}` | Wat de browser terugkrijgt. |
+
+De eerste twee delen zeggen wanneer je functie draait, de laatste twee wat er dan gebeurt. De uitleg staat in [Je eerste endpoint](site:fullstack/docs/FastAPI/eerste-server/eerste_endpoint#een-endpoint-in-vier-delen).
+
+## Welk soort verzoek?
+
+Het soort verzoek kiest de browser. Jouw `@app`-regel moet erbij passen.
+
+| Wat de bezoeker doet | De browser stuurt | Jouw regel |
+|---|---|---|
+| Een adres intypen, op een link klikken of herladen | een GET | `@app.get("/pad")` |
+| Een formulier met `method="post"` versturen | een POST | `@app.post("/pad")` |
+
+Een GET en een POST op hetzelfde pad zijn twee endpoints. Zo toont `@app.get("/groet")` een formulier en ontvangt `@app.post("/groet")` wat de bezoeker invulde. De uitleg staat in [Een formulier versturen (POST)](site:fullstack/docs/FastAPI/formulieren/forms#get-of-post). In de uitbreiding met htmx komt er een derde soort bij, `@app.delete`: zie [htmx-recepten](site:fullstack/docs/FastAPI/zonder-herladen/htmx-overzicht).
+
+Past geen enkel endpoint bij het verzoek, dan antwoordt FastAPI zelf, en draait er geen functie van jou:
+
+| Wat er binnenkomt | Wat de browser krijgt |
+|---|---|
+| Een pad dat in geen enkele `@app`-regel staat | **404** Not Found |
+| Een pad dat wel bestaat, maar niet met dit soort verzoek | **405** Method Not Allowed |
+| Het goede endpoint, maar zonder een veld dat verplicht is | **422**, met `"msg":"Field required"` |
+
+## Wat kan een endpoint teruggeven? \{#wat-kan-een-endpoint-teruggeven}
+
+Wat je teruggeeft, bepaalt wat de bezoeker ziet. Kies eerst wat hij moet krijgen; de regel die erbij hoort, staat ervoor.
+
+<Antwoorden />
+
+Elke soort kan bij een `@app.get` en bij een `@app.post`. Een endpoint dat een formulier ontvangt, kan dus JSON teruggeven, een pagina, of de bezoeker doorsturen.
+
+De namen komen niet allemaal van dezelfde plek: `HTTPException` staat in `fastapi`, en `HTMLResponse`, `FileResponse` en `RedirectResponse` in `fastapi.responses`. De hele lijst staat op de [cheatsheet](site:fullstack/docs/cheatsheet#fastapi), bij Waar haal ik een naam vandaan?
+
+## Als de browser iets anders krijgt
+
+Bij deze vijf staat er geen foutmelding van Python in je terminal. Je ziet het alleen in de browser.
+
+| Wat je ziet | Wat er aan de hand is |
+|---|---|
+| `null` | Je functie heeft geen `return`, of de `return` staat in een `if` die niet waar was. |
+| Je HTML als tekst, tussen aanhalingstekens | Je geeft een string met HTML terug zonder `response_class=HTMLResponse` in de `@app`-regel. FastAPI maakt er dan JSON van. |
+| Accolades en aanhalingstekens waar je een pagina verwachtte | Je geeft een dictionary terug. Voor een pagina met die waarden erin heb je een template nodig. |
+| Een 405 na het versturen van een formulier | Bij je `RedirectResponse` ontbreekt `status_code=303`. |
+| `{"status_code":404,"detail":…}`, en in het tabblad Netwerk staat 200 | Er staat `return HTTPException(…)` in plaats van `raise HTTPException(…)`. |

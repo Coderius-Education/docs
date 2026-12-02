@@ -103,6 +103,14 @@ async def styled():
 Zie je geen pagina maar platte tekst? Kijk of `response_class=HTMLResponse` in je decorator staat. Meer oplossingen staan op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting).
 :::
 
+## Soorten antwoord
+
+Je endpoints geven nu twee soorten antwoord. Wat je teruggeeft, bepaalt wat de bezoeker ziet: gegevens of een pagina.
+
+<Antwoorden tot="html" />
+
+Aan het soort verzoek en het pad verandert daardoor niets: `/info` en `/pagina` zijn allebei een `@app.get`. Er komen nog vier soorten bij. Het hele overzicht staat op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij#wat-kan-een-endpoint-teruggeven).
+
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 
