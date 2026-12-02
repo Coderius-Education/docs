@@ -307,6 +307,39 @@ describe('createConfig — les-tabbladen', () => {
   });
 });
 
+// Op 1280 pixels neemt de lijst met lessen 300 van de breedte, en de les
+// 948. Ingeklapt is de les 1218 pixels breed. Standaard staat de lijst open.
+describe('createConfig — de lijst met lessen is in te klappen', () => {
+  it('voor elke cursus, ook als de site een eigen themeConfig meegeeft', () => {
+    expect(createConfig({ siteId: 'python' }).themeConfig.docs.sidebar.hideable).toBe(true);
+    const metEigen = createConfig({
+      siteId: 'python',
+      themeConfig: { docs: { sidebar: { autoCollapseCategories: true } } },
+    });
+    expect(metEigen.themeConfig.docs.sidebar).toEqual({
+      hideable: true,
+      autoCollapseCategories: true,
+    });
+  });
+
+  // CI meet met de lijst open. Met de lijst dicht is de les 255 pixels breder:
+  // wat met de breedte meegroeit, kan dan hoger worden.
+  it('het meetscript kan met de lijst dicht meten', () => {
+    const script = readFileSync(join(ROOT, 'scripts/meet-les-tabs.mjs'), 'utf8');
+    expect(script).toContain("argumenten.includes('--lijst-dicht')");
+    expect(script).toMatch(/if \(LIJST_DICHT\) await klapLijstIn\(pagina\);/);
+    expect(script).toContain('button[class*="collapseSidebarButton"]');
+  });
+
+  it('een site kan het uitzetten', () => {
+    const config = createConfig({
+      siteId: 'python',
+      themeConfig: { docs: { sidebar: { hideable: false } } },
+    });
+    expect(config.themeConfig.docs.sidebar.hideable).toBe(false);
+  });
+});
+
 describe('createConfig — de footer op één regel', () => {
   // theme/Footer toont de eerste kolom links (de cursus), de licentie in het
   // midden en de tweede kolom rechts (Coderius).
