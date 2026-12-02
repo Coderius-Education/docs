@@ -31,7 +31,7 @@ docker compose up -d
 
 Je hebt nog geen domeinnaam nodig om te kijken of hij antwoordt. Open in de browser op je laptop het IP-adres van je server: `http://203.0.113.10`.
 
-## Docker en de firewall
+#### Docker en de firewall
 
 In [les 28](site:fullstack/docs/online/server/dichtzetten) hield ufw elke poort tegen die niet in de lijst staat. Voor Docker geldt dat niet. Een poort die je publiceert met `ports` in `compose.yaml` of `-p`, zet Docker zelf open, in de firewall van Linux, vóór de regels van ufw. Een gepubliceerde poort staat dus op internet, wat ufw ook zegt.
 

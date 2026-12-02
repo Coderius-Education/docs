@@ -355,6 +355,11 @@ function createConfig(course = {}) {
       // Rechter inhoudsopgave toont standaard alleen H2-koppen. Een site mag dit
       // overschrijven via themeConfig.tableOfContents.
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 },
+      // De lijst met lessen links is in te klappen (de knop onderaan de
+      // lijst). Op 1280 pixels neemt hij 300 van de breedte; ingeklapt blijft
+      // er een strook van 30 over en is de les 1218 pixels breed in plaats
+      // van 948. Standaard staat hij open: wie hem dichtklapt, kiest dat zelf.
+      docs: { sidebar: { hideable: true } },
     },
     siteThemeConfig || {},
   );

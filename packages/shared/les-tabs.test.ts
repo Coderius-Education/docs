@@ -3640,3 +3640,72 @@ describe('een inleiding met een leerdoel opent het tabblad erna (volScherm)', ()
     expect(tabs(groepeer(les(kort))).map((t) => t.label)[0]).toBe('Uitleg');
   });
 });
+
+describe('een korte inleiding zonder kop opent het scherm erna (volScherm)', () => {
+  // In fullstack begon een les in zeventien gevallen met een scherm De basis
+  // of Vooraf: twee alinea's inleiding en een knop Volgende, en in één les
+  // alleen het dichte blok met voorkennis. Het scherm erna had daar ruimte
+  // voor (tot 207 pixels over).
+  const voorkennis: Knoop = {
+    type: 'mdxJsxFlowElement',
+    name: 'Voorkennis',
+    attributes: [{ name: 'items', value: '[]' }],
+    children: [],
+  };
+  const les = (inleiding: Knoop[], eerste: Knoop[] = [alinea('Installeer de module.')]) => [
+    titel,
+    ...inleiding,
+    kop(2, 'Installatie'),
+    ...eerste,
+    kop(2, 'Data opslaan'),
+    alinea('Maak test_db.py.'),
+    kop(2, 'Opdrachten'),
+    alinea('b'),
+  ];
+  const tweeAlineas = [alinea('Tot nu toe verdwijnt alle data.'), alinea('Je oefent eerst los.')];
+  const stappenIn = (uit: Knoop[], tab: string) =>
+    (
+      uit
+        .find((n) => n.name === 'LesTabs')
+        ?.children?.find((x) => x.attributes?.some((at) => at.name === 'id' && at.value === tab))
+        ?.children?.find((n) => n.name === 'LesStappen')?.children ?? []
+    )
+      .filter((n) => n.name === 'LesStap')
+      .map((n) => Object.fromEntries((n.attributes ?? []).map((at) => [at.name, at.value])));
+  const eersteStap = (uit: Knoop[]) => {
+    const uitleg = uit.find((n: Knoop) => n.name === 'LesTabs')?.children?.[0];
+    return JSON.stringify(
+      uitleg?.children?.find((k: Knoop) => k.name === 'LesStappen')?.children?.[0],
+    );
+  };
+
+  it('twee alinea’s: geen stap De basis, de inleiding staat op het eerste scherm', () => {
+    const uit = groepeer(les([voorkennis, ...tweeAlineas]), { volScherm: true });
+    expect(stappenIn(uit, 'uitleg').map((st) => st.label)).toEqual(['Installatie', 'Data opslaan']);
+    const stap = eersteStap(uit);
+    expect(stap).toContain('Tot nu toe verdwijnt alle data');
+    expect(stap.indexOf('Je oefent eerst los')).toBeLessThan(stap.indexOf('Installeer de module'));
+  });
+
+  it('alleen voorkennis: geen scherm met alleen het dichte blok', () => {
+    const uit = groepeer(les([voorkennis]), { volScherm: true });
+    expect(stappenIn(uit, 'uitleg').map((st) => st.label)).toEqual(['Installatie', 'Data opslaan']);
+    expect(eersteStap(uit)).toContain('Voorkennis');
+  });
+
+  it('past het niet, dan blijft de inleiding een eigen scherm', () => {
+    const lang = Array.from({ length: 12 }, (_, i) => alinea(`Alinea ${i} `.repeat(30)));
+    const uit = groepeer(les([voorkennis, ...tweeAlineas], lang), { volScherm: true });
+    expect(stappenIn(uit, 'uitleg')[0].label).not.toBe('Installatie');
+  });
+
+  it('drie alinea’s zijn een scherm op zich', () => {
+    const uit = groepeer(les([...tweeAlineas, alinea('En nog een.')]), { volScherm: true });
+    expect(stappenIn(uit, 'uitleg')[0].label).toBe('De basis');
+  });
+
+  it('zonder de keuze verandert er niets', () => {
+    const uit = groepeer(les([voorkennis, ...tweeAlineas]));
+    expect(stappenIn(uit, 'uitleg')[0].label).not.toBe('Installatie');
+  });
+});

@@ -52,7 +52,7 @@ Het middelste stuk ken je uit les 37. Nieuw is wat eromheen staat:
 
 `tar` schrijft het ingepakte bestand stukje voor stukje. Raakt de schijf halverwege vol, dan blijft er een half bestand staan dat je niet kunt uitpakken. Had het meteen de echte naam, dan telde het mee als een van de zeven, en gooide de laatste regel er een goede voor weg. Daarom krijgt het pas zijn echte naam als `tar` klaar is en het gelukt is.
 
-## Geen set -e
+#### Geen set -e
 
 Na een fout gaat bash door met de volgende regel. Met `set -e` bovenaan stopt een script bij het eerste commando dat misgaat. In dit script wil je dat juist niet: na `docker compose stop` moet `docker compose start` altijd komen, ook als het kopiëren misging. Een gemiste back-up is erg, een site die tot de ochtend uit staat erger.
 
