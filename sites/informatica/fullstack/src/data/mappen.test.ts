@@ -18,7 +18,10 @@ const items = sidebars.apiSidebar as unknown as (string | Categorie)[];
 const categorieen = items.filter((i): i is Categorie => typeof i !== 'string');
 
 // Naslag buiten de sidebar, met de map waar hij bij hoort.
-const NASLAG_IN_MAP = ['FastAPI/sqlitedict/op-een-rij'];
+const NASLAG_IN_MAP = [
+  'FastAPI/sqlitedict/op-een-rij',
+  'FastAPI/eerste-server/endpoints-op-een-rij',
+];
 // Losse pagina's in docs/FastAPI/ zelf.
 const LOS = ['FastAPI/index', 'FastAPI/projectstructuur'];
 

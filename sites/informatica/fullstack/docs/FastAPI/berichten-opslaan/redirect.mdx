@@ -61,6 +61,14 @@ Eerst een POST en dan doorsturen naar een GET: dat heet het **post/redirect/get*
 Krijg je **405 Method Not Allowed** meteen na het versturen? Dan mist `status_code=303`. Meer oplossingen staan op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting).
 :::
 
+## Soorten antwoord
+
+Doorsturen is de vijfde soort antwoord. Bij deze soort ziet de bezoeker niets van het endpoint zelf: de pagina komt van het adres waar je hem heen stuurt.
+
+<Antwoorden tot="omleiding" />
+
+Het hele overzicht staat op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij#wat-kan-een-endpoint-teruggeven).
+
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 

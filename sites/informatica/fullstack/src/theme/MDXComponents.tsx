@@ -17,6 +17,7 @@ import SiteLink from '@coderius/shared/components/SiteLink';
 import Voorkennis from '@coderius/shared/components/Voorkennis';
 import Voorspel, { Keuze, Uitleg } from '@coderius/shared/components/Voorspel';
 import { Werkvormen } from '@coderius/shared/components/Werkvorm';
+import Antwoorden from '@site/src/components/Antwoorden';
 import Bestand from '@site/src/components/Bestand';
 import Gelukt from '@site/src/components/Gelukt';
 import Vakje from '@site/src/components/Vakje';
@@ -29,6 +30,8 @@ import MDXComponents from '@theme-original/MDXComponents';
 // zetten), en de hand-outcomponenten van docs/unplugged.
 export default {
   ...MDXComponents,
+  // De tabel met wat een endpoint kan teruggeven, tot en met deze les.
+  Antwoorden,
   Antwoordblad,
   Bestand,
   Gelukt,
