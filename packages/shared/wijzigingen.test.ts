@@ -29,6 +29,7 @@ import {
   schermenMatrix,
   volledigOpNamen,
   voorraadSites,
+  voorraadTegelijk,
   workspaceAfhankelijkheden,
 } from '@coderius/shared/wijzigingen';
 import { describe, expect, it } from 'vitest';
@@ -208,6 +209,87 @@ describe('schermenDirect: meten zonder op de build te wachten, als het op de run
     expect(p.schermen.alles).toBe(true);
     expect(schermenDirect(p, deel('python'))).toBe(false);
     expect(schermenDirect(smal(), deel('web'))).toBe(false);
+  });
+});
+
+// Elke ongewijzigde cursus heeft een job `voorraad` van tien tot twintig
+// seconden. Ze startten allemaal tegelijk met de builds en de delen die
+// direct meten, kregen eerst een runner, en dan wachtte het meten.
+describe('voorraadTegelijk: niet meer jobs van voorraad dan er op de runners past', () => {
+  const les = `${MAP.python}/docs/02-variabelen/01-les.md`;
+  const deel = (site: string, n = 1) =>
+    Array.from({ length: n }, (_, i) => ({ site, deel: i + 1, delen: n }));
+
+  it('een les in één cursus: alle ongewijzigde cursussen tegelijk, zoals eerst', () => {
+    const p = planVoor({ [les]: [[3, 3]] }, [MAP.python]);
+    const aantal = voorraadSites(p).length;
+    expect(aantal).toBeGreaterThan(10);
+    // Eén build en één deel naast de lange jobs: er is ruimte voor veertien.
+    // Van de vijftien ongewijzigde cursussen wacht er dus hooguit één.
+    const vrij = TEGELIJK - LANGE_JOBS - 1 - 1;
+    expect(voorraadTegelijk(p, deel('python'))).toBe(Math.min(aantal, vrij));
+    expect(aantal - vrij).toBeLessThanOrEqual(1);
+  });
+
+  // Precies wat er over is, was vier tegelijk. Bij een lege cache bouwt elke
+  // job zijn cursus zelf: veertien builds duurden zo tot 222 s na de start,
+  // en de run was pas na 270 s klaar. De helft is de ondergrens (190 s).
+  it('python en algoritmes in tien delen: de helft tegelijk, zodat het in twee rondes klaar is', () => {
+    const opmaak = {
+      [`${MAP.python}/src/css/custom.css`]: [[1, 1]] as [number, number][],
+      [`${MAP.algorithms}/src/css/custom.css`]: [[1, 1]] as [number, number][],
+    };
+    const p = planVoor(opmaak, [MAP.python, MAP.algorithms]);
+    const delen = [...deel('algorithms', 6), ...deel('python', 4)];
+    expect(schermenDirect(p, delen)).toBe(true);
+    const aantal = voorraadSites(p).length;
+    const vrij = TEGELIJK - LANGE_JOBS - 2 - 10;
+    expect(vrij).toBeLessThan(aantal / 2);
+    const tegelijk = voorraadTegelijk(p, delen);
+    expect(tegelijk).toBe(Math.ceil(aantal / 2));
+    expect(Math.ceil(aantal / tegelijk)).toBe(2);
+    // Minder dan eerst (alle tegelijk), dus er wacht minder op een runner.
+    expect(tegelijk).toBeLessThan(aantal);
+  });
+
+  it('past er niets meer bij, dan toch de helft: de rij mag niet stilvallen', () => {
+    const p = planVoor({ [les]: [[3, 3]] }, [MAP.python]);
+    const vol = deel('python', MAX_DIRECT - p.sites.length);
+    expect(schermenDirect(p, vol)).toBe(true);
+    expect(voorraadTegelijk(p, vol)).toBe(Math.ceil(voorraadSites(p).length / 2));
+  });
+
+  it('meet de run na de builds, dan tellen de delen niet mee: ze starten later', () => {
+    const sites = ['web', 'play', 'fullstack', 'robotica', 'godot', 'python', 'algorithms'];
+    const opmaak = Object.fromEntries(
+      sites.map((id) => [`${MAP[id]}/src/css/custom.css`, [[1, 1]] as [number, number][]]),
+    );
+    const p = planVoor(
+      opmaak,
+      sites.map((id) => MAP[id]),
+    );
+    const delen = sites.flatMap((id) => deel(id, 3));
+    expect(schermenDirect(p, delen)).toBe(false);
+    const aantal = voorraadSites(p).length;
+    // Negen cursussen in de voorraad en negen runners vrij: alle tegelijk.
+    expect(TEGELIJK - LANGE_JOBS - sites.length).toBeGreaterThanOrEqual(aantal);
+    expect(voorraadTegelijk(p, delen)).toBe(aantal);
+  });
+
+  it('de meting zelf veranderd: geen builds, elke cursus uit de voorraad en zoveel mogelijk tegelijk', () => {
+    const p = planVoor({ 'scripts/meet-les-tabs.mjs': [[1, 1]] }, []);
+    expect(p.sites).toEqual([]);
+    // Elke cursus heeft hier tabbladen, en `schermen` meet ze uit de cache.
+    const q = { ...p, schermen: { ...p.schermen, sites: p.ongewijzigd } };
+    const aantal = voorraadSites(q).length;
+    expect(aantal).toBe(p.ongewijzigd.length);
+    expect(voorraadTegelijk(q, deel('python'))).toBe(Math.min(aantal, TEGELIJK - LANGE_JOBS));
+  });
+
+  it('niets in de voorraad: toch een geldig getal voor max-parallel', () => {
+    const p = planVoor({ 'pnpm-lock.yaml': [[1, 1]] }, []);
+    expect(voorraadSites(p)).toEqual([]);
+    expect(voorraadTegelijk(p, [])).toBe(1);
   });
 });
 

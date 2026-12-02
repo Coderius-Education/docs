@@ -147,10 +147,12 @@ de hele cursus gemeten wordt, 122 s (was rond de 135), en één regel in de
 opmaak van vijf cursussen, tien delen, 191 s (was 218 tot 233). Wat een
 smalle run nu nog kost, is de job `test` (een minuut, waarvan een kwart
 installeren) en vijf seconden per overgang naar een volgende job. In een run
-met een paar cursussen krijgen de korte jobs van `voorraad` eerst een runner,
-en wacht een deel daar twintig seconden op; de plek van de job in
-`build.yml` verandert dat niet (geprobeerd). De grens telt `voorraad` daarom
-niet mee: dan mat ook één les niet meer direct. Twee gevallen aan de rand,
+met een paar cursussen kregen de korte jobs van `voorraad` vaak eerst een
+runner, en wachtte een deel daar twintig seconden op; de plek van de job in
+`build.yml` verandert dat niet (geprobeerd). Het plan begrenst ze sindsdien
+(zie De job `cross-links` hieronder). De grens telt `voorraad` niet mee: dan
+mat ook één les niet meer direct. Twee gevallen aan de rand, van vóór die
+begrenzing,
 nagemeten: python en algoritmes samen, tien delen naast veertien jobs van
 `voorraad`, 195 s (in die run begon elke job twintig seconden laat; de
 gewone route was er naar schatting even lang of twintig seconden langer
@@ -238,6 +240,48 @@ eerste runs maten juist die twee cursussen elke keer opnieuw.
 Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
 met main draait dan alles): start de workflow met de hand, zet `volledig` uit
 en geef bij `base` de commit waarmee vergeleken wordt.
+
+**De job `cross-links` kan niet alleen de gewijzigde cursussen bekijken, en
+het controleren is ook niet wat tijd kost** (december 2026, op een vraag van
+de opdrachtgever). Verandert een kop in web, dan breekt een link in python
+die ernaar wijst, in een cursus die de PR niet aanraakt. De job heeft dus van
+elke andere cursus nodig welke pagina's en ankers er zijn, en welke links
+naar de gewijzigde cursus wijzen. De controle zelf is goedkoop: lokaal, met
+elf cursussen gebouwd, 78.559 links in 2,8 s (waarvan 15.434 naar een andere
+cursus, bijna allemaal de navbar en de footer op elke pagina); in CI is de
+stap 4 s. Wat kost, is het ophalen: voor elke ongewijzigde cursus een job
+`voorraad` van tien tot twintig seconden, die een hele build uit de cache
+haalt (robotica 190 MB) en weer uploadt. Een smalle run wacht daar niet op:
+`cross-links` is tegelijk klaar met `publiceer`, dat op de tests wacht. Twee
+dingen zijn overwogen en niet gebouwd: een klein register per cursus
+(pagina's, ankers, links naar buiten) in plaats van hele builds, een dag of
+twee werk voor dezelfde winst als hieronder; en `cross-links` overslaan als
+een wijziging geen kop, link of bestand raakt, een giswerkregel op een
+verplichte check.
+
+**`voorraad` draait niet meer tegelijk dan er op de runners past**
+(`voorraadTegelijk` in `wijzigingen.js`, uitvoer `tegelijk` van het plan,
+`max-parallel` in de job). De veertien jobs startten tegelijk met de builds
+en de delen van `schermen-direct`, en wie dan een runner kreeg was toeval. In
+twee runs met python en algoritmes (tien delen) zonder de regel: 212 s, met
+zes delen en een build die 17 tot 26 s wachtten, en 174 s, waarin de jobs van
+`voorraad` wachtten. De regel: wat er over is naast de lange jobs, de builds
+en de delen die direct meten, en nooit minder dan de helft. Bij één les zijn
+dat er veertien van de vijftien (gemeten: de vijftiende begon 16 s later, en
+`cross-links` wachtte er niet op), bij python en algoritmes zeven van de
+veertien. Daarmee twee runs: 166 en 178 s, waarin hooguit één deel wachtte
+(16 s). De ondergrens is er voor een lege cache: dan bouwt elke job van
+`voorraad` zijn cursus zelf. Met precies wat er over was (vier tegelijk)
+waren veertien builds pas na 222 s klaar, wachtte `cross-links` daarop en
+duurde de run 270 s; met de helft 190 s. Zo'n lege cache is zeldzaam (hij
+ontstond hier doordat de proef een wijziging in `packages/shared` buiten de
+vergelijking hield). Het langste deel van algoritmes meet 137 tot 141 s
+(één keer 166): onder de 165 s komt zo'n run niet.
+
+Wie zo'n run naspeelt: een regel commentaar in de opmaak verandert de build
+niet (de minifier haalt hem weg). De tweede run vond dan het merkje van de
+eerste en sloeg het meten over (115 s). Een proef die echt moet meten, voegt
+een opmaakregel toe.
 
 **Tests die elkaar niet raken, delen een proces** (december 2026). Vitest gaf
 elk testbestand een eigen, schone omgeving, en elk bestand laadde dus opnieuw

@@ -232,6 +232,18 @@ describe('de eerste golf van een volle run past op de runners', () => {
     );
   });
 
+  // De korte jobs van `voorraad` (een ongewijzigde cursus uit de cache)
+  // startten allemaal tegelijk, kregen eerst een runner, en dan wachtte het
+  // meten. Het plan zegt nu hoeveel er tegelijk mogen (voorraadTegelijk in
+  // wijzigingen.js); zonder die regel in de workflow doet het getal niets.
+  it('voorraad draait niet meer tegelijk dan het plan zegt', () => {
+    const voorraad = kop('voorraad');
+    expect(voorraad).toMatch(
+      /^ {6}max-parallel: \$\{\{ fromJSON\(needs\.plan\.outputs\.tegelijk\) \}\}$/m,
+    );
+    expect(kop('plan')).toMatch(/^ {6}tegelijk: \$\{\{ steps\.plan\.outputs\.tegelijk \}\}$/m);
+  });
+
   // Komt hier een job bij, dan wacht er in een volle run weer een build op
   // een runner. Laat hem dan op iets wachten, of tel hem bij LANGE_JOBS in
   // wijzigingen.js (dan meet een run met een paar cursussen minder snel

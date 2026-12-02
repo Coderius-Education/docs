@@ -435,7 +435,7 @@ describe('de job schermen meet in delen', () => {
   it('een cursus uit de cache bouwt voorraad één keer, niet elk deel', () => {
     expect(job).toMatch(/needs: \[plan, build, voorraad\]/);
     const voorraad = workflow.slice(workflow.indexOf('\n  voorraad:\n'));
-    expect(voorraad.slice(0, 400)).toContain('fromJSON(needs.plan.outputs.voorraad)');
+    expect(voorraad.slice(0, 700)).toContain('fromJSON(needs.plan.outputs.voorraad)');
   });
 
   it('het meetscript krijgt zijn deel', () => {

@@ -42,6 +42,7 @@ const {
   schermenMatrix,
   schermenDirect,
   voorraadSites,
+  voorraadTegelijk,
 } = require('../packages/shared/wijzigingen.js');
 const { docsMappen } = require('../packages/shared/meet-selectie.js');
 const { alleSiteMappen } = require('../packages/shared/sites.js');
@@ -241,6 +242,8 @@ function outputs(p) {
     schermen: JSON.stringify(matrix),
     // Ook de cursussen die `schermen` uit de cache meet (voorraadSites).
     voorraad: JSON.stringify(voorraadSites(p)),
+    // Hoeveel daarvan tegelijk: wat er op de runners over is (voorraadTegelijk).
+    tegelijk: voorraadTegelijk(p, matrix),
     // Wie meet: de job `schermen` (na de builds) of, als de builds en de
     // delen samen op de runners passen, `schermen-direct` (meteen na het
     // plan). Nooit allebei.
