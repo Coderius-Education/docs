@@ -159,7 +159,7 @@ Ligt de lijn onder de linker buitensensor, dan staat de linkermotor stil en draa
 
 De nieuwe takken staan bovenaan omdat Python de eerste tak neemt die klopt. Ligt de lijn onder een buitensensor, dan zien de binnenste sensoren wit, en dan zou de tak voor rechtdoor winnen als hij eerst kwam.
 
-### Test de scherpe bocht
+#### Test de scherpe bocht
 
 Zet de robot voor een scherpe bocht en laat los. In een flauwe bocht stuurt hij bij zoals eerst. In de scherpe bocht klapt op het scherm een `Buiten` om, en draait hij hard. Werkt het aan de kabel, zet je script dan weer als `main.py` op het bord ([Batterijen](site:robotica/lego_auto/batterijen/main-py)).
 

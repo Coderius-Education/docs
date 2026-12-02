@@ -15,7 +15,7 @@ overkant, dan krijg je 5 punten.
 - Voor en na een gat ligt op de tegel minstens **5 cm** lijn.
 - Na een gat gaat de lijn rechtdoor verder. Je hoeft dus niet te zoeken.
 
-## Het probleem
+#### Het probleem
 
 Een lijnvolger die beide sensoren wit ziet, rijdt rechtdoor. Dat lijkt precies
 goed voor een gat. Maar je robot ziet ook allebei wit als hij in een bocht de

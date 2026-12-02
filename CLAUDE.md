@@ -1956,9 +1956,19 @@ ruimte is.
   is (Controlevraag, Voorspel, Test jezelf) houden hun eigen scherm, net als
   een opdracht en een vraag die een tabblad zijn. Van de 252 paren die het
   verslag van fullstack noemde, waren er 131 twee opdrachten na elkaar.
-- **Fullstack: 58 schermen van de uitleg samengevoegd** (1378 werd 1320), met
-  een tussenkop `####` voor het tweede deel. Zie
-  `sites/informatica/fullstack/CLAUDE.md`.
+- **Schermen van de uitleg die samen passen, staan samen**, met een
+  tussenkop `####` voor het tweede deel (een `####` begint geen nieuw scherm
+  en houdt zijn adres). Fullstack 1378 werd 1320 (zie
+  `sites/informatica/fullstack/CLAUDE.md`), algoritmes 1140 werd 1112 en
+  robotica 389 werd 381. Twee stappen van een tabblad, of twee tabbladen
+  zonder stappen; niet samen gaan een vraag, een opdracht, een fout, een eerste
+  stap zonder kop (De basis, Vooraf), een tabblad Run, `## Zo bouw je het op`
+  van algoritmes (een test eist de kop), een rij snippets of stellingen, en
+  een tabblad `## Stap N` waar de lestekst naar verwijst (de Lego-auto, de
+  RoboCup). Een les die zo nog maar één tabblad overhoudt, verliest zijn
+  tabbladen en wordt als één scherm gemeten: in RoboCup was dat 3 pixels te
+  lang, en die is teruggezet. In robotica zijn de pagina's die hun stappen uit
+  een deel (`_delen/`) halen niet aangeraakt.
 
 Niet gebouwd: een lesmodus die ook de navbar verbergt (de les krijgt dan zo'n
 80% van het scherm; een nieuw onderdeel, en twee standen om te meten), en de

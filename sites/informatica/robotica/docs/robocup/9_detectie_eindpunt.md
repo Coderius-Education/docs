@@ -16,7 +16,7 @@ daar ligt, krijg je 20 punten.
 - In welke hoek hij ligt, kiest de scheidsrechter vlak voor de wedstrijd. Je
   robot moet hem dus zelf vinden.
 
-## Hoe zie je hem?
+#### Hoe zie je hem?
 
 De driehoek is zwart op een witte vloer, net als de lijn. Je
 [IR-sensoren](site:robotica/docs/onderdelen/ir-analoog) voor het lijnvolgen

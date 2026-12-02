@@ -16,7 +16,7 @@ levert 5 punten op als je robot de volgende tegel haalt.
   rietjes en ijsstokjes. Het ligt los op de baan.
 - Tussen twee tegels kan een spleet of een randje van minder dan 3 mm zitten.
 
-## Waar je robot op vastloopt
+#### Waar je robot op vastloopt
 
 - **Te weinig vaart.** Rond een snelheid van 180 tot 200 begint een motor pas te
   draaien (zie [DC-motor](site:robotica/docs/onderdelen/dc-motor)). Bij een

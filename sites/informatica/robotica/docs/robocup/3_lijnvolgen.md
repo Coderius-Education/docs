@@ -31,7 +31,7 @@ Laat zien wat je robot "denkt": zet de waarde van de sensoren op het
 [ingebouwde lampje](site:robotica/docs/onderdelen/ingebouwd-lampje) branden als
 een sensor zwart ziet. Zo zie je meteen of het aan de sensor of aan je code ligt.
 
-## Rijden en bijsturen
+#### Rijden en bijsturen
 
 Hoe je met twee sensoren en twee motoren bijstuurt, staat bij
 [Lijnvolgen](site:robotica/docs/onderdelen/lijnvolgen): ziet de rechtersensor
