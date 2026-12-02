@@ -52,7 +52,9 @@ const paginas = bestanden(join(SITE, 'docs')).map((pad) => ({
 const lessen = paginas.map(({ naam, bron }) => ({
   naam,
   bron,
-  schermen: (schermenVan(bron, parse, { velden: ZICHTBAAR }) as Omit<Scherm, 'les'>[]).map((s) => ({
+  schermen: (
+    schermenVan(bron, parse, { velden: ZICHTBAAR, volScherm: true }) as Omit<Scherm, 'les'>[]
+  ).map((s) => ({
     les: naam,
     ...s,
   })),
@@ -67,6 +69,22 @@ describe('elk scherm van een les staat op zichzelf', () => {
     expect(lessen.filter((les) => les.schermen.length > 0).length).toBeGreaterThan(140);
     expect(schermen.length).toBeGreaterThan(1200);
     expect(schermen.some((s) => s.naam.includes(' › '))).toBe(true);
+  });
+
+  // Met `volScherm` opent een korte inleiding zonder kop het scherm erna als
+  // dat past. Deze test leest de lessen met dezelfde keuze: zonder zag hij
+  // schermen die de build niet maakt.
+  it('de cursus heeft tabbladen aan staan, met een inleiding die het scherm erna opent', () => {
+    expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(
+      /^ {2}lesTabs: \{ volScherm: true \},$/m,
+    );
+  });
+
+  // In zeventien lessen was het eerste scherm twee alinea's inleiding en een
+  // knop Volgende, en in één les alleen het dichte blok met voorkennis.
+  it('geen scherm met alleen het blok met voorkennis', () => {
+    const leeg = schermen.filter((s) => s.blokken.length === 0).map((s) => `${s.les} | ${s.naam}`);
+    expect(leeg).toEqual([]);
   });
 
   it('"hieronder" wijst naar iets dat in hetzelfde scherm volgt', () => {
@@ -190,7 +208,10 @@ describe('wat een doorloop als leerling vond', () => {
     const fout = metDiagram.flatMap((les) => {
       const varianten = [...les.bron.matchAll(/<VerzoekCyclus variant="(\w+)"/g)].map((m) => m[1]);
       // Alleen het diagram telt hier als veld: een DevtoolsPaneel is geen diagram.
-      const schermen = schermenVan(les.bron, parse, { velden: ['VerzoekCyclus'] }) as Scherm[];
+      const schermen = schermenVan(les.bron, parse, {
+        velden: ['VerzoekCyclus'],
+        volScherm: true,
+      }) as Scherm[];
       return schermen
         .filter((s) => !s.blokken.some((b) => b.soort === 'veld'))
         .flatMap((s) => {

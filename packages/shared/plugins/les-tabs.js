@@ -1629,8 +1629,21 @@ function openingVan(uitleg, secties, aantal = secties.length, { volScherm = fals
     uitleg.some(isVoorkennis) &&
     uitleg.every((node) => isVoorkennis(node) || isAlinea(node) || zetNietsNeer(node)) &&
     hoogteScherm(uitleg) + hoogteScherm(eersteScherm(secties[0].kinderen)) <= SCHERM;
+  // Met `lesTabs: { volScherm: true }` geldt dat ook voor een inleiding van
+  // twee alinea's, en voor <Voorkennis> zonder alinea: in fullstack was dat
+  // in zeventien lessen een eigen scherm (De basis of Vooraf) van twee
+  // alinea's en een knop Volgende, en in één les een scherm met alleen het
+  // dichte blok. Ook hier alleen als het scherm erna er ruimte voor heeft.
+  const inleiding =
+    volScherm &&
+    secties.length >= 2 &&
+    uitleg.length > 0 &&
+    alineas <= 2 &&
+    uitleg.every((node) => isVoorkennis(node) || isAlinea(node) || zetNietsNeer(node)) &&
+    hoogteScherm(uitleg) + hoogteScherm(eersteScherm(secties[0].kinderen)) <= SCHERM;
   const kort =
     metVoorkennis ||
+    inleiding ||
     (uitleg.length === 1 && isAlinea(uitleg[0])) ||
     (uitleg.length > 0 &&
       secties.length >= 2 &&
@@ -1930,7 +1943,8 @@ function titelBijTabs(kinderen) {
  *   een pagina die in haar geheel op één scherm past, krijgt geen tabbladen
  *   (pastOpEenScherm). `stapNaam`: een tabblad `## Stap 2: Camera instellen`
  *   heet "Camera instellen" (stappenBijNaam). `volScherm`: een inleiding
- *   met een leerdoel opent het tabblad erna als dat past (openingVan).
+ *   met een leerdoel, of een korte inleiding zonder kop, opent het scherm
+ *   erna als dat past (openingVan).
  */
 function remarkLesTabs(opties = {}) {
   return (tree, file) => {

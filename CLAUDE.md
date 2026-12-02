@@ -1921,6 +1921,49 @@ onder het veld.
 verwijzingen per scherm, en dat een scherm dat de speeltuin noemt er een
 heeft.
 
+## Wat er in beeld is
+
+De opdrachtgever vroeg of het lesmateriaal prominenter in beeld kan (december
+2026). Gemeten op 1280×720, voor elke cursus met tabbladen gelijk: de lijst met
+lessen links neemt 300 pixels (23% van de breedte) en de les 948; de navbar is
+60 pixels hoog, de titel met de tabbladen en de rij stappen samen 115, en de
+lestekst begint zo op 175 pixels van boven. De les krijgt ongeveer de helft
+van het scherm. De footer kost niets: die schuift onder de rand als er geen
+ruimte is.
+
+- **De lijst met lessen is in te klappen** (`docs.sidebar.hideable` in
+  `createConfig`, voor elke cursus; de knop staat onderaan de lijst). Ingeklapt
+  blijft er een strook van 30 pixels en is de les 1203 pixels breed. Standaard
+  staat hij open, en de keuze geldt tot de pagina herladen wordt (Docusaurus
+  bewaart hem niet). `node scripts/meet-les-tabs.mjs <site> --lijst-dicht`
+  meet met de lijst dicht: tekst breekt dan minder af, maar wat met de breedte
+  meegroeit kan hoger worden. Bij de invoering pasten zo alle schermen van de
+  tien cursussen met tabbladen. CI meet met de lijst open; na een wijziging
+  aan een oefenveld of aan de opmaak van LesTabs is `--lijst-dicht` de moeite.
+  Of twee schermen samen passen, geldt voor de lijst open: met de lijst dicht
+  noemt het script in Godot vier paren, omdat een breder scherm korter is.
+- **Een korte inleiding zonder kop is geen eigen scherm** (`lesTabs: {
+  volScherm: true }`, nu ook fullstack). Een inleiding van hooguit twee
+  alinea's, of alleen `<Voorkennis>`, opent het scherm erna als dat er ruimte
+  voor heeft (`inleiding` in `openingVan`, met de schatting `hoogteScherm`).
+  In fullstack was dat in zeventien lessen een scherm De basis of Vooraf met
+  twee alinea's en een knop Volgende, en in één les een scherm met alleen het
+  dichte blok. Zonder de keuze verandert er niets: de andere cursussen zijn
+  gemeten met hun eigen opening.
+- **Wat het meetscript versplinterd noemt, zijn alleen schermen die samen
+  horen** (`versplinterd` in `meet-selectie.js`). Stappen van een tabblad met
+  opdrachten (`onderzoeken`, `aanpassen`, `maken`) en een stap die een vraag
+  is (Controlevraag, Voorspel, Test jezelf) houden hun eigen scherm, net als
+  een opdracht en een vraag die een tabblad zijn. Van de 252 paren die het
+  verslag van fullstack noemde, waren er 131 twee opdrachten na elkaar.
+- **Fullstack: 58 schermen van de uitleg samengevoegd** (1378 werd 1320), met
+  een tussenkop `####` voor het tweede deel. Zie
+  `sites/informatica/fullstack/CLAUDE.md`.
+
+Niet gebouwd: een lesmodus die ook de navbar verbergt (de les krijgt dan zo'n
+80% van het scherm; een nieuw onderdeel, en twee standen om te meten), en de
+kop compacter (25 tot 30 pixels).
+
 ## Een voorbeeld in stappen
 
 Een uitleg die het programma in één keer toont, laat het resultaat zien en

@@ -147,7 +147,7 @@ Zonder deze regel krijgt de pagina status 200: dan lijkt het voor de browser en 
 2. Ga naar `/bericht/onzin`. Ook daar staat je pagina: je `raise HTTPException(status_code=404, …)` gaat door dezelfde handler.
 3. Log in met een fout wachtwoord. Daar staat nog steeds `{"detail":"Naam of wachtwoord klopt niet"}`, met status `401`.
 
-## Een fout in je code blijft een 500
+#### Een fout in je code blijft een 500
 
 Zit er een fout in je Python, dan krijgt de bezoeker `Internal Server Error`, met status 500, en staat de foutmelding in je terminal. Dat is niet mooi, maar wel eerlijk: een 500 zegt dat het aan je server ligt, en jij weet dat je in de terminal moet kijken.
 

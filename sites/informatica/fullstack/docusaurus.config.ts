@@ -35,7 +35,7 @@ export default createConfig({
 
   // Elke ##-sectie van een les is een tabblad, elke ### in een sectie een stap
   // (root-CLAUDE.md, Les-tabbladen).
-  lesTabs: true,
+  lesTabs: { volScherm: true },
 
   // Oude adressen van verhuisde lessen sturen door; de lijst en de reden staan
   // in src/data/omleidingen.ts.
