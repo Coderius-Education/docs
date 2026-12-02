@@ -8,7 +8,7 @@
   ]}
 />
 
-Een endpoint is een URL waarop je server reageert.
+Een endpoint is een adres waarop je server reageert, met de functie die dan draait.
 
 ## main.py aanmaken
 
@@ -72,21 +72,6 @@ Stoppen doe je met **Ctrl+C** in de terminal. Typ je `fastapi dev main.py` terwi
 Kijk eerst of je hebt opgeslagen: een stip in plaats van het kruisje op het tabblad van `main.py` in VS Code betekent dat er nog iets niet is opgeslagen. Kijk daarna in de terminal. Staat daar een foutmelding, dan kon de server niet opnieuw starten, en blijft je pagina laden zonder dat er iets verschijnt. Los de fout op, sla op, en herlaad.
 :::
 
-## Een endpoint in vier delen
-
-Je server reageert nu op één adres. Dat komt door vier dingen in je `main.py`, en elk endpoint dat je nog schrijft heeft dezelfde vier:
-
-| Deel | Bij jou | Wat het zegt |
-|---|---|---|
-| Soort verzoek | `@app.get` | De browser vraagt iets op: je typt een adres in of klikt op een link. |
-| Pad | `("/")` | Het stuk van het adres na `127.0.0.1:8000`. |
-| Functie | `async def root():` | Wat je server doet als zo'n verzoek binnenkomt. |
-| Antwoord | `return {…}` | Wat de browser terugkrijgt. |
-
-De eerste twee delen zeggen wanneer je functie draait, de laatste twee wat er dan gebeurt.
-
-Twee van de vier krijgen in deze cursus meer keuzes. Een formulier stuurt een ander soort verzoek, en daar hoort `@app.post` bij: dat komt in [Een formulier versturen (POST)](site:fullstack/docs/FastAPI/formulieren/forms). Het antwoord is nu een dictionary, waar FastAPI JSON van maakt. In [HTML tonen](site:fullstack/docs/FastAPI/paginas/html_tonen) geef je voor het eerst iets anders terug. Alle keuzes staan bij elkaar op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij).
-
 ## Meerdere endpoints
 
 Een tweede endpoint zet je er op dezelfde manier onder:
@@ -107,6 +92,21 @@ Python niet kent, zet hij een kronkel, en in het tabblad **Problems**
 (Problemen) onderaan staat wat er mis is. Ga met je muis op de kronkel staan om
 de uitleg te lezen.
 :::
+
+## Een endpoint in vier delen
+
+Je hebt nu twee endpoints, en ze zijn op dezelfde manier gebouwd. Elk endpoint dat je nog schrijft, heeft deze vier delen:
+
+| Deel | Bij `/info` | Wat het zegt |
+|---|---|---|
+| Soort verzoek | `@app.get` | De browser vraagt iets op: je typt een adres in of klikt op een link. |
+| Pad | `("/info")` | Het stuk van het adres na `127.0.0.1:8000`. |
+| Functie | `async def info():` | Wat je server doet als zo'n verzoek binnenkomt. |
+| Antwoord | `return {…}` | Wat de browser terugkrijgt. |
+
+Wat de browser naar je server stuurt, heet een verzoek. De eerste twee delen zeggen bij welk verzoek je functie draait, de laatste twee wat er dan gebeurt.
+
+Twee van de vier krijgen later meer keuzes. Een formulier stuurt een ander soort verzoek, en daar hoort `@app.post` bij. En het antwoord is nu JSON, maar kan ook een pagina zijn. Alle keuzes staan bij elkaar op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij), om later op terug te komen.
 
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>

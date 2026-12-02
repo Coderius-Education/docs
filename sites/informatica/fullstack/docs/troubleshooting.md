@@ -280,6 +280,30 @@ Meer uitleg: [Kijken wat de browser doet](site:fullstack/docs/FastAPI/eerste-ser
 
 </details>
 
+<details>
+<summary>In de browser staat alleen null</summary>
+
+**Oorzaak:** je functie geeft niets terug. Een functie zonder `return` geeft in Python `None`, en FastAPI maakt daar de JSON `null` van. Dat gebeurt ook als de `return` in een `if` staat die niet waar was.
+
+**Oplossing:** zet een `return` aan het eind van je functie, even ver ingesprongen als de eerste regel van de functie.
+
+```python
+# FOUT - de functie geeft niets terug
+@app.get("/info")
+async def info():
+    gegevens = {"naam": "Sam"}
+
+# GOED
+@app.get("/info")
+async def info():
+    gegevens = {"naam": "Sam"}
+    return gegevens
+```
+
+Meer uitleg: [Je eerste endpoint](site:fullstack/docs/FastAPI/eerste-server/eerste_endpoint)
+
+</details>
+
 ## Losse pagina's en routes
 
 <details>
@@ -302,6 +326,29 @@ async def pagina():
 ```
 
 Meer uitleg: [HTML tonen](site:fullstack/docs/FastAPI/paginas/html_tonen)
+
+</details>
+
+<details>
+<summary>Je ziet accolades en aanhalingstekens in plaats van een pagina</summary>
+
+**Oorzaak:** je endpoint geeft een dictionary terug, en daar maakt FastAPI JSON van, zoals `{"naam":"Sam"}`. Een pagina krijgt de browser alleen als je HTML terugstuurt.
+
+**Oplossing:** geef HTML terug, met `response_class=HTMLResponse` in de `@app`-regel.
+
+```python
+# FOUT - de browser krijgt JSON
+@app.get("/welkom")
+async def welkom():
+    return {"naam": "Sam"}
+
+# GOED - de browser krijgt een pagina
+@app.get("/welkom", response_class=HTMLResponse)
+async def welkom():
+    return "<h1>Welkom, Sam</h1>"
+```
+
+Meer uitleg: [HTML tonen](site:fullstack/docs/FastAPI/paginas/html_tonen) en [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij#wat-kan-een-endpoint-teruggeven)
 
 </details>
 
@@ -459,6 +506,8 @@ return templates.TemplateResponse(request, "pagina.html", {"naam": naam})
 ```
 
 Check ook dat de naam in `{{ naam }}` precies gelijk is aan de sleutel in het dictionary.
+
+Staat `{{ naam }}` letterlijk op je pagina? Dan stuur je het bestand terug met `FileResponse`, en die vult niets in. Gebruik `templates.TemplateResponse`.
 
 Meer uitleg: [Templates met Jinja2](site:fullstack/docs/FastAPI/formulieren/templates)
 

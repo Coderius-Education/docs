@@ -95,11 +95,11 @@ Schrijf je in HTML `name="naam"`, dan stuurt de browser de data als `naam=Jan`. 
 
 ## GET of POST?
 
-Welk soort verzoek er komt, kiest de browser. Jouw `@app`-regel moet erbij passen:
+Welk soort verzoek er komt, hangt af van wat de bezoeker doet. Jouw `@app`-regel moet erbij passen:
 
 | | GET | POST |
 |---|---|---|
-| **De browser stuurt hem als** | je een adres intypt, op een link klikt of herlaadt | je een formulier met `method="post"` verstuurt |
+| **De browser stuurt hem als** | je een adres intypt of op een link klikt | je een formulier met `method="post"` verstuurt |
 | **Jouw endpoint** | `@app.get("/naam")` | `@app.post("/verstuur")` |
 | **Doel** | Data ophalen | Data versturen |
 | **Data in** | De URL | De body van het verzoek |

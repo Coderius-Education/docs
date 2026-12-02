@@ -90,7 +90,7 @@ async def root():
 </details>
 
 <details>
-<summary>Wat kan een endpoint teruggeven? (return)</summary>
+<summary>Wat kan een endpoint teruggeven? (return en raise)</summary>
 
 Wat je teruggeeft, bepaalt wat de bezoeker ziet. Elke soort kan bij een `@app.get` en bij een `@app.post`.
 

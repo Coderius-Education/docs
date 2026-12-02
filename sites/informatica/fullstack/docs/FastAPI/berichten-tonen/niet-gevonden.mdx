@@ -74,11 +74,11 @@ Krijg je een pagina met lege plekken in plaats van een 404? Dan staat je `if ber
 
 ## Soorten antwoord
 
-Een fout is de zesde soort antwoord, en de enige met `raise` in plaats van `return`.
+Een fout is de zesde soort antwoord, en de enige met `raise` in plaats van `return`: jouw functie stopt, en FastAPI stuurt de browser het antwoord.
 
 <Antwoorden tot="fout" />
 
-Hiermee ken je ze alle zes. Bij een nieuw endpoint kies je eerst wat de bezoeker moet krijgen; de regel die erbij hoort, staat ervoor. Het overzicht staat ook op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij#wat-kan-een-endpoint-teruggeven).
+Hiermee ken je ze alle zes. Zoek bij een nieuw endpoint eerst op wat de bezoeker moet krijgen; vooraan in die rij staat wat je schrijft. Het overzicht staat ook op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij#wat-kan-een-endpoint-teruggeven).
 
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>

@@ -6,16 +6,25 @@
    teksten in soorten.ts zijn kort genoeg voor twee regels. */
 
 .antwoorden {
-  --ifm-table-cell-padding: 0.35rem 0.6rem;
   font-size: 0.9rem;
   line-height: 1.35;
+}
+
+/* De opvulling van een cel staat op een opgehoogde selector. In een les-tabblad
+   zet LesTabs `--ifm-table-cell-padding` op `.paneel table`, een klasse en een
+   element: daar verloor een kale `.antwoorden` van, en de cellen hielden 8
+   pixels (gemeten in Chromium: de tabel was 374 pixels hoog in plaats van
+   340, en het scherm van Een 404 sturen had 20 pixels over in plaats van 54). */
+.antwoorden.antwoorden {
+  --ifm-table-cell-padding: 0.35rem 0.6rem;
 }
 
 .antwoorden code {
   white-space: nowrap;
 }
 
-/* Wat er verder bij moet (response_class=…), op een eigen regel onder de code. */
+/* Wat er verder bij moet (response_class=…) en in het overzicht de link naar
+   de les, elk op een eigen regel onder de code. */
 .erbij {
   display: block;
   margin-top: 0.15rem;
@@ -38,7 +47,7 @@
   padding: 0 0.4rem;
   border: 1px solid var(--ifm-color-primary);
   border-radius: 0.6rem;
-  font-size: 0.75em;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ifm-color-primary-darkest);
   white-space: nowrap;
@@ -48,9 +57,43 @@ html[data-theme="dark"] .label {
   color: var(--ifm-color-primary-lightest);
 }
 
-/* Op een smal scherm mag de code afbreken: de tabel schuift daar al. */
-@media (max-width: 996px) {
+/* Onder de 1200 pixels (de smalle les op een tablet, een telefoon) breekt de
+   code af, ook midden in een woord: `FileResponse("static/pages/home.html")`
+   heeft geen spatie. Zonder dat hield de code op een telefoon 337 van de 343
+   pixels, en stonden de andere twee kolommen buiten beeld. */
+@media (max-width: 1199px) {
   .antwoorden code {
     white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Op een telefoon is een rij een blok: de code, en daaronder wat de browser
+   krijgt en waar je het voor kiest, elk met de kop van zijn kolom ervoor. Als
+   tabel bleven er naast de code twee kolommen van 89 pixels over, met zes
+   regels tekst per cel en de derde half buiten beeld. */
+@media (max-width: 767px) {
+  .antwoorden thead {
+    display: none;
+  }
+
+  .antwoorden tbody,
+  .antwoorden tr,
+  .antwoorden td {
+    display: block;
+  }
+
+  .antwoorden tr {
+    padding: 0.4rem 0;
+  }
+
+  .antwoorden td {
+    padding: 0.1rem 0.6rem;
+    border: 0;
+  }
+
+  .antwoorden td[data-kop]::before {
+    content: attr(data-kop) ": ";
+    font-weight: 600;
   }
 }
