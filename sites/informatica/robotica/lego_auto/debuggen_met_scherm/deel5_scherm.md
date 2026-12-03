@@ -29,7 +29,7 @@ De multiplexer en het OLED-scherm praten via **I2C**, en dat gebruikt de pinnen 
 
 Het scherm gaat via een 4-pins jumperkabel naar de **multiplexer**, die in de bus rechts op het shield steekt: VCC, GND, SDA en SCL elk naar de pin met dezelfde naam op channel **7**. De IR-sensoren blijven zitten waar ze zaten, op A0 en A1. Steek je het scherm in een ander channel, pas dan het getal in je code aan.
 
-## Stap 1: Los scherm \{#stap-1-eerst-het-scherm-alleen}
+## Stap 1: Apart \{#stap-1-eerst-het-scherm-alleen}
 
 Nieuw onderdeel, dus eerst een minimale test — los van je robotscript:
 

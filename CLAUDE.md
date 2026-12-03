@@ -1998,9 +1998,14 @@ in de rij alleen "Opdracht 2" waren. Sindsdien, elk met een test:
   één `###` heeft hij geen eigen stappen, en heette hij De basis).
 - **Een opdracht staat in de rij met haar naam**: `## Opdracht 2: Lange
   namen` is op het tabblad "2 Lange namen" (`toon`, `opdrachtNamen`), het
-  label blijft "Opdracht 2" voor de knop Volgende. Alleen als de rij dan op
-  één regel past; anders blijft het "Opdracht 2" (58 tabbladen in 33
-  lessen, met lange namen of veel opdrachten). Een opdracht die een stap is
+  label blijft "Opdracht 2" voor de knop Volgende. Alleen als de rij dan ruim
+  op één regel past, en de titel van de les er nog naast staat als hij daar
+  stond; anders blijft het "Opdracht 2" (117 tabbladen in 60 lessen, met
+  lange namen of veel opdrachten). De breedte rekent per letter
+  (`plugins/tekstbreedte.js`, in Chromium gemeten op de lettertypen van de
+  huisstijl) tegen 933 pixels: met 7 pixels per letter en 948 stond de rij
+  in vier lessen op twee regels, en in 5c van python de titel op een eigen
+  regel. Een opdracht die een stap is
   (de rij Opdrachten van fullstack), heet in de rij naar haar naam: "Run -
   Opruimen" (`stapLabel`); de knop nummert al, en de hele kop staat boven het
   scherm.

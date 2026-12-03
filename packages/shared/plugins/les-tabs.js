@@ -19,6 +19,7 @@ const { werkvormenVan } = require('../werkvormen');
 
 const isH2 = (node) => node.type === 'heading' && node.depth === 2;
 const isH3 = (node) => node.type === 'heading' && node.depth === 3;
+const { tabBreedte, titelBreedte } = require('./tekstbreedte');
 
 /** De leesbare tekst van een kop: tekst en `code`, zonder opmaak. */
 function tekstVan(node) {
@@ -1831,7 +1832,8 @@ function groepeer(alles, { eenScherm = false, stapNaam = false, volScherm = fals
     geordend.tabs.push(tab);
   }
   if (stapNaam) stappenBijNaam(geordend.tabs);
-  opdrachtNamen(geordend.tabs);
+  const titel = alles.find(isTitel);
+  opdrachtNamen(geordend.tabs, titel ? tekstVan(titel) : null);
   korteOpdrachten(geordend.tabs);
   nummerVragen(geordend.tabs);
   return [
@@ -1867,6 +1869,14 @@ function stappenBijNaam(tabs) {
   }
 }
 
+/**
+ * De ruimte voor de titel en de rij tabbladen op 1280 pixels, met de
+ * lessenlijst open en de schuifbalk van Windows (15 pixels): 933, gemeten in
+ * Chromium. Met een marge, want een lettertype rendert niet overal gelijk.
+ */
+const RUIMTE = 933;
+const MARGE = 12;
+
 const OPDRACHT_MET_NAAM = /^Opdracht (\d[\w.]*): (.+?)(?:\s*\\?\{#[\w-]+\})?$/;
 
 /**
@@ -1878,13 +1888,17 @@ const OPDRACHT_MET_NAAM = /^Opdracht (\d[\w.]*): (.+?)(?:\s*\\?\{#[\w-]+\})?$/;
  * nummer is waar de lestekst naar verwijst ("in Opdracht 2"). Het label
  * blijft voor de knop Volgende en een schermlezer.
  *
- * Alleen als de rij dan op één regel past (`rijPast`, met wat er op elk
- * tabblad komt te staan); anders blijft het "Opdracht 2", en toont een lange
- * reeks na de eerste alleen het nummer (korteOpdrachten).
+ * Alleen als de rij dan ruim op één regel past, gerekend met de breedte van
+ * elke letter (tekstbreedte.js). Met 7 pixels per letter (rijPast) stond de
+ * rij in 4b van python op twee regels. En niet als de titel van de les
+ * daardoor niet meer naast de rij past: dan kost elk scherm van de les een
+ * regel (in 5c van python 22 pixels te lang). Anders blijft het "Opdracht 2",
+ * en toont een lange reeks na de eerste alleen het nummer (korteOpdrachten).
  *
  * @param {object[]} tabs
+ * @param {string | null} titel de titel van de les, die naast de rij staat
  */
-function opdrachtNamen(tabs) {
+function opdrachtNamen(tabs, titel) {
   const namen = tabs.map((tab) => {
     const delen = OPDRACHT_MET_NAAM.exec(eigenschap(tab, 'titel') ?? '');
     if (!delen) return null;
@@ -1892,11 +1906,13 @@ function opdrachtNamen(tabs) {
     return `${delen[1]} ${naam[0].toUpperCase()}${naam.slice(1)}`;
   });
   if (!namen.some(Boolean)) return;
-  const breedte = tabs.reduce(
-    (som, tab, i) => som + 32 + 7 * (namen[i] ?? eigenschap(tab, 'label') ?? '').length,
-    0,
-  );
-  if (breedte > RIJ) return;
+  const rij = (teksten) =>
+    teksten.reduce((som, tekst) => som + tabBreedte(tekst), 0) + 2 * (teksten.length - 1);
+  const labels = tabs.map((tab) => eigenschap(tab, 'label') ?? '');
+  const naastTitel = titel ? titelBreedte(titel) + 16 : 0;
+  const titelStondNaast = titel && rij(labels) + naastTitel <= RUIMTE;
+  const grens = RUIMTE - MARGE - (titelStondNaast ? naastTitel : 0);
+  if (rij(namen.map((naam, i) => naam ?? labels[i])) > grens) return;
   tabs.forEach((tab, i) => {
     if (namen[i]) tab.attributes.push(attribuut('toon', namen[i]));
   });

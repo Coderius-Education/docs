@@ -255,6 +255,42 @@ describe('groepeer', () => {
     expect(lang.some((t) => t.toon)).toBe(false);
   });
 
+  it('een opdracht krijgt haar naam niet als de titel dan niet meer naast de rij past', () => {
+    // In 5c van python stond de titel naast de rij; met de namen erbij paste
+    // hij er niet meer naast, en was elk scherm een regel langer (22 pixels
+    // te lang). Zonder titel past dezelfde rij wel.
+    const opdrachten = [
+      kop(2, 'Uitleg'),
+      kop(2, 'Puzzel'),
+      kop(2, 'Opdracht 5c.1: Beide tegelijk'),
+      kop(2, 'Opdracht 5c.2: Scorebeoordeling'),
+      kop(2, 'Opdracht 5c.3: Strenge toegangscontrole'),
+      kop(2, 'Er gaat iets mis'),
+    ];
+    const metTitel = tabs(groepeer([kop(1, '5c And, or en elif'), ...opdrachten]) as Knoop[]);
+    expect(metTitel.some((t) => t.toon)).toBe(false);
+    const zonderTitel = tabs(groepeer(opdrachten) as Knoop[]);
+    expect(zonderTitel.map((t) => t.toon).filter(Boolean)).toEqual([
+      '5c.1 Beide tegelijk',
+      '5c.2 Scorebeoordeling',
+      '5c.3 Strenge toegangscontrole',
+    ]);
+  });
+
+  it('de breedte van een tabblad volgt de letters, zoals in de browser gemeten', () => {
+    // Met 7 pixels per letter stond de rij van 4b op twee regels: een lang
+    // woord is breder, een i of l smaller. Gemeten in Chromium, 1280 breed.
+    const { tabBreedte, titelBreedte } = require('./plugins/tekstbreedte.js');
+    for (const [tekst, echt] of [
+      ['1 Klik-listener erbij', 155],
+      ['Methoden aanroepen met een punt', 260],
+      ['4b.3 Gepersonaliseerde uitnodiging', 265],
+      ['Er gaat iets mis', 135],
+    ] as const)
+      expect(Math.abs(tabBreedte(tekst) - echt), tekst).toBeLessThan(3);
+    expect(Math.abs(titelBreedte('4b String-methoden') - 182)).toBeLessThan(3);
+  });
+
   it('een opdracht die een stap is, heet in de rij naar haar naam', () => {
     // De rij Opdrachten van fullstack was "1 Opdracht 1, 2 Opdracht 2, …": de
     // knop nummert al. De hele kop staat boven het scherm.
