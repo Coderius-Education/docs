@@ -104,7 +104,8 @@ const SITES = defineSites([
     path: 'fullstack',
     legacyUrl: 'https://fullstack.coderius.nl',
     description: 'Voeg een Python back-end toe aan je website met FastAPI.',
-    requires: ['python', 'web'],
+    // Je werkt in VS Code: de cursus VS Code & Git leert hoe.
+    requires: ['python', 'web', 'editor'],
   },
   {
     id: 'robotica',
