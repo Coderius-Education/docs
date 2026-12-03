@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { leesLeerdoelen } from '@coderius/shared/leerdoelen';
 import { SITES, siteDir } from '@coderius/shared/sites';
 import { describe, expect, it } from 'vitest';
-import { cursusNiveaus, zonderLeerdoelen } from './niveaus';
+import { andereCursussenVan, bijNaam, cursusNiveaus, hoortBij, zonderLeerdoelen } from './niveaus';
 
 // Het overzicht van de niveaus (/docent/niveaus) leest src/leerdoelen.json van
 // elke cursus. Een cursus die leerdoelen krijgt, hoort er vanzelf in te komen,
@@ -81,5 +81,72 @@ describe('het overzicht van de niveaus', () => {
         expect(r.vergelijken).not.toBeNull();
     }
     expect(cursusNiveaus.find((r) => r.cursus.id === 'algorithms')?.vergelijken).toBeNull();
+  });
+
+  it('noemt per niveau de andere cursussen waar leerdoelen geleerd worden', () => {
+    // Uit het veld les: een site:-link naar een andere cursus. Elk leerdoel telt
+    // één keer per cursus, ook met twee lessen daar.
+    for (const r of cursusNiveaus) {
+      const bron = JSON.parse(readFileSync(bestand(r.cursus.id), 'utf8'));
+      for (const n of r.niveaus) {
+        const op = bron.concepten.filter((c: Record<string, unknown>) => c[n.id] != null);
+        const verwacht: Record<string, number> = {};
+        for (const c of op) {
+          const lessen = (Array.isArray(c.les) ? c.les : [c.les]).filter(
+            (l: unknown) => typeof l === 'string' && l.startsWith('site:'),
+          );
+          const ids = new Set(lessen.map((l: string) => l.slice(5).split('/')[0]));
+          ids.delete(r.cursus.id);
+          for (const id of ids) verwacht[id as string] = (verwacht[id as string] ?? 0) + 1;
+        }
+        expect(Object.fromEntries(n.anderen.map((a) => [a.id, a.aantal]))).toEqual(verwacht);
+        for (const a of n.anderen) {
+          expect(a.url).toBe(SITES.find((s) => s.id === a.id)?.url.replace(/\/+$/, ''));
+        }
+      }
+    }
+  });
+
+  it('Linux hoort bij Fullstack niveau 3, en staat bij de cursussen zonder eigen leerdoelen', () => {
+    const fullstack = cursusNiveaus.find((r) => r.cursus.id === 'fullstack');
+    const n3 = fullstack?.niveaus.find((n) => n.id === '3');
+    expect(n3?.anderen.map((a) => a.id)).toEqual(['linux']);
+    expect(n3?.anderen[0].aantal).toBeGreaterThan(0);
+    expect(hoortBij.linux?.map(bijNaam)).toEqual(['Fullstack (FastAPI) niveau 3']);
+    expect(zonderLeerdoelen.map((c) => c.id)).toContain('linux');
+  });
+
+  it('hoortBij is het omgekeerde van de andere cursussen per niveau', () => {
+    const heen = cursusNiveaus
+      .flatMap((r) =>
+        r.niveaus.flatMap((n) => n.anderen.map((a) => `${a.id}<${r.cursus.id}:${n.id}`)),
+      )
+      .sort();
+    const terug = Object.entries(hoortBij)
+      .flatMap(([id, lijst]) =>
+        lijst.flatMap((h) => h.niveaus.map((n) => `${id}<${h.cursus.id}:${n.id}`)),
+      )
+      .sort();
+    expect(terug).toEqual(heen);
+  });
+
+  it('een leerdoel uit de eigen cursus of zonder site:-link telt niet als andere cursus', () => {
+    expect(andereCursussenVan({ les: 'terminal/mappen' }, 'linux')).toEqual([]);
+    expect(andereCursussenVan({ les: 'site:linux/docs/a' }, 'linux')).toEqual([]);
+    expect(
+      andereCursussenVan({ les: ['site:python/docs/a', 'site:python/docs/b', 'x'] }, 'play'),
+    ).toEqual(['python']);
+    expect(andereCursussenVan({ les: null }, 'play')).toEqual([]);
+  });
+
+  it('noemt meer niveaus als een opsomming', () => {
+    const robotica = cursusNiveaus.find((r) => r.cursus.id === 'robotica');
+    const h = hoortBij.python?.find((x) => x.cursus.id === 'robotica');
+    expect(h && bijNaam(h)).toBe(
+      `${robotica?.cursus.label} niveau ${robotica?.niveaus
+        .map((n) => n.id)
+        .slice(0, -1)
+        .join(', ')} en ${robotica?.niveaus.at(-1)?.id}`,
+    );
   });
 });
