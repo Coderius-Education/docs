@@ -22,7 +22,7 @@ vlak voor je robot ligt, geeft dus een ongeldige meting. Zet de sensor een
 stukje naar achteren, zodat een bal vlak voor de grijper nog op 5 cm of meer
 van de sensor ligt.
 
-## Bal of muur?
+#### Bal of muur?
 
 Je TOF ziet de muur ook. Twee manieren om ze uit elkaar te houden:
 
