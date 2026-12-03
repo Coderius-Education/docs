@@ -223,7 +223,8 @@ const entries: CurriculumEntry[] = [
       { code: 'L4', strength: 'weak' },
     ],
     level: 'Beginner',
-    klas: '4 en 5+',
+    // Alleen in de verdieping: Linux hoort bij Fullstack niveau 3.
+    klas: '5+',
     order: {
       vwo: 5,
       havo: 5,
