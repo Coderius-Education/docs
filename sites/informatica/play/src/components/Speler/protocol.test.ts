@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { ensureAsync } from '../CodeRunner/puur';
+import {
+  MAX_BESTANDEN,
+  bytesVanDataUrl,
+  isGeldigPad,
+  isVertrouwd,
+  maakRun,
+  netteMelding,
+} from './protocol';
+
+describe('wie de speler mag aansturen', () => {
+  it('een editor op dezelfde host', () => {
+    expect(isVertrouwd('https://informatica.coderius.nl', 'https://informatica.coderius.nl')).toBe(
+      true,
+    );
+  });
+
+  it('niet een andere host, ook niet een ander vak of een subdomein', () => {
+    expect(isVertrouwd('https://wiskunde.coderius.nl', 'https://informatica.coderius.nl')).toBe(
+      false,
+    );
+    expect(isVertrouwd('https://evil.example', 'https://informatica.coderius.nl')).toBe(false);
+    // Een zandbak-iframe heeft geen origin.
+    expect(isVertrouwd('null', 'https://informatica.coderius.nl')).toBe(false);
+  });
+
+  it('bij pnpm start twee poorten van localhost', () => {
+    expect(isVertrouwd('http://localhost:3001', 'http://localhost:3000')).toBe(true);
+    expect(isVertrouwd('http://localhost:3001', 'https://informatica.coderius.nl')).toBe(false);
+  });
+});
+
+describe('paden in een project', () => {
+  it('relatief, met mappen', () => {
+    expect(isGeldigPad('main.py')).toBe(true);
+    expect(isGeldigPad('plaatjes/vogel.png')).toBe(true);
+  });
+
+  it('niet buiten de projectmap', () => {
+    for (const pad of ['', '/etc/passwd', '../main.py', 'a/../../b', 'a//b', './a', 'a\\b']) {
+      expect(isGeldigPad(pad), pad).toBe(false);
+    }
+  });
+});
+
+describe('een run maken', () => {
+  it('een programma met play krijgt start_program als het die vergeet', () => {
+    const run = maakRun({ 'main.py': 'import play\nplay.new_box()\n' }, 'main.py', ensureAsync);
+    expect(run).toMatchObject({ mode: 'play', lineOffset: 0 });
+    expect('code' in run && run.code.trim().endsWith('play.start_program()')).toBe(true);
+    const al = maakRun(
+      { 'main.py': 'import play\nplay.start_program()\n' },
+      'main.py',
+      ensureAsync,
+    );
+    expect('code' in al && al.code).toBe('import play\nplay.start_program()\n');
+  });
+
+  it('een programma met alleen pygame krijgt een await in zijn lus', () => {
+    const run = maakRun(
+      { 'main.py': 'import pygame\nwhile True:\n    pass\n' },
+      'main.py',
+      ensureAsync,
+    );
+    expect(run).toMatchObject({ mode: 'pygame' });
+    expect('code' in run && run.code).toContain('await asyncio.sleep(0)');
+  });
+
+  it('een plaatje gaat als bytes mee, tekst als tekst', () => {
+    const run = maakRun(
+      { 'main.py': 'import play\n', 'vogel.png': 'data:image/png;base64,iVBO' },
+      'main.py',
+      ensureAsync,
+    );
+    if (!('bestanden' in run)) throw new Error(run.fout);
+    expect(run.bestanden['main.py']).toBe('import play\n');
+    expect(run.bestanden['vogel.png']).toEqual(new Uint8Array([0x89, 0x50, 0x4e]));
+  });
+
+  it('weigert wat niet te draaien is, met een zin voor de leerling', () => {
+    expect(maakRun(null, 'main.py', ensureAsync)).toHaveProperty('fout');
+    expect(maakRun({ 'spel.py': '' }, 'main.py', ensureAsync)).toEqual({
+      fout: 'Het startbestand staat niet in je project.',
+    });
+    expect(maakRun({ 'index.html': '' }, 'index.html', ensureAsync)).toHaveProperty('fout');
+    expect(maakRun({ 'main.py': '', '../x.py': '' }, 'main.py', ensureAsync)).toEqual({
+      fout: 'De bestandsnaam ../x.py kan niet.',
+    });
+    const veel = Object.fromEntries(
+      Array.from({ length: MAX_BESTANDEN + 1 }, (_, i) => [`b${i}.py`, '']),
+    );
+    expect(maakRun({ ...veel, 'main.py': '' }, 'main.py', ensureAsync)).toHaveProperty('fout');
+  });
+});
+
+describe('meldingen', () => {
+  it('noemen het startbestand en de andere bestanden bij hun naam', () => {
+    const tekst = [
+      'Traceback (most recent call last):',
+      '  File "<jouw_code>", line 3, in <module>',
+      '  File "/home/pyodide/project/vogel.py", line 5, in vlieg',
+      "NameError: name 'snelheid' is not defined",
+    ].join('\n');
+    const uit = netteMelding(tekst, 'main.py');
+    expect(uit).toContain('File "main.py", line 3');
+    expect(uit).toContain('File "vogel.py", line 5');
+  });
+
+  it('zonder de regels uit de binnenkant van Pyodide', () => {
+    const tekst = [
+      'Traceback (most recent call last):',
+      '  File "/lib/python313.zip/_pyodide/_base.py", line 597, in eval_code_async',
+      '    await CodeRunner(',
+      '    ...<9 lines>...',
+      '  File "<jouw_code>", line 2, in <module>',
+      '  File "/home/pyodide/project/kapot.py", line 2, in <module>',
+      '    print(y)',
+      '          ^',
+      "NameError: name 'y' is not defined",
+    ].join('\n');
+    expect(netteMelding(tekst, 'main.py').split('\n')).toEqual([
+      'Traceback (most recent call last):',
+      '  File "main.py", line 2, in <module>',
+      '  File "kapot.py", line 2, in <module>',
+      '    print(y)',
+      '          ^',
+      "NameError: name 'y' is not defined",
+    ]);
+  });
+
+  it('een data:-URL zonder base64 is geen bestand', () => {
+    expect(bytesVanDataUrl('data:text/plain,hallo')).toBeNull();
+    expect(bytesVanDataUrl('print(1)')).toBeNull();
+  });
+});

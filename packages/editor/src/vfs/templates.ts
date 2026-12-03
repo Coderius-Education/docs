@@ -67,6 +67,41 @@ knop.addEventListener("click", () => {
     },
   },
   {
+    id: 'play-spel',
+    runnerId: 'play',
+    name: 'Python met play',
+    description:
+      'Een spel met play. Andere .py-bestanden en plaatjes in je project kun je gebruiken.',
+    entry: 'main.py',
+    files: {
+      'main.py': `import play
+from vormen import nieuwe_speler
+
+play.set_backdrop('light blue')
+
+speler = nieuwe_speler('orange')
+play.new_text('Gebruik de pijltjes', y=200, font_size=30)
+
+
+@play.repeat_forever
+def beweeg():
+    if play.key_is_pressed('right'):
+        speler.x += 5
+    if play.key_is_pressed('left'):
+        speler.x -= 5
+
+
+play.start_program()
+`,
+      'vormen.py': `import play
+
+
+def nieuwe_speler(kleur):
+    return play.new_box(color=kleur, width=60, height=60, y=-150)
+`,
+    },
+  },
+  {
     id: 'micropython-blink',
     runnerId: 'micropython',
     name: 'MicroPython',

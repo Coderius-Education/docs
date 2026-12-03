@@ -2202,6 +2202,62 @@ veld met die tekst als aanwijzing (grijs, weg zodra er iets staat); de les
 verandert er niet voor. Commentaar tussen code blijft staan. Reset vraagt in
 een veld met opslag eerst of het zeker is: wat bewaard was, komt niet terug.
 
+**Mijn programma's** (issue 269). De twee losse speeltuinen, de
+Python-Playground (`/python/playground`) en de speeltuin van play
+(`/play/speeltuin`), bewaren de code in de editor vanzelf, met dezelfde opslag
+als de oefenvelden (de Playground sinds deze issue, met `site="python"`; zonder
+`site` bewaart hij niets). Daarnaast heeft elk een knop Mijn programma's
+(`packages/shared/components/MijnProgrammas`, opslag in
+`packages/shared/programmas`): bewaar wat er staat onder een naam, open of
+verwijder een bewaard programma, download de code als `.py`, of open een
+`.py`-bestand van de computer. Dezelfde naam (hoofdletters tellen niet)
+vervangt het oude programma, na een vraag. Openen vraagt het eerst als wat er
+staat nergens bewaard is. Een eigen database per speeltuin
+(`coderius:<site>:playground-programmas`, `…:speeltuin-programmas`), met de
+hele lijst onder één sleutel; `programmas.test.ts` en
+`MijnProgrammas.test.tsx` pinnen de vorm en het gedrag vast. Een gekozen
+bestand wordt gelezen met `tekstVan` (FileReader als `File.text()` er niet
+is), hooguit 200 kB.
+
+## Python met play in de Online Editor
+
+Issue 268. De IDE heeft een projecttype Python met play (runner `play`,
+sjabloon `play-spel`): `main.py` met eventueel andere `.py`-bestanden, mappen
+en plaatjes, die elkaar importeren en laden zoals op de eigen computer. Het
+draait niet in de Pyodide van de editor, maar op de spelerpagina van play
+(`/play/speler`, `sites/informatica/play/src/pages/speler.tsx` en
+`src/components/Speler/`). Daar staan de wheels van play en pymunk, en de
+zandbak van de speeltuinen: dezelfde srcdoc (`buildSharedRunnerSrcDoc`),
+zonder `allow-same-origin`, zodat de code van de leerling niet bij de opslag
+van de cursussen kan. De editor zet de pagina in een iframe naast de code
+(`packages/editor/src/runners/play/`) en praat ermee met postMessage: eerst
+`hallo` tot de pagina antwoordt, dan `run` met alle bestanden (een plaatje als
+`data:`-URL) en het startbestand, en `stop`. Beide kanten kijken naar de
+herkomst: de editor alleen naar de origin van de speler, de speler alleen naar
+een ouder op dezelfde host (`isVertrouwd`, bij `pnpm start` ook twee poorten van
+localhost). Het adres zet de IDE uit de registry (`runtime-paths.ts`), zonder
+slash erachter: play bouwt met `trailingSlash: false`.
+
+De zandbak zet de bestanden bij elke run in een lege `/home/pyodide/project`
+(`zetProjectKlaar` in `engine.js`): eerst de werkmap uit (een map die de
+werkmap is, gaat niet weg), modules uit die map uit `sys.modules`, dan
+schrijven, `chdir` en `sys.path`. De regels staan in `Speler/protocol.js`
+(`maakRun`): geen pad buiten het project, hooguit 200 bestanden en 30 MB, een
+programma met play krijgt `play.start_program()` als het die vergeet en een
+programma met alleen pygame een `await` in de lussen van het startbestand
+(`ensureAsync`); een foutmelding noemt `main.py` en de andere bestanden bij hun
+naam, zonder de regels uit de binnenkant van Pyodide (`netteMelding`). Een
+pygame-lus keert niet terug en de reset van play stopt hem niet: Stop, of
+opnieuw starten terwijl hij loopt, maakt een nieuwe zandbak (een paar
+seconden). Een spel loopt tot Stop; de knop Uitvoeren is zolang Bezig, en
+Ctrl+Enter start het opnieuw. `protocol.test.ts` en `verbinding.test.ts`
+pinnen de regels vast. Wat alleen een browser ziet (twee bestanden en een map,
+een plaatje uit een map, de melding uit een ander bestand, een pygame-lus
+stoppen en daarna weer starten, de pijltjes in het spel vanuit de IDE) is
+nagespeeld in Chromium, met play en de IDE onder één origin. Lokaal met
+`pnpm start` draaien de sites op eigen poorten: zet dan het adres van de
+speler met `setPlaySpelerUrl`, of bouw beide en serveer ze samen.
+
 ## Leerdoelen
 
 Een cursus met leerdoelen heeft één bestand, `src/leerdoelen.json`: de tabel

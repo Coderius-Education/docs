@@ -7,6 +7,7 @@ export const RUNNER_META: Record<string, { label: string; description: string }>
   python: { label: 'Python', description: 'Python draait in je browser via Pyodide' },
   web: { label: 'Website', description: 'HTML, CSS en JavaScript met live voorbeeld' },
   micropython: { label: 'MicroPython', description: 'Upload naar een microcontroller via USB' },
+  play: { label: 'Python met play', description: 'Een spel met play of pygame, naast je code' },
 };
 
 const factories: Record<string, () => Promise<Runner>> = {
@@ -14,6 +15,7 @@ const factories: Record<string, () => Promise<Runner>> = {
   web: () => import('./web/WebRunner').then((m) => m.createWebRunner()),
   micropython: () =>
     import('./micropython/MicroPythonRunner').then((m) => m.createMicroPythonRunner()),
+  play: () => import('./play/PlayRunner').then((m) => m.createPlayRunner()),
 };
 
 export async function createRunner(id: RunnerId): Promise<Runner> {

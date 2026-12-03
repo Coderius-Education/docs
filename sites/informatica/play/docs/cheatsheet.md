@@ -58,7 +58,7 @@ Je kunt elke kleur gebruiken die je ook bij vormen gebruikt, bijvoorbeeld `'red'
 Met **play.set_backdrop_image()** kun je een afbeelding als achtergrond gebruiken in plaats van een kleur. De afbeelding moet in dezelfde map staan als je Python-bestand.
 
 :::warning[Online speeltuin]
-Achtergrondafbeeldingen laden werkt **niet** in de online speeltuin. Je hebt hiervoor een lokale installatie nodig (Thonny of VS Code).
+Achtergrondafbeeldingen laden werkt **niet** in de online speeltuin. Het kan wel in de [Online Editor](site:ide/): maak een nieuw project Python met play en zet je afbeelding er met de uploadknop in. Of gebruik een lokale installatie (Thonny of VS Code).
 :::
 
 ```python
@@ -179,7 +179,7 @@ Uitleg: [Tekst en getallen combineren met f-strings](site:python/docs/tekst/04a-
   <summary>Afbeelding (play.new_image)</summary>
 
 :::warning[Online speeltuin]
-Afbeeldingen laden werkt **niet** in de online speeltuin. Je hebt hiervoor een lokale installatie nodig (Thonny of VS Code).
+Afbeeldingen laden werkt **niet** in de online speeltuin. Het kan wel in de [Online Editor](site:ide/): maak een nieuw project Python met play en zet je afbeelding er met de uploadknop in. Of gebruik een lokale installatie (Thonny of VS Code).
 :::
 
 ```python
