@@ -1226,8 +1226,7 @@ describe('een kort label op het tabblad', () => {
 describe('een opdracht met haar naam op het tabblad', () => {
   it('toont het nummer met de naam, en houdt het label voor de knop Volgende', () => {
     // "Opdracht 1, Opdracht 2, Opdracht 3" zei niet waar elke opdracht over
-    // ging. Op het tabblad staat nu "2 Lange namen"; een schermlezer leest
-    // dat ook, en de titel geeft de hele kop.
+    // ging. Op het tabblad staat nu "2 Lange namen".
     render(
       <LesTabs>
         <LesTab id="a" titel="Opdracht 1: Jouw lijst" label="Opdracht 1" toon="1 Jouw lijst">
@@ -1238,7 +1237,9 @@ describe('een opdracht met haar naam op het tabblad', () => {
         </LesTab>
       </LesTabs>,
     );
-    const tab = screen.getByRole('tab', { name: '2 Lange namen' });
+    // Een schermlezer hoort de hele kop: het icoon van de opdracht ziet hij niet.
+    const tab = screen.getByRole('tab', { name: 'Opdracht 2: Lange namen' });
+    expect(tab.textContent).toBe('2 Lange namen');
     expect(tab.getAttribute('title')).toBe('Opdracht 2: Lange namen');
     expect(screen.getByRole('button', { name: /Volgende/ }).textContent).toContain('Opdracht 2');
   });

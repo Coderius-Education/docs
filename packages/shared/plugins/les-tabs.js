@@ -58,18 +58,29 @@ const zetNietsNeer = (node) =>
   (node.type === 'mdxFlowExpression' && /^\s*\/\*[\s\S]*\*\/\s*$/.test(node.value ?? ''));
 
 /**
+ * Een naam met een hoofdletter, behalve als hij met code begint: van
+ * "`len()` gebruiken" maakte de stap eerst "Len() gebruiken". De kop is hier
+ * al tekst (tekstVan), dus code herkennen we aan een haakje, punt, liggend
+ * streepje of isgelijkteken in het eerste woord.
+ *
+ * @param {string} naam
+ */
+function hoofdletter(naam) {
+  const eerste = naam.split(' ')[0];
+  return /[()._=`]/.test(eerste) ? naam : naam[0].toUpperCase() + naam.slice(1);
+}
+
+/**
  * Het label van een stap. De stappen in een tabblad hebben al een nummer:
  * "Stap 2: Kies een pin" heet in de rij "Kies een pin", niet "Stap 2" (het
  * ingebouwde lampje van robotica had zo "1 Stap 1, 2 Stap 2, 3 Stap 3").
- * Een opdracht die een stap is, ook: "Opdracht 2: Run - Opruimen" heet
- * "Run - Opruimen". De rij Opdrachten van fullstack was "1 Opdracht 1, 2
- * Opdracht 2, …" in 54 lessen. De hele kop staat boven het scherm.
+ * Een opdracht die een stap is, krijgt haar naam in opdrachtStappen.
  *
  * @param {string} titel
  */
 function stapLabel(titel) {
-  const na = /^(?:Stap \d+|Opdracht \d[\w.]*): (.+)$/.exec(titel)?.[1].trim();
-  return na ? na[0].toUpperCase() + na.slice(1) : tabLabel(titel);
+  const na = /^Stap \d+: (.+)$/.exec(titel)?.[1].trim();
+  return na ? hoofdletter(na) : tabLabel(titel);
 }
 
 const element = (name, id, titel, kinderen) => ({
@@ -1834,6 +1845,7 @@ function groepeer(alles, { eenScherm = false, stapNaam = false, volScherm = fals
   if (stapNaam) stappenBijNaam(geordend.tabs);
   const titel = alles.find(isTitel);
   opdrachtNamen(geordend.tabs, titel ? tekstVan(titel) : null);
+  opdrachtStappen(geordend.tabs);
   korteOpdrachten(geordend.tabs);
   nummerVragen(geordend.tabs);
   return [
@@ -1886,7 +1898,7 @@ const OPDRACHT_MET_NAAM = /^Opdracht (\d[\w.]*): (.+?)(?:\s*\\?\{#[\w-]+\})?$/;
  * zeven cursussen. Op het tabblad staat daarom het nummer met de naam, "2
  * Lange namen" (`toon`); het icoon zegt al dat het een opdracht is, en het
  * nummer is waar de lestekst naar verwijst ("in Opdracht 2"). Het label
- * blijft voor de knop Volgende en een schermlezer.
+ * blijft voor de knop Volgende; een schermlezer hoort de hele kop (LesTabs).
  *
  * Alleen als de rij dan ruim op één regel past, gerekend met de breedte van
  * elke letter (tekstbreedte.js). Met 7 pixels per letter (rijPast) stond de
@@ -1902,8 +1914,7 @@ function opdrachtNamen(tabs, titel) {
   const namen = tabs.map((tab) => {
     const delen = OPDRACHT_MET_NAAM.exec(eigenschap(tab, 'titel') ?? '');
     if (!delen) return null;
-    const naam = delen[2].trim();
-    return `${delen[1]} ${naam[0].toUpperCase()}${naam.slice(1)}`;
+    return `${delen[1]} ${hoofdletter(delen[2].trim())}`;
   });
   if (!namen.some(Boolean)) return;
   const rij = (teksten) =>
@@ -1916,6 +1927,29 @@ function opdrachtNamen(tabs, titel) {
   tabs.forEach((tab, i) => {
     if (namen[i]) tab.attributes.push(attribuut('toon', namen[i]));
   });
+}
+
+/**
+ * Een opdracht die een stap is, heet in de rij naar haar naam: "Opdracht 2:
+ * Run - Opruimen" heet "Run - Opruimen" (de rij Opdrachten van fullstack was
+ * "1 Opdracht 1, 2 Opdracht 2, …" in 54 lessen). Alleen als het nummer op de
+ * knop het nummer van de opdracht is. Staat er een stap Vooraf voor, dan
+ * staat Opdracht 3 op knop 4, en de lestekst verwijst naar "opdracht 3":
+ * dan blijft het label "Opdracht 3" (in fullstack 19 lessen). De hele kop
+ * staat boven het scherm.
+ *
+ * @param {object[]} tabs
+ */
+function opdrachtStappen(tabs) {
+  for (const tab of tabs) {
+    const stappen = (tab.children.find(isStappen)?.children ?? []).filter(isStap);
+    stappen.forEach((stap, i) => {
+      const delen = OPDRACHT_MET_NAAM.exec(eigenschap(stap, 'titel') ?? '');
+      if (!delen || delen[1] !== String(i + 1)) return;
+      for (const a of stap.attributes)
+        if (a.name === 'label') a.value = hoofdletter(delen[2].trim());
+    });
+  }
 }
 
 /** En zoveel opdrachten of stappen achter elkaar zijn een reeks. */

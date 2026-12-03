@@ -2007,8 +2007,15 @@ in de rij alleen "Opdracht 2" waren. Sindsdien, elk met een test:
   in vier lessen op twee regels, en in 5c van python de titel op een eigen
   regel. Een opdracht die een stap is
   (de rij Opdrachten van fullstack), heet in de rij naar haar naam: "Run -
-  Opruimen" (`stapLabel`); de knop nummert al, en de hele kop staat boven het
-  scherm.
+  Opruimen" (`opdrachtStappen`); de knop nummert al, en de hele kop staat
+  boven het scherm. Maar alleen als het nummer op de knop dat van de opdracht
+  is: met een stap Vooraf ervoor staat Opdracht 3 op knop 4, en de tekst
+  zegt "opdracht 3"; dan blijft het "Opdracht 3" (19 lessen van fullstack).
+  Een schermlezer hoort op een tabblad met een naam de hele kop
+  (`aria-label`): het icoon dat zegt dat het een opdracht is, ziet hij niet.
+  Een naam die met code begint, krijgt geen hoofdletter (`hoofdletter`).
+  Tussen 997 en 1279 pixels breed, waar de les smaller is, staat een rij met
+  namen vaker op twee regels dan met "Opdracht 2"; de maat blijft 1280.
 
 `packages/shared/tab-namen.test.ts` leest elke les van elke cursus met
 tabbladen zoals de build (met de keuzes uit haar config) en eist: geen

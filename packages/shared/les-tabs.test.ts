@@ -313,6 +313,44 @@ describe('groepeer', () => {
     expect(stappen[0].titel).toBe('Opdracht 1: Run - Bijwerken');
   });
 
+  it('een opdracht na een stap Vooraf houdt haar nummer', () => {
+    // Met een stap Vooraf ervoor staat Opdracht 3 op knop 4, en de lestekst
+    // verwijst naar "opdracht 3": met alleen de naam stond dat nummer nergens
+    // meer in de rij (19 lessen van fullstack).
+    const uit = groepeer([
+      titel,
+      kop(2, 'Uitleg'),
+      alinea('u'),
+      kop(2, 'Opdrachten'),
+      alinea('Controleer eerst je server.'),
+      alinea('En kijk in Netwerk.'),
+      kop(3, 'Opdracht 1: Run - Bijwerken'),
+      alinea('a'),
+      kop(3, 'Opdracht 2: Make - Opruimen'),
+      alinea('b'),
+    ]) as Knoop[];
+    const opdrachten = (uit[1].children as Knoop[])[1];
+    const lijst = opdrachten.children?.find((n) => n.name === 'LesStappen');
+    const labels = (lijst?.children ?? []).map(
+      (st) => (st.attributes ?? []).find((a) => a.name === 'label')?.value,
+    );
+    expect(labels.slice(-2)).toEqual(['Opdracht 1', 'Opdracht 2']);
+  });
+
+  it('een naam die met code begint, krijgt geen hoofdletter', () => {
+    const uit = tabs(
+      groepeer([
+        kop(2, 'Uitleg'),
+        kop(2, 'Opdracht 1: len() gebruiken'),
+        kop(2, 'Opdracht 2: tel de woorden'),
+      ]) as Knoop[],
+    );
+    expect(uit.map((t) => t.toon).filter(Boolean)).toEqual([
+      '1 len() gebruiken',
+      '2 Tel de woorden',
+    ]);
+  });
+
   it('een lange rij stappen toont na de eerste ook alleen het nummer', () => {
     // Signals en een muntje van Godot: Uitleg, Voorspel, Wat zijn signals?,
     // zes stappen, een opdracht en Er gaat iets mis stonden op 1280 pixels op

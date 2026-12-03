@@ -21,6 +21,7 @@ const require = createRequire(import.meta.url);
 const GEDEELD = '../../../../../packages/shared/plugins';
 const { schermenVan, DOORGAAND } = require(`${GEDEELD}/les-schermen.js`);
 const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
+const { tabBreedte } = require(`${GEDEELD}/tekstbreedte.js`);
 
 type Blok = { soort: string; tekst: string; inVraag?: boolean };
 type Scherm = { les: string; tab: string; opTab: string; naam: string; blokken: Blok[] };
@@ -157,12 +158,16 @@ describe('elk scherm van een les staat op zichzelf', () => {
     // 7 per letter (gemeten in Chromium: "Testen" is 76 breed, "Waarom de
     // naam niet in de cookie hoort" 296; dezelfde schatting als bij robotica). Vijf lessen stonden zo op twee regels, met koppen als "Als
     // je wijziging niet doorkomt"; die heet nu De cache. Het echte getal meet
-    // alleen een browser (`node scripts/meet-les-tabs.mjs fullstack`).
+    // alleen een browser (`node scripts/meet-les-tabs.mjs fullstack`). Sinds
+    // december 2026 rekent de test, net als die van robotica, met de breedte
+    // van elke letter (tekstbreedte.js) tegen de 933 pixels die er met de
+    // schuifbalk van Windows zijn.
     const fout = lessen.flatMap((les) => {
       const labels = [...new Set(les.schermen.map((s) => s.opTab))];
-      const breedte = labels.reduce((som, label) => som + 32 + 7 * label.length, 0);
-      return breedte > 948
-        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${breedte} px`]
+      const breedte =
+        labels.reduce((som, label) => som + tabBreedte(label), 0) + 2 * (labels.length - 1);
+      return breedte > 933
+        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${Math.round(breedte)} px`]
         : [];
     });
     expect(fout).toEqual([]);
