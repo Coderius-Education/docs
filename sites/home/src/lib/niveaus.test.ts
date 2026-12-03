@@ -128,6 +128,19 @@ describe('het overzicht van de niveaus', () => {
     expect(hoortBij.web?.map(bijNaam)).toEqual(['Fullstack (FastAPI) niveau 1 en 2']);
   });
 
+  it('Python hoort bij Fullstack niveau 1 en 2', () => {
+    // Drie leerdoelen van Fullstack gaan over Python zelf (if else, een
+    // geneste dictionary, een dictionary aanpassen) en wijzen ook naar de les
+    // in de Python-cursus. Data opslaan met sqlitedict niet: dat gaat over
+    // sqlitedict.
+    const fullstack = cursusNiveaus.find((r) => r.cursus.id === 'fullstack');
+    for (const id of ['1', '2']) {
+      const n = fullstack?.niveaus.find((x) => x.id === id);
+      expect(n?.anderen.find((a) => a.id === 'python')?.aantal).toBe(3);
+    }
+    expect(hoortBij.python?.map(bijNaam)).toContain('Fullstack (FastAPI) niveau 1 en 2');
+  });
+
   it('hoortBij is het omgekeerde van de andere cursussen per niveau', () => {
     const heen = cursusNiveaus
       .flatMap((r) =>
