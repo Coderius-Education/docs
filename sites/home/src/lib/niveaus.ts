@@ -1,0 +1,157 @@
+import { SITES_BY_ID, normalizeUrl, siteDir } from '@coderius/shared/sites';
+import { type Activity, curriculum } from './Curriculum';
+
+// Het overzicht van de niveaus op de docentenpagina (/docent/niveaus): welke
+// cursus welke niveaus heeft, met een link naar de leerdoelen van elk niveau.
+// Elke cursus heeft zijn eigen niveaus: Niveau 3 van Godot is iets anders dan
+// Niveau 3 van Fullstack. Daarom staan ze per cursus, en niet in kolommen die
+// over cursussen heen gaan. De pagina zegt niets over een klas of jaarlaag.
+//
+// Een leerdoel kan geleerd worden in een andere cursus: zijn `les` is dan een
+// site:-link (`site:linux/docs/terminal/rechten`). Zo hoort Linux bij Niveau 3
+// van Fullstack, en Python bij de niveaus van Play, Robotica en Algoritmes.
+// Het overzicht toont die relatie in beide richtingen, afgeleid uit dezelfde
+// bestanden: bij het niveau ("waarvan 10 uit Linux") en bij de andere cursus
+// ("hoort bij Fullstack niveau 3").
+//
+// De gegevens komen bij het bouwen uit src/leerdoelen.json van elke cursus,
+// hetzelfde bestand waar de cursussite zijn pagina's /leerdoelen/… van maakt.
+// Verandert er een, dan bouwt CI de homepage ook (LEERDOELEN in
+// packages/shared/wijzigingen.js).
+
+interface Bestand {
+  niveaus: string[];
+  tentamen?: { niveau: string };
+  concepten: Record<string, unknown>[];
+}
+
+/** Een andere cursus, met hoeveel leerdoelen van dit niveau daar geleerd worden. */
+export interface AndereCursus {
+  id: string;
+  label: string;
+  url: string;
+  aantal: number;
+}
+
+/** De cursussen buiten deze waar een concept geleerd wordt (uit zijn `les`). */
+export function andereCursussenVan(concept: Record<string, unknown>, eigen: string): string[] {
+  const lessen = Array.isArray(concept.les) ? concept.les : [concept.les];
+  const ids = lessen
+    .filter((l): l is string => typeof l === 'string' && l.startsWith('site:'))
+    .map((l) => l.slice('site:'.length).split('/')[0])
+    .filter((id) => id !== eigen);
+  return [...new Set(ids)];
+}
+
+const BESTANDEN = import.meta.glob<Bestand>('../../../*/*/src/leerdoelen.json', {
+  eager: true,
+  import: 'default',
+});
+
+/** Het bestand van een cursus, via de map uit de registry. */
+function bestandVan(id: string): Bestand | undefined {
+  const map = siteDir(id).replace(/^sites\//, '');
+  return BESTANDEN[`../../../${map}/src/leerdoelen.json`];
+}
+
+export interface Niveau {
+  id: string;
+  /** Zoals de cursussite hem noemt (packages/shared/leerdoelen/niveaus.json). */
+  label: string;
+  /** Hoeveel leerdoelen op dit niveau horen. */
+  aantal: number;
+  /** Sluit de cursus dit niveau af met een tentamen in plaats van een project? */
+  tentamen: boolean;
+  url: string;
+  /** Andere cursussen waar leerdoelen van dit niveau geleerd worden. */
+  anderen: AndereCursus[];
+}
+
+export interface CursusNiveaus {
+  cursus: Activity;
+  niveaus: Niveau[];
+  /** Het overzicht van de leerdoelen op de cursussite. */
+  overzicht: string;
+  /** De pagina die de niveaus naast elkaar zet; alleen bij meer dan één project. */
+  vergelijken: string | null;
+}
+
+export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
+  const basis = `${normalizeUrl(cursus.link)}/leerdoelen`;
+  return {
+    cursus,
+    niveaus: bestand.niveaus.map((id) => {
+      const op = bestand.concepten.filter((c) => c[id] !== null && c[id] !== undefined);
+      const telling = new Map<string, number>();
+      for (const c of op) {
+        for (const ander of andereCursussenVan(c, cursus.id)) {
+          telling.set(ander, (telling.get(ander) ?? 0) + 1);
+        }
+      }
+      return {
+        id,
+        label: `Niveau ${id}`,
+        aantal: op.length,
+        tentamen: bestand.tentamen?.niveau === id,
+        url: `${basis}/niveau-${id}`,
+        anderen: [...telling].map(([ander, aantal]) => {
+          const site = SITES_BY_ID[ander];
+          if (!site)
+            throw new Error(`${cursus.id}: een leerdoel wijst naar een onbekende cursus ${ander}`);
+          return { id: ander, label: site.label, url: normalizeUrl(site.url), aantal };
+        }),
+      };
+    }),
+    overzicht: basis,
+    // Zoals de cursussite (routes in plugins/leerdoelen.js): de vergelijking
+    // zet projecten naast elkaar, dus een niveau met een tentamen telt niet mee.
+    // Algoritmes (niveau 1 en het tentamen) heeft er geen.
+    vergelijken:
+      bestand.niveaus.filter((id) => id !== bestand.tentamen?.niveau).length > 1
+        ? `${basis}/vergelijken`
+        : null,
+  };
+}
+
+const cursussen = curriculum.filter((c) => c.id !== 'ide');
+
+/** De cursussen met leerdoelen, in de volgorde van het curriculum. */
+export const cursusNiveaus: CursusNiveaus[] = cursussen.flatMap((c) => {
+  const bestand = bestandVan(c.id);
+  return bestand ? [niveausVan(c, bestand)] : [];
+});
+
+/** De cursussen die (nog) geen leerdoelen hebben. */
+export const zonderLeerdoelen: Activity[] = cursussen.filter((c) => !bestandVan(c.id));
+
+/** Een niveau van een andere cursus waar leerdoelen van deze cursus bij horen. */
+export interface HoortBij {
+  cursus: Activity;
+  niveaus: Niveau[];
+}
+
+/**
+ * Per cursus: bij welke niveaus van andere cursussen zijn leerdoelen horen.
+ * Linux heeft geen eigen leerdoelen, maar hoort bij Fullstack niveau 3.
+ */
+export const hoortBij: Record<string, HoortBij[]> = {};
+for (const r of cursusNiveaus) {
+  for (const n of r.niveaus) {
+    for (const a of n.anderen) {
+      hoortBij[a.id] ??= [];
+      let rij = hoortBij[a.id].find((h) => h.cursus.id === r.cursus.id);
+      if (!rij) {
+        rij = { cursus: r.cursus, niveaus: [] };
+        hoortBij[a.id].push(rij);
+      }
+      rij.niveaus.push(n);
+    }
+  }
+}
+
+/** "Robotica niveau 1, 3 en 4" */
+export function bijNaam(h: HoortBij): string {
+  const ids = h.niveaus.map((n) => n.id);
+  const lijst = ids.length > 1 ? `${ids.slice(0, -1).join(', ')} en ${ids.at(-1)}` : ids[0];
+  return `${h.cursus.label} niveau ${lijst}`;
+}

@@ -231,6 +231,12 @@ const EIGEN_JOB = ['fullstack'];
 const blokkenNodig = (p) =>
   Object.entries(p.runners).some(([naam, r]) => !EIGEN_JOB.includes(naam) && r.draaien);
 
+// De docentenpagina van coderius.nl (sites/home, /docent/niveaus) leest bij het
+// bouwen de leerdoelen van elke cursus. Dat is geen import van een package,
+// dus pnpm ziet het niet: zonder deze regel bleef het overzicht van de niveaus
+// staan zoals het was tot de volgende brede run.
+const LEERDOELEN = /^sites\/[^/]+\/[^/]+\/src\/leerdoelen\.json$/;
+
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
 const LESBESTAND = /^sites\/[^/]+\/[^/]+\/(?:docs|src\/pages)\/.*\.mdx?$/;
 const LEEST_BESTANDEN = /readFileSync|readdirSync|readFile\b|readdir\b|globSync|alleLesbestanden/;
@@ -566,7 +572,11 @@ function plan({
     };
   }
 
-  const geraakteSites = sites.filter((s) => geraakt.includes(s.dir)).map((s) => s.id);
+  const geraakteSites = sites
+    .filter(
+      (s) => geraakt.includes(s.dir) || (s.id === 'home' && paden.some((p) => LEERDOELEN.test(p))),
+    )
+    .map((s) => s.id);
   const ongewijzigd = alleIds.filter((id) => !geraakteSites.includes(id));
 
   // ── tekst
