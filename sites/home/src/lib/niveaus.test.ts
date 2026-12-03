@@ -13,6 +13,7 @@ import {
   hoortBij,
   kleurVan,
   korteNaam,
+  voorkennisVan,
   zonderLeerdoelen,
 } from './niveaus';
 
@@ -229,6 +230,32 @@ describe('het overzicht van de niveaus', () => {
     expect(heeftEigenLes({ les: ['site:python/docs/a', 'x/y'] }, 'play')).toBe(true);
     expect(heeftEigenLes({ les: ['site:play/docs/a'] }, 'play')).toBe(true);
     expect(heeftEigenLes({}, 'play')).toBe(false);
+  });
+
+  it('de voorkennis hangt af van het niveau: Webontwikkeling niveau 1 vraagt geen VS Code', () => {
+    // Niveau 1 van Webontwikkeling maak je in de browser, in het oefenveld van
+    // de lessen; voor niveau 2 werk je in VS Code voor web (werktIn met
+    // niveaus in de registry). Fullstack vraagt VS Code voor Python bij elk niveau.
+    const labels = (id: string, niveau: string) => {
+      const r = cursusNiveaus.find((x) => x.cursus.id === id);
+      return r ? voorkennisVan(r.cursus, niveau).map((v) => v.label) : null;
+    };
+    expect(labels('web', '1')).toEqual([]);
+    expect(labels('web', '2')).toEqual(['VS Code voor web']);
+    for (const n of ['1', '2', '3'])
+      expect(labels('fullstack', n)).toEqual(['Python', 'Webontwikkeling', 'VS Code voor Python']);
+  });
+
+  it('een niveau in werktIn bestaat in de leerdoelen van die cursus', () => {
+    for (const r of cursusNiveaus) {
+      for (const w of r.cursus.werktIn) {
+        for (const n of w.niveaus ?? [])
+          expect(
+            r.niveaus.map((x) => x.id),
+            `${r.cursus.id}: ${w.label}`,
+          ).toContain(n);
+      }
+    }
   });
 
   it('noemt de cursus zonder wat er tussen haakjes staat', () => {

@@ -1,6 +1,6 @@
 import { CURSUS_KLEUREN, GRIJS } from '@coderius/shared/huisstijl';
 import { SITES_BY_ID, normalizeUrl, siteDir } from '@coderius/shared/sites';
-import { type Activity, curriculum } from './Curriculum';
+import { type Activity, curriculum, werktInVan } from './Curriculum';
 
 // Het overzicht van de niveaus op de docentenpagina (/docent/niveaus): welke
 // cursus welke niveaus heeft, met een link naar de leerdoelen van elk niveau.
@@ -215,4 +215,27 @@ export function bijNaam(h: HoortBij): string {
 /** De naam van een cursus zonder wat er tussen haakjes staat: "Fullstack (FastAPI)" wordt "Fullstack". */
 export function korteNaam(label: string): string {
   return label.replace(/\s*\([^)]*\)$/, '');
+}
+
+/** Een cursus of een deel ervan dat je voor een niveau al moet kennen. */
+export interface Voorkennis {
+  id: string;
+  label: string;
+  /** Alleen bij een deel van een cursus (VS Code voor Python): de link erheen. */
+  url: string | null;
+}
+
+/**
+ * De voorkennis van één niveau: de cursussen uit `requires` (bij elk niveau
+ * gelijk) en het deel van een cursus waarin je werkt, als dat bij dit niveau
+ * hoort. Niveau 1 van Webontwikkeling maak je in de browser, en vraagt geen
+ * VS Code voor web.
+ */
+export function voorkennisVan(cursus: Activity, niveau: string): Voorkennis[] {
+  return [
+    ...cursus.requires.map((id) => ({ id, label: SITES_BY_ID[id]?.label ?? id, url: null })),
+    ...werktInVan(cursus)
+      .filter((w) => !w.niveaus || w.niveaus.includes(niveau))
+      .map((w) => ({ id: w.site, label: w.label, url: w.url })),
+  ];
 }

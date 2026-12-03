@@ -47,6 +47,8 @@ export interface WerktIn {
   pad: string;
   /** naam zoals de docentenpagina's hem noemen, bv. 'VS Code voor Python' */
   label: string;
+  /** alleen bij deze niveaus van de cursus (ids uit src/leerdoelen.json); zonder bij elk */
+  niveaus?: string[];
 }
 
 /** De apex-homepage. Geen cursus, dus niet opgenomen in SITES. */

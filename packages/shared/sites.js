@@ -30,7 +30,9 @@
 //   werktIn     (optioneel) het deel van een andere cursus waarin je werkt,
 //               [{ site, pad, label }]: Fullstack en Algoritmes in VS Code voor
 //               Python, Webontwikkeling in VS Code voor web. De docentenpagina's
-//               noemen het bij de voorkennis; pad is een map in docs/ van die site
+//               noemen het bij de voorkennis; pad is een map in docs/ van die site.
+//               Met niveaus: ['2'] hoort het alleen bij die niveaus (uit de
+//               leerdoelen van de cursus); zonder bij elk niveau
 //
 // De volgorde hieronder is de globale leerlijn-volgorde (gebruikt door het
 // /cursussen-overzicht).
@@ -86,7 +88,8 @@ const SITES = defineSites([
     legacyPaths: ['oud/'],
     description: 'Maak je eerste website met HTML, CSS en JavaScript.',
     requires: [],
-    werktIn: [VSCODE_WEB],
+    // Niveau 1 maak je in de browser, in het oefenveld van de lessen.
+    werktIn: [{ ...VSCODE_WEB, niveaus: ['2'] }],
   },
   {
     id: 'play',

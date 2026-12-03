@@ -55,7 +55,7 @@
 					{#if c.requires.length === 0 && c.werktIn.length === 0}
 						Geen voorkennis nodig
 					{:else}
-						Voorkennis: {voorkennisVan(c)}{c.requires.length > 0 && c.werktIn.length > 0 ? ", " : ""}{#each werktInVan(c) as w, i (w.pad)}<a href={w.url} target="_blank" rel="noopener noreferrer" class="text-foreground underline-offset-2 hover:underline">{w.label}</a>{i < c.werktIn.length - 1 ? ", " : ""}{/each}
+						Voorkennis: {voorkennisVan(c)}{c.requires.length > 0 && c.werktIn.length > 0 ? ", " : ""}{#each werktInVan(c) as w, i (w.pad)}<a href={w.url} target="_blank" rel="noopener noreferrer" class="text-foreground underline-offset-2 hover:underline">{w.label}</a>{w.niveaus ? ` (niveau ${w.niveaus.join(", ")})` : ""}{i < c.werktIn.length - 1 ? ", " : ""}{/each}
 					{/if}
 				</span>
 				<a href={docentenUrl(c.link)} target="_blank" rel="noopener noreferrer" class={cn(link, "text-foreground")}>
