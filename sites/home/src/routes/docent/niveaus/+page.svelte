@@ -51,8 +51,6 @@
 	];
 
 	const link = "inline-flex items-center gap-1 underline-offset-2 hover:underline";
-	const niveauLink =
-		"inline-flex items-baseline gap-1.5 rounded-full border px-3 py-1 text-sm transition-colors hover:border-primary hover:bg-primary/10 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
 </script>
 
 <svelte:head>
@@ -109,7 +107,7 @@
 					{#each rijen as r (r.cursus.id)}
 						<!-- svelte-ignore a11y_no_redundant_roles -->
 						<tr class="border-t align-top max-sm:flex max-sm:flex-col" role="row">
-							<td class="px-3 py-3" role="cell">
+							<td class="px-3 py-3 sm:w-64 lg:w-72" role="cell">
 								<div class="flex items-start gap-2">
 									<Merk id={r.cursus.id} class="mt-0.5 size-6" />
 									<div>
@@ -124,73 +122,82 @@
 												{#each hoortBij[r.cursus.id] as h, i (h.cursus.id)}<span class="inline-flex items-baseline gap-1 whitespace-nowrap"><Merk id={h.cursus.id} class="size-3.5 self-center" />{bijNaam(h)}</span>{i < hoortBij[r.cursus.id].length - 1 ? ", " : ""}{/each}
 											</p>
 										{/if}
+										{#if r.vergelijken}
+											<a href={r.vergelijken} target="_blank" rel="noopener noreferrer" class={cn(link, "mt-2 text-xs font-medium")}>
+												Niveaus vergelijken
+												<ExternalLink class="size-3 text-muted-foreground" aria-hidden="true" />
+											</a>
+										{/if}
 									</div>
 								</div>
 							</td>
 							<td class="px-3 py-3 max-sm:pt-0" role="cell">
-								<ul class="flex flex-wrap items-start gap-2">
+								<!-- Elk niveau is een kaart: bovenaan het niveau met zijn leerdoelen, dan
+								     wat elders geleerd wordt, onderaan de voorkennis. In een raster staan de
+								     kaarten van alle cursussen even breed onder elkaar. -->
+								<ul class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
 									{#each r.niveaus as n (n.id)}
-										<li class="flex w-64 max-w-full flex-col items-start gap-1">
-											<a href={n.url} target="_blank" rel="noopener noreferrer" class={niveauLink}>
-												<span class="font-medium">{n.label}</span>
-												<span class="text-xs text-muted-foreground">
-													{n.tentamen ? `${leerdoelen(n.aantal)}, tentamen` : leerdoelen(n.aantal)}
+										<li class="flex flex-col gap-2.5 rounded-lg border bg-card p-3 text-card-foreground shadow-xs">
+											<a href={n.url} target="_blank" rel="noopener noreferrer" class="group flex items-baseline justify-between gap-2 rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+												<span class="inline-flex items-center gap-1 font-semibold underline-offset-2 group-hover:underline">
+													{n.label}
+													<ExternalLink class="size-3.5 text-muted-foreground" aria-hidden="true" />
+												</span>
+												<span class="inline-flex items-baseline gap-1.5 text-xs text-muted-foreground">
+													{leerdoelen(n.aantal)}
+													{#if n.tentamen}
+														<span class="rounded-full bg-muted px-1.5 py-0.5 font-medium text-foreground">tentamen</span>
+													{/if}
 												</span>
 											</a>
-											<!-- De voorkennis staat bij elk niveau, ook al is hij bij elk niveau van
-											     een cursus gelijk: een docent kijkt naar één niveau tegelijk. -->
-											{#if voorkennis(r.cursus).length > 0}
-												<p class="text-xs text-muted-foreground">
-													Voorkennis:
-													{#each voorkennis(r.cursus) as v, i (v.label)}<span class="inline-flex items-baseline gap-1 whitespace-nowrap text-foreground"><Merk id={v.id} class="size-3.5 self-center" />{#if v.url}<a href={v.url} target="_blank" rel="noopener noreferrer" class="underline-offset-2 hover:underline">{v.label}</a>{:else}{v.label}{/if}</span>{i < voorkennis(r.cursus).length - 1 ? ", " : ""}{/each}
-												</p>
-											{/if}
 											{#if n.anderen.length > 0}
 												<!-- Welk deel van de leerdoelen in een andere cursus geleerd wordt:
 												     grijs alleen in de cursus zelf, vol alleen in de andere cursus,
 												     gestreept in allebei. De aantallen staan eronder als tekst; de
 												     balk is voor het oog. -->
-												<div class="mt-0.5 flex h-2 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
-													{#if n.eigen > 0}
-														<span class={vlak} style={`flex: ${n.eigen} 1 0%; ${kleur(EIGEN_KLEUR)}`} title={`${leerdoelen(n.eigen)} alleen in ${korteNaam(r.cursus.label)}`}></span>
-													{/if}
-													{#each n.anderen as a (a.id)}
-														{#if a.alleen > 0}
-															<span class={vlak} style={`flex: ${a.alleen} 1 0%; ${kleur(a.kleur)}`} title={`${leerdoelen(a.alleen)} leer je in ${a.label}`}></span>
+												<div class="flex flex-col gap-1.5">
+													<div class="flex h-2 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+														{#if n.eigen > 0}
+															<span class={vlak} style={`flex: ${n.eigen} 1 0%; ${kleur(EIGEN_KLEUR)}`} title={`${leerdoelen(n.eigen)} alleen in ${korteNaam(r.cursus.label)}`}></span>
 														{/if}
-														{#if a.ook > 0}
-															<span class={streep} style={`flex: ${a.ook} 1 0%; ${kleur(a.kleur)}`} title={`${leerdoelen(a.ook)} leer je ook in ${a.label}`}></span>
-														{/if}
-													{/each}
-												</div>
-												<ul class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-													<li class="inline-flex items-center gap-1">
-														<span class={cn("size-2.5 shrink-0 rounded-sm", vlak)} style={kleur(EIGEN_KLEUR)} aria-hidden="true"></span>
-														{n.eigen} in {korteNaam(r.cursus.label)}
-													</li>
-													{#each n.anderen as a (a.id)}
-														{#each [{ n: a.alleen, ook: false }, { n: a.ook, ook: true }].filter((d) => d.n > 0) as d (d.ook)}
-															<li class="inline-flex items-center gap-1">
-																<span class={cn("size-2.5 shrink-0 rounded-sm", d.ook ? streep : vlak)} style={kleur(a.kleur)} aria-hidden="true"></span>
-																{d.n} {d.ook ? "ook in" : "uit"}
-																<a href={a.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-foreground underline-offset-2 hover:underline">
-																	<Merk id={a.id} class="size-3.5" />{a.label}
-																</a>
-															</li>
+														{#each n.anderen as a (a.id)}
+															{#if a.alleen > 0}
+																<span class={vlak} style={`flex: ${a.alleen} 1 0%; ${kleur(a.kleur)}`} title={`${leerdoelen(a.alleen)} leer je in ${a.label}`}></span>
+															{/if}
+															{#if a.ook > 0}
+																<span class={streep} style={`flex: ${a.ook} 1 0%; ${kleur(a.kleur)}`} title={`${leerdoelen(a.ook)} leer je ook in ${a.label}`}></span>
+															{/if}
 														{/each}
-													{/each}
-												</ul>
+													</div>
+													<ul class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+														<li class="inline-flex items-center gap-1">
+															<span class={cn("size-2.5 shrink-0 rounded-sm", vlak)} style={kleur(EIGEN_KLEUR)} aria-hidden="true"></span>
+															{n.eigen} in {korteNaam(r.cursus.label)}
+														</li>
+														{#each n.anderen as a (a.id)}
+															{#each [{ n: a.alleen, ook: false }, { n: a.ook, ook: true }].filter((d) => d.n > 0) as d (d.ook)}
+																<li class="inline-flex items-center gap-1">
+																	<span class={cn("size-2.5 shrink-0 rounded-sm", d.ook ? streep : vlak)} style={kleur(a.kleur)} aria-hidden="true"></span>
+																	{d.n} {d.ook ? "ook in" : "uit"}
+																	<a href={a.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-foreground underline-offset-2 hover:underline">
+																		<Merk id={a.id} class="size-3.5" />{a.label}
+																	</a>
+																</li>
+															{/each}
+														{/each}
+													</ul>
+												</div>
+											{/if}
+											<!-- De voorkennis staat bij elk niveau, ook al is hij bij elk niveau van
+											     een cursus gelijk: een docent kijkt naar één niveau tegelijk. -->
+											{#if voorkennis(r.cursus).length > 0}
+												<p class="mt-auto border-t pt-2 text-xs text-muted-foreground">
+													Voorkennis:
+													{#each voorkennis(r.cursus) as v, i (v.label)}<span class="inline-flex items-baseline gap-1 whitespace-nowrap text-foreground"><Merk id={v.id} class="size-3.5 self-center" />{#if v.url}<a href={v.url} target="_blank" rel="noopener noreferrer" class="underline-offset-2 hover:underline">{v.label}</a>{:else}{v.label}{/if}</span>{i < voorkennis(r.cursus).length - 1 ? ", " : ""}{/each}
+												</p>
 											{/if}
 										</li>
 									{/each}
-									{#if r.vergelijken}
-										<li>
-											<a href={r.vergelijken} target="_blank" rel="noopener noreferrer" class={cn(link, "px-1 py-1 text-sm")}>
-												Niveaus vergelijken
-												<ExternalLink class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-											</a>
-										</li>
-									{/if}
 								</ul>
 							</td>
 						</tr>
