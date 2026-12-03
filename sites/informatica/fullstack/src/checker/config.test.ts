@@ -11,6 +11,11 @@ import { describe, expect, it } from 'vitest';
 import leerdoelenJson from '../leerdoelen.json';
 import { fullstackConfig } from './config';
 
+/** De les van Fullstack zelf, ook als het leerdoel daarnaast naar een andere cursus wijst. */
+function eigenLes(les: string | string[]): string {
+  return (Array.isArray(les) ? les : [les]).find((l) => !l.startsWith('site:')) ?? '';
+}
+
 function files(entries: Record<string, string | null>): ProjectFiles {
   return Object.fromEntries(
     Object.entries(entries).map(([path, content]) => [
@@ -521,8 +526,14 @@ describe('fullstackConfig — de leerdoelen', () => {
       const pad = ['.mdx', '.md'].map((e) => join(docs, les + e)).find((p) => existsSync(p));
       return pad ? readFileSync(pad, 'utf8').match(/^# (.*)$/m)?.[1] : undefined;
     };
-    const rijen: { id: string; concept: string; les: string; toelichting?: string }[] =
-      leerdoelenJson.concepten;
+    // De les van Fullstack zelf: een leerdoel kan ook naar een les in een
+    // andere cursus wijzen (site:web/…), naast die van Fullstack.
+    const rijen = leerdoelenJson.concepten.map(
+      (c): { id: string; concept: string; les: string; toelichting?: string } => ({
+        ...c,
+        les: eigenLes(c.les),
+      }),
+    );
     const namen = new Set(rijen.map((c) => c.concept));
     const verwarrend = rijen.filter(
       (c) =>
@@ -853,7 +864,9 @@ describe('fullstackConfig — niveau 3', () => {
       'vh-pogingen',
     ]);
     const gemist = inCode.filter((c) => {
-      const gevonden = perId(analyze(files({ 'main.py': pythonUit(c.les) }), fullstackConfig));
+      const gevonden = perId(
+        analyze(files({ 'main.py': pythonUit(eigenLes(c.les)) }), fullstackConfig),
+      );
       return !gevonden.get(c.id);
     });
     expect(gemist.map((c) => `${c.id} in ${c.les}`)).toEqual([]);
