@@ -45,7 +45,7 @@ export interface CursusNiveaus {
   niveaus: Niveau[];
   /** Het overzicht van de leerdoelen op de cursussite. */
   overzicht: string;
-  /** De pagina die de niveaus naast elkaar zet; alleen bij meer dan één. */
+  /** De pagina die de niveaus naast elkaar zet; alleen bij meer dan één project. */
   vergelijken: string | null;
 }
 
@@ -61,7 +61,13 @@ export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
       url: `${basis}/niveau-${id}`,
     })),
     overzicht: basis,
-    vergelijken: bestand.niveaus.length > 1 ? `${basis}/vergelijken` : null,
+    // Zoals de cursussite (routes in plugins/leerdoelen.js): de vergelijking
+    // zet projecten naast elkaar, dus een niveau met een tentamen telt niet mee.
+    // Algoritmes (niveau 1 en het tentamen) heeft er geen.
+    vergelijken:
+      bestand.niveaus.filter((id) => id !== bestand.tentamen?.niveau).length > 1
+        ? `${basis}/vergelijken`
+        : null,
   };
 }
 

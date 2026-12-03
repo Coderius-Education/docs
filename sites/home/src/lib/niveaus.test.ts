@@ -1,5 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { leesLeerdoelen } from '@coderius/shared/leerdoelen';
 import { SITES, siteDir } from '@coderius/shared/sites';
 import { describe, expect, it } from 'vitest';
 import { cursusNiveaus, zonderLeerdoelen } from './niveaus';
@@ -8,6 +10,9 @@ import { cursusNiveaus, zonderLeerdoelen } from './niveaus';
 // elke cursus. Een cursus die leerdoelen krijgt, hoort er vanzelf in te komen,
 // met precies de niveaus uit zijn bestand en links naar de pagina's die de
 // cursussite daarvan maakt (packages/shared/plugins/leerdoelen.js).
+
+const require = createRequire(import.meta.url);
+const { routes } = require('@coderius/shared/plugins/leerdoelen');
 
 const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const bestand = (id: string) => `${ROOT}${siteDir(id)}/src/leerdoelen.json`;
@@ -53,13 +58,28 @@ describe('het overzicht van de niveaus', () => {
     expect(godot?.niveaus.map((n) => n.id)).toEqual(['1', '3', '4']);
   });
 
-  it('linkt naar de pagina’s van de cursussite, en vergelijken alleen bij meer niveaus', () => {
+  it('linkt alleen naar pagina’s die de cursussite maakt', () => {
+    // De routes komen uit de plugin zelf. Eerst linkte de tab ook bij
+    // Algoritmes naar Niveaus vergelijken, maar met niveau 2 als tentamen heeft
+    // die cursus maar één project en geen vergelijking (cross-links vond het).
     for (const r of cursusNiveaus) {
       const site = SITES.find((s) => s.id === r.cursus.id);
-      const basis = `${site?.url.replace(/\/+$/, '')}/leerdoelen`;
-      expect(r.overzicht).toBe(basis);
-      for (const n of r.niveaus) expect(n.url).toBe(`${basis}/niveau-${n.id}`);
-      expect(r.vergelijken).toBe(r.niveaus.length > 1 ? `${basis}/vergelijken` : null);
+      const url = site?.url.replace(/\/+$/, '') ?? '';
+      const pad = new URL(url).pathname;
+      const leerdoelen = leesLeerdoelen(JSON.parse(readFileSync(bestand(r.cursus.id), 'utf8')));
+      const bestaat = new Set<string>(
+        routes(`${pad}/`, leerdoelen).map(
+          (x: { path: string }) => `${new URL(url).origin}${x.path}`,
+        ),
+      );
+      const links = [r.overzicht, ...r.niveaus.map((n) => n.url), r.vergelijken].filter(
+        (l): l is string => l !== null,
+      );
+      for (const l of links) expect(bestaat, `${r.cursus.id}: ${l}`).toContain(l);
+      // En omgekeerd: is er een vergelijking, dan staat de link erbij.
+      if ([...bestaat].some((b) => b.endsWith('/vergelijken')))
+        expect(r.vergelijken).not.toBeNull();
     }
+    expect(cursusNiveaus.find((r) => r.cursus.id === 'algorithms')?.vergelijken).toBeNull();
   });
 });
