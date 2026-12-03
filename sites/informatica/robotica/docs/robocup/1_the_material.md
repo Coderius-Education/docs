@@ -42,7 +42,7 @@ onderdeel aansluit en programmeert, staat bij [Onderdelen](site:robotica/docs/on
 
 ## 3D-onderdelen
 
-### De onderdelen om te printen
+### Voor de huidige robot
 
 | Onderdeel | Links | Credits | Licentie |
 |:---:|---|---|---|

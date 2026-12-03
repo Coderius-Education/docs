@@ -96,9 +96,9 @@ Beweeg de sensor boven wit en boven de zwarte lijn. De Shell wisselt mee tussen 
 
 De `2500` is een gok. Meet wat jouw sensor écht ziet en kies een betere drempel.
 
-1. Zet de print uit Het ruwe getal terug en noteer het getal boven **wit** en boven **zwart**.
+1. Zet de print uit het tabblad Het ruwe getal terug en noteer het getal boven **wit** en boven **zwart**.
 2. Kies de waarde die er precies tussenin ligt en vul die in op de plek van `2500`.
-3. Controleer met Van getal naar kleur dat de kleuren nu kloppen.
+3. Controleer met de code uit Van getal naar kleur dat de kleuren nu kloppen.
 
 <details>
 <summary>Klik hier voor een tip.</summary>

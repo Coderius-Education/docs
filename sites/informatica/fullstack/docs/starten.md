@@ -63,8 +63,8 @@ staan zoals hij was. Morgen open je VS Code en staat alles er weer.
 ## Er gaat iets mis
 
 - **`fastapi: command not found`** of **`ModuleNotFoundError`** — je
-  zit niet in de virtual environment. Ga terug naar Open een terminal in VS
-  Code en kijk naar die `(.venv)`.
+  zit niet in de virtual environment. Ga terug naar het tabblad Open een
+  terminal in VS Code en kijk naar die `(.venv)`.
 - **`Address already in use`** — er draait nog een server van een
   vorige keer.
 
