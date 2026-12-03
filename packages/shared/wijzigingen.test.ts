@@ -543,6 +543,15 @@ describe('plan', () => {
     expect(web.jobs.terminal).toBe(false);
   });
 
+  it('leerdoelen van een cursus bouwen ook de homepage, die het overzicht van de niveaus toont', () => {
+    // sites/home leest src/leerdoelen.json van elke cursus bij het bouwen
+    // (/docent/niveaus); pnpm ziet dat niet als afhankelijkheid.
+    const leerdoelen = planVoor({ [`${MAP.play}/src/leerdoelen.json`]: [[3, 3]] }, [MAP.play]);
+    expect(leerdoelen.sites).toEqual(['play', 'home']);
+    const les = planVoor({ [`${MAP.play}/docs/acties/klonen.md`]: [[3, 3]] }, [MAP.play]);
+    expect(les.sites).toEqual(['play']);
+  });
+
   it('de schermen: elke gebouwde cursus met tabbladen, alles als het meetscript verandert', () => {
     const metTabbladen = ['web', 'linux'];
     const voor = (bestanden: Record<string, [number, number][]>, geraakt: string[]) =>

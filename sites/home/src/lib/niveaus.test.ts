@@ -1,0 +1,65 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { SITES, siteDir } from '@coderius/shared/sites';
+import { describe, expect, it } from 'vitest';
+import { cursusNiveaus, zonderLeerdoelen } from './niveaus';
+
+// Het overzicht van de niveaus (/docent/niveaus) leest src/leerdoelen.json van
+// elke cursus. Een cursus die leerdoelen krijgt, hoort er vanzelf in te komen,
+// met precies de niveaus uit zijn bestand en links naar de pagina's die de
+// cursussite daarvan maakt (packages/shared/plugins/leerdoelen.js).
+
+const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+const bestand = (id: string) => `${ROOT}${siteDir(id)}/src/leerdoelen.json`;
+const metLeerdoelen = SITES.filter((s) => s.id !== 'ide' && existsSync(bestand(s.id))).map(
+  (s) => s.id,
+);
+
+describe('het overzicht van de niveaus', () => {
+  it('heeft elke cursus met leerdoelen, en de rest staat bij Nog zonder leerdoelen', () => {
+    expect(metLeerdoelen.length).toBeGreaterThan(0);
+    expect(cursusNiveaus.map((r) => r.cursus.id).sort()).toEqual([...metLeerdoelen].sort());
+    expect(zonderLeerdoelen.map((c) => c.id)).not.toContain('ide');
+    for (const c of zonderLeerdoelen) expect(metLeerdoelen).not.toContain(c.id);
+  });
+
+  it('heeft per cursus precies de niveaus uit zijn bestand, met de naam van de cursussite', () => {
+    const namen = JSON.parse(
+      readFileSync(`${ROOT}packages/shared/leerdoelen/niveaus.json`, 'utf8'),
+    ) as { id: string; label: string }[];
+    for (const r of cursusNiveaus) {
+      const bron = JSON.parse(readFileSync(bestand(r.cursus.id), 'utf8'));
+      expect(r.niveaus.map((n) => n.id)).toEqual(bron.niveaus);
+      for (const n of r.niveaus) {
+        expect(n.label).toBe(namen.find((x) => x.id === n.id)?.label);
+      }
+    }
+  });
+
+  it('telt de leerdoelen per niveau; een niveau met een tentamen heet tentamen', () => {
+    const algoritmes = cursusNiveaus.find((r) => r.cursus.id === 'algorithms');
+    const godot = cursusNiveaus.find((r) => r.cursus.id === 'godot');
+    expect(algoritmes?.niveaus.find((n) => n.id === '2')?.tentamen).toBe(true);
+    expect(algoritmes?.niveaus.find((n) => n.id === '1')?.tentamen).toBe(false);
+    // Een concept met null op een niveau hoort daar niet bij.
+    for (const r of cursusNiveaus) {
+      const bron = JSON.parse(readFileSync(bestand(r.cursus.id), 'utf8'));
+      for (const n of r.niveaus) {
+        const verwacht = bron.concepten.filter((c: Record<string, unknown>) => c[n.id] != null);
+        expect(n.aantal, `${r.cursus.id} niveau ${n.id}`).toBe(verwacht.length);
+        expect(n.aantal).toBeGreaterThan(0);
+      }
+    }
+    expect(godot?.niveaus.map((n) => n.id)).toEqual(['1', '3', '4']);
+  });
+
+  it('linkt naar de pagina’s van de cursussite, en vergelijken alleen bij meer niveaus', () => {
+    for (const r of cursusNiveaus) {
+      const site = SITES.find((s) => s.id === r.cursus.id);
+      const basis = `${site?.url.replace(/\/+$/, '')}/leerdoelen`;
+      expect(r.overzicht).toBe(basis);
+      for (const n of r.niveaus) expect(n.url).toBe(`${basis}/niveau-${n.id}`);
+      expect(r.vergelijken).toBe(r.niveaus.length > 1 ? `${basis}/vergelijken` : null);
+    }
+  });
+});
