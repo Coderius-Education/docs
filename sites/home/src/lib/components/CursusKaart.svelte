@@ -56,11 +56,6 @@
 	</div>
 	<p class="text-lg leading-snug text-muted-foreground">{cursus.description}</p>
 	{#if cursus.requires.length > 0}
-		<!-- Eén regel: een tweede regel maakt de rij kaarten hoger, en dan past de
-		     homepage niet meer op 1280×720. Fullstack (drie cursussen) is 216
-		     pixels breed op een kaart van 214; dichter op elkaar past hij. -->
-		<p class="mt-auto truncate text-xs tracking-tight text-muted-foreground" title={`Voorkennis: ${voorkennisVan(cursus)}`}>
-			Voorkennis: {voorkennisVan(cursus)}
-		</p>
+		<p class="mt-auto text-xs text-muted-foreground">Voorkennis: {voorkennisVan(cursus)}</p>
 	{/if}
 </a>

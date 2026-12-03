@@ -12,6 +12,7 @@
 		zonderLeerdoelen,
 	} from "$lib/niveaus";
 	import { cn } from "$lib/utils";
+	import { type Activity, werktInVan } from "$lib/Curriculum";
 	import DocentTabs from "$lib/components/DocentTabs.svelte";
 	import FilterDropdown from "$lib/components/FilterDropdown.svelte";
 	import Merk from "$lib/components/Merk.svelte";
@@ -42,7 +43,12 @@
 	const streep =
 		"bg-[image:repeating-linear-gradient(135deg,var(--k)_0_3px,transparent_3px_5px)] dark:bg-[image:repeating-linear-gradient(135deg,var(--kd)_0_3px,transparent_3px_5px)]";
 	const leerdoelen = (n: number) => `${n} ${n === 1 ? "leerdoel" : "leerdoelen"}`;
-	const voorkennis = (ids: string[]) => ids.map((id) => ({ id, label: SITES_BY_ID[id]?.label ?? id }));
+	// De voorkennis: de cursussen uit de registry, en het deel van een cursus
+	// waarin je werkt (VS Code voor Python), met een link naar dat deel.
+	const voorkennis = (c: Activity) => [
+		...c.requires.map((id) => ({ id, label: SITES_BY_ID[id]?.label ?? id, url: null })),
+		...werktInVan(c).map((w) => ({ id: w.site, label: w.label, url: w.url })),
+	];
 
 	const link = "inline-flex items-center gap-1 underline-offset-2 hover:underline";
 	const niveauLink =
@@ -112,10 +118,10 @@
 											<ExternalLink class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
 										</a>
 										<p class="text-xs text-muted-foreground">{r.cursus.description}</p>
-										{#if r.cursus.requires.length > 0}
+										{#if r.cursus.requires.length > 0 || r.cursus.werktIn.length > 0}
 											<p class="mt-1 text-xs">
 												Voorkennis:
-												{#each voorkennis(r.cursus.requires) as v, i (v.id)}<span class="inline-flex items-baseline gap-1 whitespace-nowrap"><Merk id={v.id} class="size-3.5 self-center" />{v.label}</span>{i < r.cursus.requires.length - 1 ? ", " : ""}{/each}
+												{#each voorkennis(r.cursus) as v, i (v.label)}<span class="inline-flex items-baseline gap-1 whitespace-nowrap"><Merk id={v.id} class="size-3.5 self-center" />{#if v.url}<a href={v.url} target="_blank" rel="noopener noreferrer" class="underline-offset-2 hover:underline">{v.label}</a>{:else}{v.label}{/if}</span>{i < voorkennis(r.cursus).length - 1 ? ", " : ""}{/each}
 											</p>
 										{/if}
 										{#if hoortBij[r.cursus.id]}
