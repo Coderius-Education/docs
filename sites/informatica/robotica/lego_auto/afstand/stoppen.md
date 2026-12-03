@@ -16,7 +16,7 @@ Deze les bouwt verder op je robotscript uit [Deel 9](site:robotica/lego_auto/lij
 
 De TOF in je robotscript, de afstand op het scherm, en een `if` bovenaan je `if`-blok die de motoren stilzet.
 
-## Stap 1: De TOF in je robotscript
+## Stap 1: TOF erbij \{#stap-1-de-tof-in-je-robotscript}
 
 De TOF zit al op channel **0** van de multiplexer, en je scherm op channel **7**. Zet de import en het object bij de andere, en lees de afstand één keer per ronde. Je `if`-blok laat je staan; hieronder staat het er niet in, zodat je ziet wat er nieuw is.
 
@@ -118,7 +118,7 @@ De meting staat boven het `if`-blok: zonder getal valt er niets te vergelijken. 
 
 </Puzzel>
 
-## Stap 2: Stoppen gaat voor
+## Stap 2: Eerst stoppen \{#stap-2-stoppen-gaat-voor}
 
 Zet een nieuwe `if` bovenaan je `if`-blok, en maak van de `if` die er stond een `elif`:
 

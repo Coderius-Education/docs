@@ -56,6 +56,10 @@ type Props = {
    *  rij opdrachten alleen het nummer ("5.7.b"). Een schermlezer en de knop
    *  Volgende houden het label. */
   kort?: string;
+  /** Wat er op het tabblad staat bij een opdracht met een naam: het nummer met
+   *  de naam ("2 Lange namen"), als de rij daarmee op één regel past. Het
+   *  label ("Opdracht 2") blijft voor de knop Volgende. */
+  toon?: string;
   /** Wat de leerling in dit tabblad doet (werkvormen.json): het icoon op het
    *  tabblad. De docentenhandleiding legt de iconen uit. */
   werkvorm?: string;
@@ -349,7 +353,7 @@ function Rij({ niveau, children }: { niveau: Niveau; children?: ReactNode }): Re
           {niveau === 'stap' ? (
             <span className={styles.stapLabel}>{t.kort ?? t.label}</span>
           ) : (
-            (t.kort ?? t.label)
+            (t.kort ?? t.toon ?? t.label)
           )}
         </button>
       ))}

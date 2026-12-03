@@ -222,6 +222,61 @@ describe('groepeer', () => {
     expect(tabs(les(5)).some((t) => t.kort)).toBe(false);
   });
 
+  it('een opdracht toont haar nummer met haar naam, als de rij dat toelaat', () => {
+    // "Opdracht 1, Opdracht 2, Opdracht 3" zei niet waar elke opdracht over
+    // ging: zo'n 650 opdrachten in zeven cursussen. Het label blijft voor de
+    // knop Volgende en een schermlezer.
+    const les = (namen: string[]) =>
+      groepeer([
+        titel,
+        kop(2, 'Uitleg'),
+        kop(2, 'Predict'),
+        ...namen.map((naam, i) => kop(2, `Opdracht ${i + 1}: ${naam}`)),
+        kop(2, 'Er gaat iets mis'),
+      ]) as Knoop[];
+    const kort = tabs(les(['jouw lijst', 'Lange namen', 'Rapport met gemiddelde']));
+    expect(kort.map((t) => t.toon)).toEqual([
+      undefined,
+      undefined,
+      '1 Jouw lijst',
+      '2 Lange namen',
+      '3 Rapport met gemiddelde',
+      undefined,
+    ]);
+    expect(kort[3].label).toBe('Opdracht 2');
+    // Past de rij met de namen niet op één regel, dan blijft het "Opdracht 2".
+    const lang = tabs(
+      les([
+        'Een heel lange naam voor een opdracht',
+        'Nog zo een lange naam voor een opdracht',
+        'En een derde lange naam',
+      ]),
+    );
+    expect(lang.some((t) => t.toon)).toBe(false);
+  });
+
+  it('een opdracht die een stap is, heet in de rij naar haar naam', () => {
+    // De rij Opdrachten van fullstack was "1 Opdracht 1, 2 Opdracht 2, …": de
+    // knop nummert al. De hele kop staat boven het scherm.
+    const uit = groepeer([
+      titel,
+      kop(2, 'Uitleg'),
+      alinea('u'),
+      kop(2, 'Opdrachten'),
+      kop(3, 'Opdracht 1: Run - Bijwerken'),
+      alinea('a'),
+      kop(3, 'Opdracht 2: modify - nooit meer http'),
+      alinea('b'),
+    ]) as Knoop[];
+    const opdrachten = (uit[1].children as Knoop[])[1];
+    const lijst = opdrachten.children?.find((n) => n.name === 'LesStappen');
+    const stappen = (lijst?.children ?? []).map((st) =>
+      Object.fromEntries((st.attributes ?? []).map((a) => [a.name, a.value])),
+    );
+    expect(stappen.map((st) => st.label)).toEqual(['Run - Bijwerken', 'Modify - nooit meer http']);
+    expect(stappen[0].titel).toBe('Opdracht 1: Run - Bijwerken');
+  });
+
   it('een lange rij stappen toont na de eerste ook alleen het nummer', () => {
     // Signals en een muntje van Godot: Uitleg, Voorspel, Wat zijn signals?,
     // zes stappen, een opdracht en Er gaat iets mis stonden op 1280 pixels op
@@ -431,6 +486,27 @@ describe('groepeer', () => {
       ]);
     });
 
+    it('uitleg die met een ### begint, heet naar die kop en niet De basis', () => {
+      // Met één `###` heeft de uitleg geen eigen stappen, en heette zijn stap
+      // De basis: 90 stappen in vijf cursussen zeiden zo niet wat erin stond.
+      const uit = groepeer([
+        titel,
+        kop(3, 'Waarom een sessie'),
+        alinea('intro'),
+        alinea('meer'),
+        kop(2, 'Een item ophalen'),
+        alinea('a'),
+        kop(2, 'Combineren met een loop'),
+        alinea('b'),
+        kop(2, 'Predict'),
+      ]);
+      expect(stappenVan(uit[1].children[0])[0]).toEqual({
+        id: 'waarom-een-sessie',
+        titel: 'Waarom een sessie',
+        label: 'Waarom een sessie',
+      });
+    });
+
     it('de kop van een sectie gaat mee in zijn stap: daar komt een link naar de kop uit', () => {
       const [, ophalen] = les()[1].children[0].children[0].children;
       expect(ophalen.children.map((n: Knoop) => n.type)).toEqual(['heading', 'paragraph']);
@@ -457,7 +533,8 @@ describe('groepeer', () => {
         'Haal het gereedschap op',
         'Kies een pin',
       ]);
-      // Een tabblad houdt "Stap 1": de rij tabbladen heeft geen nummers.
+      // Zonder `stapNaam` houdt een tabblad "Stap 1": de rij tabbladen heeft
+      // geen nummers.
       const tabbladen = groepeer([titel, kop(2, 'Stap 1: De loop'), kop(2, 'Test het')]);
       expect(tabs(tabbladen).map((t) => t.label)).toEqual(['Stap 1', 'Test het']);
     });

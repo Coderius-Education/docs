@@ -20,7 +20,7 @@ Je sensoren zitten aangesloten en gemonteerd. Tijd om te zien wat zo'n sensor ei
 
 De sensor komt in je loop. Het lampje uit Deel 1 en 2 heeft zijn werk gedaan: die regels gaan eruit, de loop is voortaan van de sensor.
 
-## Stap 1: Kijk naar het ruwe getal
+## Stap 1: Het ruwe getal \{#stap-1-kijk-naar-het-ruwe-getal}
 
 Vervang je script door dit — de loop-opbouw herken je, alleen de inhoud is nieuw:
 
@@ -38,7 +38,7 @@ while True:
 ```
 
 <Regel n={4}>
-Maakt een sensor-object voor de sensor op pin **A0**. We noemen hem alvast `links` — in Deel 4 komt er een tweede bij. Wat die `2500` doet, zie je in Stap 2.
+Maakt een sensor-object voor de sensor op pin **A0**. We noemen hem alvast `links` — in Deel 4 komt er een tweede bij. Wat die `2500` doet, zie je bij Van getal naar kleur.
 </Regel>
 
 <Regel n={7}>
@@ -96,9 +96,9 @@ Beweeg de sensor boven wit en boven de zwarte lijn. De Shell wisselt mee tussen 
 
 De `2500` is een gok. Meet wat jouw sensor écht ziet en kies een betere drempel.
 
-1. Zet de print uit Stap 1 terug en noteer het getal boven **wit** en boven **zwart**.
+1. Zet de print uit Het ruwe getal terug en noteer het getal boven **wit** en boven **zwart**.
 2. Kies de waarde die er precies tussenin ligt en vul die in op de plek van `2500`.
-3. Controleer met Stap 2 dat de kleuren nu kloppen.
+3. Controleer met Van getal naar kleur dat de kleuren nu kloppen.
 
 <details>
 <summary>Klik hier voor een tip.</summary>

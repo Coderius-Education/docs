@@ -45,8 +45,10 @@ export default createConfig({
   siteId: 'robotica',
   projectName,
   // Elke ##-sectie van een les is een tabblad (root-CLAUDE.md, Les-tabbladen),
-  // ook in de Lego-auto en de Golfbot, die een eigen docs-plugin hebben.
-  lesTabs: true,
+  // ook in de Lego-auto en de Golfbot, die een eigen docs-plugin hebben. Met
+  // `stapNaam` heet een tabblad `## Stap 2: Stoppen gaat voor` in de rij
+  // "Stoppen gaat voor": "Stap 1", "Stap 2" zei niet waar je moest klikken.
+  lesTabs: { stapNaam: true },
   matomoSiteId: 7,
   // Werk van robotica.coderius.nl (vóór de verhuizing): zie oude-opslag.js.
   oudeOpslag: {

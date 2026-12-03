@@ -60,11 +60,14 @@ const zetNietsNeer = (node) =>
  * Het label van een stap. De stappen in een tabblad hebben al een nummer:
  * "Stap 2: Kies een pin" heet in de rij "Kies een pin", niet "Stap 2" (het
  * ingebouwde lampje van robotica had zo "1 Stap 1, 2 Stap 2, 3 Stap 3").
+ * Een opdracht die een stap is, ook: "Opdracht 2: Run - Opruimen" heet
+ * "Run - Opruimen". De rij Opdrachten van fullstack was "1 Opdracht 1, 2
+ * Opdracht 2, …" in 54 lessen. De hele kop staat boven het scherm.
  *
  * @param {string} titel
  */
 function stapLabel(titel) {
-  const na = /^Stap \d+: (.+)$/.exec(titel)?.[1].trim();
+  const na = /^(?:Stap \d+|Opdracht \d[\w.]*): (.+)$/.exec(titel)?.[1].trim();
   return na ? na[0].toUpperCase() + na.slice(1) : tabLabel(titel);
 }
 
@@ -1168,6 +1171,13 @@ function alsStappen(tab, uitlegId) {
   if (id === uitlegId) {
     // Heeft die uitleg zelf stappen (uitlegMetStappen), dan zijn dat ze al.
     if (lijst) return { boven: [], stappen: lijst.children.filter(isStap) };
+    // Begint die uitleg met een `###`, dan heet de stap naar die kop. Met één
+    // `###` heeft hij geen eigen stappen, en heette hij De basis: in fullstack
+    // en python had zo een derde van de lessen een eerste stap zonder naam.
+    const kop = tab.children.find((node) => !zetNietsNeer(node));
+    if (kop && isH3(kop)) {
+      return { boven: [], stappen: [element('LesStap', idVan(kop), tekstVan(kop), tab.children)] };
+    }
     return {
       boven: [],
       stappen: [element('LesStap', `${id}-basis`, basisLabel(tab.children), tab.children)],
@@ -1821,6 +1831,7 @@ function groepeer(alles, { eenScherm = false, stapNaam = false, volScherm = fals
     geordend.tabs.push(tab);
   }
   if (stapNaam) stappenBijNaam(geordend.tabs);
+  opdrachtNamen(geordend.tabs);
   korteOpdrachten(geordend.tabs);
   nummerVragen(geordend.tabs);
   return [
@@ -1834,15 +1845,17 @@ const STAP_MET_NAAM = /^Stap \d+[a-z]?: (.+)$/;
 
 /**
  * Een tabblad `## Stap 2: Camera instellen` heet in de rij "Camera instellen"
- * (`lesTabs: { stapNaam: true }`, de Godot-cursus). Met "Stap 1" tot en met
+ * (`lesTabs: { stapNaam: true }`: Godot, play, robotica en fullstack). Met "Stap 1" tot en met
  * "Stap 5" op een rij wist een leerling niet waar hij moest klikken om de
  * zoom terug te vinden, en in een lange rij stond er alleen nog "2", "3",
  * "4". Het nummer blijft in de bron: daaraan herkent de stap de werkvorm, en
  * de auteur de volgorde. De kop staat niet nog eens boven het scherm: het
  * tabblad zegt hem al.
  *
- * Een keuze van de cursus, niet de standaard: de lestekst van de Lego-auto
- * verwijst naar "stap 2", en met de titels past zijn rij niet op één regel.
+ * Een keuze van de cursus, niet de standaard: de lestekst moet dan naar de
+ * naam verwijzen ("bij Van getal naar kleur"), niet naar "stap 2"
+ * (tab-namen.test.ts). In de Lego-auto zijn de namen daarvoor ingekort, met
+ * het oude adres als vast id: met de lange namen paste de rij niet.
  *
  * @param {object[]} tabs
  */
@@ -1852,6 +1865,41 @@ function stappenBijNaam(tabs) {
     if (!naam) continue;
     for (const a of tab.attributes) if (a.name === 'titel' || a.name === 'label') a.value = naam;
   }
+}
+
+const OPDRACHT_MET_NAAM = /^Opdracht (\d[\w.]*): (.+?)(?:\s*\\?\{#[\w-]+\})?$/;
+
+/**
+ * Een tabblad `## Opdracht 2: Lange namen` heet in de rij "Opdracht 2": het
+ * label is het stuk vóór de dubbele punt (tabLabel). Zo zei een rij met drie
+ * opdrachten niet waar elke opdracht over ging, in zo'n 650 opdrachten in
+ * zeven cursussen. Op het tabblad staat daarom het nummer met de naam, "2
+ * Lange namen" (`toon`); het icoon zegt al dat het een opdracht is, en het
+ * nummer is waar de lestekst naar verwijst ("in Opdracht 2"). Het label
+ * blijft voor de knop Volgende en een schermlezer.
+ *
+ * Alleen als de rij dan op één regel past (`rijPast`, met wat er op elk
+ * tabblad komt te staan); anders blijft het "Opdracht 2", en toont een lange
+ * reeks na de eerste alleen het nummer (korteOpdrachten).
+ *
+ * @param {object[]} tabs
+ */
+function opdrachtNamen(tabs) {
+  const namen = tabs.map((tab) => {
+    const delen = OPDRACHT_MET_NAAM.exec(eigenschap(tab, 'titel') ?? '');
+    if (!delen) return null;
+    const naam = delen[2].trim();
+    return `${delen[1]} ${naam[0].toUpperCase()}${naam.slice(1)}`;
+  });
+  if (!namen.some(Boolean)) return;
+  const breedte = tabs.reduce(
+    (som, tab, i) => som + 32 + 7 * (namen[i] ?? eigenschap(tab, 'label') ?? '').length,
+    0,
+  );
+  if (breedte > RIJ) return;
+  tabs.forEach((tab, i) => {
+    if (namen[i]) tab.attributes.push(attribuut('toon', namen[i]));
+  });
 }
 
 /** En zoveel opdrachten of stappen achter elkaar zijn een reeks. */

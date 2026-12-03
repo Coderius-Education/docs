@@ -1142,9 +1142,9 @@ in de gedeelde stap en de onderdelen gekomen, elk met een test:
 - **Uitleg die samen meer dan acht stappen heeft**, blijft losse tabbladen
   (`voegUitlegSamen`), zolang de rij tabbladen kort is.
 - **Een stap die "Stap 2: Kies een pin" heet**, heeft "Kies een pin" als
-  label (`stapLabel`): de stappen hebben al een nummer. Een tabblad houdt
-  "Stap 2": de lestekst van de Lego-auto verwijst ernaar ("zie stap 1"), en
-  met de titels past de rij niet op één regel. De eerste stap van een sectie met een dubbele punt in de kop heet
+  label (`stapLabel`): de stappen hebben al een nummer. Een tabblad heet met
+  `stapNaam` ook naar zijn naam (sinds december 2026 ook in robotica; zie Namen
+  van tabbladen en stappen). De eerste stap van een sectie met een dubbele punt in de kop heet
   naar het stuk erna (`basisLabel`).
 - **`<CodeUitleg>` zet in een tabblad de uitleg naast de code**, en schuift
   het codevak naar de regel die oplicht.
@@ -1202,8 +1202,9 @@ klikte op elke knop Volgende. Sindsdien:
 - **Een stap heeft geen nummer in zijn kop.** De knop nummert al, en een
   stap Vooraf of De basis schuift de telling op: "Stap 1: kies de juiste
   interpreter" stond onder knop 2. Een tabblad dat "Stap 2" heet en zelf
-  stappen heeft, maakt "zie stap 2" dubbelzinnig; alleen de Lego-auto houdt
-  zulke tabbladen, omdat `## Stap N` daar het lesformat is.
+  stappen heeft, maakt "zie stap 2" dubbelzinnig. De Lego-auto houdt `## Stap
+  N: …` als lesformat, maar met `stapNaam` heet zo'n tabblad naar zijn naam,
+  en de tekst verwijst ook naar die naam.
 - **Het label Klik om te vergroten** staat op de hoek van het plaatje zelf
   (`data-vergroot-vak` op het element eromheen, met `--vergroot-x` en
   `--vergroot-y`), ook bij een `<figure>` of in een reeks, en niet waar het
@@ -1811,7 +1812,8 @@ Passen is niet genoeg, en leeg is ook niet goed. Sindsdien:
   `stappenBijNaam` in `les-tabs.js`). `## Stap 2: Camera instellen` heet in
   de rij "Camera instellen"; de kop staat niet nog eens boven het scherm.
   Het nummer blijft in de bron: daaraan herkent de stap de werkvorm. Een
-  keuze van de cursus: de lestekst van de Lego-auto verwijst naar "stap 2".
+  keuze van de cursus; sinds december 2026 hebben Godot, play, robotica en
+  fullstack hem.
 - **Een tussenkop `####` begint geen nieuw scherm.** Twee of drie korte
   handelingen staan samen op één scherm, elk onder een `####`; alleen een
   `###` maakt een stap. In een paneel heeft een `####` weinig lucht.
@@ -1973,6 +1975,40 @@ ruimte is.
 Niet gebouwd: een lesmodus die ook de navbar verbergt (de les krijgt dan zo'n
 80% van het scherm; een nieuw onderdeel, en twee standen om te meten), en de
 kop compacter (25 tot 30 pixels).
+
+## Namen van tabbladen en stappen
+
+De naam van een tabblad of stap zegt waar de leerling moet klikken
+(schrijfgids §2). Een telling over alle cursussen met tabbladen (december
+2026, op een vraag van de opdrachtgever) vond 25 tabbladen die "Stap 1" of
+"Deel 2" heetten, 90 stappen die De basis heetten, en zo'n 650 opdrachten die
+in de rij alleen "Opdracht 2" waren. Sindsdien, elk met een test:
+
+- **Een staptabblad heet naar zijn naam** in robotica en fullstack ook
+  (`stapNaam`, zoals Godot en play): `## Stap 2: Eerst stoppen` heet "Eerst
+  stoppen", en de tekst noemt die naam in plaats van "stap 2". In de
+  Lego-auto paste de rij met de oude namen niet op één regel; vijf delen
+  hebben kortere namen gekregen, met het oude adres als vast id. Twee
+  tabbladen van algoritmes zonder naam ("Deel 1", "Stap 0") hebben er een
+  gekregen.
+- **Geen stap heet De basis.** Wat vóór de eerste `###` van een sectie
+  staat, heeft een `###` naar zijn inhoud gekregen ("Padding en margin",
+  "Waarom Docker"). Ook de uitleg vóór de eerste `##`: begint die met een
+  `###`, dan heet zijn stap naar die kop (`alsStappen` in `les-tabs.js`; met
+  één `###` heeft hij geen eigen stappen, en heette hij De basis).
+- **Een opdracht staat in de rij met haar naam**: `## Opdracht 2: Lange
+  namen` is op het tabblad "2 Lange namen" (`toon`, `opdrachtNamen`), het
+  label blijft "Opdracht 2" voor de knop Volgende. Alleen als de rij dan op
+  één regel past; anders blijft het "Opdracht 2" (58 tabbladen in 33
+  lessen, met lange namen of veel opdrachten). Een opdracht die een stap is
+  (de rij Opdrachten van fullstack), heet in de rij naar haar naam: "Run -
+  Opruimen" (`stapLabel`); de knop nummert al, en de hele kop staat boven het
+  scherm.
+
+`packages/shared/tab-namen.test.ts` leest elke les van elke cursus met
+tabbladen zoals de build (met de keuzes uit haar config) en eist: geen
+tabblad "Stap N" of "Deel N", geen stap De basis, en in een cursus met
+`stapNaam` geen "stap 2" in de tekst van een les met staptabbladen.
 
 ## Een voorbeeld in stappen
 

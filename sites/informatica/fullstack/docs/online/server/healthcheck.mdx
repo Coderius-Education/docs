@@ -9,6 +9,8 @@ Na een nieuwe versie zegt `docker compose ps` `Up`. Nu laat je Docker ook nakijk
 
 ## Een healthcheck
 
+### Docker laten controleren
+
 `Up` betekent alleen dat het programma in de container draait. Of je site ook antwoordt, weet Docker niet. Een site die bij elk verzoek een 500 geeft, staat ook op `Up`. Met een **healthcheck** vraagt Docker zelf elke dertig seconden je site op. Zet hem in WSL in `compose.yaml`, bij je site, onder `labels`:
 
 ```yaml

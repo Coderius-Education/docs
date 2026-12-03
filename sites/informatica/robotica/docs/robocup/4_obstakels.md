@@ -13,7 +13,7 @@ terechtkomt, en de punten krijg je alleen als je robot de volgende tegel haalt.
 Je hebt dus twee dingen nodig: een sensor die het obstakel op tijd ziet, en een
 plan om eromheen te rijden.
 
-## Stap 1: een TOF op de multiplexer
+## Stap 1: Een TOF op de multiplexer
 
 Voor de wedstrijd gebruik je een **TOF-sensor** (Time of Flight). Die meet
 afstand met licht, in millimeters, en zit op de multiplexer. Zo heb je de pinnen
@@ -28,7 +28,7 @@ preciezer. Op deze robot gebruik je daarom een TOF.
 
 :::
 
-## Stap 2: lees de afstand uit
+## Stap 2: Lees de afstand uit
 
 Zet de TOF voor op de robot, recht vooruit, en print de afstand:
 
@@ -50,7 +50,7 @@ Zit je TOF op een ander kanaal van de multiplexer, pas dan `channel=0` aan. Een
 getal boven de 8090 is geen echte afstand: dan staat er niets voor de sensor, of
 iets dichter bij dan ongeveer 5 cm.
 
-## Stap 3: het lampje als waarschuwing
+## Stap 3: Het lampje als waarschuwing
 
 Laat het [ingebouwde lampje](site:robotica/docs/onderdelen/ingebouwd-lampje)
 branden zodra iets dichter dan 10 cm voor de sensor staat, en weer uitgaan als
@@ -91,7 +91,7 @@ Een ongeldige meting (8191) is groter dan 100, dus dan blijft het lampje uit.
 
 </details>
 
-## Stap 4: hoe rijd je eromheen?
+## Stap 4: Hoe rijd je eromheen?
 
 Twee manieren:
 

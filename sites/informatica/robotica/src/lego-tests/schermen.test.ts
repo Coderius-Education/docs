@@ -55,6 +55,7 @@ const lessen = alle
     const naam = relative(SITE, pad);
     const schermen: Scherm[] = schermenVanBron(readFileSync(pad, 'utf8'), parse, {
       velden: ZICHTBAAR,
+      stapNaam: true,
     }).map((s: Omit<Scherm, 'les'>) => ({ les: naam, ...s }));
     return { naam, schermen };
   });
@@ -291,14 +292,21 @@ describe('wat de tweede doorloop als leerling vond', () => {
     expect(fout).toEqual([]);
   });
 
-  it('in de Golfbot heet geen tabblad "Stap 1"', () => {
-    // De IR-sensor had tabbladen Stap 1 en Stap 2 met eigen genummerde
-    // stappen. "Kies in stap 2 een grens" las je in stap 2 van Een grens
-    // kiezen. De Lego-auto houdt zijn `## Stap N`: dat is daar het lesformat.
-    const fout = lessen
-      .filter((les) => les.naam.startsWith('golfbot/'))
-      .flatMap((les) => les.schermen.filter((s) => /^Stap \d/.test(s.tab)).map((s) => s.naam));
+  it('geen tabblad heet "Stap 1"', () => {
+    // De IR-sensor van de Golfbot had tabbladen Stap 1 en Stap 2 met eigen
+    // genummerde stappen: "Kies in stap 2 een grens" las je in stap 2 van Een
+    // grens kiezen. De Lego-auto en RoboCup houden hun `## Stap N: …`, maar
+    // met `stapNaam` heet zo'n tabblad in de rij naar wat erna komt.
+    expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(
+      /lesTabs: \{[^}]*\bstapNaam: true\b/,
+    );
+    const fout = lessen.flatMap((les) =>
+      les.schermen.filter((s) => /^(Stap|Deel) \d+$/.test(s.opTab)).map((s) => s.naam),
+    );
     expect(fout).toEqual([]);
+  });
+
+  it('in de Golfbot verwijst geen tekst naar een stap van de IR-sensor', () => {
     for (const pad of ['bal-slaan.md', 'hout.md', 'uitbreiding.md', 'ir-sensor.md'])
       expect(bron(`golfbot/${pad}`), pad).not.toMatch(
         /stap [12] van \[de IR-sensor\]|in stap [12]\b/,

@@ -1223,6 +1223,27 @@ describe('een kort label op het tabblad', () => {
   });
 });
 
+describe('een opdracht met haar naam op het tabblad', () => {
+  it('toont het nummer met de naam, en houdt het label voor de knop Volgende', () => {
+    // "Opdracht 1, Opdracht 2, Opdracht 3" zei niet waar elke opdracht over
+    // ging. Op het tabblad staat nu "2 Lange namen"; een schermlezer leest
+    // dat ook, en de titel geeft de hele kop.
+    render(
+      <LesTabs>
+        <LesTab id="a" titel="Opdracht 1: Jouw lijst" label="Opdracht 1" toon="1 Jouw lijst">
+          <p>a</p>
+        </LesTab>
+        <LesTab id="b" titel="Opdracht 2: Lange namen" label="Opdracht 2" toon="2 Lange namen">
+          <p>b</p>
+        </LesTab>
+      </LesTabs>,
+    );
+    const tab = screen.getByRole('tab', { name: '2 Lange namen' });
+    expect(tab.getAttribute('title')).toBe('Opdracht 2: Lange namen');
+    expect(screen.getByRole('button', { name: /Volgende/ }).textContent).toContain('Opdracht 2');
+  });
+});
+
 describe('LesReeks', () => {
   const reeks = () =>
     render(

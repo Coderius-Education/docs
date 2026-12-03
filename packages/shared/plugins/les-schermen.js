@@ -134,8 +134,9 @@ function schermenVan(
     // Een vast id achter de kop (`## Lussen \{#lussen}`) haalt de build weg.
     const zonderId = (tekst) => (tekst ?? '').replace(/\s*\\?\{#[\w-]+\}\s*$/, '');
     const label = zonderId(eigenschap(tab, 'label'));
-    // Wat er op het tabblad staat: in een lange rij opdrachten alleen het nummer.
-    const opTab = eigenschap(tab, 'kort') ?? label;
+    // Wat er op het tabblad staat: in een lange rij opdrachten alleen het
+    // nummer, en anders bij een opdracht het nummer met de naam.
+    const opTab = eigenschap(tab, 'kort') ?? eigenschap(tab, 'toon') ?? label;
     const stappen = tab.children?.find((k) => k.name === 'LesStappen');
     if (!stappen)
       return [{ tab: label, opTab, naam: label, blokken: blokken(tab.children ?? [], velden) }];
