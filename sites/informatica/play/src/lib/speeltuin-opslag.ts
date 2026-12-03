@@ -1,4 +1,5 @@
 import { type Opslag, maakOpslag, veldSleutel } from '@coderius/shared/oefenveld/opslag';
+import { maakProgrammas } from '@coderius/shared/programmas';
 import { decodeerDeelLink } from './deellink';
 
 // De losse speeltuin (/speeltuin) bewaart de code van de leerling in zijn
@@ -43,6 +44,16 @@ export const SPEELTUIN_START: SpeeltuinWerk = { code: DEFAULT_CODE_PLAY, modus: 
 export const speeltuinOpslag = maakOpslag<SpeeltuinWerk>({
   site: 'play',
   naam: 'speeltuin',
+  delen: ['code', 'modus'],
+});
+
+/**
+ * Mijn programma's (issue 269): meer programma's, elk onder een eigen naam.
+ * Het werk in de editor bewaart speeltuinOpslag; dit is de lijst ernaast.
+ */
+export const speeltuinProgrammas = maakProgrammas<SpeeltuinWerk>({
+  site: 'play',
+  naam: 'speeltuin-programmas',
   delen: ['code', 'modus'],
 });
 

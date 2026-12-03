@@ -1,0 +1,87 @@
+/* Het venster gebruikt de opmaak van de dialogen van de sites
+   (.coderius-dialoog in css/custom.css); hier alleen de indeling. */
+.venster {
+  width: min(32rem, calc(100vw - 2rem));
+  max-height: min(36rem, calc(100vh - 2rem));
+  padding: 1.25rem;
+}
+
+.venster[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lijst {
+  flex: 1 1 auto;
+  min-height: 3rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.rij {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.naam {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.datum {
+  flex: none;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.85rem;
+}
+
+.leeg {
+  margin: 0;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.fout {
+  margin: 0;
+  color: var(--ifm-color-danger-dark);
+}
+
+[data-theme="dark"] .fout {
+  color: var(--ifm-color-danger-light);
+}
+
+.gevaar {
+  color: var(--ifm-color-danger-dark);
+}
+
+[data-theme="dark"] .gevaar {
+  color: var(--ifm-color-danger-light);
+}
+
+.voet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 480px) {
+  .datum {
+    display: none;
+  }
+}

@@ -1,10 +1,12 @@
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
+import MijnProgrammas from '@coderius/shared/components/MijnProgrammas';
 import { bevestig, meld } from '@coderius/shared/dialoog';
 import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import Layout from '@theme/Layout';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { detectMode } from '../components/CodeRunner/puur';
 import { codeerDeelLink } from '../lib/deellink';
 import {
   type Begin,
@@ -16,6 +18,7 @@ import {
   leesEigenAdres,
   neemOver,
   speeltuinOpslag,
+  speeltuinProgrammas,
   standaardCode,
   zetEigenAdres,
 } from '../lib/speeltuin-opslag';
@@ -317,6 +320,20 @@ function PlaygroundInner({
           />
         </div>
         <div className={styles.toolbarRight}>
+          <MijnProgrammas<SpeeltuinWerk>
+            programmas={speeltuinProgrammas}
+            huidig={huidig}
+            codeVan={(werk) => werk.code}
+            // Een .py-bestand zegt niet welke bibliotheek; de import wel.
+            werkVanCode={(c) => ({ code: c, modus: detectMode(c) })}
+            isStart={!eigenCode}
+            onOpen={(werk) => {
+              setCode(werk.code);
+              setMode(werk.modus);
+              handleStop();
+            }}
+            className={styles.presetsButton}
+          />
           <div className={styles.presetsWrapper} ref={presetsRef}>
             <button
               type="button"

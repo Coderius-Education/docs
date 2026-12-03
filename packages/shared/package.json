@@ -51,6 +51,8 @@
       "default": "./privacy-content.js"
     },
     "./dialoog": "./dialoog.ts",
+    "./programmas": "./programmas/programmas.ts",
+    "./components/MijnProgrammas": "./components/MijnProgrammas/index.tsx",
     "./oefenveld/opslag": "./oefenveld/opslag.ts",
     "./oefenveld/useOpslag": "./oefenveld/useOpslag.ts",
     "./leerdoelen": {
