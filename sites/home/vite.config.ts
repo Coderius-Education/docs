@@ -16,6 +16,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       '@coderius/shared/sites',
+      '@coderius/shared/huisstijl',
       '@coderius/shared/matomo',
       '@coderius/shared/privacy-content',
     ],

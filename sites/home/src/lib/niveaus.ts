@@ -1,3 +1,4 @@
+import { CURSUS_KLEUREN, GRIJS } from '@coderius/shared/huisstijl';
 import { SITES_BY_ID, normalizeUrl, siteDir } from '@coderius/shared/sites';
 import { type Activity, curriculum } from './Curriculum';
 
@@ -31,6 +32,28 @@ export interface AndereCursus {
   label: string;
   url: string;
   aantal: number;
+  /** De kleur van die cursus uit de huisstijl, voor zijn deel van de balk. */
+  kleur: Kleur;
+}
+
+/** Een kleur in licht en in donker thema. */
+export interface Kleur {
+  licht: string;
+  donker: string;
+}
+
+/**
+ * Het eigen deel van de balk is grijs: de kleur is voor wat uit een andere
+ * cursus komt, daar gaat de balk over. Grijs 500 haalt in licht thema niet
+ * 3:1 tegen wit; de aantallen staan er daarom ook als tekst bij.
+ */
+export const EIGEN_KLEUR: Kleur = { licht: GRIJS['500'], donker: GRIJS['600'] };
+
+/** De primary van een cursus uit de huisstijl (packages/shared/huisstijl). */
+export function kleurVan(id: string): Kleur {
+  const k = CURSUS_KLEUREN[id];
+  if (!k) throw new Error(`De huisstijl heeft geen kleur voor ${id}`);
+  return { licht: k.licht.primary, donker: k.donker.primary };
 }
 
 /** De cursussen buiten deze waar een concept geleerd wordt (uit zijn `les`). */
@@ -63,6 +86,8 @@ export interface Niveau {
   /** Sluit de cursus dit niveau af met een tentamen in plaats van een project? */
   tentamen: boolean;
   url: string;
+  /** Hoeveel leerdoelen alleen in deze cursus zelf geleerd worden. */
+  eigen: number;
   /** Andere cursussen waar leerdoelen van dit niveau geleerd worden. */
   anderen: AndereCursus[];
 }
@@ -83,8 +108,11 @@ export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
     niveaus: bestand.niveaus.map((id) => {
       const op = bestand.concepten.filter((c) => c[id] !== null && c[id] !== undefined);
       const telling = new Map<string, number>();
+      let eigen = 0;
       for (const c of op) {
-        for (const ander of andereCursussenVan(c, cursus.id)) {
+        const anderen = andereCursussenVan(c, cursus.id);
+        if (anderen.length === 0) eigen++;
+        for (const ander of anderen) {
           telling.set(ander, (telling.get(ander) ?? 0) + 1);
         }
       }
@@ -94,11 +122,18 @@ export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
         aantal: op.length,
         tentamen: bestand.tentamen?.niveau === id,
         url: `${basis}/niveau-${id}`,
+        eigen,
         anderen: [...telling].map(([ander, aantal]) => {
           const site = SITES_BY_ID[ander];
           if (!site)
             throw new Error(`${cursus.id}: een leerdoel wijst naar een onbekende cursus ${ander}`);
-          return { id: ander, label: site.label, url: normalizeUrl(site.url), aantal };
+          return {
+            id: ander,
+            label: site.label,
+            url: normalizeUrl(site.url),
+            aantal,
+            kleur: kleurVan(ander),
+          };
         }),
       };
     }),

@@ -1,10 +1,18 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { CURSUS_KLEUREN } from '@coderius/shared/huisstijl';
 import { leesLeerdoelen } from '@coderius/shared/leerdoelen';
 import { SITES, siteDir } from '@coderius/shared/sites';
 import { describe, expect, it } from 'vitest';
-import { andereCursussenVan, bijNaam, cursusNiveaus, hoortBij, zonderLeerdoelen } from './niveaus';
+import {
+  andereCursussenVan,
+  bijNaam,
+  cursusNiveaus,
+  hoortBij,
+  kleurVan,
+  zonderLeerdoelen,
+} from './niveaus';
 
 // Het overzicht van de niveaus (/docent/niveaus) leest src/leerdoelen.json van
 // elke cursus. Een cursus die leerdoelen krijgt, hoort er vanzelf in te komen,
@@ -105,6 +113,36 @@ describe('het overzicht van de niveaus', () => {
         }
       }
     }
+  });
+
+  it('de balk van een niveau telt elk leerdoel één keer: eigen plus de andere cursussen', () => {
+    // Elk deel van de balk is een aantal leerdoelen. Wijst een leerdoel naar
+    // twee andere cursussen, dan telde het twee keer en was de balk langer dan
+    // het niveau; dat komt nu niet voor, en deze test zegt het als het wel komt.
+    for (const r of cursusNiveaus) {
+      for (const n of r.niveaus) {
+        const som = n.eigen + n.anderen.reduce((t, a) => t + a.aantal, 0);
+        expect(som, `${r.cursus.id} niveau ${n.id}`).toBe(n.aantal);
+      }
+    }
+    const godot = cursusNiveaus.find((r) => r.cursus.id === 'godot');
+    for (const n of godot?.niveaus ?? []) expect(n.eigen).toBe(n.aantal);
+  });
+
+  it('kleurt een andere cursus met zijn eigen kleur uit de huisstijl, in licht en donker', () => {
+    // De kleur hoort bij de cursus, niet bij de plek in de balk: Python is
+    // overal blauw, ook waar het de tweede andere cursus is.
+    for (const r of cursusNiveaus) {
+      for (const n of r.niveaus) {
+        for (const a of n.anderen) {
+          expect(a.kleur).toEqual({
+            licht: CURSUS_KLEUREN[a.id].licht.primary,
+            donker: CURSUS_KLEUREN[a.id].donker.primary,
+          });
+        }
+      }
+    }
+    expect(() => kleurVan('bestaat-niet')).toThrow();
   });
 
   it('Linux hoort bij Fullstack niveau 3, en staat bij de cursussen zonder eigen leerdoelen', () => {

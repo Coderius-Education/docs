@@ -2,10 +2,19 @@
 	import { onMount } from "svelte";
 	import { ExternalLink, X } from "@lucide/svelte";
 	import { SUBJECTS } from "@coderius/shared/sites";
-	import { bijNaam, cursusNiveaus, hoortBij, zonderLeerdoelen } from "$lib/niveaus";
+	import {
+		EIGEN_KLEUR,
+		type Kleur,
+		type Niveau,
+		bijNaam,
+		cursusNiveaus,
+		hoortBij,
+		zonderLeerdoelen,
+	} from "$lib/niveaus";
 	import { cn } from "$lib/utils";
 	import DocentTabs from "$lib/components/DocentTabs.svelte";
 	import FilterDropdown from "$lib/components/FilterDropdown.svelte";
+	import Merk from "$lib/components/Merk.svelte";
 	import { vakVanHost } from "$lib/vakken";
 
 	// Vakfilter zoals op het curriculum, maar alleen als er cursussen met
@@ -23,6 +32,13 @@
 	// cursus hoort (Linux bij Fullstack niveau 3), dan de rest.
 	const onderdeel = $derived(zonderLeerdoelen.filter((c) => vanVak(c.subject) && hoortBij[c.id]));
 	const zonder = $derived(zonderLeerdoelen.filter((c) => vanVak(c.subject) && !hoortBij[c.id]));
+
+	// Een deel van de balk heeft zijn kleur in licht en donker thema in twee
+	// variabelen, zodat de klassen van Tailwind vast zijn.
+	const kleur = (k: Kleur) => `--k: ${k.licht}; --kd: ${k.donker}`;
+	const vlak = "bg-[var(--k)] dark:bg-[var(--kd)]";
+	const leerdoelen = (n: number) => `${n} ${n === 1 ? "leerdoel" : "leerdoelen"}`;
+	const deel = (n: number, cursus: string) => `${leerdoelen(n)} leer je in ${cursus}`;
 
 	const link = "inline-flex items-center gap-1 underline-offset-2 hover:underline";
 	const niveauLink =
@@ -70,7 +86,7 @@
 	<section aria-label="Cursussen en hun niveaus" class="mb-8">
 		<div class="overflow-x-auto rounded-xl border">
 			<table class="w-full text-sm">
-				<thead class="bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+				<thead class="bg-muted/50 max-sm:hidden text-left text-xs uppercase tracking-wide text-muted-foreground">
 					<tr>
 						<th scope="col" class="px-3 py-2">Cursus</th>
 						<th scope="col" class="px-3 py-2">Niveaus</th>
@@ -78,33 +94,63 @@
 				</thead>
 				<tbody>
 					{#each rijen as r (r.cursus.id)}
-						<tr class="border-t align-top">
+						<tr class="border-t align-top max-sm:flex max-sm:flex-col">
 							<td class="px-3 py-3">
-								<a href={r.overzicht} target="_blank" rel="noopener noreferrer" class={cn(link, "font-medium")}>
-									{r.cursus.label}
-									<ExternalLink class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
-								</a>
-								<p class="text-xs text-muted-foreground">{r.cursus.description}</p>
-								{#if hoortBij[r.cursus.id]}
-									<p class="mt-1 text-xs">Hoort ook bij {hoortBij[r.cursus.id].map(bijNaam).join(", ")}</p>
-								{/if}
+								<div class="flex items-start gap-2">
+									<Merk id={r.cursus.id} class="mt-0.5 size-6" />
+									<div>
+										<a href={r.overzicht} target="_blank" rel="noopener noreferrer" class={cn(link, "font-medium")}>
+											{r.cursus.label}
+											<ExternalLink class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+										</a>
+										<p class="text-xs text-muted-foreground">{r.cursus.description}</p>
+										{#if hoortBij[r.cursus.id]}
+											<p class="mt-1 text-xs">
+												Hoort ook bij
+												{#each hoortBij[r.cursus.id] as h, i (h.cursus.id)}<span class="inline-flex items-center gap-1 whitespace-nowrap"><Merk id={h.cursus.id} class="size-3.5" />{bijNaam(h)}</span>{i < hoortBij[r.cursus.id].length - 1 ? ", " : ""}{/each}
+											</p>
+										{/if}
+									</div>
+								</div>
 							</td>
-							<td class="px-3 py-3">
+							<td class="px-3 py-3 max-sm:pt-0">
 								<ul class="flex flex-wrap items-start gap-2">
 									{#each r.niveaus as n (n.id)}
-										<li class="flex flex-col items-start gap-0.5">
+										<li class="flex w-64 max-w-full flex-col items-start gap-1">
 											<a href={n.url} target="_blank" rel="noopener noreferrer" class={niveauLink}>
 												<span class="font-medium">{n.label}</span>
 												<span class="text-xs text-muted-foreground">
-													{n.tentamen ? "tentamen" : `${n.aantal} leerdoelen`}
+													{n.tentamen ? "tentamen" : leerdoelen(n.aantal)}
 												</span>
 											</a>
-											{#each n.anderen as a (a.id)}
-												<span class="px-3 text-xs text-muted-foreground">
-													waarvan {a.aantal} uit
-													<a href={a.url} target="_blank" rel="noopener noreferrer" class="text-foreground underline-offset-2 hover:underline">{a.label}</a>
-												</span>
-											{/each}
+											{#if n.anderen.length > 0}
+												<!-- Welk deel van de leerdoelen in een andere cursus geleerd wordt:
+												     grijs is de cursus zelf, een kleur die van de andere cursus. De
+												     aantallen staan eronder als tekst; de balk is voor het oog. -->
+												<div class="mt-0.5 flex h-2 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+													{#if n.eigen > 0}
+														<span class={vlak} style={`flex: ${n.eigen} 1 0%; ${kleur(EIGEN_KLEUR)}`} title={deel(n.eigen, `${r.cursus.label} zelf`)}></span>
+													{/if}
+													{#each n.anderen as a (a.id)}
+														<span class={vlak} style={`flex: ${a.aantal} 1 0%; ${kleur(a.kleur)}`} title={deel(a.aantal, a.label)}></span>
+													{/each}
+												</div>
+												<ul class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+													<li class="inline-flex items-center gap-1">
+														<span class={cn("size-2.5 shrink-0 rounded-sm", vlak)} style={kleur(EIGEN_KLEUR)} aria-hidden="true"></span>
+														{n.eigen} eigen
+													</li>
+													{#each n.anderen as a (a.id)}
+														<li class="inline-flex items-center gap-1">
+															<span class={cn("size-2.5 shrink-0 rounded-sm", vlak)} style={kleur(a.kleur)} aria-hidden="true"></span>
+															{a.aantal} uit
+															<a href={a.url} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-foreground underline-offset-2 hover:underline">
+																<Merk id={a.id} class="size-3.5" />{a.label}
+															</a>
+														</li>
+													{/each}
+												</ul>
+											{/if}
 										</li>
 									{/each}
 									{#if r.vergelijken}
@@ -129,9 +175,12 @@
 			<h2 class="mb-1 text-base font-semibold">Zonder eigen leerdoelen, wel onderdeel van een andere cursus</h2>
 			<ul class="space-y-1 text-sm text-muted-foreground">
 				{#each onderdeel as c (c.id)}
-					<li>
+					<li class="flex items-start gap-1.5">
+						<Merk id={c.id} class="mt-0.5 size-4" />
+						<span>
 						<a href={c.link} target="_blank" rel="noopener noreferrer" class="font-medium text-foreground underline-offset-2 hover:underline">{c.label}</a>
 						hoort bij {hoortBij[c.id].map(bijNaam).join(", ")}
+						</span>
 					</li>
 				{/each}
 			</ul>

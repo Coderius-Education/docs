@@ -18,6 +18,10 @@
       "types": "./sites.d.ts",
       "default": "./sites.js"
     },
+    "./huisstijl": {
+      "types": "./huisstijl/index.d.ts",
+      "default": "./huisstijl/index.js"
+    },
     "./opslag": {
       "types": "./opslag.d.ts",
       "default": "./opslag.js"
