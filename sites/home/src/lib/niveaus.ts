@@ -31,7 +31,12 @@ export interface AndereCursus {
   id: string;
   label: string;
   url: string;
+  /** Alle leerdoelen van dit niveau met een les in die cursus: alleen + ook. */
   aantal: number;
+  /** Leerdoelen die je alleen daar leert: de cursus zelf heeft er geen les voor. */
+  alleen: number;
+  /** Leerdoelen die de cursus zelf ook leert, met een les in die cursus erbij. */
+  ook: number;
   /** De kleur van die cursus uit de huisstijl, voor zijn deel van de balk. */
   kleur: Kleur;
 }
@@ -66,6 +71,14 @@ export function andereCursussenVan(concept: Record<string, unknown>, eigen: stri
   return [...new Set(ids)];
 }
 
+/** Heeft een concept een les in zijn eigen cursus (een doc-id, geen site:-link elders)? */
+export function heeftEigenLes(concept: Record<string, unknown>, eigen: string): boolean {
+  const lessen = Array.isArray(concept.les) ? concept.les : [concept.les];
+  return lessen.some(
+    (l) => typeof l === 'string' && (!l.startsWith('site:') || l.startsWith(`site:${eigen}/`)),
+  );
+}
+
 const BESTANDEN = import.meta.glob<Bestand>('../../../*/*/src/leerdoelen.json', {
   eager: true,
   import: 'default',
@@ -88,6 +101,8 @@ export interface Niveau {
   url: string;
   /** Hoeveel leerdoelen alleen in deze cursus zelf geleerd worden. */
   eigen: number;
+  /** Hoeveel leerdoelen (ook) in een andere cursus geleerd worden, elk één keer. */
+  elders: number;
   /** Andere cursussen waar leerdoelen van dit niveau geleerd worden. */
   anderen: AndereCursus[];
 }
@@ -107,13 +122,16 @@ export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
     cursus,
     niveaus: bestand.niveaus.map((id) => {
       const op = bestand.concepten.filter((c) => c[id] !== null && c[id] !== undefined);
-      const telling = new Map<string, number>();
+      const telling = new Map<string, { alleen: number; ook: number }>();
       let eigen = 0;
       for (const c of op) {
         const anderen = andereCursussenVan(c, cursus.id);
         if (anderen.length === 0) eigen++;
+        const soort = heeftEigenLes(c, cursus.id) ? 'ook' : 'alleen';
         for (const ander of anderen) {
-          telling.set(ander, (telling.get(ander) ?? 0) + 1);
+          const t = telling.get(ander) ?? { alleen: 0, ook: 0 };
+          t[soort]++;
+          telling.set(ander, t);
         }
       }
       return {
@@ -123,7 +141,8 @@ export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
         tentamen: bestand.tentamen?.niveau === id,
         url: `${basis}/niveau-${id}`,
         eigen,
-        anderen: [...telling].map(([ander, aantal]) => {
+        elders: op.length - eigen,
+        anderen: [...telling].map(([ander, { alleen, ook }]) => {
           const site = SITES_BY_ID[ander];
           if (!site)
             throw new Error(`${cursus.id}: een leerdoel wijst naar een onbekende cursus ${ander}`);
@@ -131,7 +150,9 @@ export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
             id: ander,
             label: site.label,
             url: normalizeUrl(site.url),
-            aantal,
+            aantal: alleen + ook,
+            alleen,
+            ook,
             kleur: kleurVan(ander),
           };
         }),
@@ -189,4 +210,9 @@ export function bijNaam(h: HoortBij): string {
   const ids = h.niveaus.map((n) => n.id);
   const lijst = ids.length > 1 ? `${ids.slice(0, -1).join(', ')} en ${ids.at(-1)}` : ids[0];
   return `${h.cursus.label} niveau ${lijst}`;
+}
+
+/** De naam van een cursus zonder wat er tussen haakjes staat: "Fullstack (FastAPI)" wordt "Fullstack". */
+export function korteNaam(label: string): string {
+  return label.replace(/\s*\([^)]*\)$/, '');
 }
