@@ -559,7 +559,7 @@ describe('roboticaConfig — review van de upload tool', () => {
   });
 
   it('telt een IR-sensor pas als hij gelezen wordt, en vier pas als ze in een if komen', () => {
-    // Bij Uitlezen en tonen van Deel 9 staan de buitenste sensoren alleen op
+    // Bij Uitlezen van Deel 9 staan de buitenste sensoren alleen op
     // het scherm; de les zegt zelf dat een sensor dan nog niets doet.
     const tonen = blokOnder('lijnvolgen/vier_sensoren', '## Stap 2');
     expect(tonen).toContain('buiten_links.black_or_white()');

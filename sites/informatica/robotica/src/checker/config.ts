@@ -300,7 +300,7 @@ const DETECTIE: Record<string, ConceptDetect> = {
   'rb-batterijen': HANDMATIG,
   'rb-lijnvolgen-twee': HANDMATIG,
   // Lijnvolgen: vier sensoren waarvan wat ze lezen in een `if` komt. Bij
-  // Uitlezen en tonen van Deel 9 staan de twee buitenste alleen op het
+  // Uitlezen van Deel 9 staan de twee buitenste alleen op het
   // scherm; de les zegt zelf "een nieuwe sensor doet niets zolang geen regel
   // in je if-blok hem gebruikt".
   'rb-ir-vier': irSensoren(4, 'ir-beslist'),

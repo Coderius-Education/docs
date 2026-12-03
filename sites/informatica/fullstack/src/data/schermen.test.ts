@@ -21,6 +21,7 @@ const require = createRequire(import.meta.url);
 const GEDEELD = '../../../../../packages/shared/plugins';
 const { schermenVan, DOORGAAND } = require(`${GEDEELD}/les-schermen.js`);
 const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
+const { tabBreedte } = require(`${GEDEELD}/tekstbreedte.js`);
 
 type Blok = { soort: string; tekst: string; inVraag?: boolean };
 type Scherm = { les: string; tab: string; opTab: string; naam: string; blokken: Blok[] };
@@ -53,7 +54,11 @@ const lessen = paginas.map(({ naam, bron }) => ({
   naam,
   bron,
   schermen: (
-    schermenVan(bron, parse, { velden: ZICHTBAAR, volScherm: true }) as Omit<Scherm, 'les'>[]
+    schermenVan(bron, parse, {
+      velden: ZICHTBAAR,
+      volScherm: true,
+      stapNaam: true,
+    }) as Omit<Scherm, 'les'>[]
   ).map((s) => ({
     les: naam,
     ...s,
@@ -72,11 +77,12 @@ describe('elk scherm van een les staat op zichzelf', () => {
   });
 
   // Met `volScherm` opent een korte inleiding zonder kop het scherm erna als
-  // dat past. Deze test leest de lessen met dezelfde keuze: zonder zag hij
+  // dat past, en met `stapNaam` heet `## Stap 1: Open VS Code` in de rij "Open
+  // VS Code". Deze test leest de lessen met dezelfde keuzes: zonder zag hij
   // schermen die de build niet maakt.
   it('de cursus heeft tabbladen aan staan, met een inleiding die het scherm erna opent', () => {
     expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(
-      /^ {2}lesTabs: \{ volScherm: true \},$/m,
+      /^ {2}lesTabs: \{ volScherm: true, stapNaam: true \},$/m,
     );
   });
 
@@ -152,12 +158,16 @@ describe('elk scherm van een les staat op zichzelf', () => {
     // 7 per letter (gemeten in Chromium: "Testen" is 76 breed, "Waarom de
     // naam niet in de cookie hoort" 296; dezelfde schatting als bij robotica). Vijf lessen stonden zo op twee regels, met koppen als "Als
     // je wijziging niet doorkomt"; die heet nu De cache. Het echte getal meet
-    // alleen een browser (`node scripts/meet-les-tabs.mjs fullstack`).
+    // alleen een browser (`node scripts/meet-les-tabs.mjs fullstack`). Sinds
+    // december 2026 rekent de test, net als die van robotica, met de breedte
+    // van elke letter (tekstbreedte.js) tegen de 933 pixels die er met de
+    // schuifbalk van Windows zijn.
     const fout = lessen.flatMap((les) => {
       const labels = [...new Set(les.schermen.map((s) => s.opTab))];
-      const breedte = labels.reduce((som, label) => som + 32 + 7 * label.length, 0);
-      return breedte > 948
-        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${breedte} px`]
+      const breedte =
+        labels.reduce((som, label) => som + tabBreedte(label), 0) + 2 * (labels.length - 1);
+      return breedte > 933
+        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${Math.round(breedte)} px`]
         : [];
     });
     expect(fout).toEqual([]);
@@ -211,6 +221,7 @@ describe('wat een doorloop als leerling vond', () => {
       const schermen = schermenVan(les.bron, parse, {
         velden: ['VerzoekCyclus'],
         volScherm: true,
+        stapNaam: true,
       }) as Scherm[];
       return schermen
         .filter((s) => !s.blokken.some((b) => b.soort === 'veld'))

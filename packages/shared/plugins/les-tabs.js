@@ -19,6 +19,7 @@ const { werkvormenVan } = require('../werkvormen');
 
 const isH2 = (node) => node.type === 'heading' && node.depth === 2;
 const isH3 = (node) => node.type === 'heading' && node.depth === 3;
+const { tabBreedte, titelBreedte } = require('./tekstbreedte');
 
 /** De leesbare tekst van een kop: tekst en `code`, zonder opmaak. */
 function tekstVan(node) {
@@ -57,15 +58,29 @@ const zetNietsNeer = (node) =>
   (node.type === 'mdxFlowExpression' && /^\s*\/\*[\s\S]*\*\/\s*$/.test(node.value ?? ''));
 
 /**
+ * Een naam met een hoofdletter, behalve als hij met code begint: van
+ * "`len()` gebruiken" maakte de stap eerst "Len() gebruiken". De kop is hier
+ * al tekst (tekstVan), dus code herkennen we aan een haakje, punt, liggend
+ * streepje of isgelijkteken in het eerste woord.
+ *
+ * @param {string} naam
+ */
+function hoofdletter(naam) {
+  const eerste = naam.split(' ')[0];
+  return /[()._=`]/.test(eerste) ? naam : naam[0].toUpperCase() + naam.slice(1);
+}
+
+/**
  * Het label van een stap. De stappen in een tabblad hebben al een nummer:
  * "Stap 2: Kies een pin" heet in de rij "Kies een pin", niet "Stap 2" (het
  * ingebouwde lampje van robotica had zo "1 Stap 1, 2 Stap 2, 3 Stap 3").
+ * Een opdracht die een stap is, krijgt haar naam in opdrachtStappen.
  *
  * @param {string} titel
  */
 function stapLabel(titel) {
   const na = /^Stap \d+: (.+)$/.exec(titel)?.[1].trim();
-  return na ? na[0].toUpperCase() + na.slice(1) : tabLabel(titel);
+  return na ? hoofdletter(na) : tabLabel(titel);
 }
 
 const element = (name, id, titel, kinderen) => ({
@@ -1168,6 +1183,13 @@ function alsStappen(tab, uitlegId) {
   if (id === uitlegId) {
     // Heeft die uitleg zelf stappen (uitlegMetStappen), dan zijn dat ze al.
     if (lijst) return { boven: [], stappen: lijst.children.filter(isStap) };
+    // Begint die uitleg met een `###`, dan heet de stap naar die kop. Met één
+    // `###` heeft hij geen eigen stappen, en heette hij De basis: in fullstack
+    // en python had zo een derde van de lessen een eerste stap zonder naam.
+    const kop = tab.children.find((node) => !zetNietsNeer(node));
+    if (kop && isH3(kop)) {
+      return { boven: [], stappen: [element('LesStap', idVan(kop), tekstVan(kop), tab.children)] };
+    }
     return {
       boven: [],
       stappen: [element('LesStap', `${id}-basis`, basisLabel(tab.children), tab.children)],
@@ -1821,6 +1843,9 @@ function groepeer(alles, { eenScherm = false, stapNaam = false, volScherm = fals
     geordend.tabs.push(tab);
   }
   if (stapNaam) stappenBijNaam(geordend.tabs);
+  const titel = alles.find(isTitel);
+  opdrachtNamen(geordend.tabs, titel ? tekstVan(titel) : null);
+  opdrachtStappen(geordend.tabs);
   korteOpdrachten(geordend.tabs);
   nummerVragen(geordend.tabs);
   return [
@@ -1834,15 +1859,17 @@ const STAP_MET_NAAM = /^Stap \d+[a-z]?: (.+)$/;
 
 /**
  * Een tabblad `## Stap 2: Camera instellen` heet in de rij "Camera instellen"
- * (`lesTabs: { stapNaam: true }`, de Godot-cursus). Met "Stap 1" tot en met
+ * (`lesTabs: { stapNaam: true }`: Godot, play, robotica en fullstack). Met "Stap 1" tot en met
  * "Stap 5" op een rij wist een leerling niet waar hij moest klikken om de
  * zoom terug te vinden, en in een lange rij stond er alleen nog "2", "3",
  * "4". Het nummer blijft in de bron: daaraan herkent de stap de werkvorm, en
  * de auteur de volgorde. De kop staat niet nog eens boven het scherm: het
  * tabblad zegt hem al.
  *
- * Een keuze van de cursus, niet de standaard: de lestekst van de Lego-auto
- * verwijst naar "stap 2", en met de titels past zijn rij niet op één regel.
+ * Een keuze van de cursus, niet de standaard: de lestekst moet dan naar de
+ * naam verwijzen ("bij Van getal naar kleur"), niet naar "stap 2"
+ * (tab-namen.test.ts). In de Lego-auto zijn de namen daarvoor ingekort, met
+ * het oude adres als vast id: met de lange namen paste de rij niet.
  *
  * @param {object[]} tabs
  */
@@ -1851,6 +1878,77 @@ function stappenBijNaam(tabs) {
     const naam = STAP_MET_NAAM.exec(eigenschap(tab, 'titel') ?? '')?.[1];
     if (!naam) continue;
     for (const a of tab.attributes) if (a.name === 'titel' || a.name === 'label') a.value = naam;
+  }
+}
+
+/**
+ * De ruimte voor de titel en de rij tabbladen op 1280 pixels, met de
+ * lessenlijst open en de schuifbalk van Windows (15 pixels): 933, gemeten in
+ * Chromium. Met een marge, want een lettertype rendert niet overal gelijk.
+ */
+const RUIMTE = 933;
+const MARGE = 12;
+
+const OPDRACHT_MET_NAAM = /^Opdracht (\d[\w.]*): (.+?)(?:\s*\\?\{#[\w-]+\})?$/;
+
+/**
+ * Een tabblad `## Opdracht 2: Lange namen` heet in de rij "Opdracht 2": het
+ * label is het stuk vóór de dubbele punt (tabLabel). Zo zei een rij met drie
+ * opdrachten niet waar elke opdracht over ging, in zo'n 650 opdrachten in
+ * zeven cursussen. Op het tabblad staat daarom het nummer met de naam, "2
+ * Lange namen" (`toon`); het icoon zegt al dat het een opdracht is, en het
+ * nummer is waar de lestekst naar verwijst ("in Opdracht 2"). Het label
+ * blijft voor de knop Volgende; een schermlezer hoort de hele kop (LesTabs).
+ *
+ * Alleen als de rij dan ruim op één regel past, gerekend met de breedte van
+ * elke letter (tekstbreedte.js). Met 7 pixels per letter (rijPast) stond de
+ * rij in 4b van python op twee regels. En niet als de titel van de les
+ * daardoor niet meer naast de rij past: dan kost elk scherm van de les een
+ * regel (in 5c van python 22 pixels te lang). Anders blijft het "Opdracht 2",
+ * en toont een lange reeks na de eerste alleen het nummer (korteOpdrachten).
+ *
+ * @param {object[]} tabs
+ * @param {string | null} titel de titel van de les, die naast de rij staat
+ */
+function opdrachtNamen(tabs, titel) {
+  const namen = tabs.map((tab) => {
+    const delen = OPDRACHT_MET_NAAM.exec(eigenschap(tab, 'titel') ?? '');
+    if (!delen) return null;
+    return `${delen[1]} ${hoofdletter(delen[2].trim())}`;
+  });
+  if (!namen.some(Boolean)) return;
+  const rij = (teksten) =>
+    teksten.reduce((som, tekst) => som + tabBreedte(tekst), 0) + 2 * (teksten.length - 1);
+  const labels = tabs.map((tab) => eigenschap(tab, 'label') ?? '');
+  const naastTitel = titel ? titelBreedte(titel) + 16 : 0;
+  const titelStondNaast = titel && rij(labels) + naastTitel <= RUIMTE;
+  const grens = RUIMTE - MARGE - (titelStondNaast ? naastTitel : 0);
+  if (rij(namen.map((naam, i) => naam ?? labels[i])) > grens) return;
+  tabs.forEach((tab, i) => {
+    if (namen[i]) tab.attributes.push(attribuut('toon', namen[i]));
+  });
+}
+
+/**
+ * Een opdracht die een stap is, heet in de rij naar haar naam: "Opdracht 2:
+ * Run - Opruimen" heet "Run - Opruimen" (de rij Opdrachten van fullstack was
+ * "1 Opdracht 1, 2 Opdracht 2, …" in 54 lessen). Alleen als het nummer op de
+ * knop het nummer van de opdracht is. Staat er een stap Vooraf voor, dan
+ * staat Opdracht 3 op knop 4, en de lestekst verwijst naar "opdracht 3":
+ * dan blijft het label "Opdracht 3" (in fullstack 19 lessen). De hele kop
+ * staat boven het scherm.
+ *
+ * @param {object[]} tabs
+ */
+function opdrachtStappen(tabs) {
+  for (const tab of tabs) {
+    const stappen = (tab.children.find(isStappen)?.children ?? []).filter(isStap);
+    stappen.forEach((stap, i) => {
+      const delen = OPDRACHT_MET_NAAM.exec(eigenschap(stap, 'titel') ?? '');
+      if (!delen || delen[1] !== String(i + 1)) return;
+      for (const a of stap.attributes)
+        if (a.name === 'label') a.value = hoofdletter(delen[2].trim());
+    });
   }
 }
 

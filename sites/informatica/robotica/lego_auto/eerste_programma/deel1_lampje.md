@@ -6,6 +6,8 @@ title: "Deel 1: Een lampje aan"
 
 # Het robotscript bouwen — Deel 1: Een lampje aan
 
+### Importeren en aanroepen
+
 <Voorkennis
   items={[
     {site: 'python', to: '/docs/modules/09d-modules', label: 'Modules importeren'},

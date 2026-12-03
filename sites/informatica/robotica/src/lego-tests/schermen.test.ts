@@ -20,6 +20,7 @@ const require = createRequire(import.meta.url);
 const GEDEELD = '../../../../../packages/shared/plugins';
 const { schermenVan: schermenVanBron, blokken } = require(`${GEDEELD}/les-schermen.js`);
 const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
+const { tabBreedte } = require(`${GEDEELD}/tekstbreedte.js`);
 
 type Blok = { soort: string; tekst: string; inVraag?: boolean };
 type Scherm = { les: string; tab: string; opTab: string; naam: string; blokken: Blok[] };
@@ -55,6 +56,7 @@ const lessen = alle
     const naam = relative(SITE, pad);
     const schermen: Scherm[] = schermenVanBron(readFileSync(pad, 'utf8'), parse, {
       velden: ZICHTBAAR,
+      stapNaam: true,
     }).map((s: Omit<Scherm, 'les'>) => ({ les: naam, ...s }));
     return { naam, schermen };
   });
@@ -139,12 +141,16 @@ describe('elk scherm van een les staat op zichzelf', () => {
     // "5.7.b" 65, en tussen twee tabbladen zit 2 pixels). Met 30 kwam de arm
     // van de Golfbot met "Onderdelenlijst en tandwiel" op 947 uit, en stond
     // de rij in de browser op twee regels. Het echte getal meet alleen een
-    // browser (`node scripts/meet-les-tabs.mjs robotica`).
+    // browser (`node scripts/meet-les-tabs.mjs robotica`). Sinds december
+    // 2026 rekent de test met de breedte van elke letter (tekstbreedte.js) en
+    // de 933 pixels die er met de schuifbalk van Windows zijn: met 7 per letter
+    // gaf hij Waardes op het scherm goed, en stond de rij op twee regels.
     const fout = lessen.flatMap((les) => {
       const labels = [...new Set(les.schermen.map((s) => s.opTab))];
-      const breedte = labels.reduce((som, label) => som + 32 + 7 * label.length, 0);
-      return breedte > 948
-        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${breedte} px`]
+      const breedte =
+        labels.reduce((som, label) => som + tabBreedte(label), 0) + 2 * (labels.length - 1);
+      return breedte > 933
+        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${Math.round(breedte)} px`]
         : [];
     });
     expect(fout).toEqual([]);
@@ -291,14 +297,21 @@ describe('wat de tweede doorloop als leerling vond', () => {
     expect(fout).toEqual([]);
   });
 
-  it('in de Golfbot heet geen tabblad "Stap 1"', () => {
-    // De IR-sensor had tabbladen Stap 1 en Stap 2 met eigen genummerde
-    // stappen. "Kies in stap 2 een grens" las je in stap 2 van Een grens
-    // kiezen. De Lego-auto houdt zijn `## Stap N`: dat is daar het lesformat.
-    const fout = lessen
-      .filter((les) => les.naam.startsWith('golfbot/'))
-      .flatMap((les) => les.schermen.filter((s) => /^Stap \d/.test(s.tab)).map((s) => s.naam));
+  it('geen tabblad heet "Stap 1"', () => {
+    // De IR-sensor van de Golfbot had tabbladen Stap 1 en Stap 2 met eigen
+    // genummerde stappen: "Kies in stap 2 een grens" las je in stap 2 van Een
+    // grens kiezen. De Lego-auto en RoboCup houden hun `## Stap N: …`, maar
+    // met `stapNaam` heet zo'n tabblad in de rij naar wat erna komt.
+    expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(
+      /lesTabs: \{[^}]*\bstapNaam: true\b/,
+    );
+    const fout = lessen.flatMap((les) =>
+      les.schermen.filter((s) => /^(Stap|Deel) \d+$/.test(s.opTab)).map((s) => s.naam),
+    );
     expect(fout).toEqual([]);
+  });
+
+  it('in de Golfbot verwijst geen tekst naar een stap van de IR-sensor', () => {
     for (const pad of ['bal-slaan.md', 'hout.md', 'uitbreiding.md', 'ir-sensor.md'])
       expect(bron(`golfbot/${pad}`), pad).not.toMatch(
         /stap [12] van \[de IR-sensor\]|in stap [12]\b/,
