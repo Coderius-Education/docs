@@ -418,6 +418,35 @@ window.addEventListener('message', (e) => {
 // rij niet langer op dan dit. Een play-programma is in milliseconden klaar.
 const LANGSTE_WACHT_MS = 2000;
 
+// De map van het project. Bij elke run eerst leeg: een bestand dat de
+// leerling weghaalde, hoort niet meer te importeren. Modules uit die map gaan
+// uit sys.modules, anders gaf een import de versie van de vorige run.
+const PROJECT = '/home/pyodide/project';
+function zetProjectKlaar(bestanden) {
+  pyodide.runPython(\`
+import os, shutil, sys
+# De map is de werkmap van de vorige run, en die gaat niet weg.
+os.chdir('/home/pyodide')
+shutil.rmtree('\${PROJECT}', ignore_errors=True)
+os.makedirs('\${PROJECT}', exist_ok=True)
+for _naam, _mod in list(sys.modules.items()):
+    if (getattr(_mod, '__file__', None) or '').startswith('\${PROJECT}/'):
+        del sys.modules[_naam]
+\`);
+  for (const [pad, inhoud] of Object.entries(bestanden)) {
+    const map = pad.includes('/') ? pad.slice(0, pad.lastIndexOf('/')) : '';
+    if (map) pyodide.FS.mkdirTree(PROJECT + '/' + map);
+    pyodide.FS.writeFile(PROJECT + '/' + pad, inhoud);
+  }
+  pyodide.runPython(\`
+import importlib, os, sys
+os.chdir('\${PROJECT}')
+if '\${PROJECT}' not in sys.path:
+    sys.path.insert(0, '\${PROJECT}')
+importlib.invalidate_caches()
+\`);
+}
+
 async function verwerk(bericht) {
   const { type, requestId } = bericht;
 
@@ -436,6 +465,18 @@ async function verwerk(bericht) {
     // (een finally, een laatste frame) hoort bij de oude run, niet bij
     // de nieuwe console.
     try { await pyodide.runPythonAsync('await __pygbag_reset()'); } catch (e) { console.error('__pygbag_reset:', e); }
+    // Een project uit de Online Editor (de spelerpagina) stuurt zijn bestanden
+    // mee: andere .py-bestanden om te importeren, plaatjes en geluiden om te
+    // laden. Ze komen in een eigen map, die de werkmap wordt.
+    if (bericht.bestanden) {
+      try {
+        zetProjectKlaar(bericht.bestanden);
+      } catch (err) {
+        CURRENT_REQUEST = requestId;
+        post('error', { requestId, message: 'Je bestanden konden niet klaargezet worden: ' + String(err && err.message ? err.message : err) });
+        return;
+      }
+    }
     CURRENT_OFFSET = offset;
     CURRENT_INGEVOEGD = ingevoegd;
     CURRENT_REQUEST = requestId;

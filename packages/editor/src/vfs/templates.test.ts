@@ -44,3 +44,21 @@ describe('BUILTIN_TEMPLATES', () => {
     expect(web.files['over.html']).toContain('href="style.css"');
   });
 });
+
+describe('het startproject Python met play', () => {
+  const play = BUILTIN_TEMPLATES.find((t) => t.runnerId === 'play');
+
+  it('start met main.py en importeert uit een tweede bestand', () => {
+    // Zo ziet een leerling meteen dat een project meer bestanden kan hebben.
+    expect(play?.entry).toBe('main.py');
+    const imports = [...(play?.files['main.py'] ?? '').matchAll(/^from (\w+) import/gm)].map(
+      (m) => `${m[1]}.py`,
+    );
+    expect(imports.length).toBeGreaterThan(0);
+    for (const bestand of imports) expect(play?.files).toHaveProperty(bestand);
+  });
+
+  it('roept start_program aan, zoals in de lessen van play', () => {
+    expect(play?.files['main.py']).toContain('play.start_program()');
+  });
+});

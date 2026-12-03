@@ -9,6 +9,7 @@
     "./ProjectEditor": "./src/components/ProjectEditor/index.tsx",
     "./runners": "./src/runners/registry.ts",
     "./runners/types": "./src/runners/types.ts",
+    "./runners/play": "./src/runners/play/verbinding.ts",
     "./monaco": "./src/monaco/loader.ts",
     "./monaco-pane": "./src/monaco/MonacoPane.tsx",
     "./vfs/store": "./src/vfs/store.ts",

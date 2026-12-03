@@ -1,0 +1,148 @@
+/**
+ * De spelerpagina (/speler) speelt een project uit de Online Editor af: een
+ * project 'Python met play' met main.py en eventueel andere .py-bestanden,
+ * plaatjes en geluiden. De editor zet de pagina in een iframe en stuurt de
+ * bestanden met postMessage; de pagina laat ze draaien in dezelfde
+ * zandbak-iframe als de speeltuinen van play (engine.js, met de wheels en
+ * Pyodide van deze site).
+ *
+ * Hier staan de regels zonder DOM, zodat ze in node te testen zijn
+ * (protocol.test.ts). De pagina zelf staat in index.js.
+ */
+
+/** Elk bericht van en naar de editor draagt een `bron`, zodat geen van beide
+ * een bericht van iets anders op de pagina voor het zijne houdt. */
+export const VAN_EDITOR = 'coderius-editor';
+export const VAN_SPELER = 'coderius-speler';
+
+/** Waar de bestanden staan in Pyodide (zie zetProjectKlaar in engine.js). */
+export const PROJECTMAP = '/home/pyodide/project';
+
+/** Meer dan dit stuurt de pagina niet door: een project is een spel, geen archief. */
+export const MAX_BESTANDEN = 200;
+export const MAX_BYTES = 30 * 1024 * 1024;
+
+const LOKAAL = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * Alleen een editor op dezelfde host mag de speler aansturen: de cursussen van
+ * een vak staan onder één host (informatica.coderius.nl/ide/ en /play/). Bij
+ * `pnpm start` draait elke site op een eigen poort van localhost; die mogen
+ * elkaar ook.
+ * @param {string} herkomst de origin van het bericht
+ * @param {string} eigen de origin van de spelerpagina
+ */
+export function isVertrouwd(herkomst, eigen) {
+  if (typeof herkomst !== 'string' || typeof eigen !== 'string') return false;
+  if (herkomst === eigen) return true;
+  try {
+    const a = new URL(herkomst);
+    const b = new URL(eigen);
+    return LOKAAL.has(a.hostname) && LOKAAL.has(b.hostname) && a.protocol === b.protocol;
+  } catch {
+    return false;
+  }
+}
+
+/** Een pad in het project: relatief, met mappen, zonder `..` of vreemde tekens. */
+export function isGeldigPad(pad) {
+  if (typeof pad !== 'string' || pad.length === 0 || pad.length > 200) return false;
+  if (pad.startsWith('/') || pad.includes('\\') || pad.includes('\0')) return false;
+  return pad.split('/').every((deel) => deel !== '' && deel !== '.' && deel !== '..');
+}
+
+/** De bytes van een data:-URL (een plaatje of geluid uit de editor), of null. */
+export function bytesVanDataUrl(inhoud) {
+  const m = /^data:[^,]*;base64,/.exec(inhoud);
+  if (!m) return null;
+  const binair = atob(inhoud.slice(m[0].length));
+  const bytes = new Uint8Array(binair.length);
+  for (let i = 0; i < binair.length; i++) bytes[i] = binair.charCodeAt(i);
+  return bytes;
+}
+
+const IMPORT_PLAY = /^\s*(import\s+play\b|from\s+play\s+import\b)/m;
+const IMPORT_PYGAME = /^\s*(import\s+pygame\b|from\s+pygame\b)/m;
+
+/**
+ * Wat de zandbak moet draaien: de code van het startbestand, met wat de
+ * speeltuin van play er ook mee doet. Een programma met play dat
+ * `play.start_program()` vergeet, krijgt hem erbij (zoals in de speeltuin);
+ * een programma met alleen pygame krijgt een `await` in elke while-lus
+ * (`ensureAsync`), anders bevriest de pagina. Dat laatste geldt alleen voor
+ * het startbestand: een lus in een ander bestand blijft zoals hij is.
+ *
+ * Geeft `{ fout }` terug als het project niet te draaien is, anders de run.
+ * @param {unknown} bestanden pad -> tekst of data:-URL
+ * @param {unknown} entry het startbestand
+ * @param {(code: string) => { code: string, lineOffset: number, ingevoegd: number[] }} ensureAsync
+ * @returns {{ fout: string } | { code: string, mode: string, lineOffset: number, ingevoegd: number[], bestanden: Record<string, string | Uint8Array> }}
+ */
+export function maakRun(bestanden, entry, ensureAsync) {
+  if (!bestanden || typeof bestanden !== 'object' || Array.isArray(bestanden)) {
+    return { fout: 'Er kwamen geen bestanden mee.' };
+  }
+  const paden = Object.keys(bestanden);
+  if (paden.length > MAX_BESTANDEN) {
+    return {
+      fout: `Je project heeft ${paden.length} bestanden; de speler neemt er hoogstens ${MAX_BESTANDEN}.`,
+    };
+  }
+  if (typeof entry !== 'string' || !isGeldigPad(entry) || typeof bestanden[entry] !== 'string') {
+    return { fout: 'Het startbestand staat niet in je project.' };
+  }
+  if (!entry.endsWith('.py')) return { fout: `Het startbestand ${entry} is geen .py-bestand.` };
+
+  /** @type {Record<string, string | Uint8Array>} */
+  const uit = {};
+  let totaal = 0;
+  for (const pad of paden) {
+    const inhoud = bestanden[pad];
+    if (!isGeldigPad(pad)) return { fout: `De bestandsnaam ${pad} kan niet.` };
+    if (typeof inhoud !== 'string') return { fout: `${pad} is geen tekst en geen bestand.` };
+    const bytes = bytesVanDataUrl(inhoud);
+    totaal += bytes ? bytes.length : inhoud.length;
+    uit[pad] = bytes ?? inhoud;
+  }
+  if (totaal > MAX_BYTES) {
+    return { fout: 'Je project is groter dan 30 MB. Haal een paar grote bestanden weg.' };
+  }
+
+  const bron = bestanden[entry];
+  if (IMPORT_PLAY.test(bron)) {
+    const code = bron.includes('start_program') ? bron : `${bron}\nplay.start_program()`;
+    return { code, mode: 'play', lineOffset: 0, ingevoegd: [], bestanden: uit };
+  }
+  if (IMPORT_PYGAME.test(bron)) {
+    const { code, lineOffset, ingevoegd } = ensureAsync(bron);
+    return { code, mode: 'pygame', lineOffset, ingevoegd, bestanden: uit };
+  }
+  return { code: bron, mode: 'play', lineOffset: 0, ingevoegd: [], bestanden: uit };
+}
+
+/**
+ * Een melding zoals de leerling zijn bestanden kent: het startbestand heet in
+ * de zandbak `<jouw_code>` en de andere staan onder de projectmap.
+ * @param {string} tekst
+ * @param {string} entry
+ */
+export function netteMelding(tekst, entry) {
+  const regels = String(tekst)
+    .split('File "<jouw_code>"')
+    .join(`File "${entry}"`)
+    .split(`${PROJECTMAP}/`)
+    .join('')
+    .split('\n');
+  // De binnenkant van Pyodide (`File "/lib/python3…/_pyodide/…"`) staat
+  // boven elke fout en zegt de leerling niets: die regels en de code eronder
+  // vallen weg.
+  const uit = [];
+  let binnenkant = false;
+  for (const regel of regels) {
+    if (/^ {2}File "/.test(regel))
+      binnenkant = /^ {2}File "\/lib\/python[^"]*\/_pyodide\//.test(regel);
+    else if (!/^ {4}/.test(regel)) binnenkant = false;
+    if (!binnenkant) uit.push(regel);
+  }
+  return uit.join('\n');
+}
