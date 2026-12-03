@@ -118,12 +118,6 @@
 											<ExternalLink class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
 										</a>
 										<p class="text-xs text-muted-foreground">{r.cursus.description}</p>
-										{#if r.cursus.requires.length > 0 || r.cursus.werktIn.length > 0}
-											<p class="mt-1 text-xs">
-												Voorkennis:
-												{#each voorkennis(r.cursus) as v, i (v.label)}<span class="inline-flex items-baseline gap-1 whitespace-nowrap"><Merk id={v.id} class="size-3.5 self-center" />{#if v.url}<a href={v.url} target="_blank" rel="noopener noreferrer" class="underline-offset-2 hover:underline">{v.label}</a>{:else}{v.label}{/if}</span>{i < voorkennis(r.cursus).length - 1 ? ", " : ""}{/each}
-											</p>
-										{/if}
 										{#if hoortBij[r.cursus.id]}
 											<p class="mt-1 text-xs">
 												Hoort ook bij
@@ -143,6 +137,14 @@
 													{n.tentamen ? `${leerdoelen(n.aantal)}, tentamen` : leerdoelen(n.aantal)}
 												</span>
 											</a>
+											<!-- De voorkennis staat bij elk niveau, ook al is hij bij elk niveau van
+											     een cursus gelijk: een docent kijkt naar één niveau tegelijk. -->
+											{#if voorkennis(r.cursus).length > 0}
+												<p class="text-xs text-muted-foreground">
+													Voorkennis:
+													{#each voorkennis(r.cursus) as v, i (v.label)}<span class="inline-flex items-baseline gap-1 whitespace-nowrap text-foreground"><Merk id={v.id} class="size-3.5 self-center" />{#if v.url}<a href={v.url} target="_blank" rel="noopener noreferrer" class="underline-offset-2 hover:underline">{v.label}</a>{:else}{v.label}{/if}</span>{i < voorkennis(r.cursus).length - 1 ? ", " : ""}{/each}
+												</p>
+											{/if}
 											{#if n.anderen.length > 0}
 												<!-- Welk deel van de leerdoelen in een andere cursus geleerd wordt:
 												     grijs alleen in de cursus zelf, vol alleen in de andere cursus,
