@@ -22,6 +22,8 @@ const parse = await mdxParser();
 
 type Scherm = { tab: string; opTab: string; naam: string };
 type Opties = { eenScherm?: boolean; stapNaam?: boolean; volScherm?: boolean };
+type Les = { naam: string; bron: string; schermen: Scherm[] };
+type Cursus = { id: string; opties: Opties; lessen: Les[] };
 
 /** De keuzes van `lesTabs` in de config: `true`, of `{ stapNaam: true, … }`. */
 function optiesVan(config: string): Opties | null {
@@ -42,7 +44,7 @@ const bestanden = (map: string): string[] =>
         : [],
   );
 
-const cursussen = alleSiteMappen()
+const cursussen: Cursus[] = alleSiteMappen()
   .map(({ id, dir }: { id: string; dir: string }) => ({ id, map: join(ROOT, dir) }))
   .filter(({ map }: { map: string }) => existsSync(join(map, 'docusaurus.config.ts')))
   .flatMap(({ id, map }: { id: string; map: string }) => {
