@@ -116,6 +116,18 @@ describe('het overzicht van de niveaus', () => {
     expect(zonderLeerdoelen.map((c) => c.id)).toContain('linux');
   });
 
+  it('Webontwikkeling (HTML, CSS) hoort bij Fullstack niveau 1 en 2', () => {
+    // Vier leerdoelen van Fullstack wijzen ook naar de les in Webontwikkeling
+    // waar het HTML- en CSS-deel geleerd wordt: CSS koppelen, een afbeelding,
+    // links tussen pagina's en een formulier.
+    const fullstack = cursusNiveaus.find((r) => r.cursus.id === 'fullstack');
+    for (const id of ['1', '2']) {
+      const n = fullstack?.niveaus.find((x) => x.id === id);
+      expect(n?.anderen.find((a) => a.id === 'web')?.aantal).toBe(4);
+    }
+    expect(hoortBij.web?.map(bijNaam)).toEqual(['Fullstack (FastAPI) niveau 1 en 2']);
+  });
+
   it('hoortBij is het omgekeerde van de andere cursussen per niveau', () => {
     const heen = cursusNiveaus
       .flatMap((r) =>
