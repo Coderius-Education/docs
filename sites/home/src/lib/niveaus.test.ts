@@ -1,7 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { CURSUS_KLEUREN } from '@coderius/shared/huisstijl';
 import { leesLeerdoelen } from '@coderius/shared/leerdoelen';
 import { SITES, siteDir } from '@coderius/shared/sites';
 import { describe, expect, it } from 'vitest';
@@ -11,8 +10,6 @@ import {
   cursusNiveaus,
   heeftEigenLes,
   hoortBij,
-  kleurVan,
-  korteNaam,
   voorkennisVan,
   zonderLeerdoelen,
 } from './niveaus';
@@ -132,7 +129,7 @@ describe('het overzicht van de niveaus', () => {
 
   it('telt elk leerdoel één keer: alleen in de cursus zelf, of (ook) elders', () => {
     // Een leerdoel dat naar twee andere cursussen wijst, telt bij elk van die
-    // twee mee; de balk deelt naar verhouding (flex), dus hij blijft vol.
+    // twee mee, maar in eigen en elders één keer.
     for (const r of cursusNiveaus) {
       for (const n of r.niveaus) {
         expect(n.eigen + n.elders, `${r.cursus.id} niveau ${n.id}`).toBe(n.aantal);
@@ -142,22 +139,6 @@ describe('het overzicht van de niveaus', () => {
     }
     const godot = cursusNiveaus.find((r) => r.cursus.id === 'godot');
     for (const n of godot?.niveaus ?? []) expect(n.eigen).toBe(n.aantal);
-  });
-
-  it('kleurt een andere cursus met zijn eigen kleur uit de huisstijl, in licht en donker', () => {
-    // De kleur hoort bij de cursus, niet bij de plek in de balk: Python is
-    // overal blauw, ook waar het de tweede andere cursus is.
-    for (const r of cursusNiveaus) {
-      for (const n of r.niveaus) {
-        for (const a of n.anderen) {
-          expect(a.kleur).toEqual({
-            licht: CURSUS_KLEUREN[a.id].licht.primary,
-            donker: CURSUS_KLEUREN[a.id].donker.primary,
-          });
-        }
-      }
-    }
-    expect(() => kleurVan('bestaat-niet')).toThrow();
   });
 
   it('Linux hoort bij Fullstack niveau 3, en staat bij de cursussen zonder eigen leerdoelen', () => {
@@ -256,11 +237,6 @@ describe('het overzicht van de niveaus', () => {
           ).toContain(n);
       }
     }
-  });
-
-  it('noemt de cursus zonder wat er tussen haakjes staat', () => {
-    expect(korteNaam('Fullstack (FastAPI)')).toBe('Fullstack');
-    expect(korteNaam('Coderius Play')).toBe('Coderius Play');
   });
 
   it('een leerdoel uit de eigen cursus of zonder site:-link telt niet als andere cursus', () => {

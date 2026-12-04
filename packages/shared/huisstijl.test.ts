@@ -260,15 +260,4 @@ describe('de homepage van elke cursus past in één scherm', () => {
     }
     expect(fout).toEqual([]);
   });
-
-  it('de types in index.d.ts noemen precies wat index.js exporteert', () => {
-    // De homepage leest de kleuren via @coderius/shared/huisstijl met deze
-    // types. Een export die erbij komt of weggaat, hoort ook in de types.
-    const dts = fs.readFileSync(path.join(__dirname, 'huisstijl', 'index.d.ts'), 'utf8');
-    const getypt = [...dts.matchAll(/^export const (\w+)/gm)].map((m) => m[1]).sort();
-    expect(getypt).toEqual(Object.keys(require('./huisstijl')).sort());
-    for (const [id, k] of Object.entries(CURSUS_KLEUREN) as [string, Record<string, object>][]) {
-      expect(Object.keys(k).sort(), id).toEqual(['donker', 'licht']);
-    }
-  });
 });

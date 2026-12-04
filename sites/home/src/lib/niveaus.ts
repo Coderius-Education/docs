@@ -1,4 +1,3 @@
-import { CURSUS_KLEUREN, GRIJS } from '@coderius/shared/huisstijl';
 import { SITES_BY_ID, normalizeUrl, siteDir } from '@coderius/shared/sites';
 import { type Activity, curriculum, werktInVan } from './Curriculum';
 
@@ -37,28 +36,6 @@ export interface AndereCursus {
   alleen: number;
   /** Leerdoelen die de cursus zelf ook leert, met een les in die cursus erbij. */
   ook: number;
-  /** De kleur van die cursus uit de huisstijl, voor zijn deel van de balk. */
-  kleur: Kleur;
-}
-
-/** Een kleur in licht en in donker thema. */
-export interface Kleur {
-  licht: string;
-  donker: string;
-}
-
-/**
- * Het eigen deel van de balk is grijs: de kleur is voor wat uit een andere
- * cursus komt, daar gaat de balk over. Grijs 500 haalt in licht thema niet
- * 3:1 tegen wit; de aantallen staan er daarom ook als tekst bij.
- */
-export const EIGEN_KLEUR: Kleur = { licht: GRIJS['500'], donker: GRIJS['600'] };
-
-/** De primary van een cursus uit de huisstijl (packages/shared/huisstijl). */
-export function kleurVan(id: string): Kleur {
-  const k = CURSUS_KLEUREN[id];
-  if (!k) throw new Error(`De huisstijl heeft geen kleur voor ${id}`);
-  return { licht: k.licht.primary, donker: k.donker.primary };
 }
 
 /** De cursussen buiten deze waar een concept geleerd wordt (uit zijn `les`). */
@@ -153,7 +130,6 @@ export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
             aantal: alleen + ook,
             alleen,
             ook,
-            kleur: kleurVan(ander),
           };
         }),
       };
@@ -210,11 +186,6 @@ export function bijNaam(h: HoortBij): string {
   const ids = h.niveaus.map((n) => n.id);
   const lijst = ids.length > 1 ? `${ids.slice(0, -1).join(', ')} en ${ids.at(-1)}` : ids[0];
   return `${h.cursus.label} niveau ${lijst}`;
-}
-
-/** De naam van een cursus zonder wat er tussen haakjes staat: "Fullstack (FastAPI)" wordt "Fullstack". */
-export function korteNaam(label: string): string {
-  return label.replace(/\s*\([^)]*\)$/, '');
 }
 
 /** Een cursus of een deel ervan dat je voor een niveau al moet kennen. */
