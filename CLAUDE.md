@@ -268,8 +268,8 @@ zes delen en een build die 17 tot 26 s wachtten, en 174 s, waarin de jobs van
 `voorraad` wachtten. De regel: wat er over is naast de lange jobs, de builds
 en de delen die direct meten, en nooit minder dan de helft. Bij één les zijn
 dat er veertien van de vijftien (gemeten: de vijftiende begon 16 s later, en
-`cross-links` wachtte er niet op), bij python en algoritmes zeven van de
-veertien. Daarmee twee runs: 166 en 178 s, waarin hooguit één deel wachtte
+`cross-links` wachtte er niet op; met meesterproef erbij zijn het er
+veertien van de zestien), bij python en algoritmes zeven van de veertien. Daarmee twee runs: 166 en 178 s, waarin hooguit één deel wachtte
 (16 s). De ondergrens is er voor een lege cache: dan bouwt elke job van
 `voorraad` zijn cursus zelf. Met precies wat er over was (vier tegelijk)
 waren veertien builds pas na 222 s klaar, wachtte `cross-links` daarop en
@@ -341,7 +341,8 @@ runner: twintig, precies wat GitHub tegelijk geeft. Met `tekst` erbij wachtte
 meten van de schermen. `tekst` telt niet mee voor de check `build` en wacht
 daarom zelf (`ci-poort.test.ts`, dat ook eist dat er na `plan` geen lange job
 bij komt). Met een zeventiende cursus wacht er weer een build: laat dan de
-kortste job wachten, of neem het verlies. Gemeten in vier volle runs: geen
+kortste job wachten, of neem het verlies. Meesterproef is die zeventiende, en
+het verlies is genomen: zijn build is de kortste van allemaal. Gemeten in vier volle runs: geen
 build wachtte meer (hoogstens 6 s), de matrix was klaar na 76 tot 90 s
 (mediaan 82, was 94) en de tweede golf begon na 79 tot 93 s (mediaan 85, was
 101). De prijs: in een smalle run staan de meldingen van `tekst` er een halve

@@ -225,10 +225,11 @@ describe('voorraadTegelijk: niet meer jobs van voorraad dan er op de runners pas
     const aantal = voorraadSites(p).length;
     expect(aantal).toBeGreaterThan(10);
     // Eén build en één deel naast de lange jobs: er is ruimte voor veertien.
-    // Van de vijftien ongewijzigde cursussen wacht er dus hooguit één.
+    // Van de zestien ongewijzigde cursussen wachten er dus hooguit twee (één
+    // tot meesterproef de zeventiende cursus werd; zie Incrementele CI).
     const vrij = TEGELIJK - LANGE_JOBS - 1 - 1;
     expect(voorraadTegelijk(p, deel('python'))).toBe(Math.min(aantal, vrij));
-    expect(aantal - vrij).toBeLessThanOrEqual(1);
+    expect(aantal - vrij).toBeLessThanOrEqual(2);
   });
 
   // Precies wat er over is, was vier tegelijk. Bij een lege cache bouwt elke
@@ -271,9 +272,11 @@ describe('voorraadTegelijk: niet meer jobs van voorraad dan er op de runners pas
     const delen = sites.flatMap((id) => deel(id, 3));
     expect(schermenDirect(p, delen)).toBe(false);
     const aantal = voorraadSites(p).length;
-    // Negen cursussen in de voorraad en negen runners vrij: alle tegelijk.
-    expect(TEGELIJK - LANGE_JOBS - sites.length).toBeGreaterThanOrEqual(aantal);
-    expect(voorraadTegelijk(p, delen)).toBe(aantal);
+    // Naast de lange jobs en de zeven builds zijn er negen runners vrij, en
+    // die krijgt de voorraad allemaal: de 21 delen tellen niet mee.
+    const vrij = TEGELIJK - LANGE_JOBS - sites.length;
+    expect(voorraadTegelijk(p, delen)).toBe(Math.min(aantal, vrij));
+    expect(voorraadTegelijk(p, delen)).toBe(voorraadTegelijk(p, []));
   });
 
   it('de meting zelf veranderd: geen builds, elke cursus uit de voorraad en zoveel mogelijk tegelijk', () => {
