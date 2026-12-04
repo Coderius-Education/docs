@@ -56,6 +56,11 @@ type Props = {
    *  rij opdrachten alleen het nummer ("5.7.b"). Een schermlezer en de knop
    *  Volgende houden het label. */
   kort?: string;
+  /** Wat er op het tabblad staat bij een opdracht met een naam: het nummer met
+   *  de naam ("2 Lange namen"), als de rij daarmee op één regel past. Het
+   *  label ("Opdracht 2") blijft voor de knop Volgende, en een schermlezer
+   *  hoort de hele kop. */
+  toon?: string;
   /** Wat de leerling in dit tabblad doet (werkvormen.json): het icoon op het
    *  tabblad. De docentenhandleiding legt de iconen uit. */
   werkvorm?: string;
@@ -339,7 +344,9 @@ function Rij({ niveau, children }: { niveau: Niveau; children?: ReactNode }): Re
           // Een stap in een volle rij staat ingekort op zijn knop: dan
           // zegt de titel hoe hij voluit heet.
           title={t.label !== t.titel ? t.titel : niveau === 'stap' ? t.label : undefined}
-          aria-label={t.kort ? t.label : undefined}
+          // Op het tabblad van een opdracht staat "2 Lange namen"; het icoon
+          // dat zegt dat het een opdracht is, ziet een schermlezer niet.
+          aria-label={t.kort ? t.label : t.toon ? t.titel : undefined}
           onClick={() => kies(t.id)}
         >
           {niveau === 'stap' && <span className={styles.stapNummer}>{i + 1}</span>}
@@ -349,7 +356,7 @@ function Rij({ niveau, children }: { niveau: Niveau; children?: ReactNode }): Re
           {niveau === 'stap' ? (
             <span className={styles.stapLabel}>{t.kort ?? t.label}</span>
           ) : (
-            (t.kort ?? t.label)
+            (t.kort ?? t.toon ?? t.label)
           )}
         </button>
       ))}

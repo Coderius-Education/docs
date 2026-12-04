@@ -29,7 +29,9 @@ Je hebt altijd alle drie nodig:
 2. Een **Body** voor de positie en massa
 3. Een **Shape** voor de vorm (en dus botsingen)
 
-### Space
+### Space en Body
+
+#### Space
 
 {/* draaien: compleet programma, alleen zonder speeltuin */}
 ```python
@@ -40,7 +42,7 @@ space.gravity = (0, 500)
 ```
 De Space is de wereld. Met `gravity` stel je de zwaartekracht in. `(0, 500)` trekt naar beneden (in pygame gaat de y-as naar beneden).
 
-### Body
+#### Body
 
 ```python
 bal_body = pymunk.Body(1, pymunk.moment_for_circle(1, 0, 20))
@@ -48,7 +50,9 @@ bal_body.position = (400, 50)
 ```
 Een Body heeft een **massa** (het eerste getal, hier `1`) en een **moment** (hoe makkelijk het object draait). Met `moment_for_circle` laat je pymunk het moment berekenen.
 
-### Shape
+### Shape en step
+
+#### Shape
 
 ```python
 bal_shape = pymunk.Circle(bal_body, 20)
@@ -56,7 +60,7 @@ space.add(bal_body, bal_shape)
 ```
 Een Shape is de vorm die aan een Body vastzit. Hier maken we een cirkel met straal `20`. Daarna voeg je alles toe aan de Space.
 
-### De fysica laten draaien
+#### De fysica laten draaien
 
 ```python
 space.step(1 / 60)

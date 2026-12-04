@@ -8,7 +8,7 @@
   ]}
 />
 
-Een endpoint is een URL waarop je server reageert.
+Een endpoint is een adres waarop je server reageert, met de functie die dan draait.
 
 ## main.py aanmaken
 
@@ -92,6 +92,21 @@ Python niet kent, zet hij een kronkel, en in het tabblad **Problems**
 (Problemen) onderaan staat wat er mis is. Ga met je muis op de kronkel staan om
 de uitleg te lezen.
 :::
+
+## Een endpoint in vier delen
+
+Je hebt nu twee endpoints, en ze zijn op dezelfde manier gebouwd. Elk endpoint dat je nog schrijft, heeft deze vier delen:
+
+| Deel | Bij `/info` | Wat het zegt |
+|---|---|---|
+| Soort verzoek | `@app.get` | De browser vraagt iets op: je typt een adres in of klikt op een link. |
+| Pad | `("/info")` | Het stuk van het adres na `127.0.0.1:8000`. |
+| Functie | `async def info():` | Wat je server doet als zo'n verzoek binnenkomt. |
+| Antwoord | `return {…}` | Wat de browser terugkrijgt. |
+
+Wat de browser naar je server stuurt, heet een verzoek. De eerste twee delen zeggen bij welk verzoek je functie draait, de laatste twee wat er dan gebeurt.
+
+Twee van de vier krijgen later meer keuzes. Een formulier stuurt een ander soort verzoek, en daar hoort `@app.post` bij. En het antwoord is nu JSON, maar kan ook een pagina zijn. Alle keuzes staan bij elkaar op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij), om later op terug te komen.
 
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>

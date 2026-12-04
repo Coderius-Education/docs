@@ -46,7 +46,7 @@ async def dubbel(getal: int):
 
 Op `/dubbel?getal=4` krijg je `{"dubbel":8}`. Op `/dubbel?getal=vier` krijg je weer een 422, nu met `"type":"int_parsing"`: `vier` is geen getal, en FastAPI weigert het voordat jouw functie draait. Wat er gebeurt als je `str` laat staan, zie je in opdracht 3.
 
-## Pad of vraagteken?
+#### Pad of vraagteken?
 
 Allebei halen ze een waarde uit de URL. Websites verdelen het meestal zo:
 

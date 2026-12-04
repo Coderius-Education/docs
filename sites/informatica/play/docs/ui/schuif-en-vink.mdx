@@ -18,7 +18,7 @@ Een knop kent maar twee toestanden: geklikt of niet. Voor instellingen met een *
 
 <PygbagRunner code={`import play
 
-cirkel = play.new_circle(color='seagreen', y=80)
+cirkel = play.new_circle(color='seagreen', y=80, radius=50)
 schuif = play.new_slider(min_value=10, max_value=100, value=50, y=-120)
 
 @schuif.when_changed
@@ -32,7 +32,7 @@ def grootte_veranderd(waarde):
 ```python showLineNumbers
 import play
 
-cirkel = play.new_circle(color='seagreen', y=80)
+cirkel = play.new_circle(color='seagreen', y=80, radius=50)
 schuif = play.new_slider(min_value=10, max_value=100, value=50, y=-120)
 
 @schuif.when_changed
@@ -41,7 +41,7 @@ def grootte_veranderd(waarde):
 ```
 
 <Regel n={4}>
-De schuifbalk loopt van 10 tot 100 en begint op 50. Die 50 is dus ook meteen de startgrootte van de cirkel.
+De schuifbalk loopt van 10 tot 100 en begint op 50, net als de `radius` van de cirkel op regel 3. Zonder `radius=50` begon de cirkel op 100 en sprong hij bij de eerste beweging van de schuif ineens naar de helft.
 </Regel>
 
 <Regel n={6}>
@@ -90,7 +90,7 @@ Maak een cirkel die naar rechts beweegt en aan de linkerkant weer opnieuw begint
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Gebruik `@play.repeat_forever` voor de beweging en lees daarbinnen `schuif.value` uit. Is de cirkel voorbij `x = 300`, zet hem dan terug op `x = -300`.
+Gebruik `@play.repeat_forever` voor de beweging en lees daarbinnen `schuif.value` uit. Het scherm loopt van `x = -400` tot `x = 400`. Is de cirkel voorbij `x = 420` (helemaal uit beeld), zet hem dan terug op `x = -420`, net links buiten beeld.
 
 </details>
 
@@ -108,8 +108,8 @@ schuif = play.new_slider(
 @play.repeat_forever
 def beweeg():
     cirkel.x = cirkel.x + schuif.value
-    if cirkel.x > 300:
-        cirkel.x = -300
+    if cirkel.x > 420:
+        cirkel.x = -420
 ```
 
 <PygbagRunner code={`import play
@@ -122,8 +122,8 @@ schuif = play.new_slider(
 @play.repeat_forever
 def beweeg():
     cirkel.x = cirkel.x + schuif.value
-    if cirkel.x > 300:
-        cirkel.x = -300`} height={340} />
+    if cirkel.x > 420:
+        cirkel.x = -420`} height={340} />
 
 Hier is geen `when_changed` nodig: de beweging leest de waarde elk frame zelf uit. Staat de schuif op 0, dan staat de cirkel stil.
 

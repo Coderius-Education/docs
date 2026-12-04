@@ -1,6 +1,6 @@
 // Meet per les en per tabblad of het op één scherm past.
 //
-//   node scripts/meet-les-tabs.mjs [site-id] [--json] [--les=<stuk van het pad>] [--tegelijk=4] [--deel=1/1] [--klik] [--open] [--verborgen-balken] [--vaste-wacht] [--met-python] [--profiel] [--bronnen=changed.json] [--streng]
+//   node scripts/meet-les-tabs.mjs [site-id] [--json] [--les=<stuk van het pad>] [--tegelijk=4] [--deel=1/1] [--klik] [--open] [--verborgen-balken] [--lijst-dicht] [--vaste-wacht] [--met-python] [--profiel] [--bronnen=changed.json] [--streng]
 //
 // De les-tabbladen (packages/shared/plugins/les-tabs.js) halen de lange
 // pagina weg, maar een tabblad met een oefenveld of veel theorie kan nog
@@ -166,6 +166,7 @@ const MIN_EDITOR = 6;
 const KLEINSTE_EDITOR = 5;
 const OPEN = argumenten.includes('--open');
 const VERBORGEN_BALKEN = argumenten.includes('--verborgen-balken');
+const LIJST_DICHT = argumenten.includes('--lijst-dicht');
 const STRENG = argumenten.includes('--streng');
 const BRONNEN = waarden('bronnen')[0];
 const BUILD = resolve(join(siteDir(SITE), 'build'));
@@ -728,6 +729,21 @@ async function meetNaOpen(pagina, paneel, id) {
  * dan viel de meting van de hele cursus om. Een les die twee keer niet laadt,
  * is een fout.
  */
+/**
+ * De lijst met lessen links inklappen (`--lijst-dicht`). De les is dan 255
+ * pixels breder: tekst breekt minder af, maar een plaatje of een veld dat met
+ * de breedte meegroeit, kan hoger worden. Op een telefoon is er geen knop.
+ */
+async function klapLijstIn(pagina) {
+  const knop = pagina.locator('button[class*="collapseSidebarButton"]').first();
+  if ((await knop.count()) === 0 || !(await knop.isVisible())) return;
+  await knop.evaluate((el) => el.click());
+  await pagina
+    .locator('[class*="expandButton"]')
+    .first()
+    .waitFor({ state: 'visible', timeout: 5000 });
+}
+
 async function laad(scherm, les) {
   for (let poging = 1; ; poging++) {
     const context = await nieuweContext(scherm);
@@ -735,6 +751,7 @@ async function laad(scherm, les) {
     volgAanvragen(pagina);
     try {
       await pagina.goto(`${adres}${les}`);
+      if (LIJST_DICHT) await klapLijstIn(pagina);
       return { context, pagina };
     } catch (fout) {
       await context.close();

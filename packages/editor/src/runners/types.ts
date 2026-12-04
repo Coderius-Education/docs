@@ -70,6 +70,9 @@ export interface Runner {
   stop?(): Promise<void>;
   dispose(): void;
   PreviewComponent?: React.ComponentType<RunnerHostProps>;
+  // Hoe de host het paneel van PreviewComponent noemt; zonder: Voorbeeld
+  // (van een website). Play noemt het Spel.
+  readonly previewLabel?: string;
   ControlsComponent?: React.ComponentType<RunnerHostProps>;
   // Optionele invoerregel onder de console (bijv. REPL-commando's typen).
   InputComponent?: React.ComponentType<RunnerHostProps>;

@@ -10,13 +10,9 @@ import drieHoeken from './blokken/servo-drie-hoeken.json';
 
 De arm van je Golfbot beweegt straks met een **servo**: een motortje dat naar een stand draait die jij kiest, en daar blijft staan. Die arm bouw je pas later van Lego. Nu test je de servo los, op tafel.
 
-:::tip
-Steek een losse Lego-as in het gat van de servo. Dan zie je goed hoe ver het asje draait.
-:::
-
 ## Aansluiten
 
-Zet je robot uit met de knop **ON/OFF**. Sluit de servo aan op de rij van **D9** op het [shield](site:robotica/golfbot/microcontroller):
+Haal de usb-kabel uit je robot en zet **ON/OFF** op OFF. Sluit de servo aan op de rij van **D9** op het [shield](site:robotica/golfbot/microcontroller):
 
 ![Uitsnede van het schema: de servo rechtsonder, met de bruine draad naar GND, de rode naar 5V en de oranje naar het signaal van D9 op het shield.](@site/static/fritzing/golfbot_servo.png)
 
@@ -26,9 +22,11 @@ Zet je robot uit met de knop **ON/OFF**. Sluit de servo aan op de rij van **D9**
 | rood | 5V |
 | oranje | het signaal van **D9** |
 
-Het signaal van **D9** is het pinnetje het dichtst bij de naam D9. Zit alles vast? Zet je robot dan weer aan met **ON/OFF**.
+Het signaal van **D9** is het pinnetje het dichtst bij de naam D9. Zit alles vast? Steek de usb-kabel er dan weer in en zet **ON/OFF** op ON.
 
 ## Graden
+
+### Wat zijn graden?
 
 Een servo draait een halve cirkel. Die halve cirkel is verdeeld in 180 stukjes: **graden**. Je schrijft dat met een klein rondje, zoals 90°.
 
@@ -40,7 +38,7 @@ Een servo draait een halve cirkel. Die halve cirkel is verdeeld in 180 stukjes: 
 
 Alles daartussen kan ook, zoals 45° of 135°.
 
-### Probeer het
+### Schuif zelf
 
 Probeer het hier. Sleep de schuif of typ een getal bij **Servo 9 op**, en kijk waar het asje heen draait. Op je eigen servo kan 0° ook rechts liggen: dat hangt ervan af hoe hij op tafel ligt.
 
@@ -52,9 +50,13 @@ Probeer het hier. Sleep de schuif of typ een getal bij **Servo 9 op**, en kijk w
 
 Voor de servo begin je een nieuw programma. Wil je het programma van de sensor bewaren, kies dan in het menu **Mijn projecten** de knop **Opslaan als ...**, typ een naam en klik op **Opslaan**. Je laptop bewaart het dan als bestand. Haal daarna de oude blokken weg: sleep **herhaal voor altijd** uit het Leaphy-blok naar de groepen links. Alles wat erin zit gaat mee, en het Leaphy-blok blijft staan.
 
-### Het servo-blok
+#### Het servo-blok
 
 Het blok **Servo 9 op 90** uit de groep **Actuatoren** zet de servo op pin 9 in de stand van 90 graden. Als je het blok pakt, staat er eerst **Servo 2 op 90**. Klik op de 2 en kies **9**: daar zit je servo.
+
+:::tip
+Steek een losse Lego-as in het gat van de servo. Dan zie je goed hoe ver het asje draait.
+:::
 
 ### Voorspel
 
@@ -72,7 +74,7 @@ Het asje draait naar 0°, wacht een seconde, draait naar 90°, wacht weer een se
   </Uitleg>
 </Voorspel>
 
-Klik op **Upload naar robot** en kijk of je voorspelling klopt.
+Bouw het programma daarna na: **herhaal voor altijd** in het Leaphy-blok, en daarin om en om twee keer **Servo** en twee keer **duurt**. Klik dan op **Upload naar robot** en kijk of je voorspelling klopt.
 
 ## Probeer het zelf
 
@@ -106,7 +108,7 @@ Begin met het programma van Heen en weer. Wat moet erbij, en welke getallen vera
 
 **Oorzaak:** er zit iets in de weg, zodat het asje niet verder kan. Of de servo moet naar een stand waar hij niet komt: veel servo's zitten bij 0° en 180° al tegen hun eind aan, en blijven dan zoemen.
 
-**Oplossing:** kijk of de Lego-as ergens tegenaan zit. Zoemt hij alleen bij 0° of 180°, probeer dan 10° en 170°. Gebruik dat getal dan ook in de volgende lessen, overal waar 0 of 180 staat. Wordt de servo warm, zet je robot dan meteen uit en zoek wat het asje tegenhoudt. Draai het asje ook nooit met de hand terwijl de robot aan staat: daar kunnen de tandwieltjes in de servo kapot van gaan.
+**Oplossing:** kijk of de Lego-as ergens tegenaan zit. Zoemt hij alleen bij 0° of 180°, probeer dan 10° en 170°. Gebruik dat getal dan ook in de volgende lessen, overal waar 0 of 180 staat. Wordt de servo warm, haal dan meteen de usb-kabel eruit, zet ON/OFF op OFF en zoek wat het asje tegenhoudt. Draai het asje ook nooit met de hand terwijl de usb-kabel erin zit: daar kunnen de tandwieltjes in de servo kapot van gaan.
 
 **Zelf vinden:** haal alles van de as af. Draait de servo dan wel? Dan zat er iets in de weg.
 
@@ -151,5 +153,3 @@ Een kwart cirkel. Van 0° tot 180° is een halve cirkel. Van 0° tot 90° is de 
 
   </Uitleg>
 </Voorspel>
-
-Draait het asje? Dan laat je de servo nu [slaan als hij een bal ziet](site:robotica/golfbot/bal-slaan).

@@ -9,9 +9,18 @@ interface UploadZoneProps {
   onError: (message: string) => void;
   busy: boolean;
   setBusy: (busy: boolean) => void;
+  /** De docentweergave: die bewaart de upload, dus video meteen inlezen. */
+  docent?: boolean;
 }
 
-export function UploadZone({ config, onLoaded, onError, busy, setBusy }: UploadZoneProps) {
+export function UploadZone({
+  config,
+  onLoaded,
+  onError,
+  busy,
+  setBusy,
+  docent = false,
+}: UploadZoneProps) {
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -24,6 +33,11 @@ export function UploadZone({ config, onLoaded, onError, busy, setBusy }: UploadZ
           classify: config.classify,
           textKinds: config.textKinds,
           imageKinds: config.imageKinds,
+          videoKinds: config.videoKinds,
+          videoInGeheugen: docent,
+          isBibliotheek: config.bibliotheek
+            ? (pad) => config.bibliotheek?.(pad, '') ?? false
+            : undefined,
         });
         onLoaded(files, warnings, losseBestanden);
       } catch (err) {
@@ -32,7 +46,7 @@ export function UploadZone({ config, onLoaded, onError, busy, setBusy }: UploadZ
         setBusy(false);
       }
     },
-    [config, onLoaded, onError, setBusy],
+    [config, onLoaded, onError, setBusy, docent],
   );
 
   const handleFileInputChange = useCallback(
@@ -110,8 +124,11 @@ export function UploadZone({ config, onLoaded, onError, busy, setBusy }: UploadZ
         ref={folderInputRef}
         type="file"
         multiple
-        // @ts-expect-error -- niet-standaard attribuut, wel breed ondersteund voor mapselectie
-        webkitdirectory=""
+        // Niet-standaard attribuut, wel breed ondersteund voor mapselectie.
+        // Als los object: @types/react kent het pas vanaf 19.3.3. Als gewoon
+        // attribuut keurt een oudere versie het af, en met @ts-expect-error
+        // erboven een nieuwere (de aanwijzing is dan overbodig).
+        {...({ webkitdirectory: '' } as Record<string, string>)}
         className={styles.hiddenInput}
         onChange={handleFileInputChange}
         // De knoppen erboven openen dit veld; zelf is het onzichtbaar. Zonder

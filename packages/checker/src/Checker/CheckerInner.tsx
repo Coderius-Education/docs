@@ -8,6 +8,7 @@ import {
   databaseNaam,
   geheugenOpslag,
   gekozenMoeilijkheid,
+  herindeel,
   nieuwId,
   pdfNaamMetLeerling,
 } from '../beoordelingen';
@@ -311,12 +312,12 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
         return;
       }
       const { beoordeling, project } = gevonden;
-      toonProject(project.files, project.warnings, project.losseBestanden);
+      toonProject(herindeel(project.files, config), project.warnings, project.losseBestanden);
       setPdfKlaarVoor(null);
       zetActief(beoordeling.id);
       setNaamVeld(beoordeling.naam);
     },
-    [toonProject, zetActief],
+    [config, toonProject, zetActief],
   );
 
   const sluitRapport = useCallback(() => {
@@ -456,6 +457,7 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
           onError={handleError}
           busy={busy || exporting}
           setBusy={setBusy}
+          docent={isDocent}
         />
         {/* De leerlingpagina zegt dit zelf, in zijn lestekst; de docentpagina
             heeft geen lestekst, en daar uploadt iemand het werk van anderen. */}
@@ -480,6 +482,7 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
             <FileStats report={report} config={config} />
             {ideButton}
           </div>
+          {files && <PhotoStrip files={files} config={config} variant="leerling" />}
           <Samenhang fouten={report.samenhang ?? []} onToonPlekken={toonPlekken} />
           {ideError && (
             <p className={`${styles.error} ${styles.noPrint}`} role="alert">

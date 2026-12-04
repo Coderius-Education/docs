@@ -1,7 +1,7 @@
 /**
  * Eigen stijlen van onderzoek, geladen na de gedeelde huisstijl-CSS. Kleuren
- * en letters komen uit packages/shared/huisstijl; hier staan alleen de
- * handout- en printregels van de werkvormen.
+ * en letters komen uit packages/shared/huisstijl; hier staan de handout- en
+ * printregels van de werkvormen, en onderaan de tabellen op een telefoon.
  */
 
 /**
@@ -252,6 +252,30 @@
   width: 17%;
 }
 
+/* Kennisleer op één vel: een kolom voor de stroming en een smalle voor de
+   letter van het begrip, de rest voor het kernidee (stap 2). */
+.eerste-smal.vier-kolommen thead th:nth-child(2) {
+  width: 17%;
+}
+
+.eerste-smal.vier-kolommen thead th:nth-child(3) {
+  width: 9%;
+}
+
+/* Een uitspraak met een smal vak voor de letter en een voor de stroming of
+   persoon (stap 5). */
+.eerste-smal.eerste-breder thead th:first-child {
+  width: 24%;
+}
+
+.uitspraak-breed thead th:first-child {
+  width: 69%;
+}
+
+.uitspraak-breed thead th:nth-child(2) {
+  width: 9%;
+}
+
 @media print {
   .werkblad-dicht {
     --schrijfruimte: 1.5cm;
@@ -277,6 +301,18 @@
 
   .werkblad-dicht .wie-smal {
     --schrijfruimte: 1.5cm;
+  }
+
+  /* Kennisleer op één vel: een regel handschrift per vak, zodat drie
+     tabellen op de voorkant passen. Na wie-smal:
+     stap 1 heeft die klasse ook. */
+  .werkblad-dicht .rij-laag {
+    --schrijfruimte: 0.9cm;
+  }
+
+  /* Twee regels handschrift: een argument in stap 1. */
+  .werkblad-dicht .rij-midden {
+    --schrijfruimte: 1.2cm;
   }
 
   .werkblad-dicht > h2 {
@@ -332,6 +368,67 @@
   min-height: 3.6cm;
 }
 
+/* Kleinere kaartjes met een zin erop, in drie kolommen (werkvorm Welk deel?):
+   zo passen zes naamkaartjes en twintig zinnen op één A4. */
+.kaartjesvel-drie {
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0.4rem 0;
+}
+
+.kaartjesvel-drie .kaartje {
+  min-height: 2cm;
+  gap: 0.1rem;
+  padding: 1.2rem 0.6rem 0.4rem;
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.kaartjesvel-drie .kaartje-naam {
+  min-height: 1.4cm;
+  padding: 0.4rem 0.6rem;
+}
+
+/* Op papier vullen de kaartjes het vel: iets grotere letters en hogere
+   kaartjes, zodat er onder de laatste rij geen kwart A4 leeg blijft. */
+@media print {
+  .kaartjesvel-drie .kaartje {
+    min-height: 2.15cm;
+    font-size: 10pt;
+  }
+
+  .kaartjesvel-drie .kaartje-naam {
+    min-height: 1.5cm;
+  }
+}
+
+/* Meer schrijfruimte per rij (werkvorm Het skelet van je profielwerkstuk):
+   een paar regels per onderdeel van het eigen werkstuk. Twee klassen, zodat
+   het ook de printregel van invulschema-kort wint. */
+.invulschema.ruimte-groot {
+  --schrijfruimte: 4.6cm;
+}
+
+/* Op papier is de kolom om in te schrijven de breedste: de vraag erin neemt
+   dan minder regels, en er blijft meer ruimte over. */
+@media print {
+  .ruimte-groot thead th:last-child {
+    width: 46%;
+  }
+}
+
+.invulschema.ruimte-middel {
+  --schrijfruimte: 2.3cm;
+}
+
+/* Een tabel van precies de breedte van het vel verloor op papier zijn
+   rechterrand: de helft van die lijn valt buiten de bladspiegel. */
+@media print {
+  .markdown .ruimte-groot table,
+  .markdown .ruimte-middel table {
+    width: calc(100% - 2px) !important;
+  }
+}
+
 .kaartje-label {
   position: absolute;
   top: 0.4rem;
@@ -383,5 +480,33 @@
   .toetskaart th,
   .toetskaart td {
     padding: 0.25rem 0.5rem;
+  }
+}
+
+/**
+ * Tabellen op een telefoon
+ * ------------------------
+ * Een tabel van drie of vier kolommen tekst (de onderdelen van het
+ * profielwerkstuk, zo niet / zo wel) was op 390 pixels breder dan het scherm,
+ * en de laatste kolom viel buiten beeld zonder dat iets dat zei. Kleinere
+ * letters en minder opvulling helpen elke tabel; afbreken binnen een woord
+ * alleen de cellen van een tabel met hooguit vier kolommen, en nooit een kop of
+ * de eerste kolom: in de literatuurmatrix (zes kolommen) brak het eerst
+ * "slaap t" en "Pa- ra- gra af". Een bredere tabel schuift binnen zijn eigen
+ * blok, zoals Infima hem neerzet.
+ */
+@media screen and (max-width: 600px) {
+  .markdown table {
+    font-size: 0.82rem;
+  }
+
+  .markdown table th,
+  .markdown table td {
+    padding: 0.35rem 0.45rem;
+    hyphens: auto;
+  }
+
+  .markdown table:not(:has(tr > :nth-child(5))) td:not(:first-child) {
+    overflow-wrap: anywhere;
   }
 }

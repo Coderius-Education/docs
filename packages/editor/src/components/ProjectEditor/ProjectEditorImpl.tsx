@@ -479,6 +479,8 @@ export default function ProjectEditorImpl({
 
   const runner = session.runner;
   const Preview = runner?.capabilities.preview ? runner.PreviewComponent : undefined;
+  // Voorbeeld is het woord voor een website; een spel van play heet Spel.
+  const previewLabel = runner?.previewLabel ?? 'Voorbeeld';
   const Input = runner?.InputComponent;
 
   return (
@@ -750,7 +752,7 @@ export default function ProjectEditorImpl({
 
           <section ref={uitvoerRef} className={styles.outputArea} aria-label="Uitvoer">
             <div className={clsx(styles.paneelKop, styles.uitvoerKop)}>
-              <span className={styles.paneelTitel}>{Preview ? 'Voorbeeld' : 'Uitvoer'}</span>
+              <span className={styles.paneelTitel}>{Preview ? previewLabel : 'Uitvoer'}</span>
               {uitvoerVol.kan && (
                 <BalkKnop
                   icoon={uitvoerVol.aan ? Minimize2 : Maximize2}
@@ -758,7 +760,7 @@ export default function ProjectEditorImpl({
                     uitvoerVol.aan
                       ? 'Sluiten (Esc)'
                       : Preview
-                        ? 'Voorbeeld op volledig scherm'
+                        ? `${previewLabel} op volledig scherm`
                         : 'Uitvoer op volledig scherm'
                   }
                   alleenIcoon

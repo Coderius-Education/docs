@@ -298,7 +298,23 @@ const VOLLE_SCHERMEN = ['godot'];
 const SAMEN_PER_TAB = new Set(['stap', 'bouwen', 'uitleg']);
 /** In een tabblad met deze werkvorm is elke stap bewust een eigen scherm:
  * een fout, een vraag met zijn antwoord, het script om naast te leggen. */
-const EIGEN_SCHERM = new Set(['fouten', 'voorspellen', 'controle', 'hints']);
+const EIGEN_SCHERM = new Set([
+  'fouten',
+  'voorspellen',
+  'controle',
+  'hints',
+  // Een tabblad Opdrachten met een stap per opdracht (fullstack: de vijf
+  // stappen van PRIMM). Elke opdracht is een eigen taak met een eigen tip en
+  // antwoord. Zonder deze drie noemde het verslag van fullstack 252 paren,
+  // waarvan 131 twee opdrachten na elkaar.
+  'onderzoeken',
+  'aanpassen',
+  'maken',
+]);
+/** Een stap die zo heet, is een vraag: het antwoord hoort niet op hetzelfde
+ *  scherm als wat erna komt. `Controlevraag` maakt de build zelf
+ *  (vragenAlsStap), `Voorspel` en `Test jezelf` schrijft de auteur. */
+const VRAAG_ALS_STAP = /^\d+ (Controlevraag( \d+)?|Voorspel|Test jezelf)$/;
 /** De tussenkop van het tweede deel, met zijn witruimte. */
 const TUSSENKOP = 50;
 
@@ -326,7 +342,8 @@ function versplinterd(rijen) {
     if (!telt(a) || !telt(b)) continue;
     const [tabA, stapA] = delen(a);
     const [tabB, stapB] = delen(b);
-    const zelfdeTab = tabA === tabB && stapA && stapB && !EIGEN_SCHERM.has(a.werkvorm);
+    const vraag = [stapA, stapB].some((stap) => VRAAG_ALS_STAP.test(stap ?? ''));
+    const zelfdeTab = tabA === tabB && stapA && stapB && !EIGEN_SCHERM.has(a.werkvorm) && !vraag;
     const zelfdeVorm =
       tabA !== tabB &&
       !stapA &&

@@ -2,7 +2,7 @@
 	import { onMount } from "svelte";
 	import { ExternalLink, X } from "@lucide/svelte";
 	import { SUBJECTS } from "@coderius/shared/sites";
-	import { type Activity, levelColors, levelLabels, voorkennisVan } from "$lib/Curriculum";
+	import { type Activity, levelColors, levelLabels, voorkennisVan, werktInVan } from "$lib/Curriculum";
 	import { docentenCursussen, docentenUrl, inKlas4, inKlas5 } from "$lib/docenten";
 	import { Badge } from "$lib/components/ui/badge";
 	import * as Card from "$lib/components/ui/card/index.js";
@@ -49,7 +49,15 @@
 				<Card.Description>{c.description}</Card.Description>
 			</Card.Header>
 			<Card.Content class="flex flex-wrap items-center justify-between gap-2 px-3 text-xs text-muted-foreground">
-				<span>{c.requires.length > 0 ? `Voorkennis: ${voorkennisVan(c)}` : "Geen voorkennis nodig"}</span>
+				<!-- Voorkennis: de cursussen uit requires, en het deel van een cursus
+				     waarin je werkt (werktIn, VS Code voor Python) met een link erheen. -->
+				<span>
+					{#if c.requires.length === 0 && c.werktIn.length === 0}
+						Geen voorkennis nodig
+					{:else}
+						Voorkennis: {voorkennisVan(c)}{c.requires.length > 0 && c.werktIn.length > 0 ? ", " : ""}{#each werktInVan(c) as w, i (w.pad)}<a href={w.url} target="_blank" rel="noopener noreferrer" class="text-foreground underline-offset-2 hover:underline">{w.label}</a>{w.niveaus ? ` (niveau ${w.niveaus.join(", ")})` : ""}{i < c.werktIn.length - 1 ? ", " : ""}{/each}
+					{/if}
+				</span>
 				<a href={docentenUrl(c.link)} target="_blank" rel="noopener noreferrer" class={cn(link, "text-foreground")}>
 					Voor de docent
 					<ExternalLink class="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />

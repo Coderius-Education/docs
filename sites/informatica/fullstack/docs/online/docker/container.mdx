@@ -9,6 +9,8 @@ Je image staat klaar. Je start er een container van, en opent je site in je brow
 
 ## Starten
 
+### De container starten
+
 ```bash
 docker run -p 8000:8000 gastenboek
 ```
@@ -27,7 +29,7 @@ Het gastenboek is leeg. De databases uit les 11 staan nog in je projectmap, maar
 
 Stop de container met Ctrl+C.
 
-## Een poort naar buiten
+#### Een poort naar buiten
 
 Een container is afgeschermd: van buiten kan niemand erbij, ook jij niet. Met `-p` (*publish*) maak je één deur open. `-p 8000:8000` betekent: wat op poort 8000 van deze computer binnenkomt, gaat naar poort 8000 in de container. Het eerste getal is van de computer, het tweede van de container.
 

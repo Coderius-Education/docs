@@ -12,7 +12,7 @@ Je robot kan kijken en laten zien wat hij ziet. Nu komt het onderdeel waarmee hi
 
 Eerst twee losse testjes om te ontdekken welke motor welke is. Daarna zet je de motor-setup in je robotscript, klaar voor Deel 7.
 
-## Stap 1: Welke motor is motor A?
+## Stap 1: Motor A vinden \{#stap-1-welke-motor-is-motor-a}
 
 Op het shield staan de letters **A** en **B** bij de twee motoruitgangen. Draai dit als los testje:
 
@@ -53,7 +53,7 @@ Waarschijnlijk minder dan je denkt: een losse motor draait er traag mee, en zodr
 
 </details>
 
-## Stap 2: De motoren in je robotscript
+## Stap 2: Motoren erbij \{#stap-2-de-motoren-in-je-robotscript}
 
 De testjes waren losse scripts. In je robotscript komt nu alleen de **setup** erbij, boven de loop:
 

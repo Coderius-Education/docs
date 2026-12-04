@@ -5,6 +5,8 @@ description: Met een zout krijgt hetzelfde wachtwoord toch een andere hash, zoda
 
 # Wachtwoorden: zout
 
+### Een zout per gebruiker
+
 In [les 4](site:fullstack/docs/veiligheid/wachtwoorden/hash-opslaan) hadden Sara en Noor dezelfde hash, omdat ze hetzelfde
 wachtwoord kozen. De oplossing is een **zout** (Engels: *salt*): een stukje
 willekeurige tekst dat je vóór het wachtwoord zet voordat je hasht. Elke
@@ -42,7 +44,7 @@ wachtwoord:
 
 In de database zie je zo niet meer dat Sara en Noor hetzelfde kozen.
 
-## Het zout is geen geheim
+#### Het zout is geen geheim
 
 Om bij het inloggen te controleren, moet je de hash opnieuw uitrekenen, en
 daarvoor heb je hetzelfde zout nodig. Het zout staat daarom naast de

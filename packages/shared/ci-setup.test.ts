@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -10,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 type Stap = { tekst: string; name: string; uses: string; if: string };
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const require = createRequire(import.meta.url);
 
 const workflow = readFileSync(
   new URL('../../.github/workflows/build.yml', import.meta.url),
@@ -169,19 +171,45 @@ describe('comprimeren na elke site-build', () => {
   const jobs = [...workflow.matchAll(/^ {2}([a-z-]+):$/gm)].map((m) => m[1]);
   const bouwt = (s: Stap) => /pnpm --filter "[^"]+" build/.test(s.tekst);
 
+  // Meet alleen: de build gaat nergens heen (geen cache, geen artifact), dus
+  // comprimeren kost hier alleen tijd, in de job die er het kortst over moet
+  // doen.
+  const MEET_ALLEEN = ['schermen-direct'];
+
   it('er zijn zulke jobs', () => {
     expect(jobs.filter((job) => stappen(job).some(bouwt)).sort()).toEqual([
       'browser',
       'build',
       'schermen',
+      'schermen-direct',
       'terminal',
       'voorraad',
     ]);
   });
 
+  it('een job die niet comprimeert, bewaart of uploadt zijn build niet', () => {
+    for (const job of MEET_ALLEEN) {
+      const v = stappen(job);
+      expect(v.some(bouwt), job).toBe(true);
+      // Het merkje van een groene meting mag hij wel bewaren: dat is een
+      // regel tekst in een eigen map, niet de build.
+      const bewaart = v.filter((s) => /actions\/(cache\/save|cache|upload-artifact)@/.test(s.uses));
+      expect(
+        bewaart.filter((s) => !/^\s+path: \.schermen-gemeten$/m.test(s.tekst)),
+        job,
+      ).toEqual([]);
+      for (const s of bewaart) expect(s.tekst, job).not.toContain('/build');
+      expect(
+        v.some((s) => s.tekst.includes('scripts/comprimeer.mjs')),
+        job,
+      ).toBe(false);
+    }
+  });
+
   it('comprimeert na de build, en vóór de cache en de upload', () => {
     const fout: string[] = [];
     for (const job of jobs) {
+      if (MEET_ALLEEN.includes(job)) continue;
       const v = stappen(job);
       const build = v.findIndex(bouwt);
       if (build === -1) continue;
@@ -227,6 +255,7 @@ describe('comprimeren na elke site-build', () => {
       'browser',
       'terminal',
       'schermen',
+      'schermen-direct',
     ]);
     for (const blok of jobs) {
       const naam = blok.slice(0, blok.indexOf(':'));
@@ -322,7 +351,7 @@ describe('een site in de browser: artifact, cache of zelf bouwen', () => {
 // `schermen` wacht de check `build`. Bouwt zo'n job de site zelf (geen
 // artifact en niets in de cache), dan installeert hij die site eerst.
 describe('een job met Chromium installeert alleen de root', () => {
-  it.each(['browser', 'terminal', 'schermen'])('%s', (job) => {
+  it.each(['browser', 'terminal', 'schermen', 'schermen-direct'])('%s', (job) => {
     const v = stappen(job);
     const setup = v.find((stap) => stap.uses === './.github/actions/node-pnpm');
     expect(setup?.tekst, job).toMatch(/^ {10}map: \.$/m);
@@ -374,16 +403,19 @@ describe('de eigen git van de job test', () => {
     const ophalen = plek(v, 'uit de cache');
     const bouwen = plek(v, 'bouwen (niet in de cache)');
     const bewaren = v.findIndex((st) => / in de cache$/.test(st.name) && !st.name.includes('niet'));
-    expect(v[ophalen].uses).toBe('actions/cache/restore@v5');
+    // De versie zelf staat hier niet: Dependabot hoogt hem op
+    // (.github/dependabot.yml). Ophalen en bewaren horen wel bij dezelfde.
+    const versie = v[ophalen].uses.match(/^actions\/cache\/restore@(v\d+)$/)?.[1];
+    expect(versie, v[ophalen].uses).toBeDefined();
     expect(v[ophalen].tekst).toContain('key: ${{ steps.git-sleutel.outputs.sleutel }}');
     expect(bouwen).toBe(ophalen + 1);
     expect(bewaren).toBe(bouwen + 1);
-    expect(v[bewaren].uses).toBe('actions/cache/save@v5');
+    expect(v[bewaren].uses).toBe(`actions/cache/save@${versie}`);
     expect(v[bewaren].if).toBe("steps.git-cache.outputs.cache-hit != 'true'");
     expect(v[bewaren].tekst).toContain('key: ${{ steps.git-sleutel.outputs.sleutel }}');
     expect(v[bewaren].tekst).toContain('path: ~/git-vast');
     expect(
-      v.filter((st) => st.uses === 'actions/cache@v5' && st.tekst.includes('git-vast')),
+      v.filter((st) => st.uses.startsWith('actions/cache@') && st.tekst.includes('git-vast')),
     ).toEqual([]);
   });
 });
@@ -403,7 +435,7 @@ describe('de job schermen meet in delen', () => {
   it('een cursus uit de cache bouwt voorraad één keer, niet elk deel', () => {
     expect(job).toMatch(/needs: \[plan, build, voorraad\]/);
     const voorraad = workflow.slice(workflow.indexOf('\n  voorraad:\n'));
-    expect(voorraad.slice(0, 400)).toContain('fromJSON(needs.plan.outputs.voorraad)');
+    expect(voorraad.slice(0, 700)).toContain('fromJSON(needs.plan.outputs.voorraad)');
   });
 
   it('het meetscript krijgt zijn deel', () => {
@@ -411,5 +443,192 @@ describe('de job schermen meet in delen', () => {
     expect(v[plek(v, 'De schermen van')].tekst).toContain(
       '--deel=${{ matrix.deel }}/${{ matrix.delen }}',
     );
+  });
+});
+
+// Bij een wijziging in één cursus wachtte de meting op de job `build` en op
+// een tweede runner: het meten begon na anderhalve minuut, en de check `build`
+// was er na ruim twee. `schermen-direct` start meteen na `plan` en bouwt de
+// cursus zelf. Het plan kiest één van de twee jobs (schermenDirect); meten ze
+// allebei, dan is er iets dubbel, en meet geen van beide, dan is de check
+// groen zonder meting.
+describe('de job schermen-direct meet zonder op build te wachten', () => {
+  const kop = (job: string) => {
+    const begin = workflow.indexOf(`\n  ${job}:\n`);
+    return workflow.slice(begin, workflow.indexOf('\n    steps:\n', begin));
+  };
+
+  it('wacht alleen op het plan, en draait als het plan direct kiest', () => {
+    expect(kop('schermen-direct')).toMatch(/^ {4}needs: plan$/m);
+    expect(kop('schermen-direct')).toMatch(/^ {4}if: needs\.plan\.outputs\.direct == 'true'$/m);
+    expect(kop('schermen')).toContain("needs.plan.outputs.meten == 'true'");
+    expect(kop('schermen-direct')).toContain(
+      'include: ${{ fromJSON(needs.plan.outputs.schermen) }}',
+    );
+  });
+
+  it('het plan zet nooit allebei aan', () => {
+    const script = readFileSync(new URL('../../scripts/wijzigingen.mjs', import.meta.url), 'utf8');
+    expect(script).toMatch(/meten: p\.schermen\.sites\.length > 0 && !direct,\n\s+direct,/);
+  });
+
+  it('dezelfde stappen als schermen, op het artifact en het comprimeren na', () => {
+    const gewoon = stappen('schermen');
+    const direct = stappen('schermen-direct');
+    const zonder = (tekst: string) =>
+      tekst
+        .split('\n')
+        .filter((regel) => !/^\s*#/.test(regel))
+        .join('\n')
+        .trim();
+    for (const naam of [
+      'actions/checkout@',
+      'Node, pnpm en dependencies',
+      'Map en cache-sleutel',
+      'De vingerafdruk van de build',
+      'Al groen gemeten?',
+      'Overgeslagen',
+      'Chromium',
+      'De schermen van',
+      'Het merkje van deze meting',
+      'Het merkje bewaren',
+    ]) {
+      const a = gewoon[plek(gewoon, naam)];
+      const b = direct[plek(direct, naam)];
+      expect(b, naam).toBeDefined();
+      expect(zonder(b.tekst), naam).toBe(zonder(a.tekst));
+    }
+    // Het plan komt van de job plan: de enige job waar hij op wacht.
+    expect(direct.some((s) => s.tekst.includes('name: wijzigingen'))).toBe(true);
+    // Geen artifact van de job build: daar wacht hij juist niet op.
+    expect(direct.some((s) => s.tekst.includes('-gebouwd'))).toBe(false);
+    expect(direct[plek(direct, 'Uit de cache')].tekst).toContain(
+      'key: ${{ steps.map.outputs.sleutel }}',
+    );
+    expect(direct[plek(direct, 'Build ')].if).toBe("steps.cache.outputs.cache-hit != 'true'");
+  });
+});
+
+// Een wijziging in de workflow, de planner of een test bouwt elke cursus
+// byte voor byte gelijk aan de vorige keer, en mat daarna elk scherm opnieuw:
+// twintig runners, samen ruim een half uur. Een deel dat groen was, bewaart
+// daarom een merkje onder de vingerafdruk van de build en de meter
+// (build-hash.js), en een volgende run met dezelfde vingerafdruk meet niet
+// opnieuw. Wat hier mis kan gaan, is stil: een merkje na een rode of halve
+// meting, of een meting die wordt overgeslagen waar hij niet mocht.
+describe('een build die al groen gemeten is, wordt niet opnieuw gemeten', () => {
+  const JOBS = ['schermen', 'schermen-direct'];
+  const stap = (job: string, naam: string) => {
+    const lijst = stappen(job);
+    const i = plek(lijst, naam);
+    expect(i, `${job}: ${naam}`).toBeGreaterThan(-1);
+    return { i, ...lijst[i] };
+  };
+  const GEEN_TREFFER = "steps.merkje.outputs.cache-hit != 'true'";
+  const METEN = `${GEEN_TREFFER} || env.ALTIJD_METEN == 'true'`;
+  const HEEL = "steps.gemeten.outputs.heel == 'true'";
+
+  it.each(JOBS)('%s: de vingerafdruk komt van de build die er staat, vóór het meten', (job) => {
+    const lijst = stappen(job);
+    // De laatste stap die de build neerzet: het artifact, de cache of de build zelf.
+    const laatsteBuild = lijst
+      .map((s) => /\/build(?!-hash)/.test(s.tekst) || /pnpm --filter "[^"]+" build/.test(s.tekst))
+      .lastIndexOf(true);
+    expect(laatsteBuild).toBeGreaterThan(-1);
+    const plan = lijst.findIndex((s) => s.tekst.includes('name: wijzigingen'));
+    const afdruk = stap(job, 'De vingerafdruk van de build');
+    expect(afdruk.i).toBeGreaterThan(laatsteBuild);
+    expect(afdruk.i).toBeGreaterThan(plan);
+    expect(afdruk.tekst).toMatch(/^\s+id: gemeten$/m);
+    // Dezelfde cursus, hetzelfde plan en hetzelfde deel als de meting.
+    const meten = stap(job, 'De schermen van');
+    const args = (tekst: string) =>
+      tekst.match(/\.mjs (.+ --deel=\$\{\{ matrix\.deel \}\}\/\$\{\{ matrix\.delen \}\})/)?.[1];
+    expect(args(afdruk.tekst)).toBe(
+      '${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }}',
+    );
+    expect(args(afdruk.tekst)).toBe(args(meten.tekst));
+    expect(afdruk.tekst).toContain('node scripts/build-hash.mjs ');
+    expect(afdruk.tekst).toContain('>> "$GITHUB_OUTPUT"');
+    expect(afdruk.if).toBe('');
+  });
+
+  it.each(JOBS)('%s: opzoeken zonder iets terug te zetten, alleen bij een hele cursus', (job) => {
+    const zoek = stap(job, 'Al groen gemeten?');
+    expect(zoek.i).toBe(stap(job, 'De vingerafdruk van de build').i + 1);
+    expect(zoek.uses).toMatch(/^actions\/cache\/restore@v\d+$/);
+    expect(zoek.tekst).toMatch(/^\s+id: merkje$/m);
+    expect(zoek.tekst).toMatch(/^\s+lookup-only: true$/m);
+    expect(zoek.tekst).toMatch(/^\s+key: \$\{\{ steps\.gemeten\.outputs\.sleutel \}\}$/m);
+    // Geen restore-keys: een merkje van een andere build is geen merkje.
+    expect(zoek.tekst).not.toContain('restore-keys');
+    // Ook in een run die altijd meet: die bewaart een merkje dat er al is
+    // niet nog eens.
+    expect(zoek.if).toBe(HEEL);
+  });
+
+  it.each(JOBS)('%s: zonder merkje meet hij, met merkje niet', (job) => {
+    expect(stap(job, 'Chromium').if).toBe(METEN);
+    expect(stap(job, 'De schermen van').if).toBe(METEN);
+    // Precies het omgekeerde: een deel meet, of zegt dat het dat niet deed.
+    expect(stap(job, 'Overgeslagen').if).toBe(
+      "steps.merkje.outputs.cache-hit == 'true' && env.ALTIJD_METEN != 'true'",
+    );
+    // Niets anders in de job hangt aan het merkje.
+    const aan = stappen(job)
+      .filter((s) => s.if.includes('steps.merkje'))
+      .map((s) => s.name);
+    expect(aan).toEqual([
+      'Overgeslagen',
+      'Chromium',
+      'De schermen van ${{ matrix.site }} meten',
+      'Het merkje van deze meting',
+      'Het merkje bewaren',
+    ]);
+  });
+
+  it.each(JOBS)('%s: het merkje komt alleen na een groene meting van de hele cursus', (job) => {
+    const meten = stap(job, 'De schermen van');
+    const maak = stap(job, 'Het merkje van deze meting');
+    const bewaar = stap(job, 'Het merkje bewaren');
+    expect(maak.i).toBe(meten.i + 1);
+    expect(bewaar.i).toBe(maak.i + 1);
+    // De laatste stappen van de job: na het bewaren kan niets meer rood worden.
+    expect(bewaar.i).toBe(stappen(job).length - 1);
+    for (const s of [maak, bewaar]) {
+      expect(s.if).toBe(`${HEEL} && ${GEEN_TREFFER}`);
+    }
+    // Een stap na een rode stap draait alleen met always() of !cancelled(),
+    // en een stap die rood mag zijn, houdt de volgende niet tegen.
+    for (const s of [meten, maak, bewaar]) {
+      expect(s.if).not.toMatch(/always\(\)|cancelled\(\)|failure\(\)/);
+      expect(s.tekst).not.toContain('continue-on-error');
+    }
+    expect(meten.tekst).toContain(' --streng');
+    expect(bewaar.uses).toMatch(/^actions\/cache\/save@v\d+$/);
+    expect(bewaar.tekst).toMatch(/^\s+key: \$\{\{ steps\.gemeten\.outputs\.sleutel \}\}$/m);
+    const pad = (tekst: string) => tekst.match(/^\s+path: (\S+)$/m)?.[1];
+    expect(pad(bewaar.tekst)).toBe('.schermen-gemeten');
+    expect(pad(stap(job, 'Al groen gemeten?').tekst)).toBe('.schermen-gemeten');
+    expect(maak.tekst).toContain('.schermen-gemeten/');
+  });
+
+  it('de nachtelijke run en een handmatige volle run meten altijd', () => {
+    const regel = workflow.match(/^ {2}ALTIJD_METEN: \$\{\{ (.+) \}\}$/m)?.[1];
+    expect(regel).toBe(
+      "github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.volledig)",
+    );
+    // Op het niveau van de workflow, dus voor beide jobs dezelfde.
+    expect(workflow.match(/ALTIJD_METEN:/g)).toHaveLength(1);
+    expect(workflow.indexOf('ALTIJD_METEN:')).toBeLessThan(workflow.indexOf('\njobs:\n'));
+  });
+
+  it('het script kent de cursus en het deel uit de sleutel van het merkje', () => {
+    const { sleutel } = require('./build-hash.js');
+    const s = sleutel({ os: 'ubuntu24', site: 'web', deel: 2, delen: 3, build: 'a', meter: 'b' });
+    expect(s.startsWith('schermen-ubuntu24-web-2van3-')).toBe(true);
+    // Geen andere cache in de workflow begint zo: een sleutel van een build
+    // (`site-…`) kan nooit voor een merkje doorgaan.
+    expect(workflow).not.toMatch(/key: schermen-/);
   });
 });

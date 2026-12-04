@@ -203,6 +203,24 @@ try {
   await page.locator('[role="tab"][data-tab="opdracht-23a-opruimen"]').click();
   const t23 = await terminal(page, '2.3.a');
 
+  await controleer('2.3.a: geen lege schuifbalk en geen zwarte rand om de terminal', async () => {
+    // xterm 6 heeft een eigen schuifbalk; het oude vak .xterm-viewport hield
+    // zijn `overflow-y: scroll` en zijn zwarte achtergrond. Met klassieke
+    // schuifbalken (zo start dit script Chromium) stond er dan een lege
+    // schuifbalk van 15 pixels naast de terminal, en een zwarte rand eromheen.
+    const vak = await t23.evaluate((w) => {
+      const v = w.querySelector('.xterm-viewport');
+      return {
+        goot: v.offsetWidth - v.clientWidth,
+        kleur: getComputedStyle(v).backgroundColor,
+        eigen: Boolean(w.querySelector('.xterm-scrollable-element')),
+      };
+    });
+    eis(vak.eigen, 'de terminal heeft de schuifbalk van xterm 6 niet');
+    eis(vak.goot === 0, `naast de terminal staat een lege schuifbalk van ${vak.goot}px`);
+    eis(vak.kleur === 'rgba(0, 0, 0, 0)', `het vak om de terminal is ${vak.kleur}`);
+  });
+
   await controleer('2.3.a: Tab vult aan, ook na Esc, wegklikken en terugkomen', async () => {
     await t23.locator('.xterm-screen').click();
     eis(await focusIn(t23), 'een klik in de terminal zet de focus er niet in');
@@ -267,6 +285,41 @@ try {
     const zegt = (await status.textContent()) ?? '';
     eis(zegt.startsWith('Klaar'), `de status zegt ${JSON.stringify(zegt)}`);
     return `${teksten.length} doelen`;
+  });
+
+  await controleer('2.3.a: het wiel schuift terug in wat er stond', async () => {
+    // Meer uitvoer dan er regels zijn, en dan met het wiel omhoog: dat doet
+    // de schuifbalk van xterm zelf, nu het vak eromheen niet meer schuift.
+    // De pagina schuift niet mee.
+    await t23.locator('.xterm-screen').click();
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.type('help');
+      await page.keyboard.press('Enter');
+    }
+    const bovenste = async () => (await schermregels(t23))[0];
+    await page.waitForFunction(
+      (id) =>
+        document
+          .querySelector(`[data-terminal="${id}"] .xterm-rows`)
+          ?.textContent.includes('Tab vult'),
+      '2.3.a',
+    );
+    const voor = await bovenste();
+    const plek = await t23.locator('.xterm-screen').boundingBox();
+    await page.mouse.move(plek.x + plek.width / 2, plek.y + plek.height / 2);
+    const paginaVoor = await page.evaluate(() => window.scrollY);
+    await page.mouse.wheel(0, -400);
+    await page.waitForFunction(
+      ([id, eerst]) =>
+        document
+          .querySelector(`[data-terminal="${id}"] .xterm-rows > div`)
+          ?.textContent.replace(/\u00a0/g, ' ')
+          .trimEnd() !== eerst,
+      ['2.3.a', voor],
+      { timeout: 5_000 },
+    );
+    const schoof = (await page.evaluate(() => window.scrollY)) - paginaVoor;
+    eis(schoof === 0, `de pagina schoof ${schoof}px mee`);
   });
 
   await page.context().close();

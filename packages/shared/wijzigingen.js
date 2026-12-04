@@ -57,7 +57,14 @@ const GLOBAAL = [
   // Welke browsers babel en autoprefixer bedienen: raakt de build van elke site.
   '.browserslistrc',
   '.gitignore',
-  '.github/',
+  // De workflow die dit plan uitvoert, en de acties die hij aanroept. Niet de
+  // hele map .github/: een regel in dependabot.yml, of een andere workflow
+  // (nieuwe-site, pyodide-wheels), bouwde en mat anders elke cursus (bijna vijf
+  // minuten), terwijl alleen de tests die het bestand lezen iets kunnen
+  // zeggen. wijzigingen.test.ts eist dat alles wat build.yml met `uses: ./…`
+  // aanroept hier onder valt.
+  '.github/workflows/build.yml',
+  '.github/actions/',
   'scripts/wijzigingen.mjs',
   'scripts/site-hash.mjs',
   'scripts/sites-json.mjs',
@@ -97,10 +104,16 @@ const PER_JOB = {
   // wijziging niet bouwt: de job haalt die build uit de cache. Eerst mat hij
   // dan alleen de geraakte cursussen, en met alleen het script gewijzigd
   // geen enkele: de job viel weg en de check build was groen.
+  //
+  // Ook wat beslist of een meting wordt overgeslagen (build-hash.js): een
+  // fout daarin laat een cursus stil ongemeten, dus dan meet hij alles, en
+  // met een andere vingerafdruk van de meter bestaat er nog geen merkje.
   schermen: [
     'scripts/meet-les-tabs.mjs',
     'scripts/meet-les-tabs-uitzonderingen.json',
     'packages/shared/meet-selectie.js',
+    'scripts/build-hash.mjs',
+    'packages/shared/build-hash.js',
   ],
 };
 
@@ -217,6 +230,12 @@ const EIGEN_JOB = ['fullstack'];
 /** Moet de job `blokken` draaien: is een runner zonder eigen job nodig? */
 const blokkenNodig = (p) =>
   Object.entries(p.runners).some(([naam, r]) => !EIGEN_JOB.includes(naam) && r.draaien);
+
+// De docentenpagina van coderius.nl (sites/home, /docent/niveaus) leest bij het
+// bouwen de leerdoelen van elke cursus. Dat is geen import van een package,
+// dus pnpm ziet het niet: zonder deze regel bleef het overzicht van de niveaus
+// staan zoals het was tot de volgende brede run.
+const LEERDOELEN = /^sites\/[^/]+\/[^/]+\/src\/leerdoelen\.json$/;
 
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
 const LESBESTAND = /^sites\/[^/]+\/[^/]+\/(?:docs|src\/pages)\/.*\.mdx?$/;
@@ -553,7 +572,11 @@ function plan({
     };
   }
 
-  const geraakteSites = sites.filter((s) => geraakt.includes(s.dir)).map((s) => s.id);
+  const geraakteSites = sites
+    .filter(
+      (s) => geraakt.includes(s.dir) || (s.id === 'home' && paden.some((p) => LEERDOELEN.test(p))),
+    )
+    .map((s) => s.id);
   const ongewijzigd = alleIds.filter((id) => !geraakteSites.includes(id));
 
   // ── tekst
@@ -723,6 +746,61 @@ function schermenMatrix(p, { siteMappen, lesAantallen, leesBron }) {
     );
 }
 
+/** Zoveel jobs draait GitHub tegelijk voor deze repo. */
+const TEGELIJK = 20;
+
+/**
+ * De jobs die naast de builds en het meten een minuut of langer een runner
+ * bezet houden: test, checks, blokken en fullstack.
+ */
+const LANGE_JOBS = 4;
+
+/**
+ * Zoveel builds en delen samen meet de job `schermen-direct` hoogstens: wat
+ * er naast de lange jobs op de runners past. Elk deel bouwt de cursus daar
+ * zelf, en een deel dat op een runner wacht, wint niets.
+ *
+ * Gemeten met handmatige runs (december 2026). Vijf cursussen in tien delen:
+ * 191 s, tegen 218 tot 233 s met de gewone job. Alle zestien cursussen in
+ * twintig delen: 300 s, tegen 250 tot 265 s. Daar stonden er na het plan 41
+ * jobs klaar voor twintig runners, kregen de builds de eerste, en wachtte het
+ * laatste deel 119 s. Een volle run meet dus na de builds, zoals eerst.
+ *
+ * De korte jobs van `voorraad` (een cursus uit de cache, tien tot twintig
+ * seconden) tellen niet mee: met hen erbij mat ook één les niet meer direct.
+ * Ze kregen wel vaak eerst een runner, en een deel wachtte daar twintig
+ * seconden op (python en algoritmes samen, tien delen en veertien jobs van
+ * `voorraad`: 195 s). Daarom draaien ze niet meer allemaal tegelijk, zie
+ * voorraadTegelijk.
+ */
+const MAX_DIRECT = TEGELIJK - LANGE_JOBS;
+
+/**
+ * Meet deze run de schermen direct, zonder op de job `build` te wachten?
+ *
+ * De job `schermen` wacht op de hele build-matrix en haalt dan het artifact
+ * op. Bij een wijziging in een paar cursussen (de meeste PR's) was dat het
+ * kritieke pad: plan, de langste build (een minuut), een job opstarten, het
+ * artifact ophalen, en dan pas meten. `schermen-direct` start meteen na
+ * `plan` en bouwt de cursus zelf (een build is byte voor byte gelijk, zie
+ * Docusaurus Faster): het meten begint een halve minuut tot een minuut
+ * eerder. Alleen als de builds en de delen samen op de runners passen
+ * (MAX_DIRECT), en alleen voor cursussen die deze run bouwt: een cursus uit
+ * de cache (de meting zelf veranderde) komt van `voorraad`, en daar wacht
+ * `schermen` op.
+ *
+ * @param {ReturnType<typeof plan>} p
+ * @param {{ site: string }[]} matrix  de delen van schermenMatrix
+ */
+function schermenDirect(p, matrix) {
+  // Uitdrukkelijk, en niet alleen via de telling hieronder: dat een volle run
+  // niet past, hangt anders aan het aantal cursussen in de registry.
+  if (p.volledig) return false;
+  if (matrix.length === 0) return false;
+  if (p.sites.length + matrix.length > MAX_DIRECT) return false;
+  return matrix.every((deel) => p.sites.includes(deel.site));
+}
+
 /**
  * De sites waarvan de job `voorraad` de build in de cache zet: voor
  * cross-links elke ongewijzigde site, en voor `schermen` elke cursus die hij
@@ -736,7 +814,66 @@ function voorraadSites(p) {
   return p.ongewijzigd.filter((id) => p.jobs.crosslinks || p.schermen.sites.includes(id));
 }
 
+/**
+ * Hoeveel jobs van `voorraad` tegelijk draaien (`max-parallel`): wat er op
+ * de runners over is naast de lange jobs, de builds en de delen die direct
+ * meten, maar nooit minder dan de helft.
+ *
+ * Elke ongewijzigde cursus heeft een eigen job van tien tot twintig seconden,
+ * bij een wijziging in een paar cursussen veertien stuks. Ze startten
+ * allemaal tegelijk met de builds en de delen van `schermen-direct`. Wie dan
+ * een runner kreeg, was toeval: in de ene run met python en algoritmes (tien
+ * delen) wachtten zes delen en een build 17 tot 26 s, in de andere de jobs
+ * van `voorraad`. Wie op `voorraad` wacht (cross-links, en `schermen` na de
+ * builds), wacht ook op de builds, en die duren langer. Is er ruimte, zoals
+ * bij één les, dan draaien ze allemaal tegelijk, zoals eerst.
+ *
+ * De helft is de ondergrens voor een lege cache: dan bouwt elke job van
+ * `voorraad` zijn cursus zelf, driekwart minuut in plaats van een kwart.
+ * Met precies wat er over was (vier tegelijk) duurden veertien builds tot
+ * 222 s na de start, wachtte cross-links daarop, en was de run pas na 270 s
+ * klaar. Met de helft is het in twee rondes gedaan: 190 s.
+ *
+ * @param {ReturnType<typeof plan>} p
+ * @param {{ site: string }[]} matrix  de delen van schermenMatrix
+ * @returns {number}
+ */
+function voorraadTegelijk(p, matrix) {
+  const aantal = voorraadSites(p).length;
+  const direct = schermenDirect(p, matrix) ? matrix.length : 0;
+  const vrij = TEGELIJK - LANGE_JOBS - p.sites.length - direct;
+  return Math.max(1, Math.min(aantal, Math.max(vrij, Math.ceil(aantal / 2))));
+}
+
+/**
+ * Wat `plan --ci` doet bij deze gebeurtenis van GitHub. Eerst stond dit als
+ * shell in de job `plan`. De job `test` rekent het plan nu ook zelf uit (zo
+ * wacht hij niet op `plan`), en dan moet de keuze op één plek staan: twee
+ * kopieën die uit elkaar lopen, geven twee plannen.
+ *
+ * @param {object} invoer
+ * @param {string} invoer.event      github.event_name
+ * @param {boolean} invoer.volledig  de nachtelijke run, of handmatig met `volledig`
+ * @param {string} [invoer.base]     de base van de PR, of `before` van een push
+ * @param {string} [invoer.ref]      GITHUB_REF
+ * @param {string} [invoer.gekozen]  een handmatige run met een eigen base
+ * @returns {{ volledig: boolean, reden?: string, base?: string }}
+ */
+function ciKeuze({ event, volledig, base = '', ref = '', gekozen = '' }) {
+  if (volledig) return { volledig: true, reden: event };
+  if (event === 'workflow_dispatch') {
+    // Handmatig met een eigen base: een smalle run naspelen op een branch
+    // die ook de workflow zelf wijzigt (vergeleken met main draait dan alles).
+    if (gekozen) return { volledig: false, base: gekozen };
+    // Handmatig op een branch, zonder volledig: vergelijk met main.
+    if (ref !== 'refs/heads/main') return { volledig: false, base: 'origin/main' };
+    return { volledig: true, reden: 'handmatig op main' };
+  }
+  return { volledig: false, base };
+}
+
 module.exports = {
+  ciKeuze,
   HEEL_BESTAND,
   GLOBAAL,
   PER_JOB,
@@ -761,5 +898,10 @@ module.exports = {
   GEWICHT_ZONDER_TABS,
   lesGewicht,
   schermenMatrix,
+  TEGELIJK,
+  LANGE_JOBS,
+  MAX_DIRECT,
+  schermenDirect,
   voorraadSites,
+  voorraadTegelijk,
 };

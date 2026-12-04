@@ -51,6 +51,8 @@
       "default": "./privacy-content.js"
     },
     "./dialoog": "./dialoog.ts",
+    "./programmas": "./programmas/programmas.ts",
+    "./components/MijnProgrammas": "./components/MijnProgrammas/index.tsx",
     "./oefenveld/opslag": "./oefenveld/opslag.ts",
     "./oefenveld/useOpslag": "./oefenveld/useOpslag.ts",
     "./leerdoelen": {
@@ -129,8 +131,13 @@
     "typecheck": "tsc"
   },
   "devDependencies": {
+    "@docusaurus/core": "catalog:",
+    "@docusaurus/preset-classic": "catalog:",
     "@fontsource/atkinson-hyperlegible-mono": "5.3.0",
     "@fontsource/literata": "5.3.0",
-    "opentype.js": "2.0.0"
+    "opentype.js": "2.0.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:"
   }
 }

@@ -3,203 +3,18 @@ sidebar_position: 99
 displayed_sidebar: null
 hide_pagination: true
 les_tabs: false
+# De knoppen per hoofdstuk van de zoeker doen al wat de inhoudsopgave deed.
+hide_table_of_contents: true
 ---
 
 # Cheatsheet
 
-<CheatsheetSearch />
+Alles uit de lessen op één pagina. Zoek met het veld hieronder: het zoekt ook in de code. Of kies een onderwerp en klik een vraag aan.
 
-## play package
-
-<CheatsheetGrid data-cheatsheet-grid>
-
-<details>
-  <summary>Hoe upgrade of downgrade ik de versie van play?</summary>
-
-Je kunt een specifieke versie van play installeren of de huidige versie bijwerken met de volgende commando's 
-
-Zie [hier](site:play/docs/installatie/Thonny) voor waar je het commando kan invoeren.
-
-**Upgraden naar de nieuwste versie:**
-```bash
-pip install --upgrade coderius-play
-```
-
-Mocht je meldingen krijgen zoals `Toegang geweigerd` kan het helpen om `--user` toe te voegen:
-```bash
-pip install --upgrade --user coderius-play
-```
-
-**Installeren van een specifieke versie:**
-```bash
-pip install coderius-play==VERSIENUMMER
-```
-Vervang `VERSIENUMMER` door de gewenste versie, bijvoorbeeld `3.3.3`.
-
-**Tip:** Als je niet zeker weet welke versies er beschikbaar zijn, kun je deze bekijken op [PyPI](https://pypi.org/project/coderius-play/#history).
-
-</details>
-
-<details>
-  <summary>Nieuw of verbeterd in coderius-play versie 3.5</summary>
-
-Versie 3.5 maakt play betrouwbaarder. Drie dingen kunnen je bestaande code raken: de Python-versie, een `async def` onder `@play.repeat_forever` en een kleur die play niet kent. Ze staan hieronder bij **Python**, **Tijd** en **Fouten**.
-
-Bij **Python**: play vraagt nu Python 3.11 of nieuwer. Hij werkt ook op een Raspberry Pi en in de browser.
-
-Bij **Botsingen**: `when_touching` gaat één keer per frame af, en niet meer tot tien keer. Tel je in zo'n functie punten, dan klopt de score nu. Een vorm die je met `remove()` hebt weggehaald, raakt niets meer.
-
-Bij **Muis**: een korte tik op een touchpad komt nu ook aan bij `when_clicked` van een vorm. Liggen twee vormen over elkaar, dan krijgen ze allebei de klik.
-
-Bij **Toetsenbord**: `@play.when_key_pressed(['a', 's'])` gaat af zodra je beide toetsen vasthoudt, ook als je ze niet precies tegelijk indrukt.
-
-Bij **Tijd**: een `async def` onder `@play.repeat_forever` draait elk frame, en niet meer om het andere frame.
-
-Bij **Fouten**: een fout in een gebeurtenis stopt je spel nu altijd, en je ziet alleen de eerste foutmelding. Geef je een kleur die play niet kent, dan krijg je de melding meteen op de regel waar je hem instelt.
-
-</details>
-
-<details>
-  <summary>Nieuw of verbeterd in coderius-play versie 3.4</summary>
-
-Versie 3.4 voegt een familie **UI-elementen** en **video** toe.
-
-Bij **Knoppen en UI**: acht nieuwe elementen om je spel mee te bedienen — `play.new_button`, `play.new_slider`, `play.new_checkbox`, `play.new_radio_group` met `play.new_radio_button`, `play.new_dropdown`, `play.new_text_input`, `play.new_progress_bar` en `play.new_tooltip`. Zie de groep [Knoppen en UI](#knoppen-en-ui) hieronder en de lessen in [7. Knoppen en UI](site:play/docs/ui/knop).
-
-Bij **Video**: `play.new_video` speelt een videobestand af als sprite, met ingebouwde afspeelknoppen en vijf gebeurtenissen zoals `@play.when_video_ends`. Zie de groep [Video](#video) hieronder. Werkt alleen lokaal, niet in de online speeltuin.
-
-Bij **Vormen**: elke vorm kent nu `anchor` (vastzetten aan een schermrand, bijvoorbeeld `anchor='top-left'`) en `layer` (wat bovenop tekent). Zie de nieuwe items onder [Vormen](#vormen).
-
-Bij **Geluid**: een geluid zonder `loops` klinkt nu één keer in plaats van twee, `sound.length` werkt ook vóór het afspelen, en een volume buiten `0.0`–`1.0` wordt bijgetrokken in plaats van doorgegeven.
-
-</details>
-
-<details>
-  <summary>Nieuw of verbeterd in coderius-play versie 3.3.3</summary>
-
-In versie 3.3.3 hebben we een nieuwe feature en een aantal verbeteringen toegevoegd.
-
-Bij **Kleuren**: je kunt nu **hex-codes** gebruiken om kleuren op te geven, bijvoorbeeld `play.new_circle(color='#FF8800')`. Handig als je een heel specifieke kleur wilt — dit werkt naast de bestaande kleurnamen (`'red'`, `'blue'`, ...) en RGB-tuples.
-
-Bij **Toetsenbord**: `@play.while_key_pressed` heeft geen vertraging meer bij het eerste frame. Beweging voelt nu echt direct en vloeiend.
-
-Bij **Tekst**: rotatie via `angle` werkt nu correct op Text-objecten. Als je `font='Arial'` of een andere systeemfont opgeeft, wordt die nu betrouwbaar gevonden wanneer je het programma lokaal uitvoert (in de browser zijn systeemfonts niet beschikbaar — daar wordt automatisch het standaardfont gebruikt).
-
-</details>
-
-<details>
-  <summary>Nieuw of verbeterd in coderius-play versie 3.3.2</summary>
-
-In versie 3.3.2 hebben we **`while_`-gebeurtenissen** toegevoegd. Deze vuren **elk frame** zolang je een toets, muisknop of controller-knop ingedrukt houdt. Handig voor beweging die soepel doorloopt.
-
-Bij **Toetsenbord**: nieuw: `@play.while_key_pressed('left')` vuurt elk frame zolang je de toets inhoudt. Ideaal voor het besturen van een karakter. Er is ook `@play.while_any_key_pressed` voor een willekeurige toets.
-
-Bij **Muis**: nieuw: `@play.while_mouse_pressed` vuurt elk frame zolang je de muisknop inhoudt.
-
-Bij **Controller**: nieuw: `@play.controllers.while_button_pressed(0, 1)` vuurt elk frame zolang je de knop inhoudt. Er is ook `@play.controllers.while_any_button_pressed(0)` voor een willekeurige knop.
-
-Bij **Bugfix**: `when_button_pressed` op de controller vuurt nu echt maar één keer bij het indrukken (net als `when_key_pressed` op het toetsenbord). Gebruik `while_button_pressed` als je wilt dat het elk frame vuurt.
-
-</details>
-
-<details>
-  <summary>Nieuw of verbeterd in coderius-play versie 3.3.1</summary>
-
-In versie 3.3.1 hebben we meer dan 30 bugs opgelost en een aantal verbeteringen doorgevoerd.
-
-Bij **Async**: meerdere `await`-aanroepen in dezelfde callback blokkeren het spel niet meer. Animaties en timers draaien nu netjes naast elkaar, zonder dat het scherm vastloopt.
-
-Bij **Fysica**: botsingen met gedraaide vormen kloppen nu. Voorheen kon de botsingsrand de verkeerde kant op staan bij een geroteerde vorm.
-
-Bij **Fysica**: verborgen vormen ontvangen nu correct een `when_stopped_touching` callback.
-
-Bij **Geluid**: de Sound-klasse crasht niet meer als er geen geluid geladen is.
-
-Bij **Toetsenbord**: `when_key_pressed` vuurt nu echt maar één keer per toetsaanslag, ook als je de toets ingedrukt houdt.
-
-Bij **Controller**: knop-callbacks geven nu de juiste knopwaarde door in plaats van een verkeerde waarde.
-
-Bij **Database**: `set_data()` maakt nu automatisch tussenliggende sleutels aan bij geneste paden (bijv. `'speler:naam'`).
-
-Bij **Scherm**: `play.screen.resize()` vuurt nu correct de resize-callback af.
-
-Bij **Bugfixes**: het programma sluit nu altijd netjes af, ook bij een fout. Foutmeldingen tonen nu de volledige traceback.
-
-</details>
-
-<details>
-  <summary>Nieuw of verbeterd in coderius-play versie 3.3</summary>
-
-We hebben flink wat verbeteringen doorgevoerd in coderius-play versie 3.3.
-
-Bij **Scherm**: je kunt nu het scherm van grootte veranderen met `play.screen.resize()`. Handig als je een groter of kleiner speelveld wilt.
-
-Bij **Programma starten**: `play.start_program()` is nu optioneel. Als je het niet aanroept, start het programma automatisch.
-
-Bij **Fysica**: `stop_physics()` reset nu netjes de fysica in plaats van alles te verwijderen. Hierdoor kun je later opnieuw `start_physics()` aanroepen zonder problemen.
-
-Bij **Fysica**: er mag nu maar één callback per botsing tussen twee vormen. Dit voorkomt verwarrende situaties waarbij dezelfde botsing meerdere keren werd afgehandeld.
-
-Bij **Vormen**: `clone()` bij een Box kopieert nu ook de `border_radius` correct mee.
-
-Bij **Vormen**: afbeeldingen (Image) worden nu correct gedraaid en geschaald, zonder rare vervormingen.
-
-Bij **Vormen**: de `size` eigenschap werkt nu daadwerkelijk bij Box, Circle en Text.
-
-Bij **Vormen**: `is_hidden` en `is_shown` kun je nu ook als setter gebruiken (bijv. `bal.is_hidden = True`), en de fysica wordt dan automatisch gepauzeerd.
-
-Bij **Tekst**: transparantie (`transparency`) werkt nu correct bij Text-objecten, ook na een `clone()`.
-
-Bij **Bugfixes**: toetsenbord-events worden nu maar één keer per frame afgevuurd, en alleen de aangeklikte sprite krijgt de klik-callback (niet alle sprites).
-
-Bij **Bugfixes**: het wisselen van een achtergrondafbeelding terug naar een kleur met `set_backdrop()` werkt nu correct.
-
-Bij **Fysica**: je kunt nu `sensor=True` meegeven aan `start_physics()`, samen met `can_move=False`, anders valt de sensor van het scherm. Een sensor detecteert botsingen (bijv. `when_touching`) maar blokkeert andere vormen niet — ze gaan erdoorheen. Handig voor scorezones, triggers en checkpoints.
-
-Bij **Verwijderd**: het `Line`-object is verwijderd omdat het niet goed werkte met de physics engine.
-
-</details>
-
-<details>
-  <summary>Nieuw of verbeterd in coderius-play versie 3.2</summary>
-
-We hebben flink wat verbeteringen doorgevoerd in coderius-play versie 3.2.
-
-Bij **Fysica**: alle vormen hebben nu altijd fysica, al merk je dit niet altijd. Weet wel: dit lost stiekem heel veel bugs op en maakt de code simpeler voor de ontwikkelaar en voor jou :).
-
-Bij **SNES-controller**: Bug is gefixt bij `when_button_pressed`. Sinds versie 3.3.2 gebruik je `while_button_pressed` als je wilt dat de gebeurtenis elk frame afgaat zolang je de knop inhoudt.
-
-Bij **Database (JSON)**: je kunt nu een zogenaamde "default" waarde meegeven, erg handig als je een high-score systeem gaat maken
-
-
-</details>
-
-
-<details>
-  <summary>Nieuw of verbeterd in coderius-play versie 3.1</summary>
-
-We hebben flink wat verbeteringen doorgevoerd in coderius-play versie 3.1.
-
-Bij **een foutmelding** sluit het spel nu meteen. Dat helpt bij het debuggen.
-
-Bij **Acties**: als je twee of meer keer achter elkaar **hide**, **show** of **remove** aanroept, krijg je geen foutmelding meer
-
-Bij **Acties**: the *distance_to* wordt nu uitgelegd in deze cheatsheet. Misschien leuk voor het programmeren van een tegenstander bij pong.
-
-Bij **Fysica**: bij grote vormen raken de vormen weer netjes de muren zonder gekke onzichtbare rand
-
-Bij **Gebeurtenis bij een vorm**: je kunt nu ook weten welke  muur je hebt aangeraakt bij **when_touching_wall** en **when_stopped_touching_wall**
-
-Bij **Database (JSON)**: nu zelfs [met aparte uitlegpagina](site:play/docs/database/basis)
-
-
-</details>
-
-</CheatsheetGrid>
+<NaslagZoeker soort="cheatsheet" voorbeeld="Zoek, bijvoorbeeld cirkel of when_clicked" />
 
 ## Editor
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Hoe sla ik een bestand op in Thonny?</summary>
@@ -219,11 +34,9 @@ Zorg ervoor dat je bestand eindigt op `.py` (bijvoorbeeld `mijn_spel.py`).
 
 </details>
 
-</CheatsheetGrid>
 
 ## Achtergrond
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Hoe verander ik de achtergrondkleur? (set_backdrop)</summary>
@@ -245,7 +58,7 @@ Je kunt elke kleur gebruiken die je ook bij vormen gebruikt, bijvoorbeeld `'red'
 Met **play.set_backdrop_image()** kun je een afbeelding als achtergrond gebruiken in plaats van een kleur. De afbeelding moet in dezelfde map staan als je Python-bestand.
 
 :::warning[Online speeltuin]
-Achtergrondafbeeldingen laden werkt **niet** in de online speeltuin. Je hebt hiervoor een lokale installatie nodig (Thonny of VS Code).
+Achtergrondafbeeldingen laden werkt **niet** in de online speeltuin. Het kan wel in de [Online Editor](site:ide/): maak een nieuw project Python met play en zet je afbeelding er met de uploadknop in. Of gebruik een lokale installatie (Thonny of VS Code).
 :::
 
 ```python
@@ -260,11 +73,9 @@ play.new_circle(color='yellow')
 
 </details>
 
-</CheatsheetGrid>
 
 ## Vormen
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Cirkel (play.new_circle)</summary>
@@ -368,7 +179,7 @@ Uitleg: [Tekst en getallen combineren met f-strings](site:python/docs/tekst/04a-
   <summary>Afbeelding (play.new_image)</summary>
 
 :::warning[Online speeltuin]
-Afbeeldingen laden werkt **niet** in de online speeltuin. Je hebt hiervoor een lokale installatie nodig (Thonny of VS Code).
+Afbeeldingen laden werkt **niet** in de online speeltuin. Het kan wel in de [Online Editor](site:ide/): maak een nieuw project Python met play en zet je afbeelding er met de uploadknop in. Of gebruik een lokale installatie (Thonny of VS Code).
 :::
 
 ```python
@@ -389,7 +200,7 @@ Je **kunt** voor **play.new_image** kiezen uit:
 </details>
 
 <details>
-  <summary>Hoe weet ik precies de locatie van de rechterkant (right), linkerkant (left), bovenkant (top) en onderkant (bottom) van een vorm?</summary>
+  <summary>Waar zijn de randen van een vorm? (right, left, top, bottom)</summary>
 
 Dat gaat via:
 - rechterkant (right)
@@ -415,7 +226,7 @@ Nu weet je dus dat de meest rechter pixel van de bal op x=100 staat.
 </details>
 
 <details>
-  <summary>Een vorm vastzetten aan de schermrand (anchor) (nieuw in 3.4)</summary>
+  <summary>Hoe zet ik een vorm vast aan de schermrand? (anchor) (nieuw in 3.4)</summary>
 
 Met **anchor** plak je een vorm aan een rand of hoek van het scherm. De `x` en `y` zijn dan de afstand vanaf die rand, naar binnen gerekend — handig voor een score linksboven die blijft staan, hoe groot het venster ook is.
 
@@ -430,7 +241,7 @@ Geldige waarden: `'top-left'`, `'top-center'`, `'top-right'`, `'center-left'`, `
 </details>
 
 <details>
-  <summary>Welke vorm tekent er bovenop? (layer) (nieuw in 3.4)</summary>
+  <summary>Welke vorm staat bovenop? (layer) (nieuw in 3.4)</summary>
 
 Vormen met een hogere **layer** worden over vormen met een lagere layer heen getekend. Standaard staat alles op layer 0; UI-elementen zoals knoppen staan standaard op 10, zodat ze altijd boven je spel liggen.
 
@@ -444,11 +255,9 @@ Zonder `layer=1` zou de cirkel achter het vierkant kunnen verdwijnen; nu ligt hi
 
 </details>
 
-</CheatsheetGrid>
 
 ## Fysica
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Hoe voeg ik fysica toe aan een vorm? (start_physics)</summary>
@@ -506,7 +315,7 @@ tekst.start_physics(can_move=False, sensor=True)
 | x_speed | hoe hard wil je dat de bal beweegt op de horizontale as? | 
 | y_speed | hoe hard wil je dat de bal beweegt op de verticale as? | 
 | can_move | True --> de vorm mag bewegen, False, de vorm staat altijd stil | 
-| stable | True --> als iets botst tegen vorm, zal deze niet bewegen, False, de vorm zal bewegen bij een botsing.
+| stable | True: de vorm draait niet en valt niet om. Samen met `obeys_gravity=False` is hij kinematic. False: de vorm kan draaien als iets ertegen botst.
 | bounciness | 1.0 is het maximum: de vorm kaatst net zo hard terug als dat deze aankwam. 0 --> vorm kaatst niet terug bij botsing. Standaard: 1.0 (maximaal stuiteren). |
 | mass | hoe 'zwaar' is je vorm? Een zwaardere vorm duwt een lichtere vorm makkelijker weg bij een botsing. Standaard: 10. | 
 | friction | 0 --> geen frictie (energie blijft behouden). |
@@ -515,7 +324,7 @@ tekst.start_physics(can_move=False, sensor=True)
 
 
 <details>
-  <summary>Hoe zet ik de fysica op pauze en weer aan? (.physics.pause() & .physics.unpause())</summary>
+  <summary>Hoe zet ik de fysica op pauze en weer aan? (physics.pause, physics.unpause)</summary>
 
 Met **.physics.pause** zet je de fysica op pauze en met **.physics.unpause** zet je de fysica weer aan.
 
@@ -541,7 +350,7 @@ cirkel.physics.unpause()
 </details>
 
 <details>
-  <summary>Hoe zet ik de fysica uit? (stop_physics())</summary>
+  <summary>Hoe zet ik de fysica uit? (stop_physics)</summary>
 
 Met **stop_physics()** zet je de physics uit.
 
@@ -573,14 +382,12 @@ bal.physics_info()
 
 </details>
 
-</CheatsheetGrid>
 
 ## Acties
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
-  <summary>Hoe maak  ik een vorm onzichtbaar (hide)?</summary>
+  <summary>Hoe maak ik een vorm onzichtbaar? (hide)</summary>
 
 Hiermee teken je een cirkel en maak je hem onmiddellijk onzichtbaar.
 
@@ -597,7 +404,7 @@ cirkel.hide()
 </details>
 
 <details>
-  <summary>Hoe maak een ik vorm weer zichtbaar (show)?</summary>
+  <summary>Hoe maak ik een vorm weer zichtbaar? (show)</summary>
 
 Hiermee teken je een cirkel en maak je hem onmiddellijk onzichtbaar en weer zichtbaar
 
@@ -616,7 +423,7 @@ cirkel.show()
 
 
 <details>
-  <summary>Hoe verwijder ik een vorm? (remove)?</summary>
+  <summary>Hoe verwijder ik een vorm? (remove)</summary>
 
 Allereerst een vraag: heb je dit echt nodig of is **.hide()** misschien ook al genoeg?
 Met **.remove()**:
@@ -632,7 +439,7 @@ cirkel.remove()
 </details>
 
 <details>
-  <summary>Hoe bereken ik de afstand tussen twee vormen (distance_to)?</summary>
+  <summary>Hoe bereken ik de afstand tussen twee vormen? (distance_to)</summary>
 
 Met **.distance_to()** kun je de afstand tussen twee vormen berekenen.
 
@@ -713,11 +520,9 @@ def stop():
 
 </details>
 
-</CheatsheetGrid>
 
 ## Willekeurig
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Hoe maak ik een willekeurig getal? (random_number)</summary>
@@ -759,7 +564,7 @@ play.new_circle(color=kleur)
 </details>
 
 <details>
-  <summary>Hex-kleurcodes gebruiken (color='#FF8800') (nieuw in 3.3.3)</summary>
+  <summary>Hoe gebruik ik een hex-kleurcode? (color='#FF8800') (nieuw in 3.3.3)</summary>
 
 Naast namen (`'red'`, `'blue'`, ...) en RGB-tuples (`(255, 136, 0)`) kun je sinds versie 3.3.3 ook **hex-codes** opgeven. Handig als je een hele specifieke kleur wilt — bijvoorbeeld eentje die je hebt uitgekozen via een [kleurkiezer](https://www.w3schools.com/colors/colors_picker.asp).
 
@@ -774,15 +579,15 @@ Een hex-code begint altijd met `#` gevolgd door 6 tekens (cijfers 0-9 of letters
 
 </details>
 
-</CheatsheetGrid>
 
 ## Gebeurtenissen
 
-:::info
-**Goed om te weten:** je hoeft `play.start_program()` niet zelf aan te roepen. Play start automatisch zodra je programma klaar is met laden. Alle voorbeelden in dit lesmateriaal werken daarom zonder `start_program()`.
-:::
+<details>
+  <summary>Moet ik play.start_program() aanroepen? (start_program)</summary>
 
-<CheatsheetGrid data-cheatsheet-grid>
+Nee. Play start automatisch zodra je programma klaar is met laden. Alle voorbeelden in dit lesmateriaal werken daarom zonder `start_program()`.
+
+</details>
 
 <details>
   <summary>Bij de start van het programma (@play.when_program_starts)</summary>
@@ -1094,16 +899,14 @@ def altijd():
 
 </details>
 
-</CheatsheetGrid>
 
 ## Gebeurtenis bij een vorm
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
-  <summary>Zodra twee vormen elkaar raken (@VARIABLE.when_touching)</summary>
+  <summary>Zodra twee vormen elkaar raken (@vorm.when_touching)</summary>
 
-Je gebruikt @VARIABLE.when_touching als je wilt weten of twee vormen elkaar raken.
+Je gebruikt `@vorm.when_touching` als je wilt weten of twee vormen elkaar raken.
 
 <PygbagRunner code={`import play
 
@@ -1119,9 +922,9 @@ def batje_aangeraakt():
     tekst.words = 'batje wel aangeraakt'
 `} height={350} />
 
-**Let op:** je kunt maar **één** `@VARIABLE.when_touching()` per vormenpaar gebruiken. Als je twee keer `@bal.when_touching(batje)` schrijft, krijg je een foutmelding.
+**Let op:** je kunt maar **één** `@vorm.when_touching()` per vormenpaar gebruiken. Als je twee keer `@bal.when_touching(batje)` schrijft, krijg je een foutmelding.
 
-Je kunt overigens ook **VARIABLE.is_touching(VARIABLE)** gebruiken om te checken of twee vormen elkaar raken. Je kunt ook een coördinaat meegeven als tuple, bijvoorbeeld `bal.is_touching((100, 200))`.
+Je kunt overigens ook `vorm.is_touching(andere_vorm)` gebruiken om te checken of twee vormen elkaar raken. Je kunt ook een coördinaat meegeven als tuple, bijvoorbeeld `bal.is_touching((100, 200))`.
 
 Elke keer als je pijltje omhoog klikt, zie je of de bal het batje aanraakt:
 <PygbagRunner code={`import play
@@ -1144,7 +947,7 @@ def pijltje_omhoog():
 </details>
 
 <details>
-  <summary>Wanneer een vorm stopt met het aanraken van een andere vorm (@VARIABLE.when_stopped_touching)</summary>
+  <summary>Wanneer een vorm stopt met het aanraken van een andere vorm (@vorm.when_stopped_touching)</summary>
 
 <PygbagRunner code={`import play
 
@@ -1162,7 +965,7 @@ def weggekaatst():
 </details>
 
 <details>
-  <summary>Wanneer een vorm de muur aanraakt (@VARIABLE.when_touching_wall)</summary>
+  <summary>Wanneer een vorm de muur aanraakt (@vorm.when_touching_wall)</summary>
 
 <PygbagRunner code={`import play
 
@@ -1198,7 +1001,7 @@ Mogelijke waardes voor WallSide zijn:
 </details>
 
 <details>
-  <summary>Wanneer een vorm stopt met het aanraken van de muur (@VARIABLE.when_stopped_touching_wall)</summary>
+  <summary>Wanneer een vorm stopt met het aanraken van de muur (@vorm.when_stopped_touching_wall)</summary>
 
 <PygbagRunner code={`import play
 
@@ -1235,7 +1038,7 @@ Mogelijke waardes voor WallSide zijn:
 </details>
 
 <details>
-  <summary>Wanneer er op een vorm geklikt wordt (@VARIABLE.when_clicked)</summary>
+  <summary>Wanneer er op een vorm geklikt wordt (@vorm.when_clicked)</summary>
 
 <PygbagRunner code={`import play
 
@@ -1249,9 +1052,9 @@ def geklikt():
 </details>
 
 <details>
-  <summary>Wanneer een klik op een vorm losgelaten wordt (@VARIABLE.when_click_released)</summary>
+  <summary>Wanneer een klik op een vorm losgelaten wordt (@vorm.when_click_released)</summary>
 
-Dit lijkt op `@VARIABLE.when_clicked`, maar de functie wordt pas uitgevoerd als je de muisknop **loslaat** terwijl je op de vorm klikte.
+Dit lijkt op `@vorm.when_clicked`, maar de functie wordt pas uitgevoerd als je de muisknop **loslaat** terwijl je op de vorm klikte.
 
 <PygbagRunner code={`import play
 
@@ -1263,15 +1066,13 @@ def losgelaten():
 `} height={350} />
 </details>
 
-</CheatsheetGrid>
 
 ## Tijd
 
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
-  <summary>Ik wil tijdelijk iets veranderen aan een vorm, bijvoorbeeld de snelheid (async await)</summary>
+  <summary>Hoe verander ik iets tijdelijk aan een vorm, bijvoorbeeld de snelheid? (async, await)</summary>
 
 <PygbagRunner code={`import play
 
@@ -1306,11 +1107,9 @@ async def timer():
 `} height={350} />
 </details>
 
-</CheatsheetGrid>
 
 ## Global
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Hoe houd ik de score van mijn spel bij? (global)</summary>
@@ -1329,11 +1128,9 @@ def spatie_ingedrukt():
 
 </details>
 
-</CheatsheetGrid>
 
 ## Screen
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Hoe pas ik de titel van het venster aan? (play.screen.caption)</summary>
@@ -1350,7 +1147,7 @@ play.new_circle(color='blue')
 </details>
 
 <details>
-  <summary>Hoe weet ik hoeveel pixels breed het scherm is? (play.screen.width)?</summary>
+  <summary>Hoe breed is het scherm in pixels? (play.screen.width)</summary>
 
   Met **play.screen.width** kun je weten hoeveel pixels breed het scherm is.
 
@@ -1362,7 +1159,7 @@ print(play.screen.width)
 </details>
 
 <details>
-  <summary>Hoe weet ik hoeveel pixels hoog het scherm is? (play.screen.height)?</summary>
+  <summary>Hoe hoog is het scherm in pixels? (play.screen.height)</summary>
 
   Met **play.screen.height** kun je weten hoeveel pixels hoog het scherm is.
 
@@ -1374,7 +1171,7 @@ print(play.screen.height)
 </details>
 
 <details>
-  <summary>Hoe weet ik wat de x-positie is van de linkerkant van het scherm (play.screen.left)?</summary>
+  <summary>Wat is de x van de linkerkant van het scherm? (play.screen.left)</summary>
 
   Met **play.screen.left** kun je weten wat de x-positie is van de linkerkant van het scherm.
   Standaard staat dit op **-400**. Het midden van het scherm heeft een x-positie van 0. Naar links wordt de x-positie dus negatief
@@ -1387,7 +1184,7 @@ print(play.screen.left)
 </details>
 
 <details>
-  <summary>Hoe weet ik wat de x-positie is van de rechterkant van het scherm (play.screen.right)?</summary>
+  <summary>Wat is de x van de rechterkant van het scherm? (play.screen.right)</summary>
 
   Met **play.screen.right** kun je weten wat de x-positie is van de rechterkant van het scherm.
   Standaard staat dit op **400**. Het midden van het scherm heeft een x-positie van 0. Naar rechts wordt de x-positie dus hoger.
@@ -1400,7 +1197,7 @@ print(play.screen.right)
 </details>
 
 <details>
-  <summary>Hoe weet ik wat de y-positie is van de bovenkant van het scherm (play.screen.top)?</summary>
+  <summary>Wat is de y van de bovenkant van het scherm? (play.screen.top)</summary>
 
   Met **play.screen.top** kun je weten wat de y-positie is van de bovenkant van het scherm.
   Standaard staat dit op **300**. Het midden van het scherm heeft een y-positie van 0. Naar boven wordt de y-positie dus hoger.
@@ -1413,7 +1210,7 @@ print(play.screen.top)
 </details>
 
 <details>
-  <summary>Hoe weet ik wat de y-positie is van de onderkant van het scherm (play.screen.bottom)?</summary>
+  <summary>Wat is de y van de onderkant van het scherm? (play.screen.bottom)</summary>
 
   Met **play.screen.bottom** kun je weten wat de y-positie is van de onderkant van het scherm.
   Standaard staat dit op **-300**. Het midden van het scherm heeft een y-positie van 0. Naar onder wordt de y-positie dus lager.
@@ -1441,14 +1238,12 @@ play.new_circle(color='blue')
 
 </details>
 
-</CheatsheetGrid>
 
 ## Database (JSON)
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
-  <summary>Hoe maak ik een database aan (new_database)?</summary>
+  <summary>Hoe maak ik een database aan? (new_database)</summary>
 
 Met **play.new_database()** maak je een nieuwe database aan. Deze database slaat gegevens op in een JSON-bestand, zodat je informatie kunt bewaren tussen verschillende keren dat je je programma draait.
 
@@ -1464,7 +1259,7 @@ Dit bestand heet **database.json** en staat in dezelfde map als je Python bestan
 </details>
 
 <details>
-  <summary>Hoe sla ik gegevens op in de database (set_data)?</summary>
+  <summary>Hoe sla ik gegevens op in de database? (set_data)</summary>
 
 Met **set_data()** sla je gegevens op in de database. Je geeft twee dingen mee:
 - Een **sleutel** (key): de naam waaronder je de gegevens opslaat
@@ -1495,7 +1290,7 @@ database.set_data('speler:score', 100)
 </details>
 
 <details>
-  <summary>Hoe haal ik gegevens op uit de database (get_data)?</summary>
+  <summary>Hoe haal ik gegevens op uit de database? (get_data)</summary>
 
 Met **get_data()** haal je eerder opgeslagen gegevens op uit de database.
 Je geeft de **sleutel** (naam) mee van de gegevens die je wilt ophalen.
@@ -1520,11 +1315,9 @@ opgeslagen_score = database.get_data('punten', 0)
 Als `'punten'` niet bestaat, krijg je nu `0` terug in plaats van `None`.
 </details>
 
-</CheatsheetGrid>
 
 ## SNES-controller
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Wat is een SNES-controller?</summary>
@@ -1564,6 +1357,8 @@ Je gebruikt **play.controllers.when_button_pressed** om te checken of een knop o
 - `index` dit is de index van de controller, vaak is dit 0 als je maar één controller gebruikt
 - `button_id` het nummer dat bij een knop hoort
 
+Play geeft het nummer van de knop mee aan je functie, dus die heeft een parameter (`button`), ook als je hem niet gebruikt.
+
 Bijvoorbeeld:
 ```python 
 import play 
@@ -1572,7 +1367,7 @@ play.new_text('Welke kleur is knop 0?', y=200, font_size=40)
 play.new_text('Probeer de knoppen uit', y=100, font_size=40)
 
 @play.controllers.when_button_pressed(0, 0)
-def controller_0_knop_0():
+def controller_0_knop_0(button):
     play.new_text('Die knop dus')
 ```
 
@@ -1587,6 +1382,8 @@ Je gebruikt **play.controllers.when_button_released** om te checken of een knop 
 - `index` dit is de index van de controller, vaak is dit 0 als je maar één controller gebruikt
 - `button_id` het nummer dat bij een knop hoort
 
+Play geeft het nummer van de knop mee aan je functie, dus die heeft een parameter (`button`), ook als je hem niet gebruikt.
+
 ```python 
 import play 
 
@@ -1594,7 +1391,7 @@ play.new_text('Welke kleur is knop 0?', y=200, font_size=40)
 play.new_text('Probeer de knoppen uit', y=100, font_size=40)
 
 @play.controllers.when_button_released(0, 0)
-def controller_0_knop_0():
+def controller_0_knop_0(button):
     play.new_text('Die knop dus')
 ```
 
@@ -1742,11 +1539,9 @@ De `axis` parameter geeft aan welke as bewoog (0 = horizontaal, 1 = verticaal) e
 
 </details>
 
-</CheatsheetGrid>
 
 ## Knoppen en UI
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Hoe maak ik een knop? (play.new_button) (nieuw in 3.4)</summary>
@@ -1893,11 +1688,9 @@ De tekst verschijnt vanzelf zodra de muis op het **target** staat en verdwijnt w
 
 </details>
 
-</CheatsheetGrid>
 
 ## Geluid
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Hoe speel ik een geluid af? (play.new_sound)</summary>
@@ -1917,14 +1710,12 @@ muntje.play()
 
 </details>
 
-</CheatsheetGrid>
 
 ## Levels
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
-  <summary>Hoe maak ik levels met andere instellingen? (een lijst met instellingen)</summary>
+  <summary>Hoe geef ik elk level andere instellingen, met een lijst?</summary>
 
 Zet per level de getallen in een lijst en lees het huidige level daaruit. Zo hoef je voor een level erbij maar op één plek iets te veranderen.
 
@@ -1980,11 +1771,9 @@ db.set_data('hoogste_level', level + 1)
 
 </details>
 
-</CheatsheetGrid>
 
 ## Video
 
-<CheatsheetGrid data-cheatsheet-grid>
 
 <details>
   <summary>Hoe speel ik een video af? (play.new_video) (nieuw in 3.4)</summary>
@@ -2037,4 +1826,187 @@ Verwante gebeurtenissen: `when_video_starts` (eerste start), `when_video_plays` 
 
 </details>
 
-</CheatsheetGrid>
+## Versies van play \{#play-package}
+
+
+<details>
+  <summary>Hoe upgrade of downgrade ik de versie van play?</summary>
+
+Je kunt een specifieke versie van play installeren of de huidige versie bijwerken met de volgende commando's 
+
+Zie [hier](site:play/docs/installatie/Thonny) voor waar je het commando kan invoeren.
+
+**Upgraden naar de nieuwste versie:**
+```bash
+pip install --upgrade coderius-play
+```
+
+Mocht je meldingen krijgen zoals `Toegang geweigerd` kan het helpen om `--user` toe te voegen:
+```bash
+pip install --upgrade --user coderius-play
+```
+
+**Installeren van een specifieke versie:**
+```bash
+pip install coderius-play==VERSIENUMMER
+```
+Vervang `VERSIENUMMER` door de gewenste versie, bijvoorbeeld `3.3.3`.
+
+**Tip:** Als je niet zeker weet welke versies er beschikbaar zijn, kun je deze bekijken op [PyPI](https://pypi.org/project/coderius-play/#history).
+
+</details>
+
+<details>
+  <summary>Nieuw of verbeterd in coderius-play versie 3.5</summary>
+
+Versie 3.5 maakt play betrouwbaarder. Drie dingen kunnen je bestaande code raken: de Python-versie, een `async def` onder `@play.repeat_forever` en een kleur die play niet kent. Ze staan hieronder bij **Python**, **Tijd** en **Fouten**.
+
+Bij **Python**: play vraagt nu Python 3.11 of nieuwer. Hij werkt ook op een Raspberry Pi en in de browser.
+
+Bij **Botsingen**: `when_touching` gaat één keer per frame af, en niet meer tot tien keer. Tel je in zo'n functie punten, dan klopt de score nu. Een vorm die je met `remove()` hebt weggehaald, raakt niets meer.
+
+Bij **Muis**: een korte tik op een touchpad komt nu ook aan bij `when_clicked` van een vorm. Liggen twee vormen over elkaar, dan krijgen ze allebei de klik.
+
+Bij **Toetsenbord**: `@play.when_key_pressed(['a', 's'])` gaat af zodra je beide toetsen vasthoudt, ook als je ze niet precies tegelijk indrukt.
+
+Bij **Tijd**: een `async def` onder `@play.repeat_forever` draait elk frame, en niet meer om het andere frame.
+
+Bij **Fouten**: een fout in een gebeurtenis stopt je spel nu altijd, en je ziet alleen de eerste foutmelding. Geef je een kleur die play niet kent, dan krijg je de melding meteen op de regel waar je hem instelt.
+
+</details>
+
+<details>
+  <summary>Nieuw of verbeterd in coderius-play versie 3.4</summary>
+
+Versie 3.4 voegt een familie **UI-elementen** en **video** toe.
+
+Bij **Knoppen en UI**: acht nieuwe elementen om je spel mee te bedienen — `play.new_button`, `play.new_slider`, `play.new_checkbox`, `play.new_radio_group` met `play.new_radio_button`, `play.new_dropdown`, `play.new_text_input`, `play.new_progress_bar` en `play.new_tooltip`. Zie de groep [Knoppen en UI](#knoppen-en-ui) hieronder en de lessen in [7. Knoppen en UI](site:play/docs/ui/knop).
+
+Bij **Video**: `play.new_video` speelt een videobestand af als sprite, met ingebouwde afspeelknoppen en vijf gebeurtenissen zoals `@play.when_video_ends`. Zie de groep [Video](#video) hieronder. Werkt alleen lokaal, niet in de online speeltuin.
+
+Bij **Vormen**: elke vorm kent nu `anchor` (vastzetten aan een schermrand, bijvoorbeeld `anchor='top-left'`) en `layer` (wat bovenop tekent). Zie de nieuwe items onder [Vormen](#vormen).
+
+Bij **Geluid**: een geluid zonder `loops` klinkt nu één keer in plaats van twee, `sound.length` werkt ook vóór het afspelen, en een volume buiten `0.0`–`1.0` wordt bijgetrokken in plaats van doorgegeven.
+
+</details>
+
+<details>
+  <summary>Nieuw of verbeterd in coderius-play versie 3.3.3</summary>
+
+In versie 3.3.3 hebben we een nieuwe feature en een aantal verbeteringen toegevoegd.
+
+Bij **Kleuren**: je kunt nu **hex-codes** gebruiken om kleuren op te geven, bijvoorbeeld `play.new_circle(color='#FF8800')`. Handig als je een heel specifieke kleur wilt — dit werkt naast de bestaande kleurnamen (`'red'`, `'blue'`, ...) en RGB-tuples.
+
+Bij **Toetsenbord**: `@play.while_key_pressed` heeft geen vertraging meer bij het eerste frame. Beweging voelt nu echt direct en vloeiend.
+
+Bij **Tekst**: rotatie via `angle` werkt nu correct op Text-objecten. Als je `font='Arial'` of een andere systeemfont opgeeft, wordt die nu betrouwbaar gevonden wanneer je het programma lokaal uitvoert (in de browser zijn systeemfonts niet beschikbaar — daar wordt automatisch het standaardfont gebruikt).
+
+</details>
+
+<details>
+  <summary>Nieuw of verbeterd in coderius-play versie 3.3.2</summary>
+
+In versie 3.3.2 hebben we **`while_`-gebeurtenissen** toegevoegd. Deze vuren **elk frame** zolang je een toets, muisknop of controller-knop ingedrukt houdt. Handig voor beweging die soepel doorloopt.
+
+Bij **Toetsenbord**: nieuw: `@play.while_key_pressed('left')` vuurt elk frame zolang je de toets inhoudt. Ideaal voor het besturen van een karakter. Er is ook `@play.while_any_key_pressed` voor een willekeurige toets.
+
+Bij **Muis**: nieuw: `@play.while_mouse_pressed` vuurt elk frame zolang je de muisknop inhoudt.
+
+Bij **Controller**: nieuw: `@play.controllers.while_button_pressed(0, 1)` vuurt elk frame zolang je de knop inhoudt. Er is ook `@play.controllers.while_any_button_pressed(0)` voor een willekeurige knop.
+
+Bij **Bugfix**: `when_button_pressed` op de controller vuurt nu echt maar één keer bij het indrukken (net als `when_key_pressed` op het toetsenbord). Gebruik `while_button_pressed` als je wilt dat het elk frame vuurt.
+
+</details>
+
+<details>
+  <summary>Nieuw of verbeterd in coderius-play versie 3.3.1</summary>
+
+In versie 3.3.1 hebben we meer dan 30 bugs opgelost en een aantal verbeteringen doorgevoerd.
+
+Bij **Async**: meerdere `await`-aanroepen in dezelfde callback blokkeren het spel niet meer. Animaties en timers draaien nu netjes naast elkaar, zonder dat het scherm vastloopt.
+
+Bij **Fysica**: botsingen met gedraaide vormen kloppen nu. Voorheen kon de botsingsrand de verkeerde kant op staan bij een geroteerde vorm.
+
+Bij **Fysica**: verborgen vormen ontvangen nu correct een `when_stopped_touching` callback.
+
+Bij **Geluid**: de Sound-klasse crasht niet meer als er geen geluid geladen is.
+
+Bij **Toetsenbord**: `when_key_pressed` vuurt nu echt maar één keer per toetsaanslag, ook als je de toets ingedrukt houdt.
+
+Bij **Controller**: knop-callbacks geven nu de juiste knopwaarde door in plaats van een verkeerde waarde.
+
+Bij **Database**: `set_data()` maakt nu automatisch tussenliggende sleutels aan bij geneste paden (bijv. `'speler:naam'`).
+
+Bij **Scherm**: `play.screen.resize()` vuurt nu correct de resize-callback af.
+
+Bij **Bugfixes**: het programma sluit nu altijd netjes af, ook bij een fout. Foutmeldingen tonen nu de volledige traceback.
+
+</details>
+
+<details>
+  <summary>Nieuw of verbeterd in coderius-play versie 3.3</summary>
+
+We hebben flink wat verbeteringen doorgevoerd in coderius-play versie 3.3.
+
+Bij **Scherm**: je kunt nu het scherm van grootte veranderen met `play.screen.resize()`. Handig als je een groter of kleiner speelveld wilt.
+
+Bij **Programma starten**: `play.start_program()` is nu optioneel. Als je het niet aanroept, start het programma automatisch.
+
+Bij **Fysica**: `stop_physics()` reset nu netjes de fysica in plaats van alles te verwijderen. Hierdoor kun je later opnieuw `start_physics()` aanroepen zonder problemen.
+
+Bij **Fysica**: er mag nu maar één callback per botsing tussen twee vormen. Dit voorkomt verwarrende situaties waarbij dezelfde botsing meerdere keren werd afgehandeld.
+
+Bij **Vormen**: `clone()` bij een Box kopieert nu ook de `border_radius` correct mee.
+
+Bij **Vormen**: afbeeldingen (Image) worden nu correct gedraaid en geschaald, zonder rare vervormingen.
+
+Bij **Vormen**: de `size` eigenschap werkt nu daadwerkelijk bij Box, Circle en Text.
+
+Bij **Vormen**: `is_hidden` en `is_shown` kun je nu ook als setter gebruiken (bijv. `bal.is_hidden = True`), en de fysica wordt dan automatisch gepauzeerd.
+
+Bij **Tekst**: transparantie (`transparency`) werkt nu correct bij Text-objecten, ook na een `clone()`.
+
+Bij **Bugfixes**: toetsenbord-events worden nu maar één keer per frame afgevuurd, en alleen de aangeklikte sprite krijgt de klik-callback (niet alle sprites).
+
+Bij **Bugfixes**: het wisselen van een achtergrondafbeelding terug naar een kleur met `set_backdrop()` werkt nu correct.
+
+Bij **Fysica**: je kunt nu `sensor=True` meegeven aan `start_physics()`, samen met `can_move=False`, anders valt de sensor van het scherm. Een sensor detecteert botsingen (bijv. `when_touching`) maar blokkeert andere vormen niet — ze gaan erdoorheen. Handig voor scorezones, triggers en checkpoints.
+
+Bij **Verwijderd**: het `Line`-object is verwijderd omdat het niet goed werkte met de physics engine.
+
+</details>
+
+<details>
+  <summary>Nieuw of verbeterd in coderius-play versie 3.2</summary>
+
+We hebben flink wat verbeteringen doorgevoerd in coderius-play versie 3.2.
+
+Bij **Fysica**: alle vormen hebben nu altijd fysica, al merk je dit niet altijd. Weet wel: dit lost stiekem heel veel bugs op en maakt de code simpeler voor de ontwikkelaar en voor jou :).
+
+Bij **SNES-controller**: Bug is gefixt bij `when_button_pressed`. Sinds versie 3.3.2 gebruik je `while_button_pressed` als je wilt dat de gebeurtenis elk frame afgaat zolang je de knop inhoudt.
+
+Bij **Database (JSON)**: je kunt nu een zogenaamde "default" waarde meegeven, erg handig als je een high-score systeem gaat maken
+
+
+</details>
+
+
+<details>
+  <summary>Nieuw of verbeterd in coderius-play versie 3.1</summary>
+
+We hebben flink wat verbeteringen doorgevoerd in coderius-play versie 3.1.
+
+Bij **een foutmelding** sluit het spel nu meteen. Dat helpt bij het debuggen.
+
+Bij **Acties**: als je twee of meer keer achter elkaar **hide**, **show** of **remove** aanroept, krijg je geen foutmelding meer
+
+Bij **Acties**: the *distance_to* wordt nu uitgelegd in deze cheatsheet. Misschien leuk voor het programmeren van een tegenstander bij pong.
+
+Bij **Fysica**: bij grote vormen raken de vormen weer netjes de muren zonder gekke onzichtbare rand
+
+Bij **Gebeurtenis bij een vorm**: je kunt nu ook weten welke  muur je hebt aangeraakt bij **when_touching_wall** en **when_stopped_touching_wall**
+
+Bij **Database (JSON)**: nu zelfs [met aparte uitlegpagina](site:play/docs/database/basis)
+
+
+</details>

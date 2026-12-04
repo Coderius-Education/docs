@@ -7,6 +7,8 @@ sidebar_position: 1
 <Voorkennis
   items={[
     {site: 'python', to: '/docs/data/10a-lijsten-basis', label: 'Lijsten'},
+    {site: 'python', to: '/docs/data/11a-dictionaries-basis', label: 'Dictionaries'},
+    {site: 'python', to: '/docs/data/11c-geneste-dictionaries', label: 'Geneste dictionaries'},
     {site: 'python', to: '/docs/functies/09c-scope', label: 'Scope'},
   ]}
 />
@@ -76,7 +78,7 @@ Waar de speler nu is. Let op dat de eerste plek in een lijst nummer 0 is, dus `l
 </Regel>
 
 <Regel n={5}>
-`snelheden[level]` haalt de instelling op die bij dit level hoort. Deze regel is straks de enige die je hoeft te herhalen bij een levelwissel.
+`snelheden[level]` haalt de instelling op die bij dit level hoort. Bij een levelwissel doet `volgende_level()` hetzelfde met `bal.physics.x_speed = snelheden[level]`: dezelfde lijst, met een hoger nummer.
 </Regel>
 
 </CodeUitleg>
@@ -210,10 +212,37 @@ Verder verandert er niets: `len(levels) - 1` is nu vanzelf 3.
 
 ## Opdracht 9.1.b: De achtergrond mee laten kleuren
 
-Laat ook de achtergrond per level veranderen. Gebruik `play.set_backdrop(...)` in `start_level()`.
+Laat ook de achtergrond per level veranderen. Gebruik `play.set_backdrop(...)` in `start_level()`. Het veld begint met het programma met drie levels.
 
 <PygbagRunner code={`import play
-`} height={300} />
+
+levels = [
+    {'snelheid': 100, 'straal': 60, 'kleur': 'green'},
+    {'snelheid': 200, 'straal': 40, 'kleur': 'orange'},
+    {'snelheid': 300, 'straal': 20, 'kleur': 'red'},
+]
+
+level = 0
+
+bal = play.new_circle()
+bal.start_physics(obeys_gravity=False)
+tekst = play.new_text(words="", y=200, font_size=40)
+
+def start_level():
+    instelling = levels[level]
+    bal.radius = instelling['straal']
+    bal.color = instelling['kleur']
+    bal.physics.x_speed = instelling['snelheid']
+    tekst.words = f"Level {level + 1}"
+
+start_level()
+
+@play.when_key_pressed('space')
+def volgende():
+    global level
+    if level < len(levels) - 1:
+        level = level + 1
+        start_level()`} height={320} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>

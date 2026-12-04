@@ -105,6 +105,15 @@ const BAL = {
 };
 
 describe('de controle zelf', () => {
+  // Twee testbestanden in één proces krijgen van `import * as B` elk een
+  // eigen object om dezelfde Blockly. Het tweede registreerde opnieuw, en
+  // Blockly weigert een extensie die er al is.
+  it('registreert niet opnieuw via een ander object om dezelfde Blockly', () => {
+    const ander = Object.create(B) as typeof B;
+    expect(ander).not.toBe(B);
+    expect(() => registreer(ander, nl as unknown as Record<string, string>)).not.toThrow();
+  });
+
   it('laat een goed programma heel', () => {
     expect(laad(BAL)).toEqual(BAL.blocks.blocks.map(kern));
   });

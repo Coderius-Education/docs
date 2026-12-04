@@ -6,7 +6,7 @@ import NaslagZoeker from '@coderius/shared/components/NaslagZoeker';
 
 # Cheatsheet
 
-Hier zoek je op hoe iets uit de lessen ook alweer ging. De onderwerpen staan in de volgorde van de lessen. Zoek met het veld hieronder, of klik een onderwerp aan om het te openen. Welk bestand in welke map hoort, staat bij [Projectstructuur](site:fullstack/docs/FastAPI/projectstructuur); alles over de database bij [SqliteDict op een rij](site:fullstack/docs/FastAPI/sqlitedict/op-een-rij).
+Hier zoek je op hoe iets uit de lessen ook alweer ging. De onderwerpen staan in de volgorde van de lessen. Zoek met het veld hieronder, of klik een onderwerp aan om het te openen. Welk bestand in welke map hoort, staat bij [Projectstructuur](site:fullstack/docs/FastAPI/projectstructuur); wat een endpoint is en wat het kan teruggeven bij [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij); alles over de database bij [SqliteDict op een rij](site:fullstack/docs/FastAPI/sqlitedict/op-een-rij).
 
 
 <NaslagZoeker soort="cheatsheet" />
@@ -86,6 +86,17 @@ Open `http://127.0.0.1:8000`. Stoppen doe je met Ctrl+C in de terminal.
 async def root():
     return {"bericht": "Hallo wereld!"}
 ```
+
+</details>
+
+<details>
+<summary>Wat kan een endpoint teruggeven? (return en raise)</summary>
+
+Wat je teruggeeft, bepaalt wat de bezoeker ziet. Elke soort kan bij een `@app.get` en bij een `@app.post`.
+
+<Antwoorden />
+
+Wat een endpoint is en welk soort verzoek erbij hoort, staat op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij).
 
 </details>
 

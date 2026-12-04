@@ -66,13 +66,13 @@ pygame.quit()
 ## Opdracht 10.4.a: Snelheid aanpassen
 
 Verander het programma uit de uitleg zodat:
-1. De cirkel sneller beweegt als je `shift` ingedrukt houdt
+1. De cirkel sneller beweegt als je de linker shift-toets ingedrukt houdt
 2. De normale snelheid is 5, de snelle snelheid is 15
 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Je kunt checken of shift ingedrukt is met `toetsen[pygame.K_LSHIFT]`.
+Je kunt checken of de linker shift-toets ingedrukt is met `toetsen[pygame.K_LSHIFT]`.
 
 </details>
 
@@ -141,7 +141,8 @@ Het scherm is 800 breed en 600 hoog. De cirkel heeft een straal van 30. Dus `x` 
 
 Voeg dit toe na de toetsen-code, maar voor het tekenen:
 
-```
+{/* niet-compileren: fragment uit de game loop, dus ingesprongen */}
+```python
     if x < 30:
         x = 30
     if x > 770:

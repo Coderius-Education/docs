@@ -42,6 +42,8 @@ onderdeel aansluit en programmeert, staat bij [Onderdelen](site:robotica/docs/on
 
 ## 3D-onderdelen
 
+### Voor de huidige robot
+
 | Onderdeel | Links | Credits | Licentie |
 |:---:|---|---|---|
 | Motorhouder Lego-TT 2.0, deel 1 | [.stl](3d_models/v3/Lego-TT_2.0_Deel1.stl) | | |

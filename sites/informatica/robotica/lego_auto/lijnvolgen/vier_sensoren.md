@@ -16,7 +16,7 @@ Deze les bouwt verder op je lijnvolger uit [Deel 8](site:robotica/lego_auto/lijn
 
 Twee sensoren op **A2** en **A3**, twee regels op het scherm, en twee `elif`-takken bovenaan je `if`-blok voor een scherpe bocht.
 
-## Stap 1: Twee sensoren erbij
+## Stap 1: Sensoren erbij \{#stap-1-twee-sensoren-erbij}
 
 Je hebt twee extra analoge IR-sensoren nodig, elk met een 3D-geprinte adapter, net als bij de eerste twee ([Materiaal](site:robotica/lego_auto/lijnsensor/materiaal)).
 
@@ -32,7 +32,7 @@ De sensoren op **A0** en **A1** blijven zitten. De nieuwe gaan op het rijtje van
 
 De pin **DO** laat je weer leeg.
 
-## Stap 2: Uitlezen en tonen
+## Stap 2: Uitlezen \{#stap-2-uitlezen-en-tonen}
 
 Lees de twee nieuwe sensoren uit en toon ze op het scherm. Je `if`-blok uit Deel 8 blijft staan, al staat het hier niet.
 
@@ -115,7 +115,7 @@ Dan klapt `Buiten R` om in plaats van `Buiten L`. De code leest A3 als `buiten_r
   <Keuze goed uitleg="Je if-blok kijkt alleen naar links en rechts. Die zien allebei wit, dus de tak voor rechtdoor klopt.">Hij rijdt rechtdoor</Keuze>
   <Uitleg>
 
-Een nieuwe sensor doet niets zolang geen regel in je `if`-blok hem gebruikt. De robot rijdt dus door, de bocht uit. Daarom krijgen de buitenste sensoren in stap 3 hun eigen takken.
+Een nieuwe sensor doet niets zolang geen regel in je `if`-blok hem gebruikt. De robot rijdt dus door, de bocht uit. Daarom krijgen de buitenste sensoren bij Bijsturen hun eigen takken.
 
   </Uitleg>
 </Voorspel>
@@ -135,7 +135,7 @@ Python neemt de eerste tak die klopt en slaat de rest over. Ligt de lijn onder e
 
 </Puzzel>
 
-## Stap 3: Scherp bijsturen
+## Stap 3: Bijsturen \{#stap-3-scherp-bijsturen}
 
 Zet twee takken bovenaan je `if`-blok, en maak van de `if` die er stond een `elif`:
 
@@ -159,7 +159,7 @@ Ligt de lijn onder de linker buitensensor, dan staat de linkermotor stil en draa
 
 De nieuwe takken staan bovenaan omdat Python de eerste tak neemt die klopt. Ligt de lijn onder een buitensensor, dan zien de binnenste sensoren wit, en dan zou de tak voor rechtdoor winnen als hij eerst kwam.
 
-### Test de scherpe bocht
+#### Test de scherpe bocht
 
 Zet de robot voor een scherpe bocht en laat los. In een flauwe bocht stuurt hij bij zoals eerst. In de scherpe bocht klapt op het scherm een `Buiten` om, en draait hij hard. Werkt het aan de kabel, zet je script dan weer als `main.py` op het bord ([Batterijen](site:robotica/lego_auto/batterijen/main-py)).
 
@@ -275,7 +275,7 @@ while True:
 
 **Oorzaak:** De buitenste sensoren zitten zo dicht bij het midden dat ze de lijn al in een flauwe bocht zien, en dan wint hun tak.
 
-**Oplossing:** Schuif ze iets naar buiten, maar niet zo ver dat de lijn ertussen past (zie stap 1). **Zelf vinden:** schuif de robot met de hand langzaam door een flauwe bocht en kijk op het scherm. Klapt `Buiten L` of `Buiten R` om, dan zit die sensor te dicht bij het midden.
+**Oplossing:** Schuif ze iets naar buiten, maar niet zo ver dat de lijn ertussen past (zie Sensoren erbij). **Zelf vinden:** schuif de robot met de hand langzaam door een flauwe bocht en kijk op het scherm. Klapt `Buiten L` of `Buiten R` om, dan zit die sensor te dicht bij het midden.
 
 </details>
 
@@ -284,7 +284,7 @@ while True:
 
 **Oorzaak:** De drempel van `2500` past niet bij deze sensor, of het draadje zit op een ander rijtje dan je code zegt.
 
-**Oplossing:** Houd de sensor boven de lijn en kijk op het scherm. Zie je geen `black`, kalibreer hem dan zoals in [Opdracht 5.4.a](site:robotica/lego_auto/lijnsensor/een-sensor), met `A2` of `A3` in plaats van `A0`. Klapt een andere regel om dan je verwacht, kijk dan naar de controlevraag bij Test de vier sensoren in stap 2.
+**Oplossing:** Houd de sensor boven de lijn en kijk op het scherm. Zie je geen `black`, kalibreer hem dan zoals in [Opdracht 5.4.a](site:robotica/lego_auto/lijnsensor/een-sensor), met `A2` of `A3` in plaats van `A0`. Klapt een andere regel om dan je verwacht, kijk dan naar de controlevraag bij Test de vier sensoren, in het tabblad Uitlezen.
 
 </details>
 

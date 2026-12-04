@@ -68,7 +68,7 @@ Gebruik **start_physics()** voor laten bewegen. De eigenschappen **x_speed** en 
 import play
 
 bal = play.new_circle(color="blue", radius=50)
-bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=40)
+bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=100)
 
 batje = play.new_box(x=300)
 ```
@@ -76,7 +76,7 @@ batje = play.new_box(x=300)
 <PygbagRunner code={`import play
 
 bal = play.new_circle(color="blue", radius=50)
-bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=40)
+bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=100)
 
 batje = play.new_box(x=300)`} height={300} />
 
@@ -97,7 +97,7 @@ def weggekaatst():
 <PygbagRunner code={`import play
 
 bal = play.new_circle(color="blue", radius=50)
-bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=40)
+bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=100)
 
 batje = play.new_box(x=300)`} height={300} />
 
@@ -108,7 +108,7 @@ batje = play.new_box(x=300)`} height={300} />
 import play
 
 bal = play.new_circle(color="blue", radius=50)
-bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=40)
+bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=100)
 
 batje = play.new_box(x=300)
 
@@ -122,7 +122,7 @@ def weggekaatst():
 <PygbagRunner code={`import play
 
 bal = play.new_circle(color="blue", radius=50)
-bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=40)
+bal.start_physics(can_move=True, obeys_gravity=False, stable=False, x_speed=100)
 
 batje = play.new_box(x=300)
 
@@ -142,7 +142,10 @@ Wat de regel met de `@` doet, lees je in het tabblad De event-decorator.
 
 In opdracht 4.2.a heb je een regel met een `@` ervoor aan je code toegevoegd. Wat is dat voor regel?
 
-De `@...` regel heet een **event-decorator**. Deze laat de functie die er direct onder staat één keer afgaan als de specifieke gebeurtenis plaatsvindt.
+De `@...` regel heet een **event-decorator**. Deze laat de functie die er direct onder staat afgaan als de gebeurtenis plaatsvindt. Hoe vaak, hangt af van de gebeurtenis:
+
+- `when_stopped_touching` gaat één keer af, op het moment dat de vormen loslaten.
+- `when_touching` gaat elk frame af zolang de vormen elkaar raken, dus vele keren achter elkaar.
 
 De algemene vorm is:
 ```
@@ -173,18 +176,18 @@ Als onze bal dus botst tegen ons batje en weer terugkaatst, vindt deze gebeurten
 
 ### De rand van het scherm
 
-Niet alleen botsingen tussen vormen kun je detecteren — ook het raken van de **rand van het scherm**. Daarvoor gebruik je `@vorm.when_touching_wall`.
+Niet alleen botsingen tussen vormen kun je detecteren, ook het raken van de **rand van het scherm**. Daarvoor gebruik je `@vorm.when_touching_wall`.
 
 <PygbagRunner code={`import play
 
 bal = play.new_circle(color='blue', radius=30)
-bal.start_physics(obeys_gravity=False, x_speed=15, y_speed=8)
+bal.start_physics(obeys_gravity=False, x_speed=150, y_speed=80)
 
 @bal.when_touching_wall
 def raakt_muur():
     bal.color = 'red'`} height={300} />
 
-Zodra de bal een muur raakt, wordt hij rood. Net zoals `@bal.when_touching(batje)` werkt dit als een event-decorator — de functie wordt één keer uitgevoerd bij het raken.
+Zodra de bal een muur raakt, wordt hij rood. Dit is ook een event-decorator, net als `@bal.when_stopped_touching(batje)` uit opdracht 4.2.a. De functie gaat één keer af, op het moment dat de bal de muur raakt.
 
 ### Een specifieke muur kiezen
 
@@ -193,7 +196,7 @@ Vaak wil je weten **welke** muur de vorm raakt. Bijvoorbeeld bij Pong scoort de 
 <PygbagRunner code={`import play
 
 bal = play.new_circle(color='blue', radius=30)
-bal.start_physics(obeys_gravity=False, x_speed=15, y_speed=8)
+bal.start_physics(obeys_gravity=False, x_speed=150, y_speed=80)
 
 @bal.when_touching_wall(wall=play.WallSide.LEFT)
 def raakt_linker_muur():
@@ -214,7 +217,7 @@ Pas de code hieronder aan zodat:
 <PygbagRunner code={`import play
 
 bal = play.new_circle(color='blue', radius=30)
-bal.start_physics(obeys_gravity=False, x_speed=15, y_speed=8)
+bal.start_physics(obeys_gravity=False, x_speed=150, y_speed=80)
 
 @bal.when_touching_wall(wall=play.WallSide.LEFT)
 def raakt_linker_muur():
@@ -227,7 +230,7 @@ def raakt_rechter_muur():
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Gebruik `play.WallSide.TOP`, een `global`-variabele voor de teller (zie [4.5 Een score bijhouden](site:play/docs/gebeurtenissen/score_bijhouden)), en `play.new_text` om de teller te tonen.
+Gebruik `play.WallSide.TOP` en `play.new_text` om de teller te tonen. De teller verhoog je in de functie, en daarvoor staat bovenaan die functie `global teller`: zonder die regel mag de functie de teller van buiten niet veranderen (zie [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden)).
 
 </details>
 
@@ -237,7 +240,7 @@ Gebruik `play.WallSide.TOP`, een `global`-variabele voor de teller (zie [4.5 Een
 <PygbagRunner code={`import play
 
 bal = play.new_circle(color='blue', radius=30)
-bal.start_physics(obeys_gravity=False, x_speed=15, y_speed=8)
+bal.start_physics(obeys_gravity=False, x_speed=150, y_speed=80)
 
 teller = 0
 tekst = play.new_text(words='Boven: 0', y=200, font_size=40)

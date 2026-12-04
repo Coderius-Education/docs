@@ -25,6 +25,7 @@ const { loadSettings, applySettings, deepMerge } = require('./managed-settings')
 const managedManifest = require('../plugins/managed-manifest');
 const sidebarManifest = require('../plugins/sidebar-manifest');
 const klasPlugin = require('../plugins/klas');
+const geenEmojiPlugin = require('../plugins/geen-emoji');
 const oudeOpslagPlugin = require('../plugins/oude-opslag');
 const leerdoelenPlugin = require('../plugins/leerdoelen');
 const { remarkLesTabs } = require('../plugins/les-tabs');
@@ -354,6 +355,11 @@ function createConfig(course = {}) {
       // Rechter inhoudsopgave toont standaard alleen H2-koppen. Een site mag dit
       // overschrijven via themeConfig.tableOfContents.
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 },
+      // De lijst met lessen links is in te klappen (de knop onderaan de
+      // lijst). Op 1280 pixels neemt hij 300 van de breedte; ingeklapt blijft
+      // er een strook van 30 over en is de les 1218 pixels breed in plaats
+      // van 948. Standaard staat hij open: wie hem dichtklapt, kiest dat zelf.
+      docs: { sidebar: { hideable: true } },
     },
     siteThemeConfig || {},
   );
@@ -508,6 +514,9 @@ function createConfig(course = {}) {
       // klasweergave in de sidebar voor leerlingen.
       sidebarManifest,
       klasPlugin,
+      // De emoji-herkenning van Docusaurus draait niet op elke browser
+      // die wij beloven (plugins/geen-emoji.js).
+      geenEmojiPlugin,
       [transpileShared, { packages: sharedPackages }],
       mdxInspringing,
       cursussenRoute,

@@ -72,6 +72,14 @@ Hier staat `raise`, geen `return`. Je geeft geen antwoord terug maar onderbreekt
 Krijg je een pagina met lege plekken in plaats van een 404? Dan staat je `if bericht is None` waarschijnlijk ná de `return`. Zie je `{"status_code":404,"detail":"Dit bericht bestaat niet","headers":null}` met status 200? Dan schreef je `return` in plaats van `raise`. Meer oplossingen staan op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting).
 :::
 
+## Soorten antwoord
+
+Een fout is de zesde soort antwoord, en de enige met `raise` in plaats van `return`: jouw functie stopt, en FastAPI stuurt de browser het antwoord.
+
+<Antwoorden tot="fout" />
+
+Hiermee ken je ze alle zes. Zoek bij een nieuw endpoint eerst op wat de bezoeker moet krijgen; vooraan in die rij staat wat je schrijft. Het overzicht staat ook op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij#wat-kan-een-endpoint-teruggeven).
+
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 

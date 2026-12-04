@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isSchermafbeelding } from '@coderius/checker/beelden';
 import { levelVoor } from '@coderius/checker/conceptLevel';
 import { geldigeTrack } from '@coderius/checker/leerdoelen';
 import { computeLevelSummary, voorstelOnderdelen } from '@coderius/checker/levelSummary';
@@ -1346,5 +1347,205 @@ describe('godotConfig — review van de upload tool', () => {
     expect(
       w({ 'speler.gd': 'extends Node', 'level.tscn': '[node name="L" type="Node2D"]' }),
     ).toEqual([]);
+  });
+});
+
+describe('godotConfig — beelden van de game (issue 239)', () => {
+  it('een schermafbeelding is een beeld, een sprite niet', () => {
+    for (const pad of [
+      'Schermafbeelding 2026-11-25 101523.png',
+      'Schermafbeelding 2026-11-25 om 10.15.23.png',
+      'Screenshot 2026-11-25 101523.png',
+      'Screenshot (12).png',
+      'Screen Shot 2020-01-01 at 10.00.00.png',
+      'mijn-game/screenshots/level1.png',
+      'schermafbeeldingen/menu.jpg',
+      'Captures/Mijn game 25-11-2026 10_15_23.png',
+      'Schermafdruk van 2026-11-25 10-15-23.png',
+      'Screenshot from 2026-11-25 10-15-23.png',
+      'Screenshot_20261125-101523.png',
+      // De Game Bar, los en niet in de map Captures.
+      'Godot Engine 25-11-2026 10_15_23.png',
+      'Mijn game 2026-11-25 10_15_23.png',
+    ]) {
+      expect(godotConfig.classify(pad), pad).toBe('schermafbeelding');
+      expect(isSchermafbeelding(pad, true), pad).toBe(true);
+    }
+    for (const pad of [
+      'icon.svg',
+      'assets/speler.png',
+      // Een sprite met het woord in zijn naam (eerst stond hier een .import,
+      // en die viel al eerder af).
+      'sprites/screenshot_knop.png',
+      'assets/ui/ScreenshotButton.png',
+      'assets/screenshots_bg.png',
+      'addons/dialogic/screenshots/voorbeeld.png',
+      'mijn-screenshots-oud/speler.png',
+    ]) {
+      expect(godotConfig.classify(pad), pad).not.toBe('schermafbeelding');
+    }
+  });
+
+  it('een opname is een video, een video van Godot zelf (.ogv) niet', () => {
+    for (const pad of [
+      'opname.mp4',
+      'Schermopname 2026-11-25 om 10.15.23.mov',
+      'game.webm',
+      'a.m4v',
+    ]) {
+      expect(godotConfig.classify(pad), pad).toBe('opname');
+    }
+    expect(godotConfig.classify('intro.ogv')).toBe('other');
+    expect(godotConfig.classify('addons/x/demo.mp4')).toBe('addon');
+  });
+
+  it('leest beelden en video in, en de bestandskiezer laat ze toe', () => {
+    expect(godotConfig.imageKinds).toEqual(['schermafbeelding']);
+    expect(godotConfig.videoKinds).toEqual(['opname']);
+    for (const ext of ['.png', '.jpg', '.mp4', '.mov', '.webm']) {
+      expect(godotConfig.accept.split(',')).toContain(ext);
+    }
+    // Een sprite telt niet als beeld: een project met honderd sprites gaf
+    // anders een strip vol, en de foto's boven het budget vielen af.
+    expect(godotConfig.imageKinds).not.toContain('image');
+  });
+});
+
+describe('godotConfig — melding bij een plaatje dat geen schermafbeelding is (issue 239)', () => {
+  const w = (entries: Record<string, string | null>) =>
+    godotConfig.waarschuwingen?.(files(entries)) ?? [];
+  const project = {
+    'mijn-game/project.godot': '[application]',
+    'mijn-game/speler.gd': 'extends Node',
+    'mijn-game/level.tscn': '[node name="L" type="Node2D"]',
+    'mijn-game/sprites/speler.png': null,
+  };
+
+  it('noemt een plaatje naast de projectmap dat niet als schermafbeelding telt', () => {
+    const meldingen = w({ ...project, 'level1.png': null });
+    expect(meldingen).toHaveLength(1);
+    expect(meldingen[0]).toContain('Niet herkend als schermafbeelding: level1.png.');
+    // Een sprite in het project is geen melding.
+    expect(meldingen[0]).not.toContain('speler.png');
+  });
+
+  it('zegt niets over sprites of een herkende schermafbeelding', () => {
+    expect(w(project)).toEqual([]);
+    expect(w({ ...project, 'Schermafbeelding (1).png': null })).toEqual([]);
+    // Met project.godot bovenin is niet te zien wat buiten het project staat;
+    // een plaatje naast project.godot dat niets gebruikt, noemt hij wel (de
+    // derde review: een hernoemde schermafbeelding verdween daar stil).
+    expect(
+      w({
+        'project.godot': '[application]',
+        'speler.gd': 'extends Node',
+        'level.tscn': '[node name="L" type="Node2D"]',
+        'level1.png': null,
+      }),
+    ).toEqual([expect.stringContaining('Geen scène of script gebruikt level1.png.')]);
+  });
+
+  it('zegt niets over de plaatjes van een HTML5-export naast het project', () => {
+    expect(
+      w({
+        ...project,
+        'web/index.html': null,
+        'web/index.pck': null,
+        'web/index.wasm': null,
+        'web/index.png': null,
+        'web/index.icon.png': null,
+      }),
+    ).toEqual([]);
+  });
+
+  it('heeft een tekst voor een rapport zonder beelden', () => {
+    expect(godotConfig.beeldenLeeg?.docent).toBe('Geen schermafbeeldingen of video in de upload.');
+    // Voor de leerling geen fout: beelden hoeven niet (Game checken zegt het ook).
+    expect(godotConfig.beeldenLeeg?.leerling).toContain('Dat hoeft niet');
+  });
+
+  it('laat de melding over een upload zonder scripts voorgaan', () => {
+    const meldingen = w({ 'mijn-game/project.godot': '[application]', 'a.png': null });
+    expect(meldingen.join(' ')).not.toContain('Niet herkend');
+  });
+});
+
+describe('godotConfig — Game checken gebruikt de gedeelde uitleg (issue 239)', () => {
+  const pagina = readFileSync(
+    fileURLToPath(new URL('../pages/game-checken.mdx', import.meta.url)),
+    'utf8',
+  );
+
+  it('met de kop die de zin zonder beelden noemt, en de kop van de strip', () => {
+    // De tekst zelf legt BeeldenUitleg.test.tsx naast de regel van beelden.ts.
+    expect(pagina).toContain('## Beelden van je game');
+    expect(godotConfig.beeldenLeeg?.leerling).toContain('Beelden van je game');
+    expect(pagina).toMatch(/<BeeldenUitleg[\s\S]*kop="Beelden van de game"/);
+    expect(godotConfig.beeldenTitel).toBe('Beelden van de game');
+    // Elke video is in Godot een opname, en dat zegt de uitleg dan ook.
+    expect(pagina).toMatch(/<BeeldenUitleg[\s\S]*videoAltijd/);
+    expect(pagina).toMatch(/<BeeldenUitleg[\s\S]*bestand="project.godot"/);
+  });
+
+  it('de uitleg staat onder de nakijker: wie alleen uploadt, scrolt er niet langs', () => {
+    expect(pagina.indexOf('<Checker ')).toBeLessThan(pagina.indexOf('## Beelden van je game'));
+  });
+
+  it('elke soort video kan de leerling kiezen en telt als opname', () => {
+    for (const ext of ['.mp4', '.mov', '.webm', '.m4v']) {
+      expect(godotConfig.accept.split(','), ext).toContain(ext);
+      expect(godotConfig.classify(`opname${ext}`), ext).toBe('opname');
+    }
+  });
+});
+
+describe('godotConfig — derde review van de beelden (issue 239)', () => {
+  const w = (entries: Record<string, string | null>) =>
+    godotConfig.waarschuwingen?.(files(entries)) ?? [];
+  const project = {
+    'mijn-game/project.godot': '[application]\nconfig/icon="res://icon.svg"',
+    'mijn-game/icon.svg': null,
+    'mijn-game/speler.gd': 'extends Node',
+    'mijn-game/level.tscn':
+      '[ext_resource type="Texture2D" path="res://sprites/speler.png" id="1"]\n[node name="L" type="Node2D"]',
+    'mijn-game/sprites/speler.png': null,
+  };
+
+  it('een naam met een spatie na het woord telt, zoals de pagina en de melding zeggen', () => {
+    expect(godotConfig.classify('Screenshot level1.png')).toBe('schermafbeelding');
+    // Met een streep of liggend streepje erna is het een sprite; de pagina
+    // zegt daarom "en daarna een spatie".
+    expect(godotConfig.classify('Screenshot-level1.png')).toBe('image');
+    expect(godotConfig.classify('Screenshot_menu.png')).toBe('image');
+    expect(w({ ...project, 'level1.png': null })[0]).toContain('Screenshot en een spatie');
+  });
+
+  it('noemt een ongebruikt plaatje bovenin de projectmap als er geen beelden zijn', () => {
+    const meldingen = w({ ...project, 'mijn-game/menu.png': null });
+    expect(meldingen).toHaveLength(1);
+    expect(meldingen[0]).toContain('Geen scène of script gebruikt mijn-game/menu.png.');
+    expect(meldingen[0]).toContain(
+      'Is dit een schermafbeelding van je game? Zet hem dan in de map screenshots',
+    );
+    expect(w({ ...project, 'mijn-game/menu.png': null, 'mijn-game/level.png': null })[0]).toContain(
+      'Zijn dit schermafbeeldingen van je game? Zet ze dan',
+    );
+    // De sprite die de scène gebruikt en het icoon uit project.godot niet.
+    expect(meldingen[0]).not.toContain('speler.png');
+    expect(meldingen[0]).not.toContain('icon.svg');
+  });
+
+  it('zegt niets over een assetpack in een eigen map, of als er al beelden zijn', () => {
+    expect(w({ ...project, 'mijn-game/kenney/tile_0001.png': null })).toEqual([]);
+    expect(
+      w({ ...project, 'mijn-game/menu.png': null, 'mijn-game/screenshots/a.png': null }),
+    ).toEqual([]);
+    // Een video is ook een beeld: dan is menu.png een plaatje van de game.
+    expect(w({ ...project, 'mijn-game/menu.png': null, 'mijn-game/opname.mp4': null })).toEqual([]);
+  });
+
+  it('laat de leerling de strip zien, met schermafbeelding als naam', () => {
+    expect(godotConfig.beeldenVoorLeerling).toBe(true);
+    expect(godotConfig.beeldNamen).toEqual(['schermafbeelding', 'schermafbeeldingen']);
   });
 });

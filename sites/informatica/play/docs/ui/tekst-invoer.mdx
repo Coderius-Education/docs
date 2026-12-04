@@ -17,13 +17,13 @@ Wil je de naam van de speler weten, of een antwoord op een vraag? Met **`play.ne
 <PygbagRunner code={`import play
 
 welkom = play.new_text(words="Hoe heet je?", y=100)
-veld = play.new_text_input(placeholder="Typ je naam en druk op Enter")
+veld = play.new_text_input(placeholder="Typ je naam")
 
 @veld.when_submit
 def naam_ingevuld(naam):
     welkom.words = f"Welkom, {naam}"`} height={300} />
 
-Klik op het veld en typ maar.
+Klik op het veld, typ je naam en druk op Enter.
 
 ## Regel voor regel
 
@@ -33,7 +33,7 @@ Klik op het veld en typ maar.
 import play
 
 welkom = play.new_text(words="Hoe heet je?", y=100)
-veld = play.new_text_input(placeholder="Typ je naam en druk op Enter")
+veld = play.new_text_input(placeholder="Typ je naam")
 
 @veld.when_submit
 def naam_ingevuld(naam):
@@ -125,3 +125,25 @@ def antwoord_gegeven(antwoord):
 Na het antwoord maakt `veld.value = ""` het veld weer leeg voor een nieuwe poging.
 
 </details>
+
+## Er gaat iets mis
+
+### Altijd Fout
+
+Je vergelijkt het antwoord met het getal 56:
+
+```python
+# FOUT
+@veld.when_submit
+def antwoord_gegeven(antwoord):
+    if antwoord == 56:
+        uitslag.words = "Goed"
+    else:
+        uitslag.words = "Fout"
+```
+
+Er komt geen foutmelding, maar het spel zegt bij elk antwoord "Fout", ook als je 56 typt.
+
+**Oorzaak:** wat de speler in een invoerveld typt, is altijd tekst. Typ je 56, dan krijgt de functie `"56"`, en een tekst is in Python nooit gelijk aan een getal: `"56" == 56` is `False`.
+
+**Oplossing:** vergelijk met tekst, met aanhalingstekens: `if antwoord == "56":`.

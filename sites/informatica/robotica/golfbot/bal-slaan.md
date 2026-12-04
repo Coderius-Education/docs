@@ -8,11 +8,7 @@ import balSlaan from './blokken/bal-slaan.json';
 
 Je robot kan de bal zien met [de IR-sensor](site:robotica/golfbot/ir-sensor), en hij kan [de servo](site:robotica/golfbot/servo) laten draaien. Nu zet je die twee samen: ligt er een bal, dan slaat de servo. De Lego komt later; je kijkt weer naar het asje, net als bij de servo.
 
-## Het programma
-
-### Wat is nieuw?
-
-Alle blokken ken je al. Nieuw is alleen dat de servo-blokken nu in **als … dan** staan. Begin met het programma van Reageren bij [de IR-sensor](site:robotica/golfbot/ir-sensor). Heb je het bewaard, open het dan met **Mijn projecten** en **Open**. Zo niet, haal dan je servoprogramma weg zoals bij [de servo](site:robotica/golfbot/servo), en bouw dat programma opnieuw. Daarna haal je Toon op scherm uit als … dan, en zet je de servo-blokken op die plek. Het blok duurt 500 ms onder als … dan mag ook weg, want na een slag wacht de robot al.
+## Sensor en servo samen
 
 ### Voorspel
 
@@ -31,13 +27,21 @@ Misschien draait het asje direct na de upload één keer naar 90°. Dat is geen 
   </Uitleg>
 </Voorspel>
 
-### Uploaden en testen
+### Servo in als … dan
+
+<Blokken programma={balSlaan} beschrijving="Leaphy, met daarin herhaal voor altijd. Daarin: als Lees anapin A0 kleiner is dan 300, dan Servo 9 op 0, duurt 500 ms, Servo 9 op 90, duurt 2000 ms." />
+
+Alle blokken ken je al. Nieuw is alleen dat de servo-blokken nu in **als … dan** staan. Begin met het programma van Reageren bij [de IR-sensor](site:robotica/golfbot/ir-sensor). Heb je het bewaard, open het dan met **Mijn projecten** en **Open**. Zo niet, haal dan je servoprogramma weg zoals bij [de servo](site:robotica/golfbot/servo), en bouw dat programma opnieuw.
+
+Haal daarna Toon op scherm uit het gat van als … dan. In dat gat komen vier blokken: **Servo 9 op 0**, **duurt 500 ms**, **Servo 9 op 90** en **duurt 2000 ms**. Onderaan, ná het hele blok als … dan, staat nog het duurt 500 ms van Reageren. Dat mag weg, want na een slag wacht de robot al.
+
+### Test met een bal
 
 Tussen twee slagen staat de servo op 90°, recht in het midden. Ligt er een bal, dan draait hij eerst naar 0°: dat is uithalen. Daarna slaat hij terug naar 90°. Gebruikte je bij [de servo](site:robotica/golfbot/servo) 10°, omdat hij op 0° zoemde? Zet dan hier ook 10 in plaats van 0.
 
 Gebruik als grens het getal dat jij bij de IR-sensor hebt gekozen. Klik op **Upload naar robot** en leg een bal voor de sensor: het asje draait naar 0° en slaat terug naar 90°. Haal de bal na de slag weg, anders ziet de sensor hem na de wachttijd weer en slaat je robot nog een keer.
 
-## Waarom wachten?
+#### Waarom wachten?
 
 Na de slag wacht de robot twee seconden: **duurt 2000 ms**. Op de baan rolt de bal na een slag soms terug. Zonder wachttijd ziet de sensor die bal meteen weer, en slaat de robot nog een keer terwijl de bal nog rolt.
 
@@ -71,5 +75,3 @@ Hij slaat niet. Het Leaphy-blok loopt maar één keer, direct na het uploaden. T
 
   </Uitleg>
 </Voorspel>
-
-Werkt het op tafel? Dan [bouw je de toren](site:robotica/golfbot/bouwen) van Lego.

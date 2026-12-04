@@ -216,12 +216,31 @@ export function exportReportToPdf(
   return bewaarPdf(() => maakPdf(element, exportingClass, filename), filename);
 }
 
+/** Hoe lang de PDF hoogstens op de stilstaande beelden wacht. */
+export const PDF_WACHT_MS = 12_000;
+
+/**
+ * Wacht tot elke video in het rapport zijn stilstaande beeld heeft
+ * (`data-video-laden` in PhotoStrip), hoogstens `maxMs`. Eerst kon er
+ * "Video laden…" in de PDF staan, of het beeld van de vorige leerling.
+ * Pas na het venster Opslaan als: dat moet open binnen een paar seconden na
+ * de klik (bewaarPdf). Langer dan een beeld mag duren (BEELD_WACHT_MS in
+ * videoBeeld.ts), zodat elk beeld er is of zijn reden heeft.
+ */
+export async function wachtOpBeelden(element: HTMLElement, maxMs = PDF_WACHT_MS): Promise<void> {
+  const tot = Date.now() + maxMs;
+  while (element.querySelector('[data-video-laden]') && Date.now() < tot) {
+    await new Promise((klaar) => setTimeout(klaar, 100));
+  }
+}
+
 /** Het rapport als PDF: een plaatje van de DOM, over pagina's verdeeld. */
 async function maakPdf(
   element: HTMLElement,
   exportingClass: string,
   bestand: string,
 ): Promise<Blob> {
+  await wachtOpBeelden(element);
   const { default: html2canvas } = await import('html2canvas-pro');
   const schaal = 2;
   // De bovenkant van elke kop, gemeten in de kloon: daar staan de knoppen

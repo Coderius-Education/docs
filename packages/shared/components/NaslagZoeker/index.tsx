@@ -89,14 +89,22 @@ export default function NaslagZoeker({
           const summary = details.querySelector('summary');
           if (!summary || summary.dataset.label !== undefined) continue;
           if (summary.childElementCount > 0) continue;
-          const { vraag, label } = splitsLabel(summary.textContent ?? '');
-          if (!label) continue;
-          summary.dataset.label = label;
+          const { vraag, label, nieuw } = splitsLabel(summary.textContent ?? '');
+          if (!label && !nieuw) continue;
+          summary.dataset.label = label ?? '';
           summary.textContent = vraag;
-          const code = document.createElement('code');
-          code.className = styles.label;
-          code.textContent = label;
-          summary.append(' ', code);
+          if (label) {
+            const code = document.createElement('code');
+            code.className = styles.label;
+            code.textContent = label;
+            summary.append(' ', code);
+          }
+          if (nieuw) {
+            const merk = document.createElement('span');
+            merk.className = styles.nieuw;
+            merk.textContent = `nieuw in ${nieuw}`;
+            summary.append(' ', merk);
+          }
         }
     }
     setHoofdstukken(lijst);

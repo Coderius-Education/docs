@@ -148,6 +148,8 @@ Zonder `hx-target` komt het antwoord in het element zelf. Elke tien seconden kom
 
 ## Verwijderen
 
+### Een DELETE-endpoint
+
 GET haalt op, POST stuurt in. HTTP kent meer werkwoorden, en **DELETE** zegt precies wat het doet. Een formulier zonder htmx kan alleen GET en POST; htmx kan ze allemaal.
 
 <Bestand pad="main.py" />
@@ -179,7 +181,7 @@ In `berichten_lijst.html` krijgt elke `<li>` een id, en vervang je het formulier
 </li>
 ```
 
-### Waarom het antwoord leeg is
+#### Waarom het antwoord leeg is
 
 Het antwoord is leeg, en dat is de bedoeling. **`hx-swap`** zegt hoe het antwoord in het doel komt: standaard `innerHTML`, alles bínnen het doel vervangen; `outerHTML` vervangt het doel zelf, dus met een leeg antwoord verdwijnt het hele `<li>`. **`hx-confirm`** laat de browser eerst de vraag stellen; bij Annuleren gaat er geen verzoek.
 

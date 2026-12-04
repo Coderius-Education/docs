@@ -2,12 +2,13 @@
 title: Game checken
 ---
 
+import { BeeldenUitleg } from '@coderius/checker/BeeldenUitleg';
 import { Checker } from '@coderius/checker/Checker';
 import { godotConfig } from '@site/src/checker/config';
 
 # Game checken
 
-Heb je je Godot-game af, of ben je een eind op weg? Upload je projectmap (of een zip ervan) en zie meteen hoeveel scripts en scènes je hebt.
+Heb je je Godot-game af, of ben je een eind op weg? Upload je projectmap (of een zip ervan) en zie meteen hoeveel scripts en scènes je hebt, en welke beelden van je game je docent te zien krijgt.
 
 **Let op:** je bestanden gaan nooit naar een server. Alles gebeurt in je eigen browser.
 
@@ -20,3 +21,24 @@ Kies de map waarin `project.godot` staat, of een zip van die map. Die map vind j
 - Losse bestanden kan ook: kies dan je scripts (`.gd`), je scènes (`.tscn`) en `project.godot` samen.
 
 <Checker config={godotConfig} variant="leerling" />
+
+## Beelden van je game
+
+<BeeldenUitleg
+  wat="dat je game draait"
+  voorbeelden="het menu, een level, en wat je zelf aan de game hebt toegevoegd"
+  werk="je game"
+  bestand="project.godot"
+  kop="Beelden van de game"
+  plaatje="een sprite van je game"
+  videoAltijd
+>
+
+<details>
+<summary>Exporteer je je game? Houd de schermafbeeldingen erbuiten</summary>
+
+Godot neemt elk plaatje in je project mee in een export, ook die in `screenshots`. Een leeg bestand `.gdignore` in die map voorkomt dat. Op Windows maak je het zo: open Kladblok, kies Opslaan als, zet Opslaan als type op Alle bestanden en typ als naam `.gdignore`. Met Nieuw > Tekstdocument krijg je `.gdignore.txt`, en dat werkt niet.
+
+</details>
+
+</BeeldenUitleg>

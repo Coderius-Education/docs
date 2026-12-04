@@ -64,4 +64,18 @@ describe('splitsLabel', () => {
       label: null,
     });
   });
+  it('ziet "(nieuw in 3.4)" als markering, met de code ervoor als label', () => {
+    // De cheatsheet van play markeert nieuw gedrag zo. Eerst werd "nieuw in
+    // 3.4" het label en bleef de code in de vraag staan.
+    expect(splitsLabel('Hoe maak ik een knop? (play.new_button) (nieuw in 3.4)')).toEqual({
+      vraag: 'Hoe maak ik een knop?',
+      label: 'play.new_button',
+      nieuw: '3.4',
+    });
+    expect(splitsLabel('Wat is nieuw? (nieuw in 3.3.2)')).toEqual({
+      vraag: 'Wat is nieuw?',
+      label: null,
+      nieuw: '3.3.2',
+    });
+  });
 });

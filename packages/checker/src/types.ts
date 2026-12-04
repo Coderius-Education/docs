@@ -21,6 +21,13 @@ export interface ProjectFile {
   kind: string;
   /** Tekstinhoud (voor tekst-kinds), data-URL (voor image-kinds), of null. */
   content: string | null;
+  /**
+   * Een video (video-kinds) als Blob. IndexedDB bewaart hem zo zonder
+   * omzetting, en uit een gekozen bestand leest de browser pas iets als hij
+   * hem afspeelt of bewaart: als data-URL was hij een derde groter, en las
+   * ook de pagina van de leerling elke video helemaal in.
+   */
+  blob?: Blob;
   sizeBytes: number;
   tooLarge: boolean;
 }
@@ -160,6 +167,11 @@ export interface SubjectInfo {
 export interface FileKindInfo {
   id: string;
   label: string;
+  /**
+   * Geen teller in het bestandsoverzicht als er geen zijn: de beelden van het
+   * werk zijn niet verplicht, en twee tellers met 0 schoven bij play een rij op.
+   */
+  verbergLeeg?: boolean;
 }
 
 export interface CheckerConfig {
@@ -236,6 +248,46 @@ export interface CheckerConfig {
   bibliotheek?: (path: string, content: string) => boolean;
   /** Kinds die als data-URL worden ingelezen (optioneel; bv. afbeeldingen). */
   imageKinds?: string[];
+  /**
+   * Welke van de imageKinds in de strip staan; standaard allemaal. Web leest
+   * ook de plaatjes van de site in (voor de online editor), maar in de strip
+   * horen alleen de schermafbeeldingen.
+   */
+  beeldKinds?: string[];
+  /**
+   * Kinds die als video (een Blob, zie ProjectFile.blob) worden meegenomen en
+   * in de strip met beelden staan, met een stilstaand beeld voor de PDF.
+   * Godot: een opname van de game.
+   */
+  videoKinds?: string[];
+  /** De kop boven de foto's en video's in het rapport; standaard "Foto's". */
+  beeldenTitel?: string;
+  /**
+   * Hoe de strip een beeld noemt, enkelvoud en meervoud; standaard
+   * afbeelding(en). Godot: schermafbeelding, want "Afbeeldingen" zijn daar in
+   * het bestandsoverzicht de sprites.
+   */
+  beeldNamen?: [string, string];
+  /**
+   * Het advies aan de leerling bij een video die de docent niet kan afspelen.
+   * Standaard: een iPhone op Meest compatibel, of opnemen met de computer.
+   * Robotica neemt een rijdende robot op met een telefoon.
+   */
+  videoAdvies?: string;
+  /**
+   * Toont de leerling de strip ("Dit ziet je docent bij de beoordeling")?
+   * Alleen waar de beelden het bewijs zijn (Godot, robotica): bij web en play
+   * zag de leerling anders elk plaatje van zijn site onder "Foto's".
+   */
+  beeldenVoorLeerling?: boolean;
+  /**
+   * Wat het rapport zegt als er geen beelden zijn (een eigen regel onder de
+   * kop, ook in de PDF), voor de docent en voor de leerling. Zonder deze
+   * tekst staat er dan niets. De leerling krijgt een eigen zin: "Geen
+   * schermafbeeldingen in de upload" las bij hem als een fout, terwijl
+   * beelden niet hoeven.
+   */
+  beeldenLeeg?: { docent: string; leerling: string };
   /** Accept-attribuut voor de bestandskiezer. */
   accept: string;
   /** Zacht docentwachtwoord (geen echte beveiliging op een statische site). */

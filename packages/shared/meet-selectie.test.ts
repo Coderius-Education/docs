@@ -487,6 +487,40 @@ describe('schermen die samen op één scherm passen', () => {
     ).toEqual([]);
   });
 
+  // Fullstack heeft één tabblad Opdrachten met een stap per opdracht, en de
+  // build maakt van een controlevraag een eigen stap. Het verslag noemde daar
+  // 252 paren; 131 waren twee opdrachten na elkaar en 23 hadden een vraag.
+  it('stappen van een tabblad met opdrachten, en een stap die een vraag is, ook', () => {
+    expect(
+      versplinterd([
+        scherm('Opdrachten › 2 Opdracht 2', 100, 'aanpassen'),
+        scherm('Opdrachten › 3 Opdracht 3', 100, 'aanpassen'),
+        scherm('Opdrachten › 4 Opdracht 4', 100, 'aanpassen'),
+      ]),
+    ).toEqual([]);
+    expect(
+      versplinterd([
+        scherm('Uitleg › 4 Testen', 100, 'uitleg'),
+        scherm('Uitleg › 5 Controlevraag', 100, 'uitleg'),
+      ]),
+    ).toEqual([]);
+    expect(
+      versplinterd([
+        scherm('Uitleg › 3 Voorspel', 100, 'uitleg'),
+        scherm('Uitleg › 4 Data uitlezen', 100, 'uitleg'),
+        scherm('Uitleg › 5 Test jezelf', 100, 'uitleg'),
+        scherm('Uitleg › 6 Controlevraag 2', 100, 'uitleg'),
+      ]),
+    ).toEqual([]);
+    // Een stap die alleen zo begint, is uitleg.
+    expect(
+      versplinterd([
+        scherm('Uitleg › 1 Voorspel de uitvoer zelf', 100, 'uitleg'),
+        scherm('Uitleg › 2 Draaien', 100, 'uitleg'),
+      ]),
+    ).toHaveLength(1);
+  });
+
   it('een stap van het ene tabblad en een van het volgende horen niet samen', () => {
     expect(
       versplinterd([

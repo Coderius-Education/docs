@@ -1,3 +1,9 @@
+import {
+  BEELDEN_ACCEPT,
+  BEELD_SOORTEN,
+  beeldSoort,
+  beeldenConfig,
+} from '@coderius/checker/beelden';
 import { lijktBibliotheek } from '@coderius/checker/bibliotheek';
 import { leerdoelenNaarConfig } from '@coderius/checker/leerdoelen';
 import type { CheckerConfig, ConceptDetect, ExtraConcept } from '@coderius/checker/types';
@@ -37,6 +43,10 @@ function classify(path: string): string {
   if (ext === '.html' || ext === '.htm') return 'html';
   if (ext === '.css') return 'css';
   if (ext === '.js') return 'js';
+  // Een schermafbeelding of opname van de site (issue 239): de docent draait de
+  // server meestal niet zelf. Een plaatje of video in static/ hoort bij de site zelf.
+  const beeld = beeldSoort(path, { isPlaatje: IMAGE_EXT.has(ext) });
+  if (beeld) return beeld;
   if (IMAGE_EXT.has(ext)) return 'image';
   return 'other';
 }
@@ -479,17 +489,19 @@ export const fullstackConfig: CheckerConfig = {
     { id: 'css', label: 'CSS' },
     { id: 'js', label: 'JavaScript' },
     { id: 'image', label: 'Afbeeldingen' },
+    ...BEELD_SOORTEN,
     { id: 'instelling', label: 'Instellingen' },
     { id: 'other', label: 'Overig' },
   ],
 
   classify,
   textKinds: ['py', 'html', 'css', 'js', 'instelling'],
+  imageKinds: ['schermafbeelding'],
+  ...beeldenConfig({ titel: 'Beelden van de site', kop: 'Beelden van je site' }),
   // Ook de bestanden van niveau 3 (requirements.txt, README.md, compose.yaml).
   // Een Dockerfile of .gitignore heeft geen extensie en is hier niet te
   // kiezen; die komen mee met Kies een map of een zip.
-  accept:
-    '.zip,.py,.html,.htm,.css,.js,.png,.jpg,.jpeg,.gif,.svg,.webp,.ico,.txt,.md,.yml,.yaml,.toml,.json',
+  accept: `.zip,.py,.html,.htm,.css,.js,.png,.jpg,.jpeg,.gif,.svg,.webp,.ico,.txt,.md,.yml,.yaml,.toml,.json,${BEELDEN_ACCEPT}`,
   commentaar: { py: 'python', html: 'html', js: 'js', css: 'css' },
   bibliotheek: isBibliotheek,
   // Een beoordeling van vóór de niveaus (november 2026) was de eerste

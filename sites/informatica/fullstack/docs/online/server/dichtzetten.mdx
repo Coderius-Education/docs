@@ -9,6 +9,8 @@ Je server staat op internet, en programma's lopen de hele dag alle adressen af o
 
 ## Een firewall
 
+### Drie deuren
+
 Een **firewall** bepaalt welke poorten van buiten bereikbaar zijn. Op Ubuntu heet hij `ufw` (*uncomplicated firewall*). Je hebt drie deuren nodig: ssh om in te loggen, 80 voor `http` en 443 voor `https`.
 
 **Let op:** de volgorde doet ertoe. Zet je de firewall aan voordat ssh erdoor mag, dan sluit je jezelf buiten. Typ de regels daarom precies in deze volgorde, met `ufw enable` als laatste:

@@ -68,6 +68,11 @@ const KOPPELING: Item[] = [
   },
   { summary: 'Hoe geef ik JSON terug? (@app.get)', concepten: ['fastapi-get', 'fastapi-routes'] },
   {
+    summary: 'Wat kan een endpoint teruggeven? (return en raise)',
+    concepten: [],
+    geenConcept: 'een overzicht: elke soort antwoord heeft een eigen item met zijn concept',
+  },
+  {
     summary: 'Hoe geef ik een HTML-pagina terug? (HTMLResponse)',
     concepten: ['fastapi-html-response'],
   },

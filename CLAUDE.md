@@ -88,7 +88,8 @@ tag als fout, en faalt het als het nergens een link vindt. En de persistente
 cache van Rspack geeft andere chunk-namen dan een koude build. De blokrunners krijgen
 `--alleen changed.json` en doen alleen de blokken op gewijzigde regels plus
 wat erop doorbouwt (`draaien-met`); de tekstcontrole krijgt `--regels`. Een
-globaal bestand (lockfile, root-config, `.github/`, de registry) of de
+globaal bestand (lockfile, root-config, `build.yml` en de acties die hij
+aanroept, de registry) of de
 nachtelijke run draait alles. De verplichte check `build` (job `build-klaar`) wacht
 op elke job die het plan aanzet, ook de blokrunners; alleen `tekst` telt
 bewust niet mee: een spel- of stijlfout mag een merge niet tegenhouden
@@ -108,7 +109,259 @@ hetzelfde voor de oefenterminal van linux (`scripts/rooktest-linux.mjs`: Tab
 vult aan, ook na Esc en wegklikken; Esc en dan Tab gaat naar de knop
 Volgende; het antwoord uit de les vinkt elk doel af; met een open antwoord
 blijven de terminal en zijn doelen in beeld, en schuift het antwoord in zijn
-eigen vak).
+eigen vak; naast de terminal staat geen lege schuifbalk, en het wiel schuift
+terug in wat er stond).
+
+**Een wijziging in één cursus wacht niet op wat ze niet nodig heeft**
+(december 2026). Zo'n run duurde twee minuten of meer, waarvan het meten
+zelf twintig seconden; een brede run ruim vier. Drie dingen, elk met een
+test:
+
+- **Niet de hele map `.github/` is globaal.** Een regel in `dependabot.yml`
+  bouwde en mat elke cursus (288 s). Globaal zijn `build.yml` en
+  `.github/actions/`; `wijzigingen.test.ts` eist dat alles wat `build.yml`
+  met `uses: ./…` aanroept daaronder valt. Een ander bestand in `.github/`
+  draait de tests die het bij naam lezen.
+- **De job `test` wacht niet op `plan`.** Hij rekent het plan zelf uit, met
+  dezelfde stap (`plan --ci`, de keuze per gebeurtenis in `ciKeuze`), en
+  begint zo bij de start van de run. `ci-poort.test.ts` eist dat de twee
+  stappen dezelfde omgeving en dezelfde geschiedenis hebben: twee plannen
+  die verschillen, testen iets anders dan er gebouwd wordt. De job draait
+  dus altijd; raakt de wijziging geen test, dan slaat hij zijn stappen over.
+- **`schermen-direct` meet zonder op `build` te wachten, als de builds en de
+  delen samen op de runners passen.** `schermen` wacht op de hele
+  build-matrix en haalt het artifact op; passen de builds en de delen van
+  cursussen die deze run bouwt naast de lange jobs op de twintig runners
+  (`MAX_DIRECT`, zestien), dan kiest het plan `schermen-direct`
+  (`schermenDirect` in `wijzigingen.js`): die start meteen na `plan` en bouwt
+  de cursus zelf, zonder comprimeren (hij meet alleen). Het plan zet nooit
+  allebei aan (`meten` en `direct`). Eerst lag de grens op drie delen; een
+  run met vijf cursussen duurde toen even lang als een volle. Een volle run
+  meet na de builds: direct stonden er na het plan 41 jobs klaar voor twintig
+  runners, en wachtte het laatste deel twee minuten.
+
+Gemeten met handmatige runs op de branch, van de start van de run tot de
+check `build`: één regel in een les van web 87 s (was 126 tot 148), één regel
+in `dependabot.yml` 85 s (was 288), één regel in de opmaak van linux, waarbij
+de hele cursus gemeten wordt, 122 s (was rond de 135), en één regel in de
+opmaak van vijf cursussen, tien delen, 191 s (was 218 tot 233). Wat een
+smalle run nu nog kost, is de job `test` (een minuut, waarvan een kwart
+installeren) en vijf seconden per overgang naar een volgende job. In een run
+met een paar cursussen kregen de korte jobs van `voorraad` vaak eerst een
+runner, en wachtte een deel daar twintig seconden op; de plek van de job in
+`build.yml` verandert dat niet (geprobeerd). Het plan begrenst ze sindsdien
+(zie De job `cross-links` hieronder). De grens telt `voorraad` niet mee: dan
+mat ook één les niet meer direct. Twee gevallen aan de rand, van vóór die
+begrenzing,
+nagemeten: python en algoritmes samen, tien delen naast veertien jobs van
+`voorraad`, 195 s (in die run begon elke job twintig seconden laat; de
+gewone route was er naar schatting even lang of twintig seconden langer
+over), en vijf cursussen met een koude cache, waarbij `voorraad` elf
+cursussen bouwt, 223 s, gelijk aan de gewone route. Direct meten kost wel
+runners: elk deel bouwt zijn cursus zelf, bij algoritmes in zes delen zes
+keer, een halve minuut per deel.
+
+**Een volle run blijft ruim vier minuten** (250 tot 270 s). Het werk is
+samen 3400 tot 3800 seconden op twintig runners, en de twintig delen van
+`schermen` zijn daar 2100 tot 2350 van. Bij hun start lopen test, checks,
+blokken en fullstack nog, en willen browser, terminal, cross-links en de
+zestien jobs van `publiceer` ook een runner: zeven tot tien delen wachten,
+samen 250 tot 410 s. `publiceer` begrenzen op vier tegelijk (`max-parallel`)
+is geprobeerd en weer weggehaald: in twee runs wachtten de delen samen 275
+en 247 s en startte het laatste na 131 en 150 s, tegen 273 tot 408 s en 127
+tot 154 s zonder grens. Dat is geen verschil, en bij een run met veel builds
+en weinig meten wacht de check `build` dan op de laatste golf. Wat een volle
+run echt korter maakt, is meer runners of minder meten (1366×768 alleen
+'s nachts); minder delen maakt elk deel langer en wint niets.
+
+**Een build die al groen gemeten is, wordt niet opnieuw gemeten** (december
+2026). Een wijziging in de workflow, de planner of een test bouwt elke cursus
+byte voor byte gelijk aan de vorige keer, en mat daarna elk scherm opnieuw.
+Een deel van `schermen` (en van `schermen-direct`) rekent daarom eerst een
+vingerafdruk uit (`scripts/build-hash.mjs`, logica en tests in
+`packages/shared/build-hash.js`): de gebouwde site zoals de browser hem
+laadt, en de meter (het meetscript, `meet-selectie.js`, de uitzonderingen, de
+versie van Playwright en dus van Chromium, en de regel waarmee de workflow
+het script aanroept). Was een deel groen, dan bewaart het een merkje onder
+die vingerafdruk in de cache van GitHub; staat het merkje er al, dan slaat de
+job Chromium en het meten over. Wat vastligt, elk met een test:
+
+- **Alleen als de hele cursus gemeten wordt** (`heel`, dezelfde `heleSite`
+  als het plan en het meetscript). Bij een paar gewijzigde lessen is er
+  weinig te winnen, zegt een groene meting niets over de rest, en
+  controleert het meetscript ook of de les in de build staat.
+- **Het merkje komt alleen na een groene meting**: de twee stappen die het
+  maken, zijn de laatste van de job en hebben geen `always()`.
+- **De nachtelijke run en een handmatige volle run meten altijd**
+  (`ALTIJD_METEN`), ook met een merkje. Zo valt op wat buiten de vingerafdruk
+  veranderde (een lettertype op de runner), en is er een run om de meting
+  zelf te klokken.
+- **De commit van de build telt niet mee.** Twee manifesten voor
+  docs-management dragen hem (`MET_COMMIT`; `buildCommit` in de plugins), en
+  zonder die uitzondering was geen build ooit gelijk aan een vorige. De rest
+  van die bestanden telt wel. Een nieuwe plugin met `buildCommit` maakt
+  `build-hash.test.ts` rood.
+- **Wat comprimeren erbij zet, telt niet mee** (`.gz`, `.br`):
+  `schermen-direct` comprimeert niet, en meet dezelfde site.
+- **Een service worker bewaart die manifesten niet vooraf.** De PWA van play
+  zette van elk bestand een revisie in `sw.js`, ook van de twee manifesten:
+  `sw.js` was bij elke commit anders, de build van play dus ook, en elke
+  deploy gaf een leerling een nieuwe service worker. Ze staan nu in
+  `globIgnores` (`pwa.test.ts`, en `build-hash.test.ts` voor elke site met
+  een PWA).
+- **Twee plugins die tegelijk globale data melden, leggen hun plek vast.**
+  Docusaurus zet wat een plugin in `allContentLoaded` meldt in
+  `globalData.json` in de volgorde waarin de plugins toevallig klaar zijn.
+  Linux heeft er twee (begrippen en werkvormen): de volgorde wisselde per
+  build, en daarmee `main.js` en elke pagina. Beide melden nu in
+  `contentLoaded` een lege plek, en die volgorde is die van de plugins
+  (`globale-data.test.ts`). Een nieuwe plugin met `setGlobalData` in
+  `allContentLoaded` doet hetzelfde.
+- **Een wijziging aan de meter meet alles** (`PER_JOB.schermen` in
+  `wijzigingen.js` noemt ook `build-hash.js`), en geeft een nieuwe
+  vingerafdruk: dan bestaat er nog geen merkje.
+
+Een merkje van een PR is alleen in die PR te zien; een merkje van main (elke
+push, en elke nacht) in elke PR. Het merkje hoort bij een deel (`2van6`): een
+run die een cursus anders verdeelt dan de run die hem mat, meet hem opnieuw.
+Gemeten op de PR, volle runs waarin aan de cursussen niets veranderde: 141,
+170 en 176 s tot de check `build`, tegen 250 tot 300 s. Een deel dat zijn
+merkje vindt, is na 12 tot 35 s klaar, en de twintig delen kosten samen 410
+tot 460 seconden op de runners in plaats van 2100 tot 2350. Wat zo'n run dan
+nog bepaalt, zijn test, checks, blokken en de rooktests. Lokaal, tien
+cursussen twee keer gebouwd met een andere commit: tien keer dezelfde
+vingerafdruk. Vindt een run geen merkje waar je er een verwachtte,
+kijk dan in het log van de stap De vingerafdruk: het script zet daar per
+groep bestanden (een bestand in de root, een map op het tweede niveau) een
+korte vingerafdruk neer. Twee runs naast elkaar laten zien welke map
+verschilt. Zo vielen `sw.js` van play en `main.js` van linux op: in de
+eerste runs maten juist die twee cursussen elke keer opnieuw.
+
+Een smalle run naspelen op een branch die ook de workflow wijzigt (vergeleken
+met main draait dan alles): start de workflow met de hand, zet `volledig` uit
+en geef bij `base` de commit waarmee vergeleken wordt.
+
+**De job `cross-links` kan niet alleen de gewijzigde cursussen bekijken, en
+het controleren is ook niet wat tijd kost** (december 2026, op een vraag van
+de opdrachtgever). Verandert een kop in web, dan breekt een link in python
+die ernaar wijst, in een cursus die de PR niet aanraakt. De job heeft dus van
+elke andere cursus nodig welke pagina's en ankers er zijn, en welke links
+naar de gewijzigde cursus wijzen. De controle zelf is goedkoop: lokaal, met
+elf cursussen gebouwd, 78.559 links in 2,8 s (waarvan 15.434 naar een andere
+cursus, bijna allemaal de navbar en de footer op elke pagina); in CI is de
+stap 4 s. Wat kost, is het ophalen: voor elke ongewijzigde cursus een job
+`voorraad` van tien tot twintig seconden, die een hele build uit de cache
+haalt (robotica 190 MB) en weer uploadt. Een smalle run wacht daar niet op:
+`cross-links` is tegelijk klaar met `publiceer`, dat op de tests wacht. Twee
+dingen zijn overwogen en niet gebouwd: een klein register per cursus
+(pagina's, ankers, links naar buiten) in plaats van hele builds, een dag of
+twee werk voor dezelfde winst als hieronder; en `cross-links` overslaan als
+een wijziging geen kop, link of bestand raakt, een giswerkregel op een
+verplichte check.
+
+**`voorraad` draait niet meer tegelijk dan er op de runners past**
+(`voorraadTegelijk` in `wijzigingen.js`, uitvoer `tegelijk` van het plan,
+`max-parallel` in de job). De veertien jobs startten tegelijk met de builds
+en de delen van `schermen-direct`, en wie dan een runner kreeg was toeval. In
+twee runs met python en algoritmes (tien delen) zonder de regel: 212 s, met
+zes delen en een build die 17 tot 26 s wachtten, en 174 s, waarin de jobs van
+`voorraad` wachtten. De regel: wat er over is naast de lange jobs, de builds
+en de delen die direct meten, en nooit minder dan de helft. Bij één les zijn
+dat er veertien van de vijftien (gemeten: de vijftiende begon 16 s later, en
+`cross-links` wachtte er niet op), bij python en algoritmes zeven van de
+veertien. Daarmee twee runs: 166 en 178 s, waarin hooguit één deel wachtte
+(16 s). De ondergrens is er voor een lege cache: dan bouwt elke job van
+`voorraad` zijn cursus zelf. Met precies wat er over was (vier tegelijk)
+waren veertien builds pas na 222 s klaar, wachtte `cross-links` daarop en
+duurde de run 270 s; met de helft 190 s. Zo'n lege cache is zeldzaam (hij
+ontstond hier doordat de proef een wijziging in `packages/shared` buiten de
+vergelijking hield). Het langste deel van algoritmes meet 137 tot 141 s
+(één keer 166): onder de 165 s komt zo'n run niet.
+
+Wie zo'n run naspeelt: een regel commentaar in de opmaak verandert de build
+niet (de minifier haalt hem weg). De tweede run vond dan het merkje van de
+eerste en sloeg het meten over (115 s). Een proef die echt moet meten, voegt
+een opmaakregel toe.
+
+**Tests die elkaar niet raken, delen een proces** (december 2026). Vitest gaf
+elk testbestand een eigen, schone omgeving, en elk bestand laadde dus opnieuw
+wat het importeert. Met 387 bestanden was dat het grootste deel van de tijd:
+de suite duurde lokaal 54 s, terwijl de tests zelf samen 50 s rekenen op vier
+cores. `vitest.config.ts` heeft nu twee projecten. In `gedeeld` (330
+bestanden, `isolate: false`) delen de bestanden van een proces wat daar
+geladen is; `apart` (de rest) draait zoals eerst. Lokaal 33 tot 36 s. Wat
+apart draait, leest de config bij de start uit de bron (`MOET_APART`):
+
+- **een componenttest (`*.test.tsx`) of een test met `@vitest-environment`**:
+  zonder isolatie en in één proces vielen twee tests van `LesTabs` om;
+- **een test die `vi.` gebruikt.** `vi.mock` vervangt een module alleen als
+  die nog niet geladen is. In een gedeeld proces had een eerder bestand de
+  echte al geladen, en viel `store.test.ts` van de editor om op "indexedDB is
+  not defined".
+
+Wat die regel niet ziet, is een test die een global of een pakket van buiten
+blijvend verandert zonder `vi`. Zo registreerden drie tests van robotica
+Blockly elk opnieuw ("Extension … is already registered"): `registreer`
+herkende de instantie aan het object van `import * as B`, en twee bestanden in
+één proces krijgen elk een eigen object om dezelfde Blockly. Hij kijkt nu naar
+`B.Blocks`. Welke bestanden een proces delen, wisselt per run, dus zo'n test
+valt maar soms om. Daarom draait de nachtelijke run het gedeelde project ook
+in één proces en in een willekeurige volgorde (stap Tests in een willekeurige
+volgorde; het getal van de dag is de volgorde). Naspelen:
+`pnpm exec vitest run --project gedeeld --maxWorkers=1 --sequence.shuffle.files --sequence.seed=<getal>`.
+Maak de test dan zuiver, of zet hem met een reden in `OOK_APART`. Acht
+volgordes waren lokaal groen; vóór de twee reparaties vielen vier van de vijf
+om. `test-isolatie.test.ts` legt de verdeling vast. `--pool=threads` is ook
+geprobeerd: vitest stopt dan met SIGABRT.
+
+In CI is de winst kleiner dan lokaal, en in de duur van een run niet terug te
+zien. De runners van GitHub verschillen een factor 1,8 in snelheid; de
+dekkingsrun van de python-runner (4,3 tot 7,9 s) is er een maat voor. In
+zeventien volle runs duurde de suite 10,4 tot 11,4 keer zo lang als die
+dekkingsrun (50 tot 88 s), in vier runs erna 7,6 tot 8,3 keer (37, 47, 57 en
+59 s): ruim een kwart minder op een gelijke runner. De job `test` is in een volle
+run klaar na 71 tot 102 s (mediaan 92, was 110). Een smalle run draait met
+`vitest related` een honderdtal tests die lessen lezen, en daar is het
+rekenen zelf het meeste werk: 28 tot 29 s op trage runners, tegen 24 s op een
+snelle ervoor. Tot de check `build` duurden drie smalle runs 87, 89 en 95 s
+(was 82 tot 87 s), en drie volle runs zonder meten 142, 205 en 322 s (was 141
+tot 176 s). In de run van 205 s wachtten twee delen van `schermen` honderd
+seconden op een runner, in die van 322 s bleef het ophalen van een artifact
+in twee jobs 181 s hangen; dat ligt aan GitHub, niet aan de wijziging. Wat
+een volle run nu bepaalt, zijn `blokken`, `fullstack` en de rooktest van de
+speeltuin (elk klaar na 100 tot 145 s) en het wachten op runners. De winst
+zit dus vooral lokaal (`pnpm test` in 35 s) en in het moment waarop
+`publiceer` kan beginnen.
+
+**`tekst` wacht op de builds, al gebruikt hij ze niet.** In een volle run
+willen na `plan` de zestien builds, test, checks, blokken en fullstack een
+runner: twintig, precies wat GitHub tegelijk geeft. Met `tekst` erbij wachtte
+één build een halve minuut (in twee runs die van home en die van ide, 35 en
+32 s), en op de hele build-matrix wachten cross-links, de rooktests en het
+meten van de schermen. `tekst` telt niet mee voor de check `build` en wacht
+daarom zelf (`ci-poort.test.ts`, dat ook eist dat er na `plan` geen lange job
+bij komt). Met een zeventiende cursus wacht er weer een build: laat dan de
+kortste job wachten, of neem het verlies. Gemeten in vier volle runs: geen
+build wachtte meer (hoogstens 6 s), de matrix was klaar na 76 tot 90 s
+(mediaan 82, was 94) en de tweede golf begon na 79 tot 93 s (mediaan 85, was
+101). De prijs: in een smalle run staan de meldingen van `tekst` er een halve
+minuut later (na 81 tot 97 s in plaats van 48 s), en in een volle run met
+meten wacht `tekst` zelf achter de delen van `schermen`.
+
+**Een rode nachtelijke run meldt zich.** Eerst stond hij alleen in de lijst
+van Actions. De job `nachtmelding` draait na de check `build`: bij een rode
+nacht opent hij het issue "De nachtelijke run van CI is rood" met de run en de
+rode jobs, bij een volgende rode nacht zet hij er een regel onder, en bij de
+eerstvolgende groene nacht sluit hij het. Een afgebroken run is geen oordeel.
+Alleen een issue dat de workflow zelf opende telt, en alleen deze job mag
+issues schrijven. De keuze staat in `packages/shared/nachtmelding.js`
+(`nachtmelding.test.ts` speelt elk geval na), het ophalen en schrijven in
+`scripts/nachtmelding.mjs`. Bij een handmatige volle run draait de melding
+droog (`--droog`): hij haalt de issues en de jobs op en zegt wat hij zou doen,
+zonder te schrijven. Zo is het ophalen in een echte run nagespeeld ("Besluit:
+niets", 66 jobs gelezen). Het openen, aanvullen en sluiten van een issue is
+alleen in de test nagespeeld, niet tegen GitHub: de eerste rode nacht is daar
+de proef van.
 
 **De job `test` draait `vitest related`, en dat loopt de imports af zonder
 mocks.** Een test die een onderdeel met `vi.mock` vervangt, is in `pnpm test`
@@ -303,6 +556,68 @@ na; de rooktest controleert in Chromium dat een derde bezoek alleen
 `pyodide.js` nog van de server haalt, en dat een vervalste `pyodide.asm.js` in
 de cache niet draait. Weghalen kan alleen met een `sw.js` die zichzelf
 afmeldt; een site zonder het bestand laat de oude service worker gewoon staan.
+
+## Afhankelijkheden bijwerken
+
+Dependabot kijkt op de eerste van de maand of er nieuwere versies zijn
+(`.github/dependabot.yml`), voor npm (de hele workspace, ook de catalog) en
+voor de GitHub Actions. Elke PR raakt de lockfile of `.github/`, en dat is een
+brede CI-run; daarom gaan de kleine versies samen in één PR (groep `klein`),
+Docusaurus als geheel in een tweede (de catalog zet elk `@docusaurus`-pakket
+op dezelfde versie), en Playwright en TypeScript elk in een eigen: een nieuwe
+Chromium kan een scherm anders meten, en een nieuwe TypeScript keurt code af
+die eerst goed was. Pyodide gaat niet mee: die upgrade is de procedure
+hierboven, en een PR van Dependabot kan de wheels niet committen. Monaco gaat
+ook niet mee: de editor staat als gecommitte kopie in
+`packages/editor/static/monaco`, en vanaf 0.53 is de distributie anders
+opgebouwd. Upgraden is de versie in de catalog ophogen, `pnpm --filter
+@coderius/editor copy:monaco`, `monaco-kopie.test.ts` bijwerken en de IDE in
+de preview nalopen. xterm en zijn addons komen samen in een eigen PR (groep
+`xterm`): addon-fit 0.11 hoort bij xterm 6, en kwam in de groep `klein` los
+omhoog terwijl de oefenterminal van linux nog op xterm 5 stond. xterm 6
+schuift met een eigen schuifbalk en laat het oude vak eromheen staan: zonder
+twee regels in de opmaak van de terminal stond er een zwarte rand omheen en,
+met de schuifbalken van Windows, een lege witte schuifbalk ernaast. CI zag
+dat niet; het stond alleen in beeld. Een grote
+versie van React, Docusaurus, TypeScript of biome opent hij ook niet; dat is
+een bewuste stap. Een versie wacht een week na zijn release (`cooldown`).
+`packages/shared/dependabot.test.ts` pint die keuzes vast. Groene CI zegt niet
+alles: bekijk in de preview van zo'n PR een les met een oefenveld, een
+matplotlib-les van algorithms en een play-voorbeeld. Beveiligingsupdates
+staan hier los van: die zet je aan in de instellingen van de repo (Code
+security).
+
+Een PR van Dependabot draait met een token dat alleen mag lezen en zonder
+secrets. `build.yml` heeft die niet nodig; een workflow die op de branch
+moet committen (`pyodide-wheels`) kan dat daar niet.
+
+**De lockfile van een PR van Dependabot herbouw je in een schone map.**
+Dependabot werkt hem bij met `pnpm update`, en dat laat een oude versie staan
+**De lockfile van een PR van Dependabot herbouw je in een schone map.**
+Dependabot werkt hem bij met `pnpm update`, en dat laat een oude versie staan
+waar een bereik hem nog toelaat. Bij de eerste run stonden er zo twee
+Docusaurussen in (de build van robotica stopte), twee Reacts (twintig
+testbestanden rood) en twee keer `@codemirror/state` (de editors van play en
+robotica laadden niet); `dependabot.test.ts` en `lockfile.test.ts` zijn dan
+rood. Herstellen: in een verse checkout zonder `node_modules` (een
+`git worktree`) de lockfile van main nemen en `pnpm install --lockfile-only`
+draaien. Een `node_modules` van een andere branch telt mee: pnpm nam er
+varianten uit over, acht kopieën van `@docusaurus/core` waar main er vier
+had. `pnpm dedupe` haalt weg wat een pakket van buiten nog op de oude versie
+houdt (Docusaurus 3.10.1 via de zoekplugin), maar kiest daarbij de nieuwste
+versie die er is, ook een van gisteren. De wachttijd van een week geldt
+alleen voor wat Dependabot voorstelt, niet voor wat pnpm binnen een bereik
+kiest: bij de eerste herbouw van de groep `klein` kwamen er achttien versies
+jonger dan een week mee. Met pnpm vanaf 10.16 houdt de installatie zich er
+wel aan:
+`npx pnpm@10.34.9 install --lockfile-only --config.minimum-release-age=10080`
+(met `npm_config_manage_package_manager_versions=false`, anders start hij de
+pnpm uit `packageManager`). De pnpm van de repo leest die lockfile daarna
+ongewijzigd. Onze eigen packages hebben Docusaurus, React en `typescript` als
+devDependency uit de catalog (`dependabot.test.ts`, `lockfile.test.ts`,
+`pakketten.test.ts`): met alleen een peer `*` bleven ze op de oude versie
+staan, en zonder `typescript` gaf dezelfde invoer wisselend vier of zes
+kopieën van `@docusaurus/core`.
 
 ## Browsers
 
@@ -827,9 +1142,9 @@ in de gedeelde stap en de onderdelen gekomen, elk met een test:
 - **Uitleg die samen meer dan acht stappen heeft**, blijft losse tabbladen
   (`voegUitlegSamen`), zolang de rij tabbladen kort is.
 - **Een stap die "Stap 2: Kies een pin" heet**, heeft "Kies een pin" als
-  label (`stapLabel`): de stappen hebben al een nummer. Een tabblad houdt
-  "Stap 2": de lestekst van de Lego-auto verwijst ernaar ("zie stap 1"), en
-  met de titels past de rij niet op één regel. De eerste stap van een sectie met een dubbele punt in de kop heet
+  label (`stapLabel`): de stappen hebben al een nummer. Een tabblad heet met
+  `stapNaam` ook naar zijn naam (sinds december 2026 ook in robotica; zie Namen
+  van tabbladen en stappen). De eerste stap van een sectie met een dubbele punt in de kop heet
   naar het stuk erna (`basisLabel`).
 - **`<CodeUitleg>` zet in een tabblad de uitleg naast de code**, en schuift
   het codevak naar de regel die oplicht.
@@ -887,8 +1202,9 @@ klikte op elke knop Volgende. Sindsdien:
 - **Een stap heeft geen nummer in zijn kop.** De knop nummert al, en een
   stap Vooraf of De basis schuift de telling op: "Stap 1: kies de juiste
   interpreter" stond onder knop 2. Een tabblad dat "Stap 2" heet en zelf
-  stappen heeft, maakt "zie stap 2" dubbelzinnig; alleen de Lego-auto houdt
-  zulke tabbladen, omdat `## Stap N` daar het lesformat is.
+  stappen heeft, maakt "zie stap 2" dubbelzinnig. De Lego-auto houdt `## Stap
+  N: …` als lesformat, maar met `stapNaam` heet zo'n tabblad naar zijn naam,
+  en de tekst verwijst ook naar die naam.
 - **Het label Klik om te vergroten** staat op de hoek van het plaatje zelf
   (`data-vergroot-vak` op het element eromheen, met `--vergroot-x` en
   `--vergroot-y`), ook bij een `<figure>` of in een reeks, en niet waar het
@@ -1238,6 +1554,12 @@ stuk maakten, en wat een melding of doel zegt bij het geval ernaast:
   "3. Acties" maakte hij icoon "3" en titel ". Acties". Komt het icoon uit
   het label, dan krijgt de titel het hele label terug (`titel.jsx`; een
   `.js` in de themamap leest Rspack als script, en de build stopte).
+  Sinds Docusaurus 3.10.2 herkent hij een emoji met een regex met de
+  v-vlag, die Chrome pas vanaf 112 kent: op een oudere browser uit
+  `.browserslistrc` bleef elke overzichtspagina leeg. De herkenning draait
+  daarom niet meer: `plugins/geen-emoji.js` zet in de bundel een versie op
+  de plek van `emojiUtils.js` die nooit een emoji vindt
+  (`geen-emoji.test.ts`, ook voor een volgend bestand met zo'n regex).
 
 Een derde review vond vooral doelen die een goed antwoord afwezen of een
 fout antwoord goedkeurden:
@@ -1490,7 +1812,8 @@ Passen is niet genoeg, en leeg is ook niet goed. Sindsdien:
   `stappenBijNaam` in `les-tabs.js`). `## Stap 2: Camera instellen` heet in
   de rij "Camera instellen"; de kop staat niet nog eens boven het scherm.
   Het nummer blijft in de bron: daaraan herkent de stap de werkvorm. Een
-  keuze van de cursus: de lestekst van de Lego-auto verwijst naar "stap 2".
+  keuze van de cursus; sinds december 2026 hebben Godot, play, robotica en
+  fullstack hem.
 - **Een tussenkop `####` begint geen nieuw scherm.** Twee of drie korte
   handelingen staan samen op één scherm, elk onder een `####`; alleen een
   `###` maakt een stap. In een paneel heeft een `####` weinig lucht.
@@ -1599,6 +1922,105 @@ onder het veld.
 `src/docs-tests/schermen.test.ts` van play bewaakt de
 verwijzingen per scherm, en dat een scherm dat de speeltuin noemt er een
 heeft.
+
+## Wat er in beeld is
+
+De opdrachtgever vroeg of het lesmateriaal prominenter in beeld kan (december
+2026). Gemeten op 1280×720, voor elke cursus met tabbladen gelijk: de lijst met
+lessen links neemt 300 pixels (23% van de breedte) en de les 948; de navbar is
+60 pixels hoog, de titel met de tabbladen en de rij stappen samen 115, en de
+lestekst begint zo op 175 pixels van boven. De les krijgt ongeveer de helft
+van het scherm. De footer kost niets: die schuift onder de rand als er geen
+ruimte is.
+
+- **De lijst met lessen is in te klappen** (`docs.sidebar.hideable` in
+  `createConfig`, voor elke cursus; de knop staat onderaan de lijst). Ingeklapt
+  blijft er een strook van 30 pixels en is de les 1203 pixels breed. Standaard
+  staat hij open, en de keuze geldt tot de pagina herladen wordt (Docusaurus
+  bewaart hem niet). `node scripts/meet-les-tabs.mjs <site> --lijst-dicht`
+  meet met de lijst dicht: tekst breekt dan minder af, maar wat met de breedte
+  meegroeit kan hoger worden. Bij de invoering pasten zo alle schermen van de
+  tien cursussen met tabbladen. CI meet met de lijst open; na een wijziging
+  aan een oefenveld of aan de opmaak van LesTabs is `--lijst-dicht` de moeite.
+  Of twee schermen samen passen, geldt voor de lijst open: met de lijst dicht
+  noemt het script in Godot vier paren, omdat een breder scherm korter is.
+- **Een korte inleiding zonder kop is geen eigen scherm** (`lesTabs: {
+  volScherm: true }`, nu ook fullstack). Een inleiding van hooguit twee
+  alinea's, of alleen `<Voorkennis>`, opent het scherm erna als dat er ruimte
+  voor heeft (`inleiding` in `openingVan`, met de schatting `hoogteScherm`).
+  In fullstack was dat in zeventien lessen een scherm De basis of Vooraf met
+  twee alinea's en een knop Volgende, en in één les een scherm met alleen het
+  dichte blok. Zonder de keuze verandert er niets: de andere cursussen zijn
+  gemeten met hun eigen opening.
+- **Wat het meetscript versplinterd noemt, zijn alleen schermen die samen
+  horen** (`versplinterd` in `meet-selectie.js`). Stappen van een tabblad met
+  opdrachten (`onderzoeken`, `aanpassen`, `maken`) en een stap die een vraag
+  is (Controlevraag, Voorspel, Test jezelf) houden hun eigen scherm, net als
+  een opdracht en een vraag die een tabblad zijn. Van de 252 paren die het
+  verslag van fullstack noemde, waren er 131 twee opdrachten na elkaar.
+- **Schermen van de uitleg die samen passen, staan samen**, met een
+  tussenkop `####` voor het tweede deel (een `####` begint geen nieuw scherm
+  en houdt zijn adres). Fullstack 1378 werd 1320 (zie
+  `sites/informatica/fullstack/CLAUDE.md`), algoritmes 1140 werd 1112 en
+  robotica 389 werd 381. Twee stappen van een tabblad, of twee tabbladen
+  zonder stappen; niet samen gaan een vraag, een opdracht, een fout, een eerste
+  stap zonder kop (De basis, Vooraf), een tabblad Run, `## Zo bouw je het op`
+  van algoritmes (een test eist de kop), een rij snippets of stellingen, en
+  een tabblad `## Stap N` waar de lestekst naar verwijst (de Lego-auto, de
+  RoboCup). Een les die zo nog maar één tabblad overhoudt, verliest zijn
+  tabbladen en wordt als één scherm gemeten: in RoboCup was dat 3 pixels te
+  lang, en die is teruggezet. In robotica zijn de pagina's die hun stappen uit
+  een deel (`_delen/`) halen niet aangeraakt.
+
+Niet gebouwd: een lesmodus die ook de navbar verbergt (de les krijgt dan zo'n
+80% van het scherm; een nieuw onderdeel, en twee standen om te meten), en de
+kop compacter (25 tot 30 pixels).
+
+## Namen van tabbladen en stappen
+
+De naam van een tabblad of stap zegt waar de leerling moet klikken
+(schrijfgids §2). Een telling over alle cursussen met tabbladen (december
+2026, op een vraag van de opdrachtgever) vond 25 tabbladen die "Stap 1" of
+"Deel 2" heetten, 90 stappen die De basis heetten, en zo'n 650 opdrachten die
+in de rij alleen "Opdracht 2" waren. Sindsdien, elk met een test:
+
+- **Een staptabblad heet naar zijn naam** in robotica en fullstack ook
+  (`stapNaam`, zoals Godot en play): `## Stap 2: Eerst stoppen` heet "Eerst
+  stoppen", en de tekst noemt die naam in plaats van "stap 2". In de
+  Lego-auto paste de rij met de oude namen niet op één regel; vijf delen
+  hebben kortere namen gekregen, met het oude adres als vast id. Twee
+  tabbladen van algoritmes zonder naam ("Deel 1", "Stap 0") hebben er een
+  gekregen.
+- **Geen stap heet De basis.** Wat vóór de eerste `###` van een sectie
+  staat, heeft een `###` naar zijn inhoud gekregen ("Padding en margin",
+  "Waarom Docker"). Ook de uitleg vóór de eerste `##`: begint die met een
+  `###`, dan heet zijn stap naar die kop (`alsStappen` in `les-tabs.js`; met
+  één `###` heeft hij geen eigen stappen, en heette hij De basis).
+- **Een opdracht staat in de rij met haar naam**: `## Opdracht 2: Lange
+  namen` is op het tabblad "2 Lange namen" (`toon`, `opdrachtNamen`), het
+  label blijft "Opdracht 2" voor de knop Volgende. Alleen als de rij dan ruim
+  op één regel past, en de titel van de les er nog naast staat als hij daar
+  stond; anders blijft het "Opdracht 2" (117 tabbladen in 60 lessen, met
+  lange namen of veel opdrachten). De breedte rekent per letter
+  (`plugins/tekstbreedte.js`, in Chromium gemeten op de lettertypen van de
+  huisstijl) tegen 933 pixels: met 7 pixels per letter en 948 stond de rij
+  in vier lessen op twee regels, en in 5c van python de titel op een eigen
+  regel. Een opdracht die een stap is
+  (de rij Opdrachten van fullstack), heet in de rij naar haar naam: "Run -
+  Opruimen" (`opdrachtStappen`); de knop nummert al, en de hele kop staat
+  boven het scherm. Maar alleen als het nummer op de knop dat van de opdracht
+  is: met een stap Vooraf ervoor staat Opdracht 3 op knop 4, en de tekst
+  zegt "opdracht 3"; dan blijft het "Opdracht 3" (19 lessen van fullstack).
+  Een schermlezer hoort op een tabblad met een naam de hele kop
+  (`aria-label`): het icoon dat zegt dat het een opdracht is, ziet hij niet.
+  Een naam die met code begint, krijgt geen hoofdletter (`hoofdletter`).
+  Tussen 997 en 1279 pixels breed, waar de les smaller is, staat een rij met
+  namen vaker op twee regels dan met "Opdracht 2"; de maat blijft 1280.
+
+`packages/shared/tab-namen.test.ts` leest elke les van elke cursus met
+tabbladen zoals de build (met de keuzes uit haar config) en eist: geen
+tabblad "Stap N" of "Deel N", geen stap De basis, en in een cursus met
+`stapNaam` geen "stap 2" in de tekst van een les met staptabbladen.
 
 ## Een voorbeeld in stappen
 
@@ -1779,6 +2201,71 @@ code" moest een leerling eerst weghalen (116 velden). `startcode.ts` in
 veld met die tekst als aanwijzing (grijs, weg zodra er iets staat); de les
 verandert er niet voor. Commentaar tussen code blijft staan. Reset vraagt in
 een veld met opslag eerst of het zeker is: wat bewaard was, komt niet terug.
+
+**Mijn programma's** (issue 269). De twee losse speeltuinen, de
+Python-Playground (`/python/playground`) en de speeltuin van play
+(`/play/speeltuin`), bewaren de code in de editor vanzelf, met dezelfde opslag
+als de oefenvelden (de Playground sinds deze issue, met `site="python"`; zonder
+`site` bewaart hij niets). Daarnaast heeft elk een knop Mijn programma's
+(`packages/shared/components/MijnProgrammas`, opslag in
+`packages/shared/programmas`): bewaar wat er staat onder een naam, open of
+verwijder een bewaard programma, download de code als `.py`, of open een
+`.py`-bestand van de computer. Dezelfde naam (hoofdletters tellen niet)
+vervangt het oude programma, na een vraag. Openen vraagt het eerst als wat er
+staat nergens bewaard is. Een eigen database per speeltuin
+(`coderius:<site>:playground-programmas`, `…:speeltuin-programmas`), met de
+hele lijst onder één sleutel; `programmas.test.ts` en
+`MijnProgrammas.test.tsx` pinnen de vorm en het gedrag vast. Een gekozen
+bestand wordt gelezen met `tekstVan` (FileReader als `File.text()` er niet
+is), hooguit 200 kB.
+
+## Python met play in de Online Editor
+
+Issue 268. De IDE heeft een projecttype Python met play (runner `play`,
+sjabloon `play-spel`): `main.py` met eventueel andere `.py`-bestanden, mappen
+en plaatjes, die elkaar importeren en laden zoals op de eigen computer. Het
+draait niet in de Pyodide van de editor, maar op de spelerpagina van play
+(`/play/speler`, `sites/informatica/play/src/pages/speler.tsx` en
+`src/components/Speler/`). Daar staan de wheels van play en pymunk, en de
+zandbak van de speeltuinen: dezelfde srcdoc (`buildSharedRunnerSrcDoc`),
+zonder `allow-same-origin`, zodat de code van de leerling niet bij de opslag
+van de cursussen kan. De editor zet de pagina in een iframe naast de code
+(`packages/editor/src/runners/play/`) en praat ermee met postMessage: eerst
+`hallo` tot de pagina antwoordt, dan `run` met alle bestanden (een plaatje als
+`data:`-URL) en het startbestand, en `stop`. Beide kanten kijken naar de
+herkomst: de editor alleen naar de origin van de speler, de speler alleen naar
+een ouder op dezelfde host (`isVertrouwd`, bij `pnpm start` ook twee poorten van
+localhost). Het adres zet de IDE uit de registry (`runtime-paths.ts`), zonder
+slash erachter: play bouwt met `trailingSlash: false`.
+
+De zandbak zet de bestanden bij elke run in een lege `/home/pyodide/project`
+(`zetProjectKlaar` in `engine.js`): eerst de werkmap uit (een map die de
+werkmap is, gaat niet weg), modules uit die map uit `sys.modules`, dan
+schrijven, `chdir` en `sys.path`. De regels staan in `Speler/protocol.js`
+(`maakRun`): geen pad buiten het project, hooguit 200 bestanden en 30 MB, een
+programma met play krijgt `play.start_program()` als het die vergeet en een
+programma met alleen pygame een `await` in de lussen van het startbestand
+(`ensureAsync`); een foutmelding noemt `main.py` en de andere bestanden bij hun
+naam, zonder de regels uit de binnenkant van Pyodide (`netteMelding`). Een
+pygame-lus keert niet terug en de reset van play stopt hem niet: Stop, of
+opnieuw starten terwijl hij loopt, maakt een nieuwe zandbak (een paar
+seconden). Een spel loopt tot Stop; de knop Uitvoeren is zolang Bezig, en
+Ctrl+Enter start het opnieuw. `protocol.test.ts` en `verbinding.test.ts`
+pinnen de regels vast. Wat alleen een browser ziet (twee bestanden en een map,
+een plaatje uit een map, de melding uit een ander bestand, een pygame-lus
+stoppen en daarna weer starten, de pijltjes in het spel vanuit de IDE) is
+nagespeeld in Chromium, met play en de IDE onder één origin. Komt er op `/play/speler` een andere pagina van play binnen (een server of
+service worker die bij een onbekend adres de startpagina geeft), dan start de
+speler daar ook. Eerst lag dan de navbar van play over het spel, en leek de
+IDE een website te tonen. Het vak van de speler bedekt nu de hele pagina, boven
+alles (`VAK_STIJL` in `Speler/protocol.js`). De IDE toont het iframe pas als de
+speler hallo zei; tot dan staat er "Speler laden…", en na twintig seconden dat
+de speler niet laadt (`spelerStatus` in `runners/play/verbinding.ts`). Het
+paneel heet Spel, niet Voorbeeld (`previewLabel` van de runner). Nagespeeld in
+Chromium: een gewone run, de startpagina van play op het adres van de speler, en
+een kale webpagina daar. Lokaal met
+`pnpm start` draaien de sites op eigen poorten: zet dan het adres van de
+speler met `setPlaySpelerUrl`, of bouw beide en serveer ze samen.
 
 ## Leerdoelen
 

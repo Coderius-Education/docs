@@ -1,5 +1,9 @@
+import MijnProgrammas from '@coderius/shared/components/MijnProgrammas';
+import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
+import { type Programmas, maakProgrammas } from '@coderius/shared/programmas';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type Code, opslagVoor } from '../CodeExercise/opslag';
 import { HighlightedEditor } from '../HighlightedEditor';
 import {
   type Opname,
@@ -23,8 +27,43 @@ import styles from './styles.module.css';
 // Blijft hiervandaan te importeren; de component zelf woont een map hoger.
 export { HighlightedEditor };
 
-export default function PythonPlayground(): React.JSX.Element {
+const START: Code = { code: DEFAULT_CODE };
+const programmasPerSite = new Map<string, Programmas<Code>>();
+function programmasVoor(site: string): Programmas<Code> {
+  let p = programmasPerSite.get(site);
+  if (!p) {
+    p = maakProgrammas<Code>({ site, naam: 'playground-programmas', delen: ['code'] });
+    programmasPerSite.set(site, p);
+  }
+  return p;
+}
+
+export interface PythonPlaygroundProps {
+  /**
+   * Het registry-id van de cursus. Dan bewaart de speeltuin de code in deze
+   * browser (zoals een oefenveld, in dezelfde database) en heeft hij Mijn
+   * programma's (issue 269). Zonder `site` bewaart hij niets.
+   */
+  site?: string;
+}
+
+export default function PythonPlayground({ site }: PythonPlaygroundProps = {}): React.JSX.Element {
   const [code, setCode] = useState(DEFAULT_CODE);
+  const veldRef = useRef<HTMLDivElement>(null);
+  const huidig = useMemo<Code>(() => ({ code }), [code]);
+  const bewaard = useOpslag<Code>({
+    opslag: site ? opslagVoor(site) : null,
+    start: START,
+    huidig,
+    containerRef: veldRef,
+    onHerstel: (werk) => setCode(werk.code),
+  });
+  const nietBewaard =
+    bewaard.stand === 'vol'
+      ? 'Niet bewaard: de opslag van je browser is vol. Download je programma als je het wilt houden.'
+      : bewaard.stand === 'geweigerd'
+        ? 'Niet bewaard: deze browser slaat hier niets op (privévenster?). Download je programma als je het wilt houden.'
+        : null;
   const [output, setOutput] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
@@ -121,11 +160,27 @@ export default function PythonPlayground(): React.JSX.Element {
   );
 
   return (
-    <div className={styles.playground}>
+    <div ref={veldRef} className={styles.playground} data-zaad={bewaard.zaad || undefined}>
       <div className={styles.editorSection}>
         <div className={styles.toolbar}>
           <span className={styles.label}>Python Code</span>
           <div className={styles.knoppen}>
+            {site && (
+              <MijnProgrammas<Code>
+                programmas={programmasVoor(site)}
+                huidig={huidig}
+                codeVan={(w) => w.code}
+                werkVanCode={(c) => ({ code: c })}
+                isStart={code === DEFAULT_CODE}
+                onOpen={(w) => {
+                  setCode(w.code);
+                  setOutput('');
+                  setOpname(null);
+                  setTekening(null);
+                }}
+                className={styles.clearButton}
+              />
+            )}
             <button
               type="button"
               className={styles.clearButton}
@@ -150,8 +205,18 @@ export default function PythonPlayground(): React.JSX.Element {
           onChange={setCode}
           onKeyDown={handleKeyDown}
           disabled={isLoading}
+          readOnly={!bewaard.geladen}
         />
-        <div className={styles.hint}>Tip: Ctrl+Enter om uit te voeren, Tab voor inspringen</div>
+        {nietBewaard ? (
+          <div className={styles.hint} role="alert">
+            {nietBewaard}
+          </div>
+        ) : (
+          <div className={styles.hint}>
+            Tip: Ctrl+Enter om uit te voeren, Tab voor inspringen
+            {site && '. Je code blijft bewaard in deze browser.'}
+          </div>
+        )}
       </div>
       {opname && <Stapper code={opnameCode} opname={opname} onSluiten={() => setOpname(null)} />}
       {tekening && <Tekening tekening={tekening} />}

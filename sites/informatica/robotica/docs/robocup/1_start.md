@@ -16,7 +16,9 @@ dat je nog niet kent, zoek je op bij [Onderdelen](site:robotica/docs/onderdelen)
 
 ## De spelregels in het kort \{#spelregels}
 
-Alles hieronder komt uit de [spelregels van 2025](/docs/RoboCupJuniorReddenBasis2025_rev1.pdf).
+### Baan, ronde en team
+
+Deze regels komen uit de [spelregels van 2025](/docs/RoboCupJuniorReddenBasis2025_rev1.pdf).
 Op de [website van de wedstrijd](https://www.robocupjunior.nl/redden-basis/)
 zie je of er een nieuwere versie is.
 

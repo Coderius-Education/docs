@@ -64,7 +64,7 @@ in een paar uur bouw je je eerste voorspellende model met beslisbomen.
 [Intermediate Machine Learning](https://www.kaggle.com/learn/intermediate-machine-learning)
 sluit daar direct op aan.
 
-### Shopping
+#### Shopping
 
 Je eerste echte machine learning. Je voorspelt of een webshopbezoeker iets
 gaat kopen, op basis van duizenden eerdere bezoeken, met *k-nearest
@@ -89,7 +89,7 @@ Hoe je je erop voorbereidt, staat bij
 
 [cs50.harvard.edu/ai/projects/2/pagerank](https://cs50.harvard.edu/ai/projects/2/pagerank/)
 
-### Nim
+#### Nim
 
 *Reinforcement learning*: je AI krijgt geen dataset, maar leert het spelletje
 Nim door duizenden keren tegen zichzelf te spelen en te onthouden welke
@@ -109,7 +109,7 @@ hebt er recursie voor nodig: een functie die zichzelf aanroept.
 
 [cs50.harvard.edu/ai/projects/0/tictactoe](https://cs50.harvard.edu/ai/projects/0/tictactoe/)
 
-### Degrees
+#### Degrees
 
 Via hoeveel films zijn twee acteurs met elkaar verbonden? Je zoekt de
 kortste weg door een netwerk van acteurs en films, met *breadth-first
@@ -128,7 +128,7 @@ zwaarste project van de route. Hoe je je erop voorbereidt, staat bij
 
 [cs50.harvard.edu/ai/projects/5/traffic](https://cs50.harvard.edu/ai/projects/5/traffic/)
 
-### Buiten de route: Crossword
+#### Buiten de route: Crossword
 
 Je krijgt een leeg kruiswoordraster en een woordenlijst; jouw programma
 zoekt uit welke woorden passen zonder elkaar in de weg te zitten. Dat heet

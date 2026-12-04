@@ -14,26 +14,25 @@ sidebar_position: 2
 
 Om eenvoudig games te maken in Python, gebruiken we de 'play'-bibliotheek. Deze bibliotheek is een vereenvoudigde laag bovenop 'pygame-ce': je kunt snel aan de slag, zonder de complexere details van 'pygame-ce'.
 
-Tijd om iets op het scherm te tekenen. Wat denk je dat er gebeurt als je de code hieronder uitvoert?
+In 1.1 tekende `play.new_circle()` een zwarte cirkel. Wat denk je dat er gebeurt als je de code hieronder uitvoert?
 
 <PygbagRunner code={`import play
 
-play.new_circle()`} height={300} />
+play.new_circle(color='green')`} height={300} />
 
 <details>
     <summary>Klik hier voor het antwoord.</summary>
 
-Als het goed is, zie je een grote zwarte cirkel midden op je scherm. Klik op de ▶ knop hierboven om dit te controleren.
+Je ziet een grote groene cirkel midden op je scherm: even groot en op dezelfde plek als in 1.1, alleen de kleur is anders. Klik op de ▶ knop hierboven om dit te controleren.
 </details>
 
 ## De kleur
 
 ### Een blauwe cirkel
 
-Bij `play.new_circle()` hebben we nergens aangegeven welke kleur de cirkel moet hebben of hoe groot deze is. Dat is toch wel gek. Het programma heeft stiekem voor ons al een paar zaken gekozen. Het is toch wel fijn als we het zelf kunnen veranderen.
+Zonder `color` kiest play zelf een kleur: zwart. Ook de grootte en de plek kiest play voor je, als je ze niet opgeeft.
 
-We kunnen de kleur aanpassen met het attribuut **color**.
-Om bijvoorbeeld de cirkel blauw te maken, kun je het volgende doen.
+De kleur stel je in met het attribuut **color**. Zo maak je de cirkel blauw:
 
 <PygbagRunner code={`import play
 
@@ -47,15 +46,15 @@ Ben je benieuwd uit welke kleuren je allemaal kan kiezen? Op [deze pagina](https
 Je kunt kleuren op verschillende manieren opgeven:
 - **Kleurnaam**: `'red'`, `'blue'`, `'yellow'`, etc.
 - **Variaties**: `'light blue'`, `'light-blue'` en `'lightblue'` werken allemaal.
-- **RGB-waarde**: `(255, 0, 0)` voor rood, `(0, 255, 0)` voor groen, `(0, 0, 255)` voor blauw. Op [deze site](https://www.w3schools.com/colors/colors_picker.asp) kun je een kleur kiezen en de RGB-waarde aflezen.
-- **Hex-code** (sinds versie 3.3.3): `'#FF0000'` voor rood, `'#00FF00'` voor groen, `'#0000FF'` voor blauw. Op dezelfde [kleurkiezer-site](https://www.w3schools.com/colors/colors_picker.asp) kun je naast de RGB-waarde ook de hex-code aflezen.
+- **RGB-waarde**: drie getallen van 0 tot 255, voor hoeveel rood, groen en blauw er in de kleur zit. `(255, 0, 0)` is rood, `(0, 255, 0)` voor groen, `(0, 0, 255)` voor blauw. Op [deze site](https://www.w3schools.com/colors/colors_picker.asp) kun je een kleur kiezen en de RGB-waarde aflezen.
+- **Hex-code**: `'#FF0000'` voor rood, `'#00FF00'` voor groen, `'#0000FF'` voor blauw. Op dezelfde [kleurkiezer-site](https://www.w3schools.com/colors/colors_picker.asp) kun je naast de RGB-waarde ook de hex-code aflezen.
 :::
 
 ## Opdracht 1.2.a: De kleur aanpassen
 
 ### Rood
 
-Schrijf een programma waarbij de kleur van de cirkel rood is. Pas de code hieronder aan en voer het uit.
+Schrijf een programma dat een rode cirkel tekent. Typ je code in de speeltuin hieronder en voer hem uit.
 
 <PygbagRunner code={`import play
 
@@ -230,7 +229,7 @@ De cirkel zou een klein stukje onder het midden moeten staan.
 
 </details>
 
-## Alle attributen
+## Meer instellen
 
 ### Wat je kunt aanpassen
 
@@ -271,8 +270,6 @@ play.new_circle(x=-200, color='blue')
 play.new_circle(x=200, color='red', border_width=10, border_color='green')`} height={300} />
 </details>
 
-## De achtergrond
-
 ### Een andere achtergrondkleur
 
 Standaard is de achtergrond van je scherm wit. Met **play.set_backdrop** kun je dit veranderen:
@@ -306,3 +303,41 @@ play.set_backdrop('black')
 
 play.new_circle(color='yellow')`} height={300} />
 </details>
+
+## Er gaat iets mis
+
+### Een Nederlandse kleurnaam
+
+```
+ValueError: You gave a color name we didn't understand: 'rood'
+```
+
+**Oorzaak:** play kent alleen Engelse kleurnamen. `'rood'` staat niet in de lijst.
+
+**Oplossing:** gebruik de Engelse naam.
+
+```python
+# FOUT
+play.new_circle(color='rood')
+
+# GOED
+play.new_circle(color='red')
+```
+
+### Een kleur zonder aanhalingstekens
+
+```
+NameError: name 'red' is not defined
+```
+
+**Oorzaak:** zonder aanhalingstekens denkt Python dat `red` een variabele is. Die heb je nergens gemaakt.
+
+**Oplossing:** zet de kleurnaam tussen aanhalingstekens.
+
+```python
+# FOUT
+play.new_circle(color=red)
+
+# GOED
+play.new_circle(color='red')
+```

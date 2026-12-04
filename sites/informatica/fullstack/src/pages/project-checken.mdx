@@ -2,6 +2,7 @@
 title: Project checken
 ---
 
+import { BeeldenUitleg } from '@coderius/checker/BeeldenUitleg';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
 import { Checker } from '@coderius/checker/Checker';
@@ -24,6 +25,19 @@ Laat je scripts uit Gegevens opslaan (zoals `aanpassen.py`) in je map staan: de 
 Doe je Veiligheid of Online zetten, neem dan ook je `.gitignore`, `requirements.txt`, `README.md`, `Dockerfile` en `compose.yaml` mee: die herkent de nakijker aan hun naam. Je `.venv` en je databases (`*.db`) hoeven er niet in.
 
 <Checker config={fullstackConfig} variant="leerling" />
+
+## Beelden van je site
+
+<BeeldenUitleg
+  wat="dat je site werkt"
+  voorbeelden="de homepagina, een formulier dat je invult, en de pagina met de berichten daarna"
+  werk="je site"
+  terwijl="je server draait en je site open staat in de browser"
+  venster="het browservenster met je site"
+  bestand="main.py"
+  kop="Beelden van de site"
+  plaatje="een plaatje van je site"
+/>
 
 ## Je server controleren
 

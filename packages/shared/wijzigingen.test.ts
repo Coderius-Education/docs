@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { alleSiteMappen } from '@coderius/shared/sites';
@@ -6,11 +7,15 @@ import { controleer } from '@coderius/shared/stijl';
 import {
   GEWICHT_ZONDER_TABS,
   HEEL_BESTAND,
+  LANGE_JOBS,
   LESSEN_PER_DEEL,
   MAX_BESTANDEN,
   MAX_DELEN,
+  MAX_DIRECT,
   MAX_SCHERMEN,
+  TEGELIJK,
   binnenWijziging,
+  ciKeuze,
   cursussenMetTabbladen,
   heeftLesTabs,
   isGlobaal,
@@ -20,9 +25,11 @@ import {
   parseDiff,
   plan,
   runnerAlles,
+  schermenDirect,
   schermenMatrix,
   volledigOpNamen,
   voorraadSites,
+  voorraadTegelijk,
   workspaceAfhankelijkheden,
 } from '@coderius/shared/wijzigingen';
 import { describe, expect, it } from 'vitest';
@@ -31,6 +38,8 @@ import { describe, expect, it } from 'vitest';
 // draait is groen. Daarom staat elke beslissing hier vast, met de echte
 // registry (een site die verhuist moet hier niet stil uit de matrix vallen).
 
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const require = createRequire(import.meta.url);
 const SITES = alleSiteMappen();
 const MAP = Object.fromEntries(SITES.map((s) => [s.id, s.dir]));
 const ALLE_MAPPEN = [
@@ -138,6 +147,195 @@ describe('overlap', () => {
   });
 });
 
+describe('schermenDirect: meten zonder op de build te wachten, als het op de runners past', () => {
+  const les = `${MAP.python}/docs/02-variabelen/01-les.md`;
+  const smal = () => planVoor({ [les]: [[3, 3]] }, [MAP.python]);
+  const deel = (site: string, n = 1) =>
+    Array.from({ length: n }, (_, i) => ({ site, deel: i + 1, delen: n }));
+
+  it('een les in één cursus: direct', () => {
+    const p = smal();
+    expect(p.sites).toEqual(['python']);
+    expect(schermenDirect(p, deel('python'))).toBe(true);
+  });
+
+  it('de builds en de delen passen samen op de runners, naast de lange jobs', () => {
+    expect(MAX_DIRECT).toBe(TEGELIJK - LANGE_JOBS);
+    const p = smal();
+    const vrij = MAX_DIRECT - p.sites.length;
+    expect(schermenDirect(p, deel('python', vrij))).toBe(true);
+    expect(schermenDirect(p, deel('python', vrij + 1))).toBe(false);
+  });
+
+  it('vijf cursussen in tien delen: direct (191 s, tegen 218 tot 233 s)', () => {
+    const sites = ['web', 'play', 'fullstack', 'robotica', 'godot'];
+    const opmaak = Object.fromEntries(
+      sites.map((id) => [`${MAP[id]}/src/css/custom.css`, [[1, 1]] as [number, number][]]),
+    );
+    const p = planVoor(
+      opmaak,
+      sites.map((id) => MAP[id]),
+    );
+    expect(p.sites.slice().sort()).toEqual(sites.slice().sort());
+    const delen = [
+      ...deel('fullstack', 4),
+      ...deel('web'),
+      ...deel('robotica', 2),
+      ...deel('play', 2),
+      ...deel('godot'),
+    ];
+    expect(schermenDirect(p, delen)).toBe(true);
+  });
+
+  it('niets te meten: geen van beide', () => {
+    expect(schermenDirect(smal(), [])).toBe(false);
+  });
+
+  it('een volledige run meet na de builds (direct: 300 s, tegen 250 tot 265 s)', () => {
+    // Elke cursus wordt gebouwd, dus direct kan. Maar dan staan er na het
+    // plan 41 jobs klaar voor twintig runners, en wacht een deel twee minuten.
+    const p = planVoor({ 'pnpm-lock.yaml': [[1, 1]] }, []);
+    expect(p.volledig).toBe(true);
+    expect(schermenDirect(p, deel('python'))).toBe(false);
+    // Ook als er minder cursussen zijn dan de grens: de regel is 'een volle
+    // run', niet 'toevallig te veel sites'.
+    expect(schermenDirect({ ...p, sites: ['python'] }, deel('python'))).toBe(false);
+  });
+
+  it('een cursus die deze run niet bouwt, komt uit de cache van voorraad', () => {
+    // De meting zelf veranderde: elke cursus wordt gemeten, ook wie niet
+    // gebouwd wordt. Die komt van `voorraad`, en daar wacht `schermen` op.
+    const p = planVoor({ 'scripts/meet-les-tabs.mjs': [[1, 1]] }, []);
+    expect(p.schermen.alles).toBe(true);
+    expect(schermenDirect(p, deel('python'))).toBe(false);
+    expect(schermenDirect(smal(), deel('web'))).toBe(false);
+  });
+});
+
+// Elke ongewijzigde cursus heeft een job `voorraad` van tien tot twintig
+// seconden. Ze startten allemaal tegelijk met de builds en de delen die
+// direct meten, kregen eerst een runner, en dan wachtte het meten.
+describe('voorraadTegelijk: niet meer jobs van voorraad dan er op de runners past', () => {
+  const les = `${MAP.python}/docs/02-variabelen/01-les.md`;
+  const deel = (site: string, n = 1) =>
+    Array.from({ length: n }, (_, i) => ({ site, deel: i + 1, delen: n }));
+
+  it('een les in één cursus: alle ongewijzigde cursussen tegelijk, zoals eerst', () => {
+    const p = planVoor({ [les]: [[3, 3]] }, [MAP.python]);
+    const aantal = voorraadSites(p).length;
+    expect(aantal).toBeGreaterThan(10);
+    // Eén build en één deel naast de lange jobs: er is ruimte voor veertien.
+    // Van de vijftien ongewijzigde cursussen wacht er dus hooguit één.
+    const vrij = TEGELIJK - LANGE_JOBS - 1 - 1;
+    expect(voorraadTegelijk(p, deel('python'))).toBe(Math.min(aantal, vrij));
+    expect(aantal - vrij).toBeLessThanOrEqual(1);
+  });
+
+  // Precies wat er over is, was vier tegelijk. Bij een lege cache bouwt elke
+  // job zijn cursus zelf: veertien builds duurden zo tot 222 s na de start,
+  // en de run was pas na 270 s klaar. De helft is de ondergrens (190 s).
+  it('python en algoritmes in tien delen: de helft tegelijk, zodat het in twee rondes klaar is', () => {
+    const opmaak = {
+      [`${MAP.python}/src/css/custom.css`]: [[1, 1]] as [number, number][],
+      [`${MAP.algorithms}/src/css/custom.css`]: [[1, 1]] as [number, number][],
+    };
+    const p = planVoor(opmaak, [MAP.python, MAP.algorithms]);
+    const delen = [...deel('algorithms', 6), ...deel('python', 4)];
+    expect(schermenDirect(p, delen)).toBe(true);
+    const aantal = voorraadSites(p).length;
+    const vrij = TEGELIJK - LANGE_JOBS - 2 - 10;
+    expect(vrij).toBeLessThan(aantal / 2);
+    const tegelijk = voorraadTegelijk(p, delen);
+    expect(tegelijk).toBe(Math.ceil(aantal / 2));
+    expect(Math.ceil(aantal / tegelijk)).toBe(2);
+    // Minder dan eerst (alle tegelijk), dus er wacht minder op een runner.
+    expect(tegelijk).toBeLessThan(aantal);
+  });
+
+  it('past er niets meer bij, dan toch de helft: de rij mag niet stilvallen', () => {
+    const p = planVoor({ [les]: [[3, 3]] }, [MAP.python]);
+    const vol = deel('python', MAX_DIRECT - p.sites.length);
+    expect(schermenDirect(p, vol)).toBe(true);
+    expect(voorraadTegelijk(p, vol)).toBe(Math.ceil(voorraadSites(p).length / 2));
+  });
+
+  it('meet de run na de builds, dan tellen de delen niet mee: ze starten later', () => {
+    const sites = ['web', 'play', 'fullstack', 'robotica', 'godot', 'python', 'algorithms'];
+    const opmaak = Object.fromEntries(
+      sites.map((id) => [`${MAP[id]}/src/css/custom.css`, [[1, 1]] as [number, number][]]),
+    );
+    const p = planVoor(
+      opmaak,
+      sites.map((id) => MAP[id]),
+    );
+    const delen = sites.flatMap((id) => deel(id, 3));
+    expect(schermenDirect(p, delen)).toBe(false);
+    const aantal = voorraadSites(p).length;
+    // Negen cursussen in de voorraad en negen runners vrij: alle tegelijk.
+    expect(TEGELIJK - LANGE_JOBS - sites.length).toBeGreaterThanOrEqual(aantal);
+    expect(voorraadTegelijk(p, delen)).toBe(aantal);
+  });
+
+  it('de meting zelf veranderd: geen builds, elke cursus uit de voorraad en zoveel mogelijk tegelijk', () => {
+    const p = planVoor({ 'scripts/meet-les-tabs.mjs': [[1, 1]] }, []);
+    expect(p.sites).toEqual([]);
+    // Elke cursus heeft hier tabbladen, en `schermen` meet ze uit de cache.
+    const q = { ...p, schermen: { ...p.schermen, sites: p.ongewijzigd } };
+    const aantal = voorraadSites(q).length;
+    expect(aantal).toBe(p.ongewijzigd.length);
+    expect(voorraadTegelijk(q, deel('python'))).toBe(Math.min(aantal, TEGELIJK - LANGE_JOBS));
+  });
+
+  it('niets in de voorraad: toch een geldig getal voor max-parallel', () => {
+    const p = planVoor({ 'pnpm-lock.yaml': [[1, 1]] }, []);
+    expect(voorraadSites(p)).toEqual([]);
+    expect(voorraadTegelijk(p, [])).toBe(1);
+  });
+});
+
+describe('ciKeuze: wat een gebeurtenis van GitHub betekent', () => {
+  const sha = 'a'.repeat(40);
+
+  it('een PR en een push vergelijken met hun base', () => {
+    expect(ciKeuze({ event: 'pull_request', volledig: false, base: sha })).toEqual({
+      volledig: false,
+      base: sha,
+    });
+    expect(ciKeuze({ event: 'push', volledig: false, base: sha })).toEqual({
+      volledig: false,
+      base: sha,
+    });
+  });
+
+  it('de nacht en een handmatige volledige run draaien alles', () => {
+    expect(ciKeuze({ event: 'schedule', volledig: true })).toEqual({
+      volledig: true,
+      reden: 'schedule',
+    });
+    expect(ciKeuze({ event: 'workflow_dispatch', volledig: true, gekozen: sha })).toEqual({
+      volledig: true,
+      reden: 'workflow_dispatch',
+    });
+  });
+
+  it('handmatig zonder volledig: een branch tegen main, main zelf alles', () => {
+    expect(
+      ciKeuze({ event: 'workflow_dispatch', volledig: false, ref: 'refs/heads/een-branch' }),
+    ).toEqual({ volledig: false, base: 'origin/main' });
+    expect(
+      ciKeuze({ event: 'workflow_dispatch', volledig: false, ref: 'refs/heads/main' }),
+    ).toEqual({ volledig: true, reden: 'handmatig op main' });
+  });
+
+  it('handmatig met een eigen base vergelijkt daarmee, ook op main', () => {
+    for (const ref of ['refs/heads/een-branch', 'refs/heads/main'])
+      expect(ciKeuze({ event: 'workflow_dispatch', volledig: false, ref, gekozen: sha })).toEqual({
+        volledig: false,
+        base: sha,
+      });
+  });
+});
+
 describe('globale bestanden', () => {
   it.each([
     'pnpm-lock.yaml',
@@ -146,6 +344,7 @@ describe('globale bestanden', () => {
     'tsconfig.base.json',
     '.browserslistrc',
     '.github/workflows/build.yml',
+    '.github/actions/node-pnpm/action.yml',
     'scripts/wijzigingen.mjs',
     'scripts/sites-json.mjs',
     'packages/shared/sites.js',
@@ -163,6 +362,40 @@ describe('globale bestanden', () => {
       expect(isGlobaal(pad)).toBe(false);
     },
   );
+
+  // De hele map .github/ was globaal: een regel in dependabot.yml bouwde en
+  // mat elke cursus (288 s op 1 december 2026), terwijl alleen
+  // dependabot.test.ts er iets over zegt.
+  it.each(['.github/dependabot.yml', '.github/workflows/pyodide-wheels.yml'])(
+    '%s bouwt niets, en draait de tests die het lezen',
+    (pad) => {
+      expect(isGlobaal(pad)).toBe(false);
+      const naam = pad.split('/').pop() ?? pad;
+      const leest = {
+        pad: 'packages/shared/leest.test.ts',
+        tekst: `readFileSync('${naam}')`,
+      };
+      const p = planVoor({ [pad]: [[1, 1]] }, [], [leest]);
+      expect(p.volledig).toBe(false);
+      expect(p.sites).toEqual([]);
+      expect(p.schermen.sites).toEqual([]);
+      expect(Object.values(p.runners).some((r) => r.draaien)).toBe(false);
+      expect(p.jobs.test).toBe(true);
+      expect(p.vitest.bestanden).toContain(leest.pad);
+    },
+  );
+
+  it('alles wat build.yml zelf aanroept, is globaal', () => {
+    // Een eigen actie of een herbruikbare workflow hoort bij de workflow:
+    // een wijziging daar moet alles draaien, net als in build.yml zelf.
+    const workflow = readFileSync(join(ROOT, '.github/workflows/build.yml'), 'utf8');
+    const eigen = [...workflow.matchAll(/uses: \.\/(\S+)/g)].map((m) => m[1]);
+    expect(eigen.length).toBeGreaterThan(5);
+    for (const pad of new Set(eigen)) {
+      const bestand = existsSync(join(ROOT, pad, 'action.yml')) ? `${pad}/action.yml` : pad;
+      expect(isGlobaal(bestand), bestand).toBe(true);
+    }
+  });
 });
 
 describe('plan', () => {
@@ -308,6 +541,15 @@ describe('plan', () => {
     expect(script.jobs.terminal).toBe(true);
     const web = planVoor({ [`${MAP.web}/docs/html-css/position.mdx`]: [[3, 3]] }, [MAP.web]);
     expect(web.jobs.terminal).toBe(false);
+  });
+
+  it('leerdoelen van een cursus bouwen ook de homepage, die het overzicht van de niveaus toont', () => {
+    // sites/home leest src/leerdoelen.json van elke cursus bij het bouwen
+    // (/docent/niveaus); pnpm ziet dat niet als afhankelijkheid.
+    const leerdoelen = planVoor({ [`${MAP.play}/src/leerdoelen.json`]: [[3, 3]] }, [MAP.play]);
+    expect(leerdoelen.sites).toEqual(['play', 'home']);
+    const les = planVoor({ [`${MAP.play}/docs/acties/klonen.md`]: [[3, 3]] }, [MAP.play]);
+    expect(les.sites).toEqual(['play']);
   });
 
   it('de schermen: elke gebouwde cursus met tabbladen, alles als het meetscript verandert', () => {
@@ -482,6 +724,8 @@ describe('plan', () => {
     'scripts/meet-les-tabs.mjs',
     'scripts/meet-les-tabs-uitzonderingen.json',
     'packages/shared/meet-selectie.js',
+    'scripts/build-hash.mjs',
+    'packages/shared/build-hash.js',
   ])('de schermen: alleen %s gewijzigd meet toch elke cursus met tabbladen', (pad) => {
     const metTabbladen = ['web', 'linux'];
     const geraakt = pad.startsWith('packages/shared/')
@@ -496,6 +740,25 @@ describe('plan', () => {
       metTabbladen,
     });
     expect(p.schermen).toMatchObject({ sites: ['web', 'linux'], alles: true });
+  });
+
+  // De vingerafdruk van de meter (build-hash.js) en de planner noemen
+  // dezelfde bestanden: wat de meting bepaalt, meet bij een wijziging alles.
+  // Een bestand dat alleen in METER staat, gaf een nieuwe vingerafdruk maar
+  // geen meting van de cursussen die deze run niet bouwt.
+  it('elk bestand van de meter meet bij een wijziging alles, of is globaal', () => {
+    const { METER } = require('./build-hash.js');
+    for (const pad of METER as string[]) {
+      const p = plan({
+        bestanden: { [pad]: [[1, 1]] },
+        geraakt: pad.startsWith('packages/shared/') ? ['packages/shared', MAP.web, MAP.linux] : [],
+        alleMappen: ALLE_MAPPEN,
+        sites: SITES,
+        tests: [],
+        metTabbladen: ['web', 'linux'],
+      });
+      expect(p.volledig || p.schermen.alles, pad).toBe(true);
+    }
   });
 
   // Een package en een les samen: de les veranderde, maar speling.ts kan elke
@@ -746,7 +1009,6 @@ describe('cursussen met tabbladen', () => {
   });
 
   it('de lijst in deze repository, naast de config van elke site', () => {
-    const ROOT = fileURLToPath(new URL('../..', import.meta.url));
     const lees = (dir: string) => {
       const config = join(ROOT, dir, 'docusaurus.config.ts');
       return existsSync(config) ? readFileSync(config, 'utf8') : null;

@@ -25,9 +25,21 @@ export function validateCheckerConfig(config: CheckerConfig): string[] {
     );
   }
 
-  for (const kind of [...config.textKinds, ...(config.imageKinds ?? [])]) {
+  for (const kind of [
+    ...config.textKinds,
+    ...(config.imageKinds ?? []),
+    ...(config.videoKinds ?? []),
+  ]) {
     if (!kindIds.has(kind)) {
       problems.push(`Bestandssoort '${kind}' wordt gelezen maar staat niet in fileKinds.`);
+    }
+  }
+
+  // De strip toont alleen wat ingelezen is: een soort in beeldKinds die niet
+  // in imageKinds staat, krijgt geen data-URL en staat er stil niet in.
+  for (const kind of config.beeldKinds ?? []) {
+    if (!(config.imageKinds ?? []).includes(kind)) {
+      problems.push(`Bestandssoort '${kind}' staat in beeldKinds maar niet in imageKinds.`);
     }
   }
 

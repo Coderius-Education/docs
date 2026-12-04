@@ -69,7 +69,7 @@ def spatie_ingedrukt():
 
 ### Omhoog en omlaag
 
-Voer het onderstaande codefragment uit. Wat gebeurt er als je op pijltje omhoog drukt?
+Voer de code uit en druk een paar keer op pijltje omhoog. Houd daarna pijltje omlaag een tijdje ingedrukt. Wat valt je op?
 
 <PygbagRunner code={`import play
 
@@ -86,13 +86,13 @@ def omlaag():
 <details>
   <summary>Klik hier voor de oplossing.</summary>
 
-  Als het goed is, gaat de rechthoek omhoog.
+Bij elke druk op pijltje omhoog gaat de rechthoek 10 stappen omhoog. Houd je pijltje omlaag ingedrukt, dan zakt hij maar één keer: `when_key_pressed` gaat af op het moment dat je de toets indrukt, niet zolang je hem vasthoudt. Hoe dat wel kan, zie je in het tabblad Zolang een toets ingedrukt is.
 
 </details>
 
-### Naar rechts en naar links
+### Naar rechts
 
-Pas de code hieronder aan zodat de rechthoek naar rechts gaat als je op pijltje naar rechts drukt.
+Pas de code aan zodat de rechthoek naar rechts gaat als je op pijltje naar rechts drukt.
 
 <PygbagRunner code={`import play
 
@@ -105,6 +105,13 @@ def omhoog():
 @play.when_key_pressed('down')
 def omlaag():
     blok.y = blok.y - 10`} height={300} />
+
+<details>
+<summary>Klik hier voor een tip.</summary>
+
+Maak een derde functie, naar het voorbeeld van `omhoog`. Drie dingen zijn anders: de toets heet `"right"`, de functie krijgt een eigen naam, en je verandert `blok.x` in plaats van `blok.y`.
+
+</details>
 
 <details>
   <summary>Klik hier voor de oplossing.</summary>
@@ -127,7 +134,32 @@ def omlaag():
 
 </details>
 
-Voeg daarna code toe zodat het ook reageert op pijltje naar links en het blok dan naar links beweegt.
+### Naar links
+
+De rechthoek gaat nu naar rechts. Laat hem ook naar links gaan als je op pijltje naar links drukt.
+
+<PygbagRunner code={`import play
+
+blok = play.new_box()
+
+@play.when_key_pressed("right")
+def naar_rechts():
+    blok.x = blok.x + 10
+
+@play.when_key_pressed("up")
+def omhoog():
+    blok.y = blok.y + 10
+
+@play.when_key_pressed('down')
+def omlaag():
+    blok.y = blok.y - 10`} height={300} />
+
+<details>
+<summary>Klik hier voor een tip.</summary>
+
+De toets heet `"left"`. Naar links betekent dat de x kleiner wordt.
+
+</details>
 
 <details>
   <summary>Klik hier voor de oplossing.</summary>
@@ -136,21 +168,21 @@ Voeg daarna code toe zodat het ook reageert op pijltje naar links en het blok da
 
 blok = play.new_box()
 
+@play.when_key_pressed("right")
+def naar_rechts():
+    blok.x = blok.x + 10
+
+@play.when_key_pressed("left")
+def naar_links():
+    blok.x = blok.x - 10
+
 @play.when_key_pressed("up")
 def omhoog():
     blok.y = blok.y + 10
 
 @play.when_key_pressed('down')
 def omlaag():
-    blok.y = blok.y - 10
-
-@play.when_key_pressed("left")
-def naar_links():
-    blok.x = blok.x - 10
-
-@play.when_key_pressed('right')
-def naar_rechts():
-    blok.x = blok.x + 10`} height={300} />
+    blok.y = blok.y - 10`} height={300} />
 
 </details>
 
@@ -220,13 +252,12 @@ Je kunt ook `play.key_is_pressed()` in combinatie met `@play.repeat_forever` geb
 Een toets is niet de enige gebeurtenis waar je op kunt reageren. Er bestaat er ook een die afgaat zodra je met de muis op een vorm klikt. Zoek die op in de [cheatsheet](site:play/docs/cheatsheet) en maak een programma waarin een cirkel van kleur verandert als je erop klikt.
 
 <PygbagRunner code={`import play
-
-# SCHRIJF HIER JE CODE`} height={300} />
+`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Zoek in de cheatsheet onder **Gebeurtenissen**. De decorator die je zoekt zet je niet op `play` maar op je eigen vorm, dus hij begint met de naam van je variabele.
+Zoek in de cheatsheet onder **Gebeurtenis bij een vorm**. De decorator die je zoekt zet je niet op `play` maar op je eigen vorm, dus hij begint met de naam van je variabele.
 
 </details>
 

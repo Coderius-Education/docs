@@ -49,4 +49,17 @@ describe('PythonPlayground', () => {
     await waitFor(() => expect(nep.runs).toHaveLength(1));
     expect(pogingen).toBe(2);
   });
+
+  it("met een cursus: Mijn programma's, en zegt het als hij niet kan bewaren", async () => {
+    // Zonder `site` bewaart hij niets en is er geen knop (issue 269). jsdom
+    // heeft geen IndexedDB: dan zegt de speeltuin dat er niets bewaard wordt,
+    // in plaats van het stil te laten.
+    const { unmount } = render(<PythonPlayground />);
+    expect(screen.queryByRole('button', { name: "Mijn programma's" })).toBeNull();
+    unmount();
+    render(<PythonPlayground site="python" />);
+    expect(knop("Mijn programma's")).toBeTruthy();
+    await screen.findByRole('alert');
+    expect(screen.getByRole('alert').textContent).toMatch(/Niet bewaard/);
+  });
 });

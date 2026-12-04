@@ -23,6 +23,12 @@ export const MAX_FOTO_ORIGINEEL = 40 * 1024 * 1024;
 export const FOTO_RAND = 1600;
 /** Een foto tot zo groot blijft zoals hij is (een schermafbeelding in PNG). */
 const FOTO_HOUDEN = 1024 * 1024;
+// Een video van de game (Godot): een opname van een halve minuut met de
+// Xbox Game Bar van Windows of de schermopname van macOS is 10 tot 40 MB.
+// Hij wordt bij de beoordeling bewaard, in de browser van de docent, dus
+// niet onbegrensd; een video kan de browser niet verkleinen.
+export const MAX_VIDEO_FILE_SIZE = 60 * 1024 * 1024;
+export const MAX_VIDEO_TOTAL_SIZE = 120 * 1024 * 1024;
 
 // Mappen die nooit bij een project horen, waar ze ook staan. site-packages
 // is het hart van elke Python-venv, ook een die `env` of `.env311` heet: een
@@ -83,6 +89,12 @@ const ANDER_ARCHIEF = /\.(?:rar|7z|tar|gz|tgz|bz2|xz)$/i;
 // Foto's van een telefoon die een browser niet kan tonen.
 const HEIC = /\.hei[cf]$/i;
 
+// Video's die een browser niet (altijd) afspeelt. OBS nam tot versie 30 op
+// als .mkv (met H.264 speelt Chrome die wel, Safari niet); de Movie Maker van
+// Godot schrijft .avi (Motion JPEG), en die speelt geen browser.
+const MKV = /\.mkv$/i;
+const ANDERE_VIDEO = /\.(?:avi|flv|wmv)$/i;
+
 /** Een fout met een melding voor de leerling, in het Nederlands. */
 export class LeesFout extends Error {}
 
@@ -100,18 +112,36 @@ const IMAGE_MIME_TYPES: Record<string, string> = {
   '.bmp': 'image/bmp',
 };
 
+// Een .mov van de schermopname van macOS is H.264, net als een .mp4. Chrome
+// speelt hem af als hij video/mp4 heet, en weigert hem als video/quicktime.
+const VIDEO_MIME_TYPES: Record<string, string> = {
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.mov': 'video/mp4',
+  '.webm': 'video/webm',
+};
+
 function mimeTypeForPath(path: string): string {
   const dot = path.lastIndexOf('.');
   const ext = dot === -1 ? '' : path.slice(dot).toLowerCase();
-  return IMAGE_MIME_TYPES[ext] ?? 'application/octet-stream';
+  return IMAGE_MIME_TYPES[ext] ?? VIDEO_MIME_TYPES[ext] ?? 'application/octet-stream';
 }
+
+/**
+ * Bytes als inhoud van een Blob of File. Sinds TypeScript 5.7 is Uint8Array
+ * generiek: een gewone Uint8Array kan ook op gedeeld geheugen staan
+ * (SharedArrayBuffer), en dat neemt een Blob niet aan. Deze bytes komen uit
+ * een bestand of uit het uitpakken van een zip, dus nooit uit gedeeld
+ * geheugen.
+ */
+const alsDeel = (bytes: Uint8Array): BlobPart => bytes as BlobPart;
 
 function bytesToDataUrl(bytes: Uint8Array, mimeType: string): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = () => reject(reader.error ?? new Error('Kon bestand niet lezen.'));
-    reader.readAsDataURL(new Blob([bytes], { type: mimeType }));
+    reader.readAsDataURL(new Blob([alsDeel(bytes)], { type: mimeType }));
   });
 }
 
@@ -133,7 +163,7 @@ const browserVerkleiner: Verkleiner = async (bytes, mimeType) => {
   if (!browserKanVerkleinen()) return null;
   try {
     // createImageBitmap draait een staande telefoonfoto zelf rechtop (EXIF).
-    const beeld = await createImageBitmap(new Blob([bytes], { type: mimeType }));
+    const beeld = await createImageBitmap(new Blob([alsDeel(bytes)], { type: mimeType }));
     const schaal = Math.min(1, FOTO_RAND / Math.max(beeld.width, beeld.height));
     const breed = Math.max(1, Math.round(beeld.width * schaal));
     const hoog = Math.max(1, Math.round(beeld.height * schaal));
@@ -157,6 +187,19 @@ export interface ReadOptions {
   classify: (path: string) => string;
   textKinds: string[];
   imageKinds?: string[];
+  /** Kinds die als video (Blob, zie ProjectFile.blob) worden meegenomen. */
+  videoKinds?: string[];
+  /**
+   * Lees een video meteen helemaal in (de docent). Een Blob van een gekozen
+   * bestand verwijst naar de schijf: was de USB-stick of netwerkmap weg
+   * voordat de beoordeling bewaard was, dan mislukte elke volgende poging,
+   * ook voor de vinkjes. De leerling bewaart niets en leest niets in.
+   */
+  videoInGeheugen?: boolean;
+  /** Is dit bestand van een ander (een addon)? Daarover geen melding over video. */
+  isBibliotheek?: (path: string) => boolean;
+  /** Kleinere grenzen voor een test; anders die hierboven. */
+  grenzen?: { videoBestand: number; videoTotaal: number };
   /**
    * Hoe een grote foto kleiner wordt; standaard met een canvas in de browser.
    * Een test geeft er een mee, want node heeft geen canvas.
@@ -167,6 +210,9 @@ export interface ReadOptions {
 function verkleinerVan(opts: ReadOptions) {
   return opts.verkleiner ?? { kan: browserKanVerkleinen(), verklein: browserVerkleiner };
 }
+
+const videoBestand = (opts: ReadOptions) => opts.grenzen?.videoBestand ?? MAX_VIDEO_FILE_SIZE;
+const videoTotaal = (opts: ReadOptions) => opts.grenzen?.videoTotaal ?? MAX_VIDEO_TOTAL_SIZE;
 
 /** De grootste foto die we nog inlezen. */
 const maxFoto = (opts: ReadOptions) =>
@@ -189,12 +235,15 @@ interface RawEntry {
   size: number;
   /** null als de bytes niet beschikbaar zijn (bewust niet gedecomprimeerd). */
   getBytes: (() => Promise<Uint8Array>) | null;
+  /** Het bestand als Blob, zonder het in te lezen (alleen een gekozen bestand). */
+  getBlob?: (type: string) => Blob;
 }
 
 function fileToRawEntry(file: File, relativePath: string): RawEntry {
   return {
     relativePath,
     size: file.size,
+    getBlob: (type) => file.slice(0, file.size, type),
     getBytes: async () => {
       try {
         return new Uint8Array(await file.arrayBuffer());
@@ -286,8 +335,13 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
   }
 
   const imageKinds = opts.imageKinds ?? [];
+  const videoKinds = opts.videoKinds ?? [];
   const meta: { name: string; size: number }[] = [];
   const bytes = new Uint8Array(await file.arrayBuffer());
+  // Een video pakken we pas uit als hij gekozen is (entriesToProjectFiles):
+  // eerst pakte het filter elke video tot het totaal uit, in de volgorde van
+  // de zip, en dan verdrong een video in een reservekopie de echte.
+  const videos = new Set<string>();
 
   let unzipped: Record<string, Uint8Array>;
   try {
@@ -306,6 +360,7 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
         const kind = opts.classify(f.name);
         const wantText = opts.textKinds.includes(kind) && size <= MAX_TEXT_FILE_SIZE;
         const wantImage = imageKinds.includes(kind) && size <= maxFoto(opts);
+        if (videoKinds.includes(kind) && size <= videoBestand(opts)) videos.add(f.name);
         // Een zip in een zip pakken we uit als hij het enige is (zie onder).
         const wantZip = diepte === 0 && /\.zip$/i.test(f.name);
         return wantText || wantImage || wantZip;
@@ -320,7 +375,12 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
   const entries: RawEntry[] = meta.map((m) => ({
     relativePath: m.name,
     size: m.size,
-    getBytes: m.name in unzipped ? async () => unzipped[m.name] : null,
+    getBytes:
+      m.name in unzipped
+        ? async () => unzipped[m.name]
+        : videos.has(m.name)
+          ? async () => unzipSync(bytes, { filter: (f) => f.name === m.name })[m.name]
+          : null,
   }));
   // Een inlevering die één zip met het project bevat (de leerling zipte zijn
   // zip nog eens): pak die ook uit. Een zip naast andere bestanden is iets uit
@@ -330,7 +390,11 @@ async function unzipToRawEntries(file: File, opts: ReadOptions, diepte = 0): Pro
     const binnen = echt[0];
     if (binnen.getBytes) {
       const naam = binnen.relativePath.split('/').pop() ?? binnen.relativePath;
-      return unzipToRawEntries(new File([await binnen.getBytes()], naam), opts, diepte + 1);
+      return unzipToRawEntries(
+        new File([alsDeel(await binnen.getBytes())], naam),
+        opts,
+        diepte + 1,
+      );
     }
   }
   return entries;
@@ -387,6 +451,7 @@ async function entriesToProjectFiles(
   opts: ReadOptions,
 ): Promise<ReadFilesResult> {
   const imageKinds = opts.imageKinds ?? [];
+  const videoKinds = opts.videoKinds ?? [];
   // Een map met pyvenv.cfg is een venv, hoe hij ook heet.
   const venvs = rawEntries
     .map((e) => e.relativePath)
@@ -449,9 +514,12 @@ async function entriesToProjectFiles(
   const nietGelezen: string[] = [];
   const teVeelFotos: string[] = [];
   const nietTeVerkleinen: string[] = [];
+  const teGroteVideos: string[] = [];
+  const teVeelVideos: string[] = [];
   const verkleiner = verkleinerVan(opts);
   let textBudget = MAX_TEXT_TOTAL_SIZE;
   let imageBudget = MAX_IMAGE_TOTAL_SIZE;
+  let videoBudget = videoTotaal(opts);
 
   // Ondiep eerst: de eigen code staat bovenin (main.py, scripts/), en een map
   // vol code van een ander dieper. Zo valt bij een te groot project het werk
@@ -464,8 +532,10 @@ async function entriesToProjectFiles(
     const kind = opts.classify(path);
     const isTextKind = opts.textKinds.includes(kind);
     const isImageKind = imageKinds.includes(kind);
+    const isVideoKind = videoKinds.includes(kind);
 
     let content: string | null = null;
+    let blob: Blob | undefined;
     let tooLarge = false;
 
     // De grootte-check staat vóór de getBytes-guard, want bij een zip zijn de
@@ -504,9 +574,39 @@ async function entriesToProjectFiles(
         content = klein?.dataUrl ?? (await bytesToDataUrl(bytes, mimeTypeForPath(path)));
         imageBudget -= grootte;
       }
+    } else if (isVideoKind && entry.size > videoBestand(opts)) {
+      tooLarge = true;
+      teGroteVideos.push(path);
+    } else if (isVideoKind && entry.size > videoBudget) {
+      teVeelVideos.push(path);
+    } else if (isVideoKind && (entry.getBlob || entry.getBytes)) {
+      const type = mimeTypeForPath(path);
+      if (entry.getBlob) {
+        blob = entry.getBlob(type);
+        // Een Blob van een gekozen bestand leest nog niets. Staat het bestand
+        // alleen in de cloud, dan bewaarde de opslag eerst een video die niet
+        // te lezen was, zonder fout, en zag de docent "kan hem niet afspelen".
+        // Eén byte lezen geeft hier dezelfde melding als bij een foto.
+        try {
+          if (opts.videoInGeheugen) blob = new Blob([await blob.arrayBuffer()], { type });
+          else await blob.slice(0, 1).arrayBuffer();
+        } catch {
+          throw new LeesFout(ONLEESBAAR(entry.relativePath));
+        }
+      } else {
+        blob = new Blob([(await entry.getBytes?.()) as BlobPart], { type });
+      }
+      videoBudget -= entry.size;
     }
 
-    files[path] = { path, kind, content, sizeBytes: entry.size, tooLarge };
+    files[path] = {
+      path,
+      kind,
+      content,
+      sizeBytes: entry.size,
+      tooLarge,
+      ...(blob ? { blob } : {}),
+    };
   }
 
   // Welke: eerst stond er alleen een aantal, en als main.py zelf te groot
@@ -535,6 +635,16 @@ async function entriesToProjectFiles(
       `Niet bekeken, want er zijn te veel foto's: ${opsomming(teVeelFotos)}. Een stuk of vijf is genoeg; kies de foto's die het meest laten zien en upload opnieuw.`,
     );
   }
+  if (teGroteVideos.length > 0) {
+    warnings.push(
+      `Niet bekeken, want groter dan ${videoBestand(opts) / (1024 * 1024)} MB: ${opsomming(teGroteVideos)}. Neem een kortere video op (een halve minuut is genoeg) en upload opnieuw.`,
+    );
+  }
+  if (teVeelVideos.length > 0) {
+    warnings.push(
+      `Niet bekeken, want de video's zijn samen groter dan ${videoTotaal(opts) / (1024 * 1024)} MB: ${opsomming(teVeelVideos)}. Eén korte video is genoeg; kies de video die het meest laat zien en upload opnieuw.`,
+    );
+  }
   if (nietGelezen.length > 0) {
     warnings.push(
       `Niet gelezen, want het project is te groot: ${opsomming(nietGelezen)}. Haal mappen die niet van jou zijn eruit en upload opnieuw.`,
@@ -559,10 +669,38 @@ async function entriesToProjectFiles(
       );
     }
   }
-  const heic = gekozen.filter(({ path }) => HEIC.test(path)).map(({ path }) => path);
-  if (imageKinds.length > 0 && heic.length > 0) {
+  // Alleen voor een bestand dat de nakijker als plaatje of video zou lezen,
+  // met een extensie die de browser wel kent: een .avi van het spel zelf in
+  // play is geen opname, en kreeg eerst "neem hem opnieuw op als MP4".
+  const alsSoort = (path: string, ext: string) => opts.classify(path.replace(/\.[^./]+$/, ext));
+  const heic = gekozen
+    .filter(({ path }) => HEIC.test(path) && imageKinds.includes(alsSoort(path, '.png')))
+    .map(({ path }) => path);
+  if (heic.length > 0) {
     warnings.push(
       `Een browser kan HEIC-foto's niet tonen: ${opsomming(heic)}. Zet je telefoon op "Meest compatibel" (iPhone: Instellingen, Camera, Formaten) of stuur de foto als JPG.`,
+    );
+  }
+  // Een video in een addon is niet van de leerling: daar geen advies over.
+  const metSoort = (re: RegExp) =>
+    gekozen
+      .filter(
+        ({ path }) =>
+          re.test(path) &&
+          !opts.isBibliotheek?.(path) &&
+          videoKinds.includes(alsSoort(path, '.mp4')),
+      )
+      .map((g) => g.path);
+  const mkv = metSoort(MKV);
+  const andereVideos = metSoort(ANDERE_VIDEO);
+  if (mkv.length > 0) {
+    warnings.push(
+      `Niet bekeken, want niet elke browser speelt een .mkv af: ${opsomming(mkv)}. Zet hem om naar MP4 (in OBS: Bestand, Opnames remuxen) en upload opnieuw.`,
+    );
+  }
+  if (andereVideos.length > 0) {
+    warnings.push(
+      `Niet bekeken, want een browser speelt deze video niet af: ${opsomming(andereVideos)}. Neem hem opnieuw op als MP4 en upload opnieuw.`,
     );
   }
 
@@ -621,7 +759,10 @@ async function leesUpload(
       continue;
     }
     if (!e.getBytes) throw new LeesFout(`Kon ${e.relativePath} niet lezen.`);
-    const uitgepakt = await unzipToRawEntries(new File([await e.getBytes()], e.relativePath), opts);
+    const uitgepakt = await unzipToRawEntries(
+      new File([alsDeel(await e.getBytes())], e.relativePath),
+      opts,
+    );
     // Eén zip: zijn inhoud is het project. Meer bestanden: elke zip een eigen
     // map, zodat twee zips elkaars bestanden niet overschrijven.
     const voor =

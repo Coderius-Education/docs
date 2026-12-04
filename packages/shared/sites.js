@@ -27,9 +27,19 @@
 //               oude pad stuurt door naar de start van deze site (delivery)
 //   description korte omschrijving (footer/overzicht)
 //   requires    leerlijn-voorkennis: cursussen waarop deze voortbouwt
+//   werktIn     (optioneel) het deel van een andere cursus waarin je werkt,
+//               [{ site, pad, label }]: Fullstack en Algoritmes in VS Code voor
+//               Python, Webontwikkeling in VS Code voor web. De docentenpagina's
+//               noemen het bij de voorkennis; pad is een map in docs/ van die site.
+//               Met niveaus: ['2'] hoort het alleen bij die niveaus (uit de
+//               leerdoelen van de cursus); zonder bij elk niveau
 //
 // De volgorde hieronder is de globale leerlijn-volgorde (gebruikt door het
 // /cursussen-overzicht).
+
+// De delen van de cursus VS Code & Git waarin een andere cursus werkt.
+const VSCODE_PYTHON = { site: 'editor', pad: 'python', label: 'VS Code voor Python' };
+const VSCODE_WEB = { site: 'editor', pad: 'web', label: 'VS Code voor web' };
 
 const SUBJECTS = [
   { id: 'informatica', label: 'Informatica', url: 'https://informatica.coderius.nl' },
@@ -78,6 +88,8 @@ const SITES = defineSites([
     legacyPaths: ['oud/'],
     description: 'Maak je eerste website met HTML, CSS en JavaScript.',
     requires: [],
+    // Niveau 1 maak je in de browser, in het oefenveld van de lessen.
+    werktIn: [{ ...VSCODE_WEB, niveaus: ['2'] }],
   },
   {
     id: 'play',
@@ -96,6 +108,7 @@ const SITES = defineSites([
     legacyUrl: 'https://algoritmes.coderius.nl',
     description: 'Leer algoritmes door ze zelf uit te voeren.',
     requires: ['python'],
+    werktIn: [VSCODE_PYTHON],
   },
   {
     id: 'fullstack',
@@ -105,6 +118,7 @@ const SITES = defineSites([
     legacyUrl: 'https://fullstack.coderius.nl',
     description: 'Voeg een Python back-end toe aan je website met FastAPI.',
     requires: ['python', 'web'],
+    werktIn: [VSCODE_PYTHON],
   },
   {
     id: 'robotica',

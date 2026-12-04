@@ -20,6 +20,7 @@ const require = createRequire(import.meta.url);
 const GEDEELD = '../../../../../packages/shared/plugins';
 const { schermenVan: schermenVanBron, blokken } = require(`${GEDEELD}/les-schermen.js`);
 const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
+const { tabBreedte } = require(`${GEDEELD}/tekstbreedte.js`);
 
 type Blok = { soort: string; tekst: string; inVraag?: boolean };
 type Scherm = { les: string; tab: string; opTab: string; naam: string; blokken: Blok[] };
@@ -55,6 +56,7 @@ const lessen = alle
     const naam = relative(SITE, pad);
     const schermen: Scherm[] = schermenVanBron(readFileSync(pad, 'utf8'), parse, {
       velden: ZICHTBAAR,
+      stapNaam: true,
     }).map((s: Omit<Scherm, 'les'>) => ({ les: naam, ...s }));
     return { naam, schermen };
   });
@@ -139,12 +141,16 @@ describe('elk scherm van een les staat op zichzelf', () => {
     // "5.7.b" 65, en tussen twee tabbladen zit 2 pixels). Met 30 kwam de arm
     // van de Golfbot met "Onderdelenlijst en tandwiel" op 947 uit, en stond
     // de rij in de browser op twee regels. Het echte getal meet alleen een
-    // browser (`node scripts/meet-les-tabs.mjs robotica`).
+    // browser (`node scripts/meet-les-tabs.mjs robotica`). Sinds december
+    // 2026 rekent de test met de breedte van elke letter (tekstbreedte.js) en
+    // de 933 pixels die er met de schuifbalk van Windows zijn: met 7 per letter
+    // gaf hij Waardes op het scherm goed, en stond de rij op twee regels.
     const fout = lessen.flatMap((les) => {
       const labels = [...new Set(les.schermen.map((s) => s.opTab))];
-      const breedte = labels.reduce((som, label) => som + 32 + 7 * label.length, 0);
-      return breedte > 948
-        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${breedte} px`]
+      const breedte =
+        labels.reduce((som, label) => som + tabBreedte(label), 0) + 2 * (labels.length - 1);
+      return breedte > 933
+        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${Math.round(breedte)} px`]
         : [];
     });
     expect(fout).toEqual([]);
@@ -291,18 +297,88 @@ describe('wat de tweede doorloop als leerling vond', () => {
     expect(fout).toEqual([]);
   });
 
-  it('in de Golfbot heet geen tabblad "Stap 1"', () => {
-    // De IR-sensor had tabbladen Stap 1 en Stap 2 met eigen genummerde
-    // stappen. "Kies in stap 2 een grens" las je in stap 2 van Een grens
-    // kiezen. De Lego-auto houdt zijn `## Stap N`: dat is daar het lesformat.
-    const fout = lessen
-      .filter((les) => les.naam.startsWith('golfbot/'))
-      .flatMap((les) => les.schermen.filter((s) => /^Stap \d/.test(s.tab)).map((s) => s.naam));
+  it('geen tabblad heet "Stap 1"', () => {
+    // De IR-sensor van de Golfbot had tabbladen Stap 1 en Stap 2 met eigen
+    // genummerde stappen: "Kies in stap 2 een grens" las je in stap 2 van Een
+    // grens kiezen. De Lego-auto en RoboCup houden hun `## Stap N: …`, maar
+    // met `stapNaam` heet zo'n tabblad in de rij naar wat erna komt.
+    expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(
+      /lesTabs: \{[^}]*\bstapNaam: true\b/,
+    );
+    const fout = lessen.flatMap((les) =>
+      les.schermen.filter((s) => /^(Stap|Deel) \d+$/.test(s.opTab)).map((s) => s.naam),
+    );
     expect(fout).toEqual([]);
+  });
+
+  it('in de Golfbot verwijst geen tekst naar een stap van de IR-sensor', () => {
     for (const pad of ['bal-slaan.md', 'hout.md', 'uitbreiding.md', 'ir-sensor.md'])
       expect(bron(`golfbot/${pad}`), pad).not.toMatch(
         /stap [12] van \[de IR-sensor\]|in stap [12]\b/,
       );
+  });
+
+  it('in de Golfbot zegt de naam van een tabblad of stap wat je er doet', () => {
+    // De opdrachtgever (november 2026): "de namen van de stappen zijn niet
+    // echt duidelijk". Zes stappen heetten De basis, twee tabbladen Keuze 1
+    // en Keuze 2, en de IR-sensor had twee stappen Het programma. Een stap
+    // heet naar zijn inhoud, en geen twee stappen in een les heten hetzelfde.
+    const golfbot = lessen.filter((les) => les.naam.startsWith('golfbot/'));
+    const vaag = golfbot.flatMap((les) =>
+      les.schermen
+        .filter((s) => /(^|› )De basis$|^Keuze \d/.test(s.naam) || /^Keuze \d/.test(s.tab))
+        .map((s) => `${les.naam}: ${s.naam}`),
+    );
+    expect(vaag).toEqual([]);
+    const dubbel = golfbot.flatMap((les) => {
+      const stappen = les.schermen.map((s) => s.naam.split(' › ').at(-1) ?? s.naam);
+      return stappen
+        .filter((naam, i) => stappen.indexOf(naam) !== i)
+        .map((naam) => `${les.naam}: ${naam}`);
+    });
+    expect(dubbel).toEqual([]);
+  });
+
+  it('in de Golfbot staat het programma op het scherm waar je het bouwt', () => {
+    // Bij het opknippen in stappen kwam de uitleg "Sleep als … dan in herhaal
+    // voor altijd" op een andere stap dan het plaatje van het programma: wie
+    // in Easybloqs bouwde, zag niet wat hij bouwde, en "in het voorbeeld is
+    // dat 300" wees naar het scherm erna (doorloop als leerling, november
+    // 2026). Een kaart bij Er gaat iets mis telt niet: die gaat over een
+    // programma dat de leerling al heeft.
+    // "Sleep … in het Leaphy-blok", of de blokken die "op die plek" komen
+    // (de slaanles: zonder "sleep" zag de eerste versie van deze test hem niet).
+    const BOUWEN =
+      /\bsleep\w*\b[^.]*\bin (het|herhaal|als)\b|blokken[^.]*op die plek|op die plek komen/i;
+    const fout = lessen
+      .filter((les) => les.naam.startsWith('golfbot/'))
+      .flatMap((les) =>
+        les.schermen
+          .filter((s) => s.tab !== 'Er gaat iets mis')
+          .filter((s) => s.blokken.some((b) => BOUWEN.test(b.tekst)))
+          // Een <Blokken> telt in les-schermen.js als veld (ZICHTBAAR).
+          .filter((s) => !s.blokken.some((b) => b.soort === 'veld'))
+          .map((s) => `${les.naam}: ${s.naam}`),
+      );
+    expect(fout).toEqual([]);
+  });
+
+  it('in de Golfbot noemt een link naar een kop op dezelfde pagina die kop bij zijn naam', () => {
+    // Na het hernoemen in tabbladen en stappen wees "(zie Hoe de servo de arm
+    // laat draaien)" naar het tabblad Overbrenging. Het anker blijft voor
+    // oude links; de tekst noemt wat de leerling in de rij ziet.
+    const fout: string[] = [];
+    for (const les of lessen.filter((l) => l.naam.startsWith('golfbot/'))) {
+      const inhoud = bron(les.naam);
+      for (const [, tekst, id] of inhoud.matchAll(/\[([^\]]+)\]\(#([\w-]+)\)/g)) {
+        const kop = inhoud.match(new RegExp(`^#{2,4} (.+?) \\\\\\{#${id}\\}$`, 'm'))?.[1];
+        if (!kop) continue;
+        const gewoon = (s: string) => s.toLowerCase().replace(/^de /, '');
+        if (gewoon(tekst) !== gewoon(kop.split(':')[0]))
+          fout.push(`${les.naam}: ${tekst} → ${kop}`);
+      }
+    }
+    expect(fout).toEqual([]);
   });
 
   it('het antwoord op een controlevraag noemt geen pin die de pagina nog niet noemde', () => {

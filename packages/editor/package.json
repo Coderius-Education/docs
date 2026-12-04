@@ -9,6 +9,7 @@
     "./ProjectEditor": "./src/components/ProjectEditor/index.tsx",
     "./runners": "./src/runners/registry.ts",
     "./runners/types": "./src/runners/types.ts",
+    "./runners/play": "./src/runners/play/verbinding.ts",
     "./monaco": "./src/monaco/loader.ts",
     "./monaco-pane": "./src/monaco/MonacoPane.tsx",
     "./vfs/store": "./src/vfs/store.ts",
@@ -26,12 +27,15 @@
     "@monaco-editor/react": "catalog:",
     "fflate": "^0.8.3",
     "idb-keyval": "catalog:",
-    "lucide-react": "^1.48.0"
+    "lucide-react": "^1.79.0"
   },
   "devDependencies": {
+    "@docusaurus/core": "catalog:",
     "@docusaurus/module-type-aliases": "catalog:",
     "@types/react": "catalog:",
     "monaco-editor": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
