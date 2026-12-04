@@ -1,4 +1,4 @@
-import { SITES, SITES_BY_ID } from '@coderius/shared/sites';
+import { SITES, SITES_BY_ID, type WerktIn, normalizeUrl } from '@coderius/shared/sites';
 import type { ExamMapping } from './ExamProgram';
 
 export const KLASSEN = ['4', '5+', '4 en 5+'] as const;
@@ -13,6 +13,8 @@ export type Activity = {
   description: string;
   /** Voorkennis (registry-ids van cursussen waarop deze voortbouwt). */
   requires: string[];
+  /** Het deel van een andere cursus waarin je werkt (VS Code voor Python), uit de registry. */
+  werktIn: WerktIn[];
   /** Vak uit de registry (SUBJECTS-id), bv. 'informatica' of 'wo'. */
   subject: string;
   labels: string[]; // Keep for backward compatibility
@@ -52,7 +54,10 @@ function siteVan(id: string) {
   return site;
 }
 
-type CurriculumEntry = Omit<Activity, 'label' | 'description' | 'requires' | 'subject' | 'link'>;
+type CurriculumEntry = Omit<
+  Activity,
+  'label' | 'description' | 'requires' | 'werktIn' | 'subject' | 'link'
+>;
 
 // examDomains: 'strong' is een kern van de cursus, 'weak' een zijdelings
 // raakvlak. Beoordeeld op de inhoudsopgave van elke cursussite (PR #58);
@@ -356,6 +361,7 @@ export const curriculum: Activity[] = entries
       label: site.label,
       description: site.description,
       requires: site.requires,
+      werktIn: site.werktIn ?? [],
       subject: site.subject,
       link: site.url,
     };
@@ -378,6 +384,18 @@ export const levelLabels: { [key in Activity['level']]: string } = {
   Beginner: 'Beginner',
   Medium: 'Gevorderd',
 };
+
+/**
+ * Wat je naast de voorkennis nodig hebt om in de cursus te werken (VS Code voor
+ * Python), met de link naar dat deel van de cursus. De docentenpagina's noemen
+ * het bij de voorkennis; de cursuskaart niet, want daar past geen tweede regel.
+ */
+export function werktInVan(activity: Activity): (WerktIn & { url: string })[] {
+  return activity.werktIn.map((w) => ({
+    ...w,
+    url: `${normalizeUrl(SITES_BY_ID[w.site]?.url ?? '')}/${w.pad}`,
+  }));
+}
 
 /** De voorkennis van een cursus als leesbare namen, uit de registry. */
 export function voorkennisVan(activity: Activity): string {

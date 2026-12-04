@@ -4,7 +4,15 @@ import { fileURLToPath } from 'node:url';
 import { leesLeerdoelen } from '@coderius/shared/leerdoelen';
 import { SITES, siteDir } from '@coderius/shared/sites';
 import { describe, expect, it } from 'vitest';
-import { andereCursussenVan, bijNaam, cursusNiveaus, hoortBij, zonderLeerdoelen } from './niveaus';
+import {
+  andereCursussenVan,
+  bijNaam,
+  cursusNiveaus,
+  heeftEigenLes,
+  hoortBij,
+  voorkennisVan,
+  zonderLeerdoelen,
+} from './niveaus';
 
 // Het overzicht van de niveaus (/docent/niveaus) leest src/leerdoelen.json van
 // elke cursus. Een cursus die leerdoelen krijgt, hoort er vanzelf in te komen,
@@ -90,21 +98,47 @@ describe('het overzicht van de niveaus', () => {
       const bron = JSON.parse(readFileSync(bestand(r.cursus.id), 'utf8'));
       for (const n of r.niveaus) {
         const op = bron.concepten.filter((c: Record<string, unknown>) => c[n.id] != null);
-        const verwacht: Record<string, number> = {};
+        const verwacht: Record<string, { alleen: number; ook: number }> = {};
         for (const c of op) {
           const lessen = (Array.isArray(c.les) ? c.les : [c.les]).filter(
-            (l: unknown) => typeof l === 'string' && l.startsWith('site:'),
+            (l: unknown) => typeof l === 'string',
           );
-          const ids = new Set(lessen.map((l: string) => l.slice(5).split('/')[0]));
+          const ids = new Set(
+            lessen
+              .filter((l: string) => l.startsWith('site:'))
+              .map((l: string) => l.slice(5).split('/')[0]),
+          );
           ids.delete(r.cursus.id);
-          for (const id of ids) verwacht[id as string] = (verwacht[id as string] ?? 0) + 1;
+          // Een les zonder site: is een les van de cursus zelf.
+          const soort = lessen.some((l: string) => !l.startsWith('site:')) ? 'ook' : 'alleen';
+          for (const id of ids) {
+            verwacht[id as string] ??= { alleen: 0, ook: 0 };
+            verwacht[id as string][soort]++;
+          }
         }
-        expect(Object.fromEntries(n.anderen.map((a) => [a.id, a.aantal]))).toEqual(verwacht);
+        expect(
+          Object.fromEntries(n.anderen.map((a) => [a.id, { alleen: a.alleen, ook: a.ook }])),
+        ).toEqual(verwacht);
+        for (const a of n.anderen) expect(a.aantal).toBe(a.alleen + a.ook);
         for (const a of n.anderen) {
           expect(a.url).toBe(SITES.find((s) => s.id === a.id)?.url.replace(/\/+$/, ''));
         }
       }
     }
+  });
+
+  it('telt elk leerdoel één keer: alleen in de cursus zelf, of (ook) elders', () => {
+    // Een leerdoel dat naar twee andere cursussen wijst, telt bij elk van die
+    // twee mee, maar in eigen en elders één keer.
+    for (const r of cursusNiveaus) {
+      for (const n of r.niveaus) {
+        expect(n.eigen + n.elders, `${r.cursus.id} niveau ${n.id}`).toBe(n.aantal);
+        const som = n.anderen.reduce((t, a) => t + a.aantal, 0);
+        expect(som).toBeGreaterThanOrEqual(n.elders);
+      }
+    }
+    const godot = cursusNiveaus.find((r) => r.cursus.id === 'godot');
+    for (const n of godot?.niveaus ?? []) expect(n.eigen).toBe(n.aantal);
   });
 
   it('Linux hoort bij Fullstack niveau 3, en staat bij de cursussen zonder eigen leerdoelen', () => {
@@ -114,6 +148,38 @@ describe('het overzicht van de niveaus', () => {
     expect(n3?.anderen[0].aantal).toBeGreaterThan(0);
     expect(hoortBij.linux?.map(bijNaam)).toEqual(['Fullstack (FastAPI) niveau 3']);
     expect(zonderLeerdoelen.map((c) => c.id)).toContain('linux');
+  });
+
+  it('Webontwikkeling (HTML, CSS) hoort bij Fullstack niveau 1 en 2, als les ernaast', () => {
+    // Twee leerdoelen van Fullstack wijzen ook naar de les in Webontwikkeling
+    // waar het HTML- en CSS-deel geleerd wordt: CSS koppelen en een afbeelding.
+    // Fullstack heeft er zelf ook een les voor, dus ze tellen als "ook in".
+    // Links tussen pagina's en een formulier opslaan niet: die lessen in
+    // Webontwikkeling gaan alleen over links naar andere sites en over een
+    // formulier zonder versturen (een review vond het).
+    const fullstack = cursusNiveaus.find((r) => r.cursus.id === 'fullstack');
+    for (const id of ['1', '2']) {
+      const n = fullstack?.niveaus.find((x) => x.id === id);
+      expect(n?.anderen.find((a) => a.id === 'web')).toMatchObject({
+        aantal: 2,
+        alleen: 0,
+        ook: 2,
+      });
+    }
+    expect(hoortBij.web?.map(bijNaam)).toEqual(['Fullstack (FastAPI) niveau 1 en 2']);
+  });
+
+  it('Python hoort bij Fullstack niveau 1 en 2', () => {
+    // Twee leerdoelen van Fullstack wijzen ook naar de les in de
+    // Python-cursus: if else en een geneste dictionary. Een dictionary
+    // aanpassen niet: Python 11a wijzigt op de plek zelf, en dat is precies
+    // wat bij sqlitedict niet werkt (de Fullstack-les laat dat zien).
+    const fullstack = cursusNiveaus.find((r) => r.cursus.id === 'fullstack');
+    for (const id of ['1', '2']) {
+      const n = fullstack?.niveaus.find((x) => x.id === id);
+      expect(n?.anderen.find((a) => a.id === 'python')).toMatchObject({ aantal: 2, ook: 2 });
+    }
+    expect(hoortBij.python?.map(bijNaam)).toContain('Fullstack (FastAPI) niveau 1 en 2');
   });
 
   it('hoortBij is het omgekeerde van de andere cursussen per niveau', () => {
@@ -128,6 +194,49 @@ describe('het overzicht van de niveaus', () => {
       )
       .sort();
     expect(terug).toEqual(heen);
+  });
+
+  it('Linux telt bij Fullstack niveau 3 als "alleen daar": Fullstack heeft geen eigen les', () => {
+    const n3 = cursusNiveaus
+      .find((r) => r.cursus.id === 'fullstack')
+      ?.niveaus.find((n) => n.id === '3');
+    const linux = n3?.anderen.find((a) => a.id === 'linux');
+    expect(linux?.ook).toBe(0);
+    expect(linux?.alleen).toBeGreaterThan(0);
+  });
+
+  it('herkent een eigen les: een doc-id of een site:-link naar de cursus zelf', () => {
+    expect(heeftEigenLes({ les: 'FastAPI/paginas/links' }, 'fullstack')).toBe(true);
+    expect(heeftEigenLes({ les: 'site:linux/docs/a' }, 'fullstack')).toBe(false);
+    expect(heeftEigenLes({ les: ['site:python/docs/a', 'x/y'] }, 'play')).toBe(true);
+    expect(heeftEigenLes({ les: ['site:play/docs/a'] }, 'play')).toBe(true);
+    expect(heeftEigenLes({}, 'play')).toBe(false);
+  });
+
+  it('de voorkennis hangt af van het niveau: Webontwikkeling niveau 1 vraagt geen VS Code', () => {
+    // Niveau 1 van Webontwikkeling maak je in de browser, in het oefenveld van
+    // de lessen; voor niveau 2 werk je in VS Code voor web (werktIn met
+    // niveaus in de registry). Fullstack vraagt VS Code voor Python bij elk niveau.
+    const labels = (id: string, niveau: string) => {
+      const r = cursusNiveaus.find((x) => x.cursus.id === id);
+      return r ? voorkennisVan(r.cursus, niveau).map((v) => v.label) : null;
+    };
+    expect(labels('web', '1')).toEqual([]);
+    expect(labels('web', '2')).toEqual(['VS Code voor web']);
+    for (const n of ['1', '2', '3'])
+      expect(labels('fullstack', n)).toEqual(['Python', 'Webontwikkeling', 'VS Code voor Python']);
+  });
+
+  it('een niveau in werktIn bestaat in de leerdoelen van die cursus', () => {
+    for (const r of cursusNiveaus) {
+      for (const w of r.cursus.werktIn) {
+        for (const n of w.niveaus ?? [])
+          expect(
+            r.niveaus.map((x) => x.id),
+            `${r.cursus.id}: ${w.label}`,
+          ).toContain(n);
+      }
+    }
   });
 
   it('een leerdoel uit de eigen cursus of zonder site:-link telt niet als andere cursus', () => {

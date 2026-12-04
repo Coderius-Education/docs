@@ -1,5 +1,5 @@
 import { SITES_BY_ID, normalizeUrl, siteDir } from '@coderius/shared/sites';
-import { type Activity, curriculum } from './Curriculum';
+import { type Activity, curriculum, werktInVan } from './Curriculum';
 
 // Het overzicht van de niveaus op de docentenpagina (/docent/niveaus): welke
 // cursus welke niveaus heeft, met een link naar de leerdoelen van elk niveau.
@@ -30,7 +30,12 @@ export interface AndereCursus {
   id: string;
   label: string;
   url: string;
+  /** Alle leerdoelen van dit niveau met een les in die cursus: alleen + ook. */
   aantal: number;
+  /** Leerdoelen die je alleen daar leert: de cursus zelf heeft er geen les voor. */
+  alleen: number;
+  /** Leerdoelen die de cursus zelf ook leert, met een les in die cursus erbij. */
+  ook: number;
 }
 
 /** De cursussen buiten deze waar een concept geleerd wordt (uit zijn `les`). */
@@ -41,6 +46,14 @@ export function andereCursussenVan(concept: Record<string, unknown>, eigen: stri
     .map((l) => l.slice('site:'.length).split('/')[0])
     .filter((id) => id !== eigen);
   return [...new Set(ids)];
+}
+
+/** Heeft een concept een les in zijn eigen cursus (een doc-id, geen site:-link elders)? */
+export function heeftEigenLes(concept: Record<string, unknown>, eigen: string): boolean {
+  const lessen = Array.isArray(concept.les) ? concept.les : [concept.les];
+  return lessen.some(
+    (l) => typeof l === 'string' && (!l.startsWith('site:') || l.startsWith(`site:${eigen}/`)),
+  );
 }
 
 const BESTANDEN = import.meta.glob<Bestand>('../../../*/*/src/leerdoelen.json', {
@@ -63,6 +76,10 @@ export interface Niveau {
   /** Sluit de cursus dit niveau af met een tentamen in plaats van een project? */
   tentamen: boolean;
   url: string;
+  /** Hoeveel leerdoelen alleen in deze cursus zelf geleerd worden. */
+  eigen: number;
+  /** Hoeveel leerdoelen (ook) in een andere cursus geleerd worden, elk één keer. */
+  elders: number;
   /** Andere cursussen waar leerdoelen van dit niveau geleerd worden. */
   anderen: AndereCursus[];
 }
@@ -82,10 +99,16 @@ export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
     cursus,
     niveaus: bestand.niveaus.map((id) => {
       const op = bestand.concepten.filter((c) => c[id] !== null && c[id] !== undefined);
-      const telling = new Map<string, number>();
+      const telling = new Map<string, { alleen: number; ook: number }>();
+      let eigen = 0;
       for (const c of op) {
-        for (const ander of andereCursussenVan(c, cursus.id)) {
-          telling.set(ander, (telling.get(ander) ?? 0) + 1);
+        const anderen = andereCursussenVan(c, cursus.id);
+        if (anderen.length === 0) eigen++;
+        const soort = heeftEigenLes(c, cursus.id) ? 'ook' : 'alleen';
+        for (const ander of anderen) {
+          const t = telling.get(ander) ?? { alleen: 0, ook: 0 };
+          t[soort]++;
+          telling.set(ander, t);
         }
       }
       return {
@@ -94,11 +117,20 @@ export function niveausVan(cursus: Activity, bestand: Bestand): CursusNiveaus {
         aantal: op.length,
         tentamen: bestand.tentamen?.niveau === id,
         url: `${basis}/niveau-${id}`,
-        anderen: [...telling].map(([ander, aantal]) => {
+        eigen,
+        elders: op.length - eigen,
+        anderen: [...telling].map(([ander, { alleen, ook }]) => {
           const site = SITES_BY_ID[ander];
           if (!site)
             throw new Error(`${cursus.id}: een leerdoel wijst naar een onbekende cursus ${ander}`);
-          return { id: ander, label: site.label, url: normalizeUrl(site.url), aantal };
+          return {
+            id: ander,
+            label: site.label,
+            url: normalizeUrl(site.url),
+            aantal: alleen + ook,
+            alleen,
+            ook,
+          };
         }),
       };
     }),
@@ -154,4 +186,27 @@ export function bijNaam(h: HoortBij): string {
   const ids = h.niveaus.map((n) => n.id);
   const lijst = ids.length > 1 ? `${ids.slice(0, -1).join(', ')} en ${ids.at(-1)}` : ids[0];
   return `${h.cursus.label} niveau ${lijst}`;
+}
+
+/** Een cursus of een deel ervan dat je voor een niveau al moet kennen. */
+export interface Voorkennis {
+  id: string;
+  label: string;
+  /** Alleen bij een deel van een cursus (VS Code voor Python): de link erheen. */
+  url: string | null;
+}
+
+/**
+ * De voorkennis van één niveau: de cursussen uit `requires` (bij elk niveau
+ * gelijk) en het deel van een cursus waarin je werkt, als dat bij dit niveau
+ * hoort. Niveau 1 van Webontwikkeling maak je in de browser, en vraagt geen
+ * VS Code voor web.
+ */
+export function voorkennisVan(cursus: Activity, niveau: string): Voorkennis[] {
+  return [
+    ...cursus.requires.map((id) => ({ id, label: SITES_BY_ID[id]?.label ?? id, url: null })),
+    ...werktInVan(cursus)
+      .filter((w) => !w.niveaus || w.niveaus.includes(niveau))
+      .map((w) => ({ id: w.site, label: w.label, url: w.url })),
+  ];
 }
