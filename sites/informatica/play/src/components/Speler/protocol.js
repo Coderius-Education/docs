@@ -15,6 +15,21 @@
 export const VAN_EDITOR = 'coderius-editor';
 export const VAN_SPELER = 'coderius-speler';
 
+/**
+ * Het vak van de speler bedekt de hele pagina, boven alles. Krijgt het iframe
+ * van de editor op /play/speler een andere pagina van play (een server of
+ * service worker die bij een onbekend adres de startpagina geeft), dan start
+ * de speler daar ook, maar lag de navbar van play over het spel: in de editor
+ * stond een website met een half spel erin.
+ * @type {import('react').CSSProperties}
+ */
+export const VAK_STIJL = {
+  position: 'fixed',
+  inset: 0,
+  zIndex: 2147483647,
+  background: '#1a1a2e',
+};
+
 /** Waar de bestanden staan in Pyodide (zie zetProjectKlaar in engine.js). */
 export const PROJECTMAP = '/home/pyodide/project';
 

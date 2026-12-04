@@ -2254,7 +2254,16 @@ Ctrl+Enter start het opnieuw. `protocol.test.ts` en `verbinding.test.ts`
 pinnen de regels vast. Wat alleen een browser ziet (twee bestanden en een map,
 een plaatje uit een map, de melding uit een ander bestand, een pygame-lus
 stoppen en daarna weer starten, de pijltjes in het spel vanuit de IDE) is
-nagespeeld in Chromium, met play en de IDE onder één origin. Lokaal met
+nagespeeld in Chromium, met play en de IDE onder één origin. Komt er op `/play/speler` een andere pagina van play binnen (een server of
+service worker die bij een onbekend adres de startpagina geeft), dan start de
+speler daar ook. Eerst lag dan de navbar van play over het spel, en leek de
+IDE een website te tonen. Het vak van de speler bedekt nu de hele pagina, boven
+alles (`VAK_STIJL` in `Speler/protocol.js`). De IDE toont het iframe pas als de
+speler hallo zei; tot dan staat er "Speler laden…", en na twintig seconden dat
+de speler niet laadt (`spelerStatus` in `runners/play/verbinding.ts`). Het
+paneel heet Spel, niet Voorbeeld (`previewLabel` van de runner). Nagespeeld in
+Chromium: een gewone run, de startpagina van play op het adres van de speler, en
+een kale webpagina daar. Lokaal met
 `pnpm start` draaien de sites op eigen poorten: zet dan het adres van de
 speler met `setPlaySpelerUrl`, of bouw beide en serveer ze samen.
 
