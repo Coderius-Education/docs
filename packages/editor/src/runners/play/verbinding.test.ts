@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Gebeurtenis, VAN_EDITOR, VAN_SPELER, Verbinding } from './verbinding';
+import { type Gebeurtenis, VAN_EDITOR, VAN_SPELER, Verbinding, spelerStatus } from './verbinding';
 
 const EIGEN = 'https://informatica.coderius.nl';
 
@@ -66,5 +66,22 @@ describe('de verbinding met de speler van play', () => {
     v.stop();
     expect(verstuurd.at(-1)).toEqual({ bron: VAN_EDITOR, type: 'stop', id: '2' });
     expect(h).toEqual([{ soort: 'einde' }]);
+  });
+});
+
+describe('wat het vak van het spel toont', () => {
+  // Laadt het iframe iets anders dan de speler (een foutpagina, een pagina van
+  // play uit een oude service worker), dan stond die website in het vak van
+  // het spel. Het vak toont het iframe pas na hallo, en zegt het als dat niet
+  // komt.
+  it('toont het iframe pas als de speler hallo zei', () => {
+    expect(spelerStatus(false, 0, 20_000)).toBe('laden');
+    expect(spelerStatus(false, 19_999, 20_000)).toBe('laden');
+    expect(spelerStatus(true, 5, 20_000)).toBe('klaar');
+  });
+
+  it('zegt dat de speler niet laadt als hallo uitblijft, en herstelt als hij alsnog komt', () => {
+    expect(spelerStatus(false, 20_000, 20_000)).toBe('mislukt');
+    expect(spelerStatus(true, 60_000, 20_000)).toBe('klaar');
   });
 });

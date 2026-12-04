@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ensureAsync } from '../CodeRunner/puur';
 import {
   MAX_BESTANDEN,
+  VAK_STIJL,
   bytesVanDataUrl,
   isGeldigPad,
   isVertrouwd,
@@ -132,5 +133,14 @@ describe('meldingen', () => {
   it('een data:-URL zonder base64 is geen bestand', () => {
     expect(bytesVanDataUrl('data:text/plain,hallo')).toBeNull();
     expect(bytesVanDataUrl('print(1)')).toBeNull();
+  });
+});
+
+describe('het vak van de speler', () => {
+  // Kwam er op /play/speler een andere pagina van play binnen, dan lag haar
+  // navbar over het spel en leek de editor een website te tonen.
+  it('bedekt de hele pagina, boven alles wat er nog ligt', () => {
+    expect(VAK_STIJL).toMatchObject({ position: 'fixed', inset: 0 });
+    expect(VAK_STIJL.zIndex).toBe(2147483647);
   });
 });

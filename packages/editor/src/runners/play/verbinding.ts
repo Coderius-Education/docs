@@ -22,6 +22,24 @@ export function playSpelerUrl(): string {
   return spelerAdres;
 }
 
+/**
+ * Wat het vak van het spel toont. Het iframe laadt de spelerpagina, maar
+ * laadt daar iets anders (een foutpagina, of een pagina van play die een
+ * service worker nog bewaarde), dan stond die pagina in het vak: een website
+ * in plaats van een spel. Het vak toont het iframe daarom pas als de speler
+ * hallo zei, en zegt het als dat niet gebeurt.
+ */
+export type SpelerStatus = 'laden' | 'klaar' | 'mislukt';
+
+export function spelerStatus(
+  aanwezig: boolean,
+  msSindsLaden: number,
+  wachtMs: number,
+): SpelerStatus {
+  if (aanwezig) return 'klaar';
+  return msSindsLaden >= wachtMs ? 'mislukt' : 'laden';
+}
+
 export type Gebeurtenis = { soort: 'uitvoer' | 'fout'; tekst: string } | { soort: 'einde' };
 
 interface Run {

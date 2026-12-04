@@ -1,7 +1,7 @@
-import { type ReactNode, useCallback } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import type { RunContext, Runner } from '../types';
 import styles from '../web/styles.module.css';
-import { Verbinding, playSpelerUrl } from './verbinding';
+import { type SpelerStatus, Verbinding, playSpelerUrl, spelerStatus } from './verbinding';
 
 // Hoe lang de editor wacht tot de spelerpagina er is. De pagina zelf laadt
 // snel; Pyodide en play laden daarna in de zandbak, en een run wacht daar
@@ -12,6 +12,9 @@ const HALLO_ELKE_MS = 250;
 export function createPlayRunner(): Runner {
   let iframe: HTMLIFrameElement | null = null;
   let hallo = 0;
+  // Sinds wanneer het iframe de spelerpagina laadt: het vak wacht zo lang op
+  // hallo voordat het zegt dat de speler niet laadt.
+  let laadBegin = Date.now();
   const herkomst = () => new URL(playSpelerUrl(), window.location.href).origin;
   const verbinding = new Verbinding(
     (bericht) => iframe?.contentWindow?.postMessage(bericht, herkomst()),
@@ -29,6 +32,7 @@ export function createPlayRunner(): Runner {
   // De pagina luistert pas na het hydrateren van React, wat na `load` kan
   // komen: daarom hallo tot hij antwoordt.
   const begroet = () => {
+    laadBegin = Date.now();
     window.clearInterval(hallo);
     verbinding.opnieuw();
     const tot = Date.now() + WACHT_OP_SPELER_MS;
@@ -44,13 +48,47 @@ export function createPlayRunner(): Runner {
       iframe = el;
       if (!el) verbinding.stop();
     }, []);
+    // Het iframe is pas te zien als de speler hallo zei: laadt daar iets
+    // anders (een foutpagina, een pagina van play uit een oude service
+    // worker), dan stond eerst een website in het vak van het spel.
+    const [status, setStatus] = useState<SpelerStatus>(() =>
+      verbinding.aanwezig ? 'klaar' : 'laden',
+    );
+    // Blijft kijken zolang het vak er staat: herlaadt het iframe, dan is de
+    // speler er even niet; zegt hij later alsnog hallo, dan is hij er weer.
+    useEffect(() => {
+      laadBegin = Date.now();
+      const kijk = window.setInterval(() => {
+        setStatus(spelerStatus(verbinding.aanwezig, Date.now() - laadBegin, WACHT_OP_SPELER_MS));
+      }, 200);
+      return () => window.clearInterval(kijk);
+    }, []);
     return (
       <div className={styles.kolom}>
-        <div className={styles.volleRuimte}>
+        <div className={styles.volleRuimte} style={{ position: 'relative', background: '#1a1a2e' }}>
+          {status !== 'klaar' && (
+            <output
+              style={{
+                position: 'absolute',
+                inset: 0,
+                margin: 0,
+                display: 'grid',
+                placeItems: 'center',
+                padding: '1rem',
+                textAlign: 'center',
+                color: '#e6e6f0',
+                fontSize: '0.9rem',
+              }}
+            >
+              {status === 'laden'
+                ? 'Speler laden…'
+                : 'De speler van play laadt niet. Ververs de pagina en probeer het opnieuw.'}
+            </output>
+          )}
           <iframe
             ref={ref}
             className={styles.preview}
-            style={{ background: '#1a1a2e' }}
+            style={{ background: '#1a1a2e', visibility: status === 'klaar' ? 'visible' : 'hidden' }}
             title="Je spel"
             // Geen sandbox: de spelerpagina is een pagina van play zelf, en
             // zet de code van de leerling in haar eigen zandbak (zonder
@@ -67,6 +105,7 @@ export function createPlayRunner(): Runner {
   return {
     id: 'play',
     label: 'Python met play',
+    previewLabel: 'Spel',
     languages: { py: 'python', txt: 'plaintext', json: 'json', csv: 'plaintext' },
     capabilities: { stop: true, preview: true, connect: false, autoRun: false },
 
