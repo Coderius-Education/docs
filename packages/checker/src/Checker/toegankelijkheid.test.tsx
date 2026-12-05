@@ -122,9 +122,10 @@ describe('waarschuwingen bij het inlezen', () => {
     // Met privacyNote verdween de zin ook van de vijf docentpagina's, die hem
     // niet in hun eigen tekst hebben.
     const bron = readFileSync(join(__dirname, 'CheckerInner.tsx'), 'utf8');
-    const docent = bron.slice(
-      bron.indexOf('{isDocent && (\n          <p className={styles.privacy}>'),
-    );
-    expect(docent.slice(0, 200)).toMatch(/nooit naar een server/);
+    // Los van de inspringing: die veranderde toen het blok in een vak kwam,
+    // en de test las toen het eind van het bestand.
+    const plek = bron.search(/\{isDocent && \(\s*<p className=\{styles\.privacy\}>/);
+    expect(plek).toBeGreaterThan(-1);
+    expect(bron.slice(plek, plek + 250)).toMatch(/nooit naar een server/);
   });
 });
