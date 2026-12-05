@@ -1026,6 +1026,7 @@ describe('cursussen met tabbladen', () => {
         'fullstack',
         'godot',
         'linux',
+        'meesterproef',
         'play',
         'python',
         'robotica',

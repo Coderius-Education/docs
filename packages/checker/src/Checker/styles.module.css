@@ -93,6 +93,194 @@
   }
 }
 
+/* Na een upload op een pagina die op één scherm past (config.compact): het
+   uploadvak is één regel, en blijft een plek om een bestand op te laten
+   vallen. */
+.dropZoneKlein {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
+}
+
+.dropZoneKlein .dropZoneText {
+  margin: 0;
+  font-weight: 400;
+}
+
+.dropZoneKlein .uploadButton {
+  padding: 0.3rem 0.8rem;
+}
+
+.compact {
+  margin: 0.75rem 0 0;
+}
+
+.compact .dropZone:not(.dropZoneKlein) {
+  padding: 1.25rem 1rem;
+}
+
+/* Het overzicht en de beelden naast elkaar. Elk vak schuift zelf als het te
+   hoog wordt (een project met veel soorten bestanden, of veel beelden), zodat
+   de pagina dat niet hoeft te doen. */
+.naastElkaar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.vak > section {
+  margin: 0;
+}
+
+/* De twee koppen op dezelfde hoogte. */
+.vak > section > h2 {
+  margin-top: 0;
+}
+
+/* Op de docentpagina staat het overzicht in het rapport (ReportView), een
+   laag dieper: zonder deze regels begon het 24 pixels lager dan de beelden
+   ernaast, en viel de laatste regel op 1280×720 buiten het vak. */
+.vak > div:first-child,
+.vak > div:first-child > section:first-child {
+  margin-top: 0;
+}
+
+.vak > div:first-child > section:last-child {
+  margin-bottom: 0;
+}
+
+@media (min-width: 997px) {
+  .naastElkaar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  /* De hoogte komt van vakHoogte (wat er op het scherm over is); 20rem tot
+     die gemeten is. */
+  .vak {
+    max-height: var(--vak-hoogte, 20rem);
+    overflow-y: auto;
+  }
+}
+
+/* De docentpagina op één scherm (config.compact): vier onderdelen, één
+   tegelijk in beeld. Een onderdeel dat niet aan de beurt is, blijft in de DOM
+   en staat in de PDF (.exporting, onderaan). */
+.docentTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid var(--ifm-color-emphasis-200);
+}
+
+.docentTab {
+  margin-bottom: -2px;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ifm-color-emphasis-800);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.docentTab:disabled {
+  color: var(--ifm-color-emphasis-500);
+  cursor: default;
+}
+
+.docentTabActief {
+  border-bottom-color: var(--ifm-color-primary);
+  color: var(--ifm-color-primary);
+}
+
+.docentTabAantal {
+  font-weight: 400;
+}
+
+.docentTabRechts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+  padding-bottom: 0.3rem;
+}
+
+.docentTabRechts .ideButton,
+.docentTabRechts .naamLabel,
+.docentTabRechts .naamInput {
+  margin: 0;
+}
+
+.docentTabRechts .ideButton {
+  padding: 0.3rem 0.8rem;
+}
+
+.docentTabRechts .naamLabel {
+  margin-left: 0.5rem;
+}
+
+.docentTabRechts .naamInput {
+  width: 15rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.alleenLezer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tweeVakken {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+@media (min-width: 997px) {
+  .tweeVakken {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+
+/* Na .tweeVakken en .naastElkaar: een onderdeel dat dicht is, is ook als
+   raster weg. */
+.paneelDicht {
+  display: none;
+}
+
+.tweeVakken .nieuwKop,
+.vak > .nieuwKop {
+  margin-top: 0;
+}
+
+.compact .rapport {
+  margin-top: 0;
+}
+
+.compact .leerlingRij {
+  margin-bottom: 0;
+}
+
+.compact .teacherPanel {
+  margin-top: 0;
+}
+
 .reportHeader {
   display: flex;
   flex-wrap: wrap;
@@ -233,6 +421,21 @@
   cursor: not-allowed;
 }
 
+/* In de PDF staat elk onderdeel van de docentpagina, onder elkaar en heel:
+   ook wat op het scherm dicht is of in zijn vak schuift. */
+.exporting .paneelDicht {
+  display: block;
+}
+
+.exporting .naastElkaar {
+  display: block;
+}
+
+.exporting .vak {
+  max-height: none;
+  overflow: visible;
+}
+
 /* Tijdens PDF-export (html2canvas-pro kloont dit blok en voegt .exporting toe):
    verberg interactieve elementen en toon de opmerkingen als tekstblok. */
 .exporting .noPrint {
@@ -254,6 +457,16 @@
 @media print {
   .noPrint {
     display: none !important;
+  }
+
+  .paneelDicht,
+  .naastElkaar {
+    display: block;
+  }
+
+  .vak {
+    max-height: none;
+    overflow: visible;
   }
 
   .naamPrint,

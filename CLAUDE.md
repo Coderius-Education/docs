@@ -724,7 +724,7 @@ De opdrachtgever wil dat een leerling in een les niet meer hoeft te scrollen.
 Elke `##`-sectie van een les is daarom een tabblad bovenaan de pagina, en de
 inhoudsopgave rechts is weg. Dat is sinds november 2026 de standaard
 (schrijfgids §2 en §15). De web-cursus, de python-cursus, robotica,
-fullstack, linux, ctf, de editor-cursus, algoritmes, Godot en play zijn omgezet, de andere nog niet. Een site zet het aan met `lesTabs: true` in `createConfig`; een
+fullstack, linux, ctf, de editor-cursus, algoritmes, Godot en play zijn omgezet, de andere nog niet. De meesterproef heeft ze ook, al is het geen cursus: daar hoeft zo geen pagina te scrollen (`sites/informatica/meesterproef/CLAUDE.md`). Een site zet het aan met `lesTabs: true` in `createConfig`; een
 pagina zet het uit met `les_tabs: false` in de front matter.
 
 Een cursus omzetten is werk per cursus, niet één schakelaar:
@@ -2374,6 +2374,84 @@ pagina (`knipPunten` met de plek van elke h2 en h3, gemeten in de kloon van
 html2canvas). Wie dit in Chromium op Linux naspeelt: zonder UTF-8-locale
 (`LANG=C.UTF-8`) heet een download met een naam als Zoë "download"; dat ligt
 aan de machine, niet aan de nakijker.
+
+## De algemene nakijker
+
+Een nakijker van een cursus zegt welke concepten uit de tabel van de docent
+een leerling toepaste. Bij een vrij project (de meesterproef: een model in
+Blender, een programma in C++ of C#) is er geen tabel. De algemene nakijker
+(`packages/checker/src/algemeen.ts`, `algemeneConfig`) heeft daarom geen
+concepten, en toont op de plek van de tellers het projectoverzicht
+(`overzicht.ts`, `Checker/Overzicht.tsx`): een zin, per soort bestand het
+aantal, de regels en het commentaar, en in een uitklapblok elk bestand. De
+rest is de engine van de cursussen: de upload, de beelden, Code bekijken,
+vragen voor het gesprek, opmerkingen en de PDF. Een cijfer stelt hij niet
+voor; zonder leerdoelen kan dat niet. Een config vraagt het overzicht met
+`overzicht: { code, nietEigen }`; een nakijker van een cursus kan dat ook.
+Wat vastligt, elk met een test (`overzicht.test.ts`, `algemeen.test.ts`,
+`Overzicht.test.tsx`):
+
+- **Een lege regel telt nergens mee, een regel met alleen commentaar is
+  commentaar** (`telRegels`, met `zonderCommentaar`). C, C++, C#, Java en hun
+  verwanten schrijven commentaar zoals JavaScript; een taal zonder stijl in
+  `TALEN` (Lua, SQL) telt geen commentaar en toont een streepje.
+- **Wat een programma zelf aanmaakt, is van niemand** (soort `gebouwd`): de
+  mappen `bin`, `obj`, `Debug`, `Release` en `x64`, een `.exe`, de `.blend1`
+  van Blender. Een `.obj` is in zo'n map een objectbestand van de compiler,
+  en overal anders een 3D-model. Een lockfile en een meegeleverde bibliotheek
+  tellen ook niet mee (`bibliotheek`).
+- **Een project zonder code is geen fout.** Met een overzicht vervalt de
+  melding "Geen leesbare codebestanden gevonden": een project in Blender
+  heeft geen code, en het overzicht zegt dat zelf.
+- **Zonder concepten geen niveautegels**, en de lege lijst met vragen wijst
+  naar Code bekijken en Alle bestanden, niet naar "een concept".
+- **Elke video is een opname, en een map screenshots telt op elke diepte**:
+  in een vrij project is er geen regel voor waar de beelden horen.
+
+- **De leerlingpagina past op één scherm** (`compact` in de config, op
+  verzoek van de opdrachtgever). De uitleg staat onder het uploadvak tot er
+  iets is geüpload (`voorUpload` van `<Checker>`) en maakt dan plaats voor het
+  rapport: het uploadvak wordt één regel, en het overzicht en de beelden
+  staan naast elkaar. Elk van die twee vakken is zo hoog als er op het scherm
+  over is tot de footer (`vakHoogte.ts`) en schuift zelf als zijn inhoud
+  hoger is: een project met veel soorten bestanden, of Alle bestanden open.
+  De zin bij een project zonder beelden zegt zelf wat de leerling doet (een
+  map `screenshots`), want de uitleg is dan weg. Op een telefoon staat alles
+  onder elkaar, en schuift een brede tabel in zijn sectie in plaats van de
+  pagina. `Compact.test.tsx` legt vast wat er wanneer staat; of het past,
+  meet alleen een browser.
+- **Ook de docentpagina past op één scherm** (dezelfde `compact`, op verzoek
+  van de opdrachtgever: nergens scrollen). Beoordelingen, rapport, vragen en
+  opmerkingen stonden onder elkaar, 1981 pixels na een upload. Nu is er één
+  onderdeel tegelijk in beeld, met een rij knoppen erboven: Beoordelingen (de
+  lijst naast het uploadvak), Project (het overzicht naast de beelden),
+  Vragen, en Opmerkingen en PDF. Een beoordeling die opengaat, toont het
+  project. De naam van de leerling en Code bekijken staan in de rij met
+  knoppen: onder elkaar boven het rapport viel de laatste regel van het
+  overzicht buiten zijn vak. Een onderdeel dat dicht is, blijft in de DOM
+  (`data-dicht`): wat de docent typte blijft staan, en in de PDF staat elk
+  onderdeel, onder elkaar en heel (`.exporting` in de opmaak). De regel die
+  een onderdeel verbergt, staat ná het raster van de vakken; ervoor verloor
+  hij, en stond de lijst over het project heen. Het element om de nakijker
+  is state en geen ref: achter het docentwachtwoord bestaat het pas na het
+  ontgrendelen, en zonder nieuwe meting hield een vak zijn noodhoogte en
+  schoof het uploadvak in zijn eigen vak. De nakijkers van de cursussen
+  (zonder `compact`) zijn niet veranderd. Met veel vragen of veel
+  beoordelingen schuift het vak van dat onderdeel, niet de pagina.
+
+De meesterproef gebruikt hem als Project checken (`/project-checken`, en
+`-docent` voor de docent). In Chromium nagespeeld met een map en met een zip
+(C++, C#, een `.blend`, een build en twee schermafbeeldingen): het overzicht
+voor leerling en docent, een bestand openen in de code, en de PDF. Het
+venster Opslaan als opent niet in een browser zonder scherm; de PDF is via
+de gewone download gemaakt. De leerlingpagina is gemeten op 1280×720 en
+1366×768, licht en donker, vóór de upload, erna en met Alle bestanden open:
+`scrollHeight <= innerHeight`, en het overzicht van het proefproject is heel
+te zien zonder dat zijn vak schuift. Op 390 pixels breed schuift de pagina
+niet zijwaarts. De docentpagina is op dezelfde maten gemeten: het slot, vóór
+de upload, elk van de vier onderdelen erna, en Vragen met een vraag erin. De
+PDF van die beoordeling (via de download) bevat het overzicht, de beelden, de
+vraag en de opmerkingen.
 
 ## Begrippen
 

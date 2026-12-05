@@ -12,6 +12,7 @@ import type {
 import { vondstenPerOnderwerp } from '../vondsten';
 import { BuitenLesstof } from './BuitenLesstof';
 import { FileStats } from './FileStats';
+import { Overzicht } from './Overzicht';
 import styles from './ReportView.module.css';
 import { Samenhang } from './Samenhang';
 
@@ -270,7 +271,17 @@ export function ReportView({
     <div className={styles.report}>
       <Waarschuwingen warnings={report.warnings} />
 
-      <FileStats report={report} config={config} />
+      {report.overzicht ? (
+        <Overzicht
+          overzicht={report.overzicht}
+          config={config}
+          onOpen={
+            onToonPlekken ? (pad) => onToonPlekken(pad, [{ bestand: pad, regel: 1 }]) : undefined
+          }
+        />
+      ) : (
+        <FileStats report={report} config={config} />
+      )}
 
       {config.subjects.map((subject) => (
         <SubjectSection

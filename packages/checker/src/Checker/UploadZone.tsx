@@ -11,6 +11,11 @@ interface UploadZoneProps {
   setBusy: (busy: boolean) => void;
   /** De docentweergave: die bewaart de upload, dus video meteen inlezen. */
   docent?: boolean;
+  /**
+   * Eén regel in plaats van een groot vak: er staat al een project, en het
+   * rapport moet op het scherm passen (config.compact).
+   */
+  klein?: boolean;
 }
 
 export function UploadZone({
@@ -20,6 +25,7 @@ export function UploadZone({
   busy,
   setBusy,
   docent = false,
+  klein = false,
 }: UploadZoneProps) {
   const [dragging, setDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -79,7 +85,7 @@ export function UploadZone({
 
   return (
     <div
-      className={`${styles.dropZone} ${dragging ? styles.dropZoneActive : ''}`}
+      className={`${styles.dropZone} ${klein ? styles.dropZoneKlein : ''} ${dragging ? styles.dropZoneActive : ''}`}
       onDragOver={(e) => {
         e.preventDefault();
         setDragging(true);
@@ -87,8 +93,14 @@ export function UploadZone({
       onDragLeave={() => setDragging(false)}
       onDrop={handleDrop}
     >
-      <p className={styles.dropZoneText}>Sleep hier je projectmap of .zip-bestand naartoe</p>
-      <p className={styles.dropZoneOr}>of</p>
+      {klein ? (
+        <p className={styles.dropZoneText}>Een ander project? Sleep het hierheen, of:</p>
+      ) : (
+        <>
+          <p className={styles.dropZoneText}>Sleep hier je projectmap of .zip-bestand naartoe</p>
+          <p className={styles.dropZoneOr}>of</p>
+        </>
+      )}
       <div className={styles.dropZoneButtons}>
         <button
           type="button"

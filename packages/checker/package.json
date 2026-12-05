@@ -17,6 +17,8 @@
     "./leerdoelen": "./src/leerdoelen.ts",
     "./readFiles": "./src/readFiles.ts",
     "./beelden": "./src/beelden.ts",
+    "./algemeen": "./src/algemeen.ts",
+    "./overzicht": "./src/overzicht.ts",
     "./BeeldenUitleg": "./src/Checker/BeeldenUitleg.tsx",
     "./package.json": "./package.json"
   },

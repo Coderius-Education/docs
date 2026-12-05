@@ -772,6 +772,9 @@ importers:
 
   sites/informatica/meesterproef:
     dependencies:
+      '@coderius/checker':
+        specifier: workspace:*
+        version: link:../../../packages/checker
       '@coderius/shared':
         specifier: workspace:*
         version: link:../../../packages/shared
@@ -812,6 +815,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.1.11(@types/node@25.9.3)(@vitest/coverage-v8@4.1.11)(jsdom@26.1.0)(vite@7.3.6(@types/node@25.9.3)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.48.0)(tsx@4.23.15)(yaml@2.9.1))
 
   sites/informatica/play:
     dependencies:

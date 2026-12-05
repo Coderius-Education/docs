@@ -1,6 +1,7 @@
 import { bevestig } from '@coderius/shared/dialoog';
 import type { MoeilijkheidId } from '@coderius/shared/leerdoelen';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import clsx from 'clsx';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Beoordeling,
   Bewaarder,
@@ -15,12 +16,14 @@ import {
 import { bloomUitOudeVinkjes, geldigeTrack, leerrouteVan } from '../leerdoelen';
 import { analyze } from '../matchConcepts';
 import type { CheckReport, CheckerConfig, Level, Plek, ProjectFiles } from '../types';
+import { vakHoogte } from '../vakHoogte';
 import { type Vraag, nieuweVraag } from '../vragen';
 import { Beoordelingen } from './Beoordelingen';
 import { Cijfer } from './Cijfer';
 import { type CodeOpen, CodeWeergave } from './CodeWeergave';
 import { FileStats } from './FileStats';
 import { LevelSummary } from './LevelSummary';
+import { Overzicht } from './Overzicht';
 import { PhotoStrip } from './PhotoStrip';
 import { ReportView, Waarschuwingen } from './ReportView';
 import { Samenhang } from './Samenhang';
@@ -34,9 +37,21 @@ import styles from './styles.module.css';
 
 export type CheckerVariant = 'leerling' | 'docent';
 
+type DocentTab = 'beoordelingen' | 'project' | 'vragen' | 'opmerkingen';
+
+/** De onderdelen van de docentpagina op één scherm (config.compact). */
+const DOCENT_TABS: readonly { id: DocentTab; label: string }[] = [
+  { id: 'beoordelingen', label: 'Beoordelingen' },
+  { id: 'project', label: 'Project' },
+  { id: 'vragen', label: 'Vragen' },
+  { id: 'opmerkingen', label: 'Opmerkingen en PDF' },
+];
+
 interface CheckerInnerProps {
   config: CheckerConfig;
   variant: CheckerVariant;
+  /** De uitleg onder het uploadvak, tot de leerling iets uploadt. */
+  voorUpload?: ReactNode;
 }
 
 const OPSLAG_FOUT =
@@ -47,8 +62,13 @@ const IDE_ERROR_MESSAGES: Record<Exclude<OpenInIdeResult, 'opened'>, string> = {
   timeout: 'Kon geen verbinding maken met de editor. Probeer het opnieuw.',
 };
 
-export function CheckerInner({ config, variant }: CheckerInnerProps) {
+export function CheckerInner({ config, variant, voorUpload }: CheckerInnerProps) {
   const isDocent = variant === 'docent';
+  // De leerlingpagina op één scherm (config.compact).
+  const compact = !!config.compact && !isDocent;
+  // De docentpagina op één scherm: vier onderdelen, één tegelijk in beeld.
+  const compactDocent = !!config.compact && isDocent;
+  const [tab, setTab] = useState<DocentTab>('beoordelingen');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<CheckReport | null>(null);
@@ -134,6 +154,40 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
     bewaarderRef.current?.wijzig(id, wijziging);
     setPdfKlaarVoor(null);
   }, []);
+
+  // De vakken op een pagina die op één scherm past: zo hoog als er op het
+  // scherm over is (vakHoogte). Opnieuw na een upload, bij een ander
+  // onderdeel van de docentpagina (een vak dat niet te zien is, heeft geen
+  // plek) en als het venster een andere maat krijgt.
+  // Als state en niet als ref: achter het docentwachtwoord bestaat het
+  // element pas na het ontgrendelen, en dan moet het effect opnieuw meten.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const actiefIdNu = actief?.id ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: een nieuw rapport of een ander onderdeel verschuift de vakken, het effect leest ze niet
+  useEffect(() => {
+    if (!compact && !compactDocent) return;
+    const meet = () => {
+      const vakken = Array.from(container?.querySelectorAll<HTMLElement>('[data-vakken]') ?? []);
+      for (const el of vakken) {
+        if (el.offsetParent === null) continue;
+        const hoogte = vakHoogte({
+          venster: window.innerHeight,
+          boven: el.getBoundingClientRect().top + window.scrollY,
+          footer: document.querySelector('footer')?.offsetHeight ?? 0,
+        });
+        el.style.setProperty('--vak-hoogte', `${hoogte}px`);
+      }
+    };
+    meet();
+    window.addEventListener('resize', meet);
+    return () => window.removeEventListener('resize', meet);
+  }, [compact, compactDocent, container, report, tab, actiefIdNu]);
+
+  // Een beoordeling die opengaat, toont het project; zonder beoordeling is
+  // er alleen de lijst.
+  useEffect(() => {
+    setTab(actiefIdNu ? 'project' : 'beoordelingen');
+  }, [actiefIdNu]);
 
   // De codeweergave: welke plekken open staan, of null als hij dicht is.
   const [codeOpen, setCodeOpen] = useState<CodeOpen | null>(null);
@@ -420,69 +474,239 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
     }
   }, [config]);
 
+  // De naam van de leerling bij het rapport: erboven, of op de docentpagina
+  // op één scherm in de rij met onderdelen.
+  const naamveld = (
+    <>
+      <label className={`${styles.naamLabel} ${styles.noPrint}`} htmlFor="leerling-naam">
+        Leerling
+      </label>
+      <input
+        id="leerling-naam"
+        className={`${styles.naamInput} ${styles.noPrint}`}
+        value={naamVeld}
+        onChange={(e) => {
+          const naam = e.target.value;
+          setNaamVeld(naam);
+          if (naam.trim() !== '') bewaar({ naam });
+        }}
+        autoComplete="off"
+      />
+    </>
+  );
+
+  /** Op een pagina die op één scherm past, staat dit in een vak dat zelf schuift. */
+  const inVak = (kind: ReactNode) =>
+    compactDocent ? <div className={styles.vak}>{kind}</div> : kind;
+  /**
+   * Een onderdeel van de docentpagina op één scherm: alleen te zien als het
+   * aan de beurt is. Het blijft in de DOM, en in de PDF staat elk onderdeel
+   * (.exporting in de opmaak). `meet`: de vakken erin krijgen hun hoogte.
+   */
+  const paneel = (naam: DocentTab, kind: ReactNode, meet = false) =>
+    compactDocent ? (
+      <div
+        className={clsx(tab !== naam && styles.paneelDicht)}
+        data-onderdeel={naam}
+        data-dicht={tab !== naam ? '' : undefined}
+        data-vakken={meet ? '' : undefined}
+      >
+        {kind}
+      </div>
+    ) : (
+      kind
+    );
+
+  // Het rapport van een docentpagina die schuift: knoppen, beelden en rapport
+  // onder elkaar.
+  const rapportOnderElkaar = effectiefRapport && (
+    <>
+      <div className={styles.reportHeader}>
+        {/* Zonder conceptenlijst (de algemene nakijker) valt er niets te
+                tellen: drie tegels met 0/0 lazen als iets wat nog moest. */}
+        {config.concepts.length > 0 && (
+          <LevelSummary
+            report={effectiefRapport}
+            config={config}
+            activeLevel={activeLevel}
+            onToggleLevel={toggleLevel}
+            track={track}
+          />
+        )}
+        <div className={styles.kopKnoppen}>
+          <button
+            type="button"
+            className={`${styles.ideButton} ${styles.noPrint}`}
+            onClick={() => setCodeOpen({ titel: 'Code bekijken', plekken: [] })}
+          >
+            Code bekijken
+          </button>
+          {ideButton}
+        </div>
+      </div>
+      {ideError && (
+        <p className={`${styles.error} ${styles.noPrint}`} role="alert">
+          {ideError}
+        </p>
+      )}
+      {files && <PhotoStrip files={files} config={config} />}
+      <ReportView
+        report={effectiefRapport}
+        config={config}
+        activeLevel={activeLevel}
+        track={track}
+        onToggleHandmatig={toggleHandmatig}
+        onToonPlekken={toonPlekken}
+      />
+    </>
+  );
+
   const content = (
-    <div className={styles.container}>
-      <div className={styles.noPrint}>
-        {isDocent && (
-          <>
+    <div
+      ref={setContainer}
+      className={clsx(styles.container, (compact || compactDocent) && styles.compact)}
+    >
+      {compactDocent && (
+        <fieldset className={`${styles.docentTabs} ${styles.noPrint}`}>
+          <legend className={styles.alleenLezer}>Onderdelen van de beoordeling</legend>
+          {DOCENT_TABS.map((d) => (
+            <button
+              key={d.id}
+              type="button"
+              className={clsx(styles.docentTab, tab === d.id && styles.docentTabActief)}
+              aria-pressed={tab === d.id}
+              disabled={d.id !== 'beoordelingen' && !effectiefRapport}
+              onClick={() => setTab(d.id)}
+            >
+              {d.label}
+              {d.id === 'vragen' && actief && actief.vragen.length > 0 && (
+                <span className={styles.docentTabAantal}> {actief.vragen.length}</span>
+              )}
+            </button>
+          ))}
+          {/* De naam en de code horen bij elk onderdeel van de beoordeling:
+              in deze rij kosten ze het rapport geen regel. */}
+          {actief && effectiefRapport && tab !== 'beoordelingen' && (
+            <span className={styles.docentTabRechts}>
+              <button
+                type="button"
+                className={styles.ideButton}
+                onClick={() => setCodeOpen({ titel: 'Code bekijken', plekken: [] })}
+              >
+                Code bekijken
+              </button>
+              {ideButton}
+              {naamveld}
+            </span>
+          )}
+        </fieldset>
+      )}
+      <div
+        className={clsx(
+          styles.noPrint,
+          compactDocent && styles.tweeVakken,
+          compactDocent && tab !== 'beoordelingen' && styles.paneelDicht,
+        )}
+        data-vakken={compactDocent ? '' : undefined}
+        data-onderdeel={compactDocent ? 'beoordelingen' : undefined}
+        data-dicht={compactDocent && tab !== 'beoordelingen' ? '' : undefined}
+      >
+        {isDocent &&
+          inVak(
             <Beoordelingen
               lijst={beoordelingen}
               actiefId={actief?.id ?? null}
-              onOpen={openBeoordeling}
+              onOpen={(id) => {
+                // De beoordeling die al open is, verandert niet: dan is er
+                // geen effect dat het project laat zien.
+                if (id === actief?.id) setTab('project');
+                openBeoordeling(id);
+              }}
               onVerwijder={verwijderBeoordeling}
               onVerwijderAlles={verwijderAlles}
               opslagFout={opslagFout ?? (geenOpslag ? OPSLAG_FOUT : null)}
               bezig={exporting}
+            />,
+          )}
+        {inVak(
+          <>
+            {isDocent && (
+              <>
+                <h2 className={styles.nieuwKop}>Nieuwe beoordeling</h2>
+                <label className={styles.naamLabel} htmlFor="nieuwe-leerling">
+                  Naam van de leerling
+                </label>
+                <input
+                  id="nieuwe-leerling"
+                  className={styles.naamInput}
+                  value={nieuweNaam}
+                  onChange={(e) => {
+                    nieuweNaamRef.current = e.target.value;
+                    setNieuweNaam(e.target.value);
+                  }}
+                  placeholder="Bijvoorbeeld Sam, 5V2"
+                  autoComplete="off"
+                />
+              </>
+            )}
+            <UploadZone
+              config={config}
+              onLoaded={handleLoaded}
+              onError={handleError}
+              busy={busy || exporting}
+              setBusy={setBusy}
+              docent={isDocent}
+              klein={compact && !!report}
             />
-            <h2 className={styles.nieuwKop}>Nieuwe beoordeling</h2>
-            <label className={styles.naamLabel} htmlFor="nieuwe-leerling">
-              Naam van de leerling
-            </label>
-            <input
-              id="nieuwe-leerling"
-              className={styles.naamInput}
-              value={nieuweNaam}
-              onChange={(e) => {
-                nieuweNaamRef.current = e.target.value;
-                setNieuweNaam(e.target.value);
-              }}
-              placeholder="Bijvoorbeeld Sam, 5V2"
-              autoComplete="off"
-            />
-          </>
-        )}
-        <UploadZone
-          config={config}
-          onLoaded={handleLoaded}
-          onError={handleError}
-          busy={busy || exporting}
-          setBusy={setBusy}
-          docent={isDocent}
-        />
-        {/* De leerlingpagina zegt dit zelf, in zijn lestekst; de docentpagina
-            heeft geen lestekst, en daar uploadt iemand het werk van anderen. */}
-        {isDocent && (
-          <p className={styles.privacy}>
-            De bestanden gaan nooit naar een server: alles gebeurt in deze browser, en de
-            beoordelingen blijven op deze computer.
-          </p>
-        )}
-        {busy && <output className={styles.status}>Bezig met analyseren...</output>}
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
+            {!isDocent && !report && voorUpload}
+            {/* De leerlingpagina zegt dit zelf, in zijn lestekst; de docentpagina
+                heeft geen lestekst, en daar uploadt iemand het werk van anderen. */}
+            {isDocent && (
+              <p className={styles.privacy}>
+                De bestanden gaan nooit naar een server: alles gebeurt in deze browser, en de
+                beoordelingen blijven op deze computer.
+              </p>
+            )}
+            {busy && <output className={styles.status}>Bezig met analyseren...</output>}
+            {error && (
+              <p className={styles.error} role="alert">
+                {error}
+              </p>
+            )}
+          </>,
         )}
       </div>
 
       {report && !isDocent && (
         <>
           <Waarschuwingen warnings={report.warnings} />
-          <div className={styles.reportHeader}>
-            <FileStats report={report} config={config} />
-            {ideButton}
-          </div>
-          {files && <PhotoStrip files={files} config={config} variant="leerling" />}
+          {compact ? (
+            <div className={styles.naastElkaar} data-vakken="">
+              <div className={styles.vak}>
+                {report.overzicht ? (
+                  <Overzicht overzicht={report.overzicht} config={config} />
+                ) : (
+                  <FileStats report={report} config={config} />
+                )}
+                {ideButton}
+              </div>
+              <div className={styles.vak}>
+                {files && <PhotoStrip files={files} config={config} variant="leerling" />}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className={styles.reportHeader}>
+                {report.overzicht ? (
+                  <Overzicht overzicht={report.overzicht} config={config} />
+                ) : (
+                  <FileStats report={report} config={config} />
+                )}
+                {ideButton}
+              </div>
+              {files && <PhotoStrip files={files} config={config} variant="leerling" />}
+            </>
+          )}
           <Samenhang fouten={report.samenhang ?? []} onToonPlekken={toonPlekken} />
           {ideError && (
             <p className={`${styles.error} ${styles.noPrint}`} role="alert">
@@ -493,23 +717,16 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
       )}
 
       {effectiefRapport && isDocent && (
-        <div ref={reportRef} className={styles.rapport}>
+        <div
+          ref={reportRef}
+          className={clsx(
+            styles.rapport,
+            compactDocent && tab === 'beoordelingen' && styles.paneelDicht,
+          )}
+        >
           {actief && (
             <div className={styles.leerlingRij}>
-              <label className={`${styles.naamLabel} ${styles.noPrint}`} htmlFor="leerling-naam">
-                Leerling
-              </label>
-              <input
-                id="leerling-naam"
-                className={`${styles.naamInput} ${styles.noPrint}`}
-                value={naamVeld}
-                onChange={(e) => {
-                  const naam = e.target.value;
-                  setNaamVeld(naam);
-                  if (naam.trim() !== '') bewaar({ naam });
-                }}
-                autoComplete="off"
-              />
+              {!compactDocent && naamveld}
               <h2 className={styles.naamPrint}>{actief.naam}</h2>
             </div>
           )}
@@ -529,39 +746,31 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
               ))}
             </div>
           )}
-          <div className={styles.reportHeader}>
-            <LevelSummary
-              report={effectiefRapport}
-              config={config}
-              activeLevel={activeLevel}
-              onToggleLevel={toggleLevel}
-              track={track}
-            />
-            <div className={styles.kopKnoppen}>
-              <button
-                type="button"
-                className={`${styles.ideButton} ${styles.noPrint}`}
-                onClick={() => setCodeOpen({ titel: 'Code bekijken', plekken: [] })}
-              >
-                Code bekijken
-              </button>
-              {ideButton}
-            </div>
-          </div>
-          {ideError && (
-            <p className={`${styles.error} ${styles.noPrint}`} role="alert">
-              {ideError}
-            </p>
-          )}
-          {files && <PhotoStrip files={files} config={config} />}
-          <ReportView
-            report={effectiefRapport}
-            config={config}
-            activeLevel={activeLevel}
-            track={track}
-            onToggleHandmatig={toggleHandmatig}
-            onToonPlekken={toonPlekken}
-          />
+          {compactDocent
+            ? paneel(
+                'project',
+                <div className={styles.naastElkaar} data-vakken="">
+                  <div className={styles.vak}>
+                    {ideError && (
+                      <p className={`${styles.error} ${styles.noPrint}`} role="alert">
+                        {ideError}
+                      </p>
+                    )}
+                    <ReportView
+                      report={effectiefRapport}
+                      config={config}
+                      activeLevel={activeLevel}
+                      track={track}
+                      onToggleHandmatig={toggleHandmatig}
+                      onToonPlekken={toonPlekken}
+                    />
+                  </div>
+                  <div className={styles.vak}>
+                    {files && <PhotoStrip files={files} config={config} />}
+                  </div>
+                </div>,
+              )
+            : rapportOnderElkaar}
 
           {isDocent && config.leerdoelen && actief && (
             <Cijfer
@@ -579,60 +788,70 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
             />
           )}
 
-          {actief && files && (
-            <Vragen
-              vragen={actief.vragen}
-              files={files}
-              onWijzig={wijzigVragen}
-              onOpen={toonVraag}
-            />
-          )}
+          {actief &&
+            files &&
+            paneel(
+              'vragen',
+              inVak(
+                <Vragen
+                  vragen={actief.vragen}
+                  files={files}
+                  onWijzig={wijzigVragen}
+                  onOpen={toonVraag}
+                  viaOverzicht={config.concepts.length === 0 && !!config.overzicht}
+                />,
+              ),
+              true,
+            )}
 
-          <section className={styles.teacherPanel}>
-            <label className={styles.notesLabel} htmlFor="docent-opmerkingen">
-              Opmerkingen voor de leerling
-            </label>
-            <textarea
-              id="docent-opmerkingen"
-              className={`${styles.notesInput} ${styles.noPrint}`}
-              value={notes}
-              onChange={(e) => wijzigNotes(e.target.value)}
-              rows={5}
-              placeholder="Typ hier je feedback. Deze verschijnt in de opgeslagen PDF."
-            />
-            {notes.trim() !== '' && <div className={styles.notesPrint}>{notes}</div>}
-            <button
-              type="button"
-              className={`${styles.printButton} ${styles.noPrint}`}
-              onClick={handleExportPdf}
-              disabled={exporting || busy}
-            >
-              {exporting ? 'PDF maken...' : 'Opslaan als PDF'}
-            </button>
-            {pdfError && (
-              <p className={`${styles.error} ${styles.noPrint}`} role="alert">
-                {pdfError}
-              </p>
-            )}
-            {pdfKlaarVoor && (
-              <output className={`${styles.pdfKlaar} ${styles.noPrint}`}>
-                {meldingNaBewaren(pdfKlaarVoor.bewaard).melding}
-                {actief && pdfKlaarVoor.id === actief.id && (
-                  <>
-                    {' '}
-                    {meldingNaBewaren(pdfKlaarVoor.bewaard).klaar} {actief.naam}?{' '}
-                    <button
-                      type="button"
-                      className={styles.linkKnop}
-                      onClick={() => verwijderBeoordeling(actief)}
-                    >
-                      Verwijder deze beoordeling
-                    </button>
-                  </>
-                )}
-              </output>
-            )}
-          </section>
+          {paneel(
+            'opmerkingen',
+            <section className={styles.teacherPanel}>
+              <label className={styles.notesLabel} htmlFor="docent-opmerkingen">
+                Opmerkingen voor de leerling
+              </label>
+              <textarea
+                id="docent-opmerkingen"
+                className={`${styles.notesInput} ${styles.noPrint}`}
+                value={notes}
+                onChange={(e) => wijzigNotes(e.target.value)}
+                rows={5}
+                placeholder="Typ hier je feedback. Deze verschijnt in de opgeslagen PDF."
+              />
+              {notes.trim() !== '' && <div className={styles.notesPrint}>{notes}</div>}
+              <button
+                type="button"
+                className={`${styles.printButton} ${styles.noPrint}`}
+                onClick={handleExportPdf}
+                disabled={exporting || busy}
+              >
+                {exporting ? 'PDF maken...' : 'Opslaan als PDF'}
+              </button>
+              {pdfError && (
+                <p className={`${styles.error} ${styles.noPrint}`} role="alert">
+                  {pdfError}
+                </p>
+              )}
+              {pdfKlaarVoor && (
+                <output className={`${styles.pdfKlaar} ${styles.noPrint}`}>
+                  {meldingNaBewaren(pdfKlaarVoor.bewaard).melding}
+                  {actief && pdfKlaarVoor.id === actief.id && (
+                    <>
+                      {' '}
+                      {meldingNaBewaren(pdfKlaarVoor.bewaard).klaar} {actief.naam}?{' '}
+                      <button
+                        type="button"
+                        className={styles.linkKnop}
+                        onClick={() => verwijderBeoordeling(actief)}
+                      >
+                        Verwijder deze beoordeling
+                      </button>
+                    </>
+                  )}
+                </output>
+              )}
+            </section>,
+          )}
         </div>
       )}
 

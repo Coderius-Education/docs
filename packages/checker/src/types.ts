@@ -1,5 +1,6 @@
 import type { Leerdoelen } from '@coderius/shared/leerdoelen';
 import type { CommentaarTaal } from './commentaar';
+import type { Overzicht } from './overzicht';
 
 // Domein-onafhankelijke types voor de gedeelde 'nakijken'-checker. Een site
 // levert een CheckerConfig aan (welke concepten, hoe bestanden te classificeren,
@@ -213,6 +214,22 @@ export interface CheckerConfig {
    * opende zo'n beoordeling op niveau 1, en verloor hij stil elke JavaScript-rij.
    */
   zonderLeerroute?: string;
+  /**
+   * Optioneel: toon het projectoverzicht (overzicht.ts) in plaats van de
+   * tellers per bestandssoort: per soort het aantal bestanden, de regels en
+   * het commentaar, en de lijst van alle bestanden. `code` zijn de soorten
+   * die een programmeertaal zijn (hun regels tellen als regels code),
+   * `nietEigen` de soorten die niet van de leerling zijn (een build). Bedoeld
+   * voor een nakijker zonder conceptenlijst, zoals de algemene (algemeen.ts).
+   */
+  overzicht?: { code: string[]; nietEigen?: string[] };
+  /**
+   * Optioneel: de leerlingpagina past op één scherm. Na de upload wordt het
+   * uploadvak één regel, en staan het overzicht en de beelden naast elkaar,
+   * elk in een vak dat zelf schuift als het te hoog wordt. Op een telefoon
+   * staat alles onder elkaar.
+   */
+  compact?: boolean;
   /** Bestandssoorten voor het bestandsoverzicht (volgorde + labels). */
   fileKinds: FileKindInfo[];
   /** Pad → kind-id. */
@@ -388,6 +405,8 @@ export interface CheckReport {
     byKind: Record<string, number>;
     skippedTooLarge: number;
   };
+  /** Het projectoverzicht; alleen als de config `overzicht` heeft. */
+  overzicht?: Overzicht;
   concepts: ConceptMatch[];
   /** De extra concepten (zie CheckerConfig.extra); leeg zonder. */
   extra?: ConceptMatch[];
