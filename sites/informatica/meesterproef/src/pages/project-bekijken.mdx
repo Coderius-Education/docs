@@ -1,0 +1,37 @@
+---
+title: Project bekijken
+---
+
+import { BeeldenUitleg } from '@coderius/checker/BeeldenUitleg';
+import { Checker } from '@coderius/checker/Checker';
+import { meesterproefConfig } from '@site/src/checker/config';
+
+# Project bekijken
+
+Upload je projectmap (of een zip ervan) en zie wat je docent te zien krijgt: welke bestanden erin zitten, in welke talen je werkte en hoeveel code je schreef. Het maakt niet uit waarmee je werkte: een model uit Blender of code in C++ of C# werkt ook.
+
+**Let op:** je bestanden gaan nooit naar een server. Alles gebeurt in je eigen browser. Inleveren doe je zoals je docent het vraagt.
+
+## Wat kun je uploaden?
+
+Kies de map van je project, of een zip van die map. Losse bestanden kan ook.
+
+- Wat een programma zelf aanmaakt, telt niet mee: de build van een compiler (de mappen `bin`, `obj`, `Debug` en `Release`), een `.exe`, de reservekopie van Blender (`.blend1`).
+- Een virtual environment, `node_modules` en de map `.git` slaat de pagina over.
+- Een bibliotheek die je meelevert, zoals `jquery.min.js`, telt niet als jouw code.
+
+<Checker config={meesterproefConfig} variant="leerling" />
+
+## Beelden van je project
+
+<BeeldenUitleg
+  wat="wat je gemaakt hebt"
+  voorbeelden="je programma terwijl het draait, een render van je model, en het onderdeel waar je het meest trots op bent"
+  werk="je project"
+  terwijl="je project draait of open staat"
+  bestand=""
+  bestandTekst="al je bestanden"
+  kop="Beelden van het project"
+  plaatje="een onderdeel van je project, zoals een textuur of een icoon"
+  videoAltijd
+/>

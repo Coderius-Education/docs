@@ -43,6 +43,25 @@ export function validateCheckerConfig(config: CheckerConfig): string[] {
     }
   }
 
+  // Het projectoverzicht telt de regels van een taal alleen als die soort
+  // gelezen wordt; anders staat er stil een streepje. En het telt commentaar
+  // alleen bij een soort die in fileKinds staat.
+  for (const kind of config.overzicht?.code ?? []) {
+    if (!config.textKinds.includes(kind)) {
+      problems.push(`Soort '${kind}' is code in het overzicht maar staat niet in textKinds.`);
+    }
+  }
+  for (const kind of config.overzicht?.nietEigen ?? []) {
+    if (!kindIds.has(kind)) {
+      problems.push(`Soort '${kind}' telt niet mee in het overzicht maar staat niet in fileKinds.`);
+    }
+  }
+  for (const kind of Object.keys(config.commentaar ?? {})) {
+    if (!kindIds.has(kind)) {
+      problems.push(`Commentaar voor soort '${kind}', die niet in fileKinds staat.`);
+    }
+  }
+
   for (const extra of config.extra ?? []) {
     if (!subjectIds.has(extra.subject)) {
       // Ook gebruikt toont per onderwerp; zonder onderwerp verdwijnt hij stil.

@@ -22,9 +22,14 @@ interface VragenProps {
   onWijzig: (vragen: Vraag[]) => void;
   /** Opent het fragment in de codeweergave. */
   onOpen: (v: Vraag) => void;
+  /**
+   * De nakijker heeft een projectoverzicht en geen concepten (de algemene):
+   * "klik op een concept" wijst daar naar iets wat er niet staat.
+   */
+  viaOverzicht?: boolean;
 }
 
-export function Vragen({ vragen, files, onWijzig, onOpen }: VragenProps) {
+export function Vragen({ vragen, files, onWijzig, onOpen, viaOverzicht = false }: VragenProps) {
   return (
     <section className={`${styles.section} ${vragen.length === 0 ? gedeeld.noPrint : ''}`}>
       <h2>
@@ -33,8 +38,9 @@ export function Vragen({ vragen, files, onWijzig, onOpen }: VragenProps) {
       </h2>
       {vragen.length === 0 ? (
         <p className={styles.leeg}>
-          Nog geen vragen. Klik op een concept of op iets buiten de lesstof, of op Code bekijken, en
-          markeer de regels waarover je iets wilt vragen.
+          {viaOverzicht
+            ? 'Nog geen vragen. Klik op Code bekijken, of op een bestand onder Alle bestanden, en markeer de regels waarover je iets wilt vragen.'
+            : 'Nog geen vragen. Klik op een concept of op iets buiten de lesstof, of op Code bekijken, en markeer de regels waarover je iets wilt vragen.'}
         </p>
       ) : (
         <ol className={styles.lijst}>

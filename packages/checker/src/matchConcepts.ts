@@ -1,4 +1,5 @@
 import { zonderCommentaar } from './commentaar';
+import { maakOverzicht } from './overzicht';
 import { MAX_PLEKKEN, plekkenIn, regelBegins } from './plekken';
 import type {
   CheckReport,
@@ -249,7 +250,9 @@ export function analyze(
   // Wat de cursus zelf over de upload zegt, gaat voor de algemene melding:
   // bij alleen een export van een Godot-game stonden er eerst twee.
   const vanCursus = config.waarschuwingen?.(files) ?? [];
-  if (tekstbestanden === 0 && vanCursus.length === 0) {
+  // Met een projectoverzicht zegt het overzicht zelf dat er geen code is: een
+  // project in Blender heeft die niet, en is geen verkeerde upload.
+  if (tekstbestanden === 0 && vanCursus.length === 0 && !config.overzicht) {
     warnings.push(
       'Geen leesbare codebestanden gevonden — controleer of je de juiste map of zip hebt geüpload.',
     );
@@ -267,6 +270,7 @@ export function analyze(
   warnings.push(...vanCursus);
   return {
     fileStats: { total: values.length, byKind, skippedTooLarge },
+    ...(config.overzicht ? { overzicht: maakOverzicht(files, config, eigen) } : {}),
     concepts,
     extra,
     buitenLesstof:

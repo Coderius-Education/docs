@@ -21,6 +21,7 @@ import { Cijfer } from './Cijfer';
 import { type CodeOpen, CodeWeergave } from './CodeWeergave';
 import { FileStats } from './FileStats';
 import { LevelSummary } from './LevelSummary';
+import { Overzicht } from './Overzicht';
 import { PhotoStrip } from './PhotoStrip';
 import { ReportView, Waarschuwingen } from './ReportView';
 import { Samenhang } from './Samenhang';
@@ -479,7 +480,11 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
         <>
           <Waarschuwingen warnings={report.warnings} />
           <div className={styles.reportHeader}>
-            <FileStats report={report} config={config} />
+            {report.overzicht ? (
+              <Overzicht overzicht={report.overzicht} config={config} />
+            ) : (
+              <FileStats report={report} config={config} />
+            )}
             {ideButton}
           </div>
           {files && <PhotoStrip files={files} config={config} variant="leerling" />}
@@ -530,13 +535,17 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
             </div>
           )}
           <div className={styles.reportHeader}>
-            <LevelSummary
-              report={effectiefRapport}
-              config={config}
-              activeLevel={activeLevel}
-              onToggleLevel={toggleLevel}
-              track={track}
-            />
+            {/* Zonder conceptenlijst (de algemene nakijker) valt er niets te
+                tellen: drie tegels met 0/0 lazen als iets wat nog moest. */}
+            {config.concepts.length > 0 && (
+              <LevelSummary
+                report={effectiefRapport}
+                config={config}
+                activeLevel={activeLevel}
+                onToggleLevel={toggleLevel}
+                track={track}
+              />
+            )}
             <div className={styles.kopKnoppen}>
               <button
                 type="button"
@@ -585,6 +594,7 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
               files={files}
               onWijzig={wijzigVragen}
               onOpen={toonVraag}
+              viaOverzicht={config.concepts.length === 0 && !!config.overzicht}
             />
           )}
 

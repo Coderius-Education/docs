@@ -1,0 +1,90 @@
+.section {
+  margin-bottom: 2rem;
+}
+
+.section h2 {
+  margin-bottom: 0.5rem;
+}
+
+.zin {
+  margin-bottom: 0.75rem;
+  font-size: 1.05rem;
+}
+
+/* Infima maakt van een tabel een blok dat zelf schuift; hier is hij zo breed
+   als zijn inhoud, en schuift de sectie als een pad niet past. */
+.tabel {
+  display: table;
+  width: auto;
+  min-width: min(100%, 28rem);
+  margin-bottom: 0.5rem;
+  border-collapse: collapse;
+}
+
+.tabel th,
+.tabel td {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  text-align: left;
+  font-weight: 400;
+}
+
+.tabel thead th {
+  font-weight: 700;
+  background: var(--ifm-color-emphasis-100);
+}
+
+.tabel tbody tr {
+  background: transparent;
+}
+
+.tabel .getal {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.taal th[scope="row"] {
+  font-weight: 700;
+}
+
+.uitleg {
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.alles {
+  overflow-x: auto;
+}
+
+.alles summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.pad {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ifm-link-color);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.open:hover,
+.open:focus-visible {
+  text-decoration: underline;
+}
+
+.nietEigen {
+  color: var(--ifm-color-emphasis-600);
+}
