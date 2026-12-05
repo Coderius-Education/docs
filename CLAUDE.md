@@ -2408,12 +2408,31 @@ Wat vastligt, elk met een test (`overzicht.test.ts`, `algemeen.test.ts`,
 - **Elke video is een opname, en een map screenshots telt op elke diepte**:
   in een vrij project is er geen regel voor waar de beelden horen.
 
-De meesterproef gebruikt hem als Project bekijken (`/project-bekijken`, en
+- **De leerlingpagina past op één scherm** (`compact` in de config, op
+  verzoek van de opdrachtgever). De uitleg staat onder het uploadvak tot er
+  iets is geüpload (`voorUpload` van `<Checker>`) en maakt dan plaats voor het
+  rapport: het uploadvak wordt één regel, en het overzicht en de beelden
+  staan naast elkaar. Elk van die twee vakken is zo hoog als er op het scherm
+  over is tot de footer (`vakHoogte.ts`) en schuift zelf als zijn inhoud
+  hoger is: een project met veel soorten bestanden, of Alle bestanden open.
+  De zin bij een project zonder beelden zegt zelf wat de leerling doet (een
+  map `screenshots`), want de uitleg is dan weg. Op een telefoon staat alles
+  onder elkaar, en schuift een brede tabel in zijn sectie in plaats van de
+  pagina. `Compact.test.tsx` legt vast wat er wanneer staat; of het past,
+  meet alleen een browser. De docentpagina past niet op één scherm, net als
+  bij de andere nakijkers: beoordelingen, rapport, vragen en opmerkingen
+  staan daar onder elkaar.
+
+De meesterproef gebruikt hem als Project checken (`/project-checken`, en
 `-docent` voor de docent). In Chromium nagespeeld met een map en met een zip
 (C++, C#, een `.blend`, een build en twee schermafbeeldingen): het overzicht
 voor leerling en docent, een bestand openen in de code, en de PDF. Het
 venster Opslaan als opent niet in een browser zonder scherm; de PDF is via
-de gewone download gemaakt.
+de gewone download gemaakt. De leerlingpagina is gemeten op 1280×720 en
+1366×768, licht en donker, vóór de upload, erna en met Alle bestanden open:
+`scrollHeight <= innerHeight`, en het overzicht van het proefproject is heel
+te zien zonder dat zijn vak schuift. Op 390 pixels breed schuift de pagina
+niet zijwaarts.
 
 ## Begrippen
 

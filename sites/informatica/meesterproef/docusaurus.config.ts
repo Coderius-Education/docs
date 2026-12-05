@@ -32,7 +32,7 @@ export default createConfig({
           label: 'De meesterproef',
           position: 'left',
         },
-        { to: '/project-bekijken', label: 'Project bekijken', position: 'left' },
+        { to: '/project-checken', label: 'Project checken', position: 'left' },
       ],
     },
     footer: {

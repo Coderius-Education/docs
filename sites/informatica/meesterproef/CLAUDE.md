@@ -27,9 +27,16 @@ leren. De site heeft daarom ook geen tabbladen (`lesTabs` staat uit).
 - Op avontuur heeft voorbeelden (Blender, C++, C#), geen links naar bronnen:
   die zoekt de leerling zelf, dat is wat op avontuur betekent.
 
-## Project bekijken
+## Project checken
 
-`/project-bekijken` (leerling) en `/project-bekijken-docent` (docent) zijn de
+`/project-checken` (leerling) en `/project-checken-docent` (docent) zijn de
 algemene nakijker: zie De algemene nakijker in de root-`CLAUDE.md`. De config
 staat in `src/checker/config.ts`. De docentpagina staat bewust niet in de
 navbar; de docentenhandleiding linkt ernaar.
+
+De leerlingpagina past op één scherm (1280×720), vóór en na het uploaden. De
+tekst erboven is daarom één alinea, en de uitleg (`src/components/ProjectChecken`:
+wat niet meetelt, en de map `screenshots`) staat er alleen tot de upload. Wie
+er tekst bij zet, bouwt de site en meet opnieuw dat
+`document.documentElement.scrollHeight <= window.innerHeight`, ook na een
+upload.

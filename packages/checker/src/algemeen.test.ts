@@ -5,7 +5,6 @@ import { validateCheckerConfig } from './validateConfig';
 const config = algemeneConfig({
   storageKey: 'coderius:meesterproef:docent',
   naam: 'Meesterproef',
-  beeldenKop: 'Beelden van je project',
 });
 
 describe('de algemene nakijker', () => {

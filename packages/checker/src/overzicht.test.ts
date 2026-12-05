@@ -10,7 +10,6 @@ import type { ProjectFiles } from './types';
 const config = algemeneConfig({
   storageKey: 'coderius:test:overzicht',
   naam: 'Test',
-  beeldenKop: 'Beelden van je project',
 });
 
 /** Bestanden zoals readFiles ze oplevert: tekst gelezen, de rest niet. */

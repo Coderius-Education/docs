@@ -52,13 +52,15 @@ export function Overzicht({ overzicht, config, onOpen }: OverzichtProps) {
         </table>
       )}
       <p className={styles.uitleg}>
-        Regels zijn regels met code of tekst; lege regels tellen niet. Commentaar zijn de regels met
-        alleen commentaar.
-        {overzicht.nietEigen > 0 &&
-          ` ${overzicht.nietEigen === 1 ? 'Eén bestand telt' : `${overzicht.nietEigen} bestanden tellen`} niet mee: een bibliotheek, of wat een programma zelf aanmaakte.`}
+        Lege regels tellen niet mee. Commentaar telt alleen als het de hele regel is.
       </p>
       <details className={styles.alles}>
-        <summary>Alle bestanden ({overzicht.bestanden.length})</summary>
+        <summary>
+          Alle bestanden ({overzicht.bestanden.length}
+          {overzicht.nietEigen > 0 &&
+            `, waarvan ${overzicht.nietEigen} niet ${overzicht.nietEigen === 1 ? 'meetelt' : 'meetellen'}`}
+          )
+        </summary>
         <table className={styles.tabel}>
           <thead>
             <tr>

@@ -1,6 +1,6 @@
 import { bevestig } from '@coderius/shared/dialoog';
 import type { MoeilijkheidId } from '@coderius/shared/leerdoelen';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type Beoordeling,
   Bewaarder,
@@ -15,6 +15,7 @@ import {
 import { bloomUitOudeVinkjes, geldigeTrack, leerrouteVan } from '../leerdoelen';
 import { analyze } from '../matchConcepts';
 import type { CheckReport, CheckerConfig, Level, Plek, ProjectFiles } from '../types';
+import { vakHoogte } from '../vakHoogte';
 import { type Vraag, nieuweVraag } from '../vragen';
 import { Beoordelingen } from './Beoordelingen';
 import { Cijfer } from './Cijfer';
@@ -38,6 +39,8 @@ export type CheckerVariant = 'leerling' | 'docent';
 interface CheckerInnerProps {
   config: CheckerConfig;
   variant: CheckerVariant;
+  /** De uitleg onder het uploadvak, tot de leerling iets uploadt. */
+  voorUpload?: ReactNode;
 }
 
 const OPSLAG_FOUT =
@@ -48,8 +51,10 @@ const IDE_ERROR_MESSAGES: Record<Exclude<OpenInIdeResult, 'opened'>, string> = {
   timeout: 'Kon geen verbinding maken met de editor. Probeer het opnieuw.',
 };
 
-export function CheckerInner({ config, variant }: CheckerInnerProps) {
+export function CheckerInner({ config, variant, voorUpload }: CheckerInnerProps) {
   const isDocent = variant === 'docent';
+  // De leerlingpagina op één scherm (config.compact).
+  const compact = !!config.compact && !isDocent;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<CheckReport | null>(null);
@@ -135,6 +140,28 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
     bewaarderRef.current?.wijzig(id, wijziging);
     setPdfKlaarVoor(null);
   }, []);
+
+  // De vakken van het rapport op een pagina die op één scherm past: zo hoog
+  // als er op het scherm over is (vakHoogte). Opnieuw na een upload en als
+  // het venster een andere maat krijgt.
+  const vakkenRef = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: een nieuw rapport verschuift de vakken, het effect leest het niet
+  useEffect(() => {
+    if (!compact) return;
+    const meet = () => {
+      const el = vakkenRef.current;
+      if (!el) return;
+      const hoogte = vakHoogte({
+        venster: window.innerHeight,
+        boven: el.getBoundingClientRect().top + window.scrollY,
+        footer: document.querySelector('footer')?.offsetHeight ?? 0,
+      });
+      el.style.setProperty('--vak-hoogte', `${hoogte}px`);
+    };
+    meet();
+    window.addEventListener('resize', meet);
+    return () => window.removeEventListener('resize', meet);
+  }, [compact, report]);
 
   // De codeweergave: welke plekken open staan, of null als hij dicht is.
   const [codeOpen, setCodeOpen] = useState<CodeOpen | null>(null);
@@ -422,7 +449,7 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
   }, [config]);
 
   const content = (
-    <div className={styles.container}>
+    <div className={`${styles.container} ${compact ? styles.compact : ''}`}>
       <div className={styles.noPrint}>
         {isDocent && (
           <>
@@ -459,7 +486,9 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
           busy={busy || exporting}
           setBusy={setBusy}
           docent={isDocent}
+          klein={compact && !!report}
         />
+        {!isDocent && !report && voorUpload}
         {/* De leerlingpagina zegt dit zelf, in zijn lestekst; de docentpagina
             heeft geen lestekst, en daar uploadt iemand het werk van anderen. */}
         {isDocent && (
@@ -479,15 +508,33 @@ export function CheckerInner({ config, variant }: CheckerInnerProps) {
       {report && !isDocent && (
         <>
           <Waarschuwingen warnings={report.warnings} />
-          <div className={styles.reportHeader}>
-            {report.overzicht ? (
-              <Overzicht overzicht={report.overzicht} config={config} />
-            ) : (
-              <FileStats report={report} config={config} />
-            )}
-            {ideButton}
-          </div>
-          {files && <PhotoStrip files={files} config={config} variant="leerling" />}
+          {compact ? (
+            <div className={styles.naastElkaar} ref={vakkenRef}>
+              <div className={styles.vak}>
+                {report.overzicht ? (
+                  <Overzicht overzicht={report.overzicht} config={config} />
+                ) : (
+                  <FileStats report={report} config={config} />
+                )}
+                {ideButton}
+              </div>
+              <div className={styles.vak}>
+                {files && <PhotoStrip files={files} config={config} variant="leerling" />}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className={styles.reportHeader}>
+                {report.overzicht ? (
+                  <Overzicht overzicht={report.overzicht} config={config} />
+                ) : (
+                  <FileStats report={report} config={config} />
+                )}
+                {ideButton}
+              </div>
+              {files && <PhotoStrip files={files} config={config} variant="leerling" />}
+            </>
+          )}
           <Samenhang fouten={report.samenhang ?? []} onToonPlekken={toonPlekken} />
           {ideError && (
             <p className={`${styles.error} ${styles.noPrint}`} role="alert">

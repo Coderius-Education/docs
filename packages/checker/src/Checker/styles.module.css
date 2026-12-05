@@ -93,6 +93,68 @@
   }
 }
 
+/* Na een upload op een pagina die op één scherm past (config.compact): het
+   uploadvak is één regel, en blijft een plek om een bestand op te laten
+   vallen. */
+.dropZoneKlein {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
+}
+
+.dropZoneKlein .dropZoneText {
+  margin: 0;
+  font-weight: 400;
+}
+
+.dropZoneKlein .uploadButton {
+  padding: 0.3rem 0.8rem;
+}
+
+.compact {
+  margin: 0.75rem 0 0;
+}
+
+.compact .dropZone:not(.dropZoneKlein) {
+  padding: 1.25rem 1rem;
+}
+
+/* Het overzicht en de beelden naast elkaar. Elk vak schuift zelf als het te
+   hoog wordt (een project met veel soorten bestanden, of veel beelden), zodat
+   de pagina dat niet hoeft te doen. */
+.naastElkaar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.vak > section {
+  margin: 0;
+}
+
+/* De twee koppen op dezelfde hoogte. */
+.vak > section > h2 {
+  margin-top: 0;
+}
+
+@media (min-width: 997px) {
+  .naastElkaar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  /* De hoogte komt van vakHoogte (wat er op het scherm over is); 20rem tot
+     die gemeten is. */
+  .vak {
+    max-height: var(--vak-hoogte, 20rem);
+    overflow-y: auto;
+  }
+}
+
 .reportHeader {
   display: flex;
   flex-wrap: wrap;

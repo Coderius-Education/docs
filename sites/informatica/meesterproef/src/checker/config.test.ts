@@ -2,7 +2,7 @@ import { validateCheckerConfig } from '@coderius/checker/validateConfig';
 import { describe, expect, it } from 'vitest';
 import { meesterproefConfig } from './config';
 
-describe('Project bekijken', () => {
+describe('Project checken', () => {
   it('heeft een geldige config', () => {
     expect(validateCheckerConfig(meesterproefConfig)).toEqual([]);
   });
@@ -11,7 +11,7 @@ describe('Project bekijken', () => {
     // De database met beoordelingen heet naar deze sleutel: een andere naam
     // en de bewaarde beoordelingen van een docent zijn onvindbaar.
     expect(meesterproefConfig.teacher.storageKey).toBe(
-      'coderius:meesterproef:projectBekijken.docentUnlocked',
+      'coderius:meesterproef:projectChecker.docentUnlocked',
     );
   });
 

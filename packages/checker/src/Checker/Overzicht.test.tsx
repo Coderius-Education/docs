@@ -12,7 +12,6 @@ import { Vragen } from './Vragen';
 const config = algemeneConfig({
   storageKey: 'coderius:test:overzicht-weergave',
   naam: 'Test',
-  beeldenKop: 'Beelden van je project',
 });
 
 const files: ProjectFiles = Object.fromEntries(

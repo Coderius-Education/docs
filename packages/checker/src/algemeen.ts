@@ -145,12 +145,10 @@ export interface AlgemeneOpties {
   storageKey: string;
   /** Hoe het werk heet, voor de naam van de PDF: 'Meesterproef'. */
   naam: string;
-  /** De kop boven de beelden op de uploadpagina, voor de verwijzing ernaar. */
-  beeldenKop: string;
 }
 
 /** Een nakijker zonder conceptenlijst: het projectoverzicht en de rest van de engine. */
-export function algemeneConfig({ storageKey, naam, beeldenKop }: AlgemeneOpties): CheckerConfig {
+export function algemeneConfig({ storageKey, naam }: AlgemeneOpties): CheckerConfig {
   const talen = TALEN.map((t) => t.id);
   return {
     subjects: [],
@@ -172,7 +170,16 @@ export function algemeneConfig({ storageKey, naam, beeldenKop }: AlgemeneOpties)
     classify: soortVan,
     textKinds: [...talen, 'tekst', 'gegevens'],
     imageKinds: ['schermafbeelding'],
-    ...beeldenConfig({ titel: 'Beelden van het project', kop: beeldenKop }),
+    ...beeldenConfig({ titel: 'Beelden van het project', kop: '' }),
+    // De leerlingpagina past op één scherm, en de uitleg staat er alleen
+    // vóór de upload. De zin bij een project zonder beelden zegt daarom zelf
+    // wat de leerling doet, in plaats van naar een kop te wijzen.
+    beeldenLeeg: {
+      docent: 'Geen schermafbeeldingen of video in de upload.',
+      leerling:
+        'Je hebt geen schermafbeeldingen of video meegestuurd. Dat hoeft niet, tenzij je docent erom vraagt. Wil je het wel: zet ze in een map screenshots in je projectmap, en upload je project opnieuw.',
+    },
+    compact: true,
     commentaar: Object.fromEntries(
       TALEN.filter((t) => t.commentaar).map((t) => [t.id, t.commentaar as CommentaarTaal]),
     ),

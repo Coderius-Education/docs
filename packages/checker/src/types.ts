@@ -223,6 +223,13 @@ export interface CheckerConfig {
    * voor een nakijker zonder conceptenlijst, zoals de algemene (algemeen.ts).
    */
   overzicht?: { code: string[]; nietEigen?: string[] };
+  /**
+   * Optioneel: de leerlingpagina past op één scherm. Na de upload wordt het
+   * uploadvak één regel, en staan het overzicht en de beelden naast elkaar,
+   * elk in een vak dat zelf schuift als het te hoog wordt. Op een telefoon
+   * staat alles onder elkaar.
+   */
+  compact?: boolean;
   /** Bestandssoorten voor het bestandsoverzicht (volgorde + labels). */
   fileKinds: FileKindInfo[];
   /** Pad → kind-id. */

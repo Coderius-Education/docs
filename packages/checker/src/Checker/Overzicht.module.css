@@ -1,5 +1,8 @@
+/* Een tabel die breder is dan het scherm (een telefoon) schuift in de
+   sectie; eerst schoof de hele pagina zijwaarts. */
 .section {
   margin-bottom: 2rem;
+  overflow-x: auto;
 }
 
 .section h2 {
@@ -7,8 +10,14 @@
 }
 
 .zin {
-  margin-bottom: 0.75rem;
-  font-size: 1.05rem;
+  margin-bottom: 0.5rem;
+}
+
+@media (max-width: 600px) {
+  .tabel th,
+  .tabel td {
+    padding: 0.2rem 0.4rem;
+  }
 }
 
 /* Infima maakt van een tabel een blok dat zelf schuift; hier is hij zo breed
@@ -23,7 +32,7 @@
 
 .tabel th,
 .tabel td {
-  padding: 0.3rem 0.75rem;
+  padding: 0.2rem 0.75rem;
   border: 1px solid var(--ifm-color-emphasis-200);
   text-align: left;
   font-weight: 400;
