@@ -3,11 +3,12 @@ import { repoEditUrl } from '@coderius/shared/sites';
 
 export default createConfig({
   title: 'Meesterproef',
-  tagline: 'Meesterproef',
+  tagline: 'Sluit het vak af met een eigen project',
   siteId: 'meesterproef',
   projectName: 'meesterproef-docs',
 
-  description: 'Meesterproef',
+  description:
+    'De meesterproef: een eigen project aan het eind van het vak Informatica. Kies een leerdoel of een maakdoel, begeleid of op avontuur.',
 
   presets: [
     [
@@ -28,9 +29,10 @@ export default createConfig({
         {
           type: 'docSidebar',
           sidebarId: 'tutorialSidebar',
-          label: 'Docs',
+          label: 'De meesterproef',
           position: 'left',
         },
+        { to: '/project-bekijken', label: 'Project bekijken', position: 'left' },
       ],
     },
     footer: {

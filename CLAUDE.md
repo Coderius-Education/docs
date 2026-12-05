@@ -2375,6 +2375,46 @@ html2canvas). Wie dit in Chromium op Linux naspeelt: zonder UTF-8-locale
 (`LANG=C.UTF-8`) heet een download met een naam als Zoë "download"; dat ligt
 aan de machine, niet aan de nakijker.
 
+## De algemene nakijker
+
+Een nakijker van een cursus zegt welke concepten uit de tabel van de docent
+een leerling toepaste. Bij een vrij project (de meesterproef: een model in
+Blender, een programma in C++ of C#) is er geen tabel. De algemene nakijker
+(`packages/checker/src/algemeen.ts`, `algemeneConfig`) heeft daarom geen
+concepten, en toont op de plek van de tellers het projectoverzicht
+(`overzicht.ts`, `Checker/Overzicht.tsx`): een zin, per soort bestand het
+aantal, de regels en het commentaar, en in een uitklapblok elk bestand. De
+rest is de engine van de cursussen: de upload, de beelden, Code bekijken,
+vragen voor het gesprek, opmerkingen en de PDF. Een cijfer stelt hij niet
+voor; zonder leerdoelen kan dat niet. Een config vraagt het overzicht met
+`overzicht: { code, nietEigen }`; een nakijker van een cursus kan dat ook.
+Wat vastligt, elk met een test (`overzicht.test.ts`, `algemeen.test.ts`,
+`Overzicht.test.tsx`):
+
+- **Een lege regel telt nergens mee, een regel met alleen commentaar is
+  commentaar** (`telRegels`, met `zonderCommentaar`). C, C++, C#, Java en hun
+  verwanten schrijven commentaar zoals JavaScript; een taal zonder stijl in
+  `TALEN` (Lua, SQL) telt geen commentaar en toont een streepje.
+- **Wat een programma zelf aanmaakt, is van niemand** (soort `gebouwd`): de
+  mappen `bin`, `obj`, `Debug`, `Release` en `x64`, een `.exe`, de `.blend1`
+  van Blender. Een `.obj` is in zo'n map een objectbestand van de compiler,
+  en overal anders een 3D-model. Een lockfile en een meegeleverde bibliotheek
+  tellen ook niet mee (`bibliotheek`).
+- **Een project zonder code is geen fout.** Met een overzicht vervalt de
+  melding "Geen leesbare codebestanden gevonden": een project in Blender
+  heeft geen code, en het overzicht zegt dat zelf.
+- **Zonder concepten geen niveautegels**, en de lege lijst met vragen wijst
+  naar Code bekijken en Alle bestanden, niet naar "een concept".
+- **Elke video is een opname, en een map screenshots telt op elke diepte**:
+  in een vrij project is er geen regel voor waar de beelden horen.
+
+De meesterproef gebruikt hem als Project bekijken (`/project-bekijken`, en
+`-docent` voor de docent). In Chromium nagespeeld met een map en met een zip
+(C++, C#, een `.blend`, een build en twee schermafbeeldingen): het overzicht
+voor leerling en docent, een bestand openen in de code, en de PDF. Het
+venster Opslaan als opent niet in een browser zonder scherm; de PDF is via
+de gewone download gemaakt.
+
 ## Begrippen
 
 Een cursus met moeilijke woorden heeft `src/begrippen.json`: per begrip een

@@ -1,10 +1,37 @@
 ---
+title: "Home"
+description: "De meesterproef: een eigen project aan het eind van het vak Informatica"
 ---
 
-import {Hero, Buttons, Button} from '@coderius/shared/components/HomepageSections';
+import {Hero, Section, Columns, Card, Buttons, Button} from '@coderius/shared/components/HomepageSections';
 
 <Hero>
   <Buttons>
-    <Button href="/docs/home">Begin de cursus</Button>
+    <Button href="/docs/home">Begin hier</Button>
   </Buttons>
 </Hero>
+
+<Section title="Jij kiest">
+  <Columns count={4}>
+    <Card title="Leerdoel of maakdoel" href="/docs/leerdoel-of-maakdoel">
+
+      Wil je vooral iets leren, of vooral iets maken?
+
+    </Card>
+    <Card title="Begeleid of op avontuur" href="/docs/begeleid-of-avontuur">
+
+      Met een cursus die je docent kent, of iets nieuws zoals Blender, C++ of C#.
+
+    </Card>
+    <Card title="Je plan" href="/docs/je-plan">
+
+      Vijf vragen om te beantwoorden voordat je begint.
+
+    </Card>
+    <Card title="Project bekijken" href="/project-bekijken">
+
+      Upload je project en zie wat je docent te zien krijgt.
+
+    </Card>
+  </Columns>
+</Section>
