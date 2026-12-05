@@ -65,11 +65,33 @@
   margin-bottom: 0;
 }
 
-.groep {
-  margin-bottom: 0.5rem;
+/* De cursussen bij begeleid: zoveel kolommen als er passen, vier naast de
+   lessenlijst op 1280 pixels. */
+.cursussen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
-.groepTitel {
-  margin-bottom: 0.5rem;
+.klein {
+  padding: 0.6rem 0.8rem;
+}
+
+.soort {
+  margin: 0 0 0.15rem;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.75rem;
   font-weight: 700;
+}
+
+.klein .titel {
+  margin-bottom: 0.2rem;
+  font-size: 1rem;
+}
+
+.klein .tekst {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
 }

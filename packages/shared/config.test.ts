@@ -303,6 +303,7 @@ describe('createConfig — les-tabbladen', () => {
       'godot',
       'ctf',
       'linux',
+      'meesterproef',
     ]);
   });
 });

@@ -7,6 +7,9 @@ export default createConfig({
   siteId: 'meesterproef',
   projectName: 'meesterproef-docs',
 
+  // Geen pagina van de meesterproef hoeft te scrollen: elke ## is een tabblad.
+  lesTabs: true,
+
   description:
     'De meesterproef: een eigen project aan het eind van het vak Informatica. Kies een leerdoel of een maakdoel, begeleid of op avontuur.',
 

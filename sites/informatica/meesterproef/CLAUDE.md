@@ -14,7 +14,31 @@ maakt twee keuzes, en die vormen de site:
 
 Samen geven ze vier soorten projecten (`<Soorten />` op de eerste pagina).
 Er is geen PRIMM, geen oefenveld en geen cheatsheet: er valt hier geen code te
-leren. De site heeft daarom ook geen tabbladen (`lesTabs` staat uit).
+leren.
+
+## Nergens scrollen
+
+Geen pagina van deze site hoeft te scrollen, footer meegerekend, op 1280×720
+en 1366×768 (de opdrachtgever, december 2026). Hoe dat per soort pagina
+werkt:
+
+- **De pagina's met uitleg** (`docs/`) hebben tabbladen (`lesTabs: true`):
+  elke `##` is een scherm. CI meet ze in de job `schermen`. Een pagina die
+  in haar geheel past, heeft geen `##` (Beoordeling, met een `####` voor het
+  tweede deel). Er is geen `<Werkvormen />` in de docentenhandleiding: de
+  pagina's zijn uitleg, geen lessen met onderdelen.
+- **De cursussen bij begeleid** staan in één raster van kleine kaarten, elk
+  met de soort project erboven. Per soort een eigen rij was 350 pixels te
+  lang.
+- **De homepage, de docentenhandleiding en de twee pagina's van Project
+  checken** zijn geen docs: CI meet ze niet. Wie er tekst bij zet, bouwt de
+  site en meet in Chromium dat
+  `document.documentElement.scrollHeight <= window.innerHeight`. De
+  docentenhandleiding heeft daarom geen inhoudsopgave rechts en korte
+  punten.
+
+Een pagina eindigt niet met een regel naar de volgende pagina: de knop
+Volgende doet dat.
 
 ## Onderdelen
 
@@ -49,7 +73,9 @@ algemene nakijker: zie De algemene nakijker in de root-`CLAUDE.md`. De config
 staat in `src/checker/config.ts`. De docentpagina staat bewust niet in de
 navbar; de docentenhandleiding linkt ernaar.
 
-De leerlingpagina past op één scherm (1280×720), vóór en na het uploaden. De
+Beide pagina's passen op één scherm (1280×720), vóór en na het uploaden. De
+docentpagina toont één onderdeel tegelijk (Beoordelingen, Project, Vragen,
+Opmerkingen en PDF); de tekst erboven is één regel. Voor de leerling: de
 tekst erboven is daarom één alinea, en de uitleg (`src/components/ProjectChecken`:
 wat niet meetelt, en de map `screenshots`) staat er alleen tot de upload. Wie
 er tekst bij zet, bouwt de site en meet opnieuw dat

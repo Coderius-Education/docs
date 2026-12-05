@@ -724,7 +724,7 @@ De opdrachtgever wil dat een leerling in een les niet meer hoeft te scrollen.
 Elke `##`-sectie van een les is daarom een tabblad bovenaan de pagina, en de
 inhoudsopgave rechts is weg. Dat is sinds november 2026 de standaard
 (schrijfgids §2 en §15). De web-cursus, de python-cursus, robotica,
-fullstack, linux, ctf, de editor-cursus, algoritmes, Godot en play zijn omgezet, de andere nog niet. Een site zet het aan met `lesTabs: true` in `createConfig`; een
+fullstack, linux, ctf, de editor-cursus, algoritmes, Godot en play zijn omgezet, de andere nog niet. De meesterproef heeft ze ook, al is het geen cursus: daar hoeft zo geen pagina te scrollen (`sites/informatica/meesterproef/CLAUDE.md`). Een site zet het aan met `lesTabs: true` in `createConfig`; een
 pagina zet het uit met `les_tabs: false` in de front matter.
 
 Een cursus omzetten is werk per cursus, niet één schakelaar:
@@ -2419,9 +2419,25 @@ Wat vastligt, elk met een test (`overzicht.test.ts`, `algemeen.test.ts`,
   map `screenshots`), want de uitleg is dan weg. Op een telefoon staat alles
   onder elkaar, en schuift een brede tabel in zijn sectie in plaats van de
   pagina. `Compact.test.tsx` legt vast wat er wanneer staat; of het past,
-  meet alleen een browser. De docentpagina past niet op één scherm, net als
-  bij de andere nakijkers: beoordelingen, rapport, vragen en opmerkingen
-  staan daar onder elkaar.
+  meet alleen een browser.
+- **Ook de docentpagina past op één scherm** (dezelfde `compact`, op verzoek
+  van de opdrachtgever: nergens scrollen). Beoordelingen, rapport, vragen en
+  opmerkingen stonden onder elkaar, 1981 pixels na een upload. Nu is er één
+  onderdeel tegelijk in beeld, met een rij knoppen erboven: Beoordelingen (de
+  lijst naast het uploadvak), Project (het overzicht naast de beelden),
+  Vragen, en Opmerkingen en PDF. Een beoordeling die opengaat, toont het
+  project. De naam van de leerling en Code bekijken staan in de rij met
+  knoppen: onder elkaar boven het rapport viel de laatste regel van het
+  overzicht buiten zijn vak. Een onderdeel dat dicht is, blijft in de DOM
+  (`data-dicht`): wat de docent typte blijft staan, en in de PDF staat elk
+  onderdeel, onder elkaar en heel (`.exporting` in de opmaak). De regel die
+  een onderdeel verbergt, staat ná het raster van de vakken; ervoor verloor
+  hij, en stond de lijst over het project heen. Het element om de nakijker
+  is state en geen ref: achter het docentwachtwoord bestaat het pas na het
+  ontgrendelen, en zonder nieuwe meting hield een vak zijn noodhoogte en
+  schoof het uploadvak in zijn eigen vak. De nakijkers van de cursussen
+  (zonder `compact`) zijn niet veranderd. Met veel vragen of veel
+  beoordelingen schuift het vak van dat onderdeel, niet de pagina.
 
 De meesterproef gebruikt hem als Project checken (`/project-checken`, en
 `-docent` voor de docent). In Chromium nagespeeld met een map en met een zip
@@ -2432,7 +2448,10 @@ de gewone download gemaakt. De leerlingpagina is gemeten op 1280×720 en
 1366×768, licht en donker, vóór de upload, erna en met Alle bestanden open:
 `scrollHeight <= innerHeight`, en het overzicht van het proefproject is heel
 te zien zonder dat zijn vak schuift. Op 390 pixels breed schuift de pagina
-niet zijwaarts.
+niet zijwaarts. De docentpagina is op dezelfde maten gemeten: het slot, vóór
+de upload, elk van de vier onderdelen erna, en Vragen met een vraag erin. De
+PDF van die beoordeling (via de download) bevat het overzicht, de beelden, de
+vraag en de opmerkingen.
 
 ## Begrippen
 

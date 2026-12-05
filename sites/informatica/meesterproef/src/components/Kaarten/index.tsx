@@ -91,25 +91,30 @@ export function Soorten() {
   );
 }
 
-/** De cursussen waar een begeleid project op kan steunen, per soort project. */
+/**
+ * De cursussen waar een begeleid project op kan steunen. Eén raster van
+ * kleine kaarten, elk met de soort project erboven: per soort een eigen rij
+ * was 350 pixels te lang voor een scherm.
+ */
 export function Cursussen() {
   return (
-    <>
-      {BEGELEID.map((groep) => (
-        <section key={groep.titel} className={styles.groep}>
-          <p className={styles.groepTitel}>{groep.titel}</p>
-          <Kaarten>
-            {groep.cursussen.map((id) => {
-              const cursus = SITES_BY_ID[id];
-              return (
-                <Kaart key={id} titel={cursus.label} href={routeUrl(id, '/')}>
-                  {cursus.description}
-                </Kaart>
-              );
-            })}
-          </Kaarten>
-        </section>
-      ))}
-    </>
+    <div className={styles.cursussen}>
+      {BEGELEID.flatMap((groep) =>
+        groep.cursussen.map((id) => {
+          const cursus = SITES_BY_ID[id];
+          return (
+            <article key={id} className={clsx(styles.kaart, styles.klein)}>
+              <p className={styles.soort}>{groep.titel}</p>
+              <Heading as="h3" className={styles.titel}>
+                <Link href={routeUrl(id, '/')} target="_blank" rel="noopener noreferrer">
+                  {cursus.label}
+                </Link>
+              </Heading>
+              <p className={styles.tekst}>{cursus.description}</p>
+            </article>
+          );
+        }),
+      )}
+    </div>
   );
 }
