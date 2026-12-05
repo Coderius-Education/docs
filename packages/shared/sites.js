@@ -202,7 +202,7 @@ const SITES = defineSites([
     label: 'Meesterproef',
     subject: 'informatica',
     path: 'meesterproef',
-    description: 'Meesterproef',
+    description: 'Sluit het vak af met een eigen project: jij kiest wat je leert of maakt.',
     requires: [],
   },
 ]);

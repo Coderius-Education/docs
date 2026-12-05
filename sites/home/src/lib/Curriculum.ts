@@ -352,8 +352,10 @@ const entries: CurriculumEntry[] = [
     programmingLanguages: [],
     projectTypes: ['Python'],
     operatingSystems: ['Windows', 'Linux', 'macOS', 'ChromeOS'],
-    level: 'Beginner',
-    klas: '4 en 5+',
+    // Een eigen project aan het eind van het vak: gevorderd, en pas in 5+
+    // (opdrachtgever, december 2026).
+    level: 'Medium',
+    klas: '5+',
     order: {
       vwo: 1,
       havo: 1,
