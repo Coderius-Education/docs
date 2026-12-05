@@ -24,8 +24,23 @@ leren. De site heeft daarom ook geen tabbladen (`lesTabs` staat uit).
   soort project. Naam, omschrijving en adres komen uit de registry.
   `begeleid.test.ts` valt om als een nieuwe cursus van informatica er niet in
   staat, en ook niet met een reden in `NIET_BEGELEID`.
+  Play, Linux en Capture The Flag zijn geen optie bij begeleid (een keuze van
+  de opdrachtgever, december 2026): ze staan in `NIET_BEGELEID`, en de test
+  eist dat geen pagina ze nog als voorbeeld noemt.
 - Op avontuur heeft voorbeelden (Blender, C++, C#), geen links naar bronnen:
   die zoekt de leerling zelf, dat is wat op avontuur betekent.
+
+## Beoordeling
+
+`docs/05-beoordeling.mdx`. De meesterproef heeft geen eigen beoordelingsmodel
+(de opdrachtgever, december 2026): de docent neemt de leerdoelen van de cursus
+die het meest op het project lijkt als basis, en overlegt met de leerling als
+er geen op lijkt. De pagina linkt naar de leerdoelen van elke cursus bij
+begeleid die ze heeft; `begeleid.test.ts` houdt die lijst gelijk aan de
+cursussen met een `src/leerdoelen.json`. "Leerdoelen" van een cursus zijn iets
+anders dan het leerdoel of maakdoel van een project: de pagina zegt dat zelf.
+Dat het afspreken vóór het begin gebeurt, tegelijk met het plan, is een
+invulling van de schrijver.
 
 ## Project checken
 

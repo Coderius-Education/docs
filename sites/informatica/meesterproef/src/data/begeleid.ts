@@ -5,13 +5,10 @@
 // een reden in NIET_BEGELEID.
 
 export const BEGELEID: readonly { titel: string; cursussen: string[] }[] = [
-  { titel: 'Een game', cursussen: ['play', 'godot'] },
+  { titel: 'Een game', cursussen: ['godot'] },
   { titel: 'Een website', cursussen: ['web', 'fullstack'] },
   { titel: 'Een robot of een schakeling', cursussen: ['robotica', 'embedded'] },
-  {
-    titel: 'Meer leren over code en computers',
-    cursussen: ['python', 'algorithms', 'ctf', 'linux'],
-  },
+  { titel: 'Meer leren over programmeren', cursussen: ['python', 'algorithms'] },
   { titel: 'Bij elk project', cursussen: ['editor'] },
 ];
 
@@ -19,4 +16,10 @@ export const BEGELEID: readonly { titel: string; cursussen: string[] }[] = [
 export const NIET_BEGELEID: Record<string, string> = {
   meesterproef: 'de meesterproef zelf',
   ide: 'een editor in de browser, geen cursus',
+  // Een keuze van de opdrachtgever (december 2026): deze drie stonden er
+  // eerst bij. De pagina's noemen ze ook niet meer als voorbeeld
+  // (begeleid.test.ts).
+  play: 'geen optie bij begeleid, op verzoek van de opdrachtgever',
+  linux: 'geen optie bij begeleid, op verzoek van de opdrachtgever',
+  ctf: 'geen optie bij begeleid, op verzoek van de opdrachtgever',
 };

@@ -73,7 +73,7 @@ export function Soorten() {
     <Kaarten>
       <Kaart titel="Leren met een cursus" etiketten={['Leerdoel', 'Begeleid']}>
         Je volgt een cursus die je nog niet deed, en laat zien wat je ervan leerde. Bijvoorbeeld
-        Algoritmes, Linux of Capture The Flag.
+        Algoritmes, Fullstack of Embedded.
       </Kaart>
       <Kaart titel="Maken met een cursus" etiketten={['Maakdoel', 'Begeleid']}>
         Je bouwt iets eigens met wat een cursus je leert. Bijvoorbeeld een game in Godot, een
