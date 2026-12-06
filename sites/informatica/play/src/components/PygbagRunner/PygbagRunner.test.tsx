@@ -20,13 +20,23 @@ type Luisteraars = {
   onStdout: (tekst: string) => void;
   onStderr: (tekst: string) => void;
 };
-const gestart: { ownerId: number; code: string; listeners: Luisteraars }[] = [];
+const gestart: { ownerId: number; code: string; slotEl?: Element; listeners: Luisteraars }[] = [];
 const gestopt: number[] = [];
 
 vi.mock('../SharedRunner', () => ({
   schedule: () => {},
-  requestRun: (run: { ownerId: number; code: string; listeners: Luisteraars }) => {
-    gestart.push({ ownerId: run.ownerId, code: run.code, listeners: run.listeners });
+  requestRun: (run: {
+    ownerId: number;
+    code: string;
+    slotEl?: Element;
+    listeners: Luisteraars;
+  }) => {
+    gestart.push({
+      ownerId: run.ownerId,
+      code: run.code,
+      slotEl: run.slotEl,
+      listeners: run.listeners,
+    });
     return gestart.length;
   },
   stop: (ownerId: number) => {
@@ -312,31 +322,45 @@ describe('een foutmelding in de console', () => {
     expect(container.querySelector('[data-console-fout]')).toBeNull();
   });
 
-  // In een tabblad is de console twee regels hoog. Bij een fout neemt hij
-  // ruimte van het vak van het spel, zodat het veld even hoog blijft: het
-  // vak eromheen houdt zijn hoogte (daar rekent het veld mee), en het
-  // zwevende spelvenster volgt een lager vak erin. In Chromium gemeten op
-  // 1280x720 en 1366x768: het veld is voor en na de fout even hoog, en het
-  // spelvenster en de console overlappen niet.
-  it('bij een fout is het spelvenster lager en de console zoveel hoger', () => {
+  // De console stond onder het spel, twee regels hoog: de melding stond naast
+  // de code waar hij over gaat, en wie naar zijn code keek, zag hem niet. Hij
+  // staat nu onder de code. Wat hij bij een fout extra neemt, gaat van de
+  // code af: de rij van de code is de enige die meegeeft, dus het veld blijft
+  // even hoog. In Chromium gemeten op 1280x720 en 1366x768: het veld is voor
+  // en na een fout even hoog, en het spelvenster houdt zijn maat.
+  it('de console staat onder de code, niet onder het spel', () => {
+    const { container } = render(<InTab />);
+    const console_ = container.querySelector('[class*="consolePanel"]') as HTMLElement;
+    const werkvlak = container.querySelector('[class*="werkvlak"]') as HTMLElement;
+    expect(console_.parentElement).toBe(werkvlak);
+    expect(console_.closest('[class*="spelKolom"]')).toBeNull();
+    // Na het spel in de bron: op een smal scherm staat hij eronder.
+    expect(werkvlak.lastElementChild).toBe(console_);
+
     const css = readFileSync(
       join(process.cwd(), 'sites/informatica/play/src/components/PygbagRunner/styles.module.css'),
       'utf8',
     );
-    expect(css).toMatch(/\.inTab\.metFout \{\s*--play-fout-extra: \d+px;/);
-    expect(css).toMatch(/\.spelPlek \{[^}]*inset: 0 0 var\(--play-fout-extra, 0px\) 0;/);
-    expect(css).toMatch(
-      /\.inTab \.consolePanel \{[^}]*height: calc\(3\.4em \+ var\(--play-fout-extra, 0px\)\);[^}]*margin-top: calc\(-1 \* var\(--play-fout-extra, 0px\)\);/,
+    const breed = css.slice(css.indexOf('@media (min-width: 997px)'));
+    expect(breed).toMatch(
+      /\.inTab \.werkvlak \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto auto;/,
     );
-    // De extra ruimte staat alleen aan waar de console een vaste hoogte
-    // heeft: op een breed scherm.
-    const buitenMedia = css.slice(0, css.indexOf('@media (min-width: 997px)'));
-    expect(buitenMedia).not.toContain('--play-fout-extra:');
+    expect(breed).toMatch(/\.spelKolom \{[^}]*grid-column: 2;\s*grid-row: 1 \/ span 3;/);
+    expect(breed).toMatch(/\.consolePanel \{[^}]*grid-column: 1;\s*grid-row: 2;/);
+    expect(breed).toMatch(/\.inTab \.actions \{[^}]*grid-row: 3;/);
+    // Een grens in pixels of em, geen procent: in een rij die zijn hoogte van
+    // de inhoud krijgt, telt een procent niet, en dan rekt een lange melding
+    // het veld op.
+    const grenzen = [...breed.matchAll(/\.console(?:Panel|Fout) \{[^}]*max-height: ([^;]+);/g)];
+    expect(grenzen.length).toBe(2);
+    for (const [, grens] of grenzen) expect(grens).not.toContain('%');
+    expect(breed).toMatch(/\.consoleFout \{[^}]*var\(--play-spel-hoogte/);
+  });
 
+  it('het spelvenster volgt het hele vak van het spel, ook bij een fout', () => {
     const { container } = render(<InTab />);
-    const vak = container.querySelector('[data-play-spel]') as HTMLElement;
-    // Het spelvenster volgt het vak erin, niet het vak dat het veld meet.
-    expect(vak.firstElementChild?.tagName).toBe('DIV');
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    expect(gestart[0].slotEl).toBe(container.querySelector('[data-play-spel]'));
   });
 });
 

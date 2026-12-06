@@ -31,6 +31,15 @@ export default function SpelConsole({ inhoud, className }) {
       inhoud.fout && laatste ? Math.max(0, laatste.offsetTop - el.offsetTop - 4) : el.scrollHeight;
   }, [regels, inhoud.fout]);
 
+  // Een foutmelding komt in beeld. Op een telefoon staat de console onder
+  // het spel, en dat vulde het scherm: het spel stopte, en waarom stond
+  // eronder. De melding komt regel voor regel binnen, dus bij elke regel
+  // opnieuw; staat de console al in beeld, dan schuift er niets.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: elke nieuwe regel maakt de console hoger
+  useEffect(() => {
+    if (inhoud.fout) vak.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [inhoud.fout, regels]);
+
   return (
     <div ref={vak} className={className} data-console-fout={inhoud.fout ? '' : undefined}>
       {inhoud.ingekort && (

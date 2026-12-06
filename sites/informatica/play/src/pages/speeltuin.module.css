@@ -203,15 +203,24 @@
   min-height: 0;
 }
 
+/* Links onder elkaar: de code en de console. */
 .editorPanel {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-right: 1px solid var(--ifm-color-emphasis-200);
 }
 
-/* De editor vult zijn helft: zonder deze regel was hij zo hoog als de code,
+.editorVak {
+  flex: 1;
+  min-height: 0;
+}
+
+/* De editor vult zijn vak: zonder deze regel was hij zo hoog als de code,
    en deed een klik in het lege vlak eronder niets. */
-.editorPanel :global(.cm-editor) {
+.editorVak :global(.cm-editor) {
   height: 100%;
 }
 
@@ -258,7 +267,8 @@
   background: #111;
   color: #cfc;
   font-family: monospace;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.45;
   padding: 4px 8px;
   min-height: 1.5em;
   max-height: 120px;
@@ -269,9 +279,10 @@
   flex-shrink: 0;
 }
 
-/* Met een foutmelding: genoeg ruimte voor de melding in het kort. */
+/* Met een foutmelding: ruimte voor de melding, ook de hele, maar de code
+   blijft erboven staan. */
 .consoleFout {
-  max-height: 220px;
+  max-height: 40%;
 }
 
 /* Responsive */

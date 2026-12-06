@@ -18,9 +18,11 @@ import { requestRun, schedule, stop as sharedStop } from '../SharedRunner';
 import {
   CODE_MIN,
   KLEINSTE_SPEL,
+  VOOR_CONSOLE,
   codeKolom,
   spelHoogte,
   spelInBlok,
+  vakNaastCode,
   veldGrenzen,
   veldInScherm,
 } from './maat';
@@ -114,11 +116,13 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
       // zou het spel dus hoger worden: het veld houdt de hoogte die het had,
       // anders verspringt alles eronder bij elke wissel.
       if (weergaveRef.current !== 'uitvoer') return;
-      const eigen = spelHoogte(kolom.clientWidth, displayHeight);
       // Op een smal scherm staat het spel onder de knoppen, op de hoogte die
       // bij zijn breedte hoort: op een telefoon stond er anders een donkere
       // band onder.
-      if (!breed.matches) return setSpel(eigen);
+      if (!breed.matches) return setSpel(spelHoogte(kolom.clientWidth, displayHeight));
+      // Naast de code is het vak zoveel hoger als de console was, die daar
+      // onder de code staat: het veld houdt zijn hoogte (maat.js).
+      const eigen = vakNaastCode(kolom.clientWidth, displayHeight);
       const rond = veld.offsetHeight - kolom.querySelector('[data-play-spel]').offsetHeight;
       // Het scherm van dit veld: de stap, of het tabblad zonder stappen.
       const stap = veld.closest('[data-les-stap]') ?? paneel;
@@ -163,7 +167,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
         veldInScherm({
           scherm,
           zonderVeld: onderkant - veld.offsetHeight - anderen,
-          nodigVoorAnderen: binnen.length * (rond + KLEINSTE_SPEL),
+          nodigVoorAnderen: binnen.length * (rond + KLEINSTE_SPEL + VOOR_CONSOLE),
           min,
           max,
         }) - rond,
@@ -369,8 +373,9 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
       )}
     </div>
   );
-  // Bij een fout krijgt de console meer ruimte (in een tabblad gaat die van
-  // het vak van het spel af, zodat het veld even hoog blijft: de opmaak).
+  // In een tabblad staat de console onder de code (de opmaak): daar kijkt
+  // een leerling naar als zijn programma een fout geeft. Bij een fout krijgt
+  // hij meer ruimte; die gaat van de code af, zodat het veld even hoog blijft.
   const console_ = (
     <SpelConsole
       inhoud={consoleKort}
@@ -402,8 +407,11 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
         ref={veldRef}
         data-play-veld=""
         data-zaad={bewaard.zaad || undefined}
-        className={`${styles.runner} ${styles.inTab}${isRunning ? ` ${styles.loopt}` : ''}${hulp ? ` ${styles.metHulp}` : ''}${consoleKort.fout ? ` ${styles.metFout}` : ''}`}
-        style={{ '--play-code-schaal': kolomMaat.schaal }}
+        className={`${styles.runner} ${styles.inTab}${isRunning ? ` ${styles.loopt}` : ''}${hulp ? ` ${styles.metHulp}` : ''}`}
+        style={{
+          '--play-code-schaal': kolomMaat.schaal,
+          '--play-spel-hoogte': `${spel ?? displayHeight}px`,
+        }}
       >
         {title && kop}
         <div className={styles.werkvlak} style={{ gridTemplateColumns: kolommen }}>
@@ -416,15 +424,12 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
             <div className={styles.spelVlak}>
               <div className={toontHulp ? styles.wegVoorHulp : undefined}>
                 <div
+                  ref={slotRef}
                   data-play-spel=""
                   className={styles.canvasArea}
                   style={{ height: spel ?? displayHeight, background: '#1a1a2e' }}
                 >
-                  {/* Het zwevende spelvenster (SharedRunner) volgt dit vak.
-                      Bij een fout is het lager, en neemt de console die
-                      ruimte: het vak eromheen houdt zijn hoogte, want daar
-                      rekent het veld mee (meet hierboven). */}
-                  <div ref={slotRef} className={styles.spelPlek} />
+                  {/* Het zwevende spelvenster (SharedRunner) volgt dit vak. */}
                   {!isRunning && canRunInBrowser && (
                     <p className={styles.wacht}>
                       Klik op Speel in browser. Het spel verschijnt hier.
@@ -433,7 +438,6 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
                     </p>
                   )}
                 </div>
-                {console_}
               </div>
               {hulp?.tip && (
                 <div className={styles.hulpLaag} hidden={weergave !== 'tip'}>
@@ -461,6 +465,10 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
               )}
             </div>
           </div>
+          {/* Na het spel in de bron: op een smal scherm staat de console
+              onder het spel. Op een breed scherm zet de opmaak hem onder de
+              code. */}
+          {console_}
         </div>
       </div>
     );

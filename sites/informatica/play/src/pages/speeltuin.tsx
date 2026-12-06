@@ -385,19 +385,23 @@ function PlaygroundInner({
       {/* Split view */}
       <div className={styles.splitView}>
         <div className={styles.editorPanel}>
-          <CodeEditor value={code} onChange={setCode} readOnly={!bewaard.geladen} height="100%" />
+          <div className={styles.editorVak}>
+            <CodeEditor value={code} onChange={setCode} readOnly={!bewaard.geladen} height="100%" />
+          </div>
+          {/* De console staat onder de code: daar kijk je naar als je
+              programma een fout geeft. Hij blijft staan als het spel stopt;
+              onder het spel verdween de melding van een fout bij het laden
+              samen met het spel. */}
+          <SpelConsole
+            inhoud={consoleKort}
+            className={`${styles.consolePanel}${consoleKort.fout ? ` ${styles.consoleFout}` : ''}`}
+          />
         </div>
         <div className={styles.outputPanel}>
           {isRunning ? (
-            <>
-              <div ref={slotRef} className={styles.outputFrame} style={{ background: '#1a1a2e' }}>
-                {/* SharedRunner positions its iframe over this slot */}
-              </div>
-              <SpelConsole
-                inhoud={consoleKort}
-                className={`${styles.consolePanel}${consoleKort.fout ? ` ${styles.consoleFout}` : ''}`}
-              />
-            </>
+            <div ref={slotRef} className={styles.outputFrame} style={{ background: '#1a1a2e' }}>
+              {/* SharedRunner positions its iframe over this slot */}
+            </div>
           ) : (
             <div className={styles.outputPlaceholder}>
               <p>

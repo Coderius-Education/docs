@@ -141,6 +141,7 @@
   color: #cfc;
   font-family: monospace;
   font-size: 12px;
+  line-height: 1.45;
   padding: 4px 8px;
   min-height: 1.5em;
   max-height: 100px;
@@ -154,16 +155,6 @@
    regels, zie CodeRunner/foutmelding.js). */
 .consoleFout {
   max-height: 180px;
-}
-
-/* Waar het zwevende spelvenster staat: het hele vak van het spel. */
-.canvasArea {
-  position: relative;
-}
-
-.spelPlek {
-  position: absolute;
-  inset: 0 0 var(--play-fout-extra, 0px) 0;
 }
 
 /* In een les-tabblad (zie index.jsx). Op een smal scherm staat het spel
@@ -213,8 +204,13 @@
 }
 
 .inTab.metHulp:not(.loopt) .canvasArea,
-.inTab.metHulp:not(.loopt) .consolePanel,
 .wegVoorHulp {
+  display: none;
+}
+
+/* De console staat op een smal scherm onder het spel, en is er pas als het
+   spel loopt: ervoor was het een lege balk onder de knoppen. */
+.inTab:not(.loopt) .consolePanel {
   display: none;
 }
 
@@ -243,16 +239,18 @@
    de code schuift in haar vak; anders rekt een lang programma het veld op tot
    onder de rand van het scherm. */
 @media (min-width: 997px) {
+  /* Links onder elkaar: de code, de console en de knoppen. Het spel staat
+     ernaast, over de hele hoogte. */
   .inTab .werkvlak {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
   }
 
   .inTab .spelKolom,
   .inTab.loopt .spelKolom {
     display: block;
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     border-left: 1px solid var(--ifm-color-emphasis-200);
   }
 
@@ -286,7 +284,7 @@
 
   .inTab .actions {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 3;
     padding: 0.4rem 0.75rem;
   }
 
@@ -300,21 +298,15 @@
     padding: 0.3rem 0.9rem;
   }
 
-  /* Het spel en zijn console houden hun plek als de tip of de oplossing
-     ervoor staat: het veld blijft even hoog, wat de leerling ook kiest. Het
-     spel is dan niet te zien, en het zwevende spelvenster (SharedRunner)
-     verbergt zich mee. */
+  /* Het spel houdt zijn plek als de tip of de oplossing ervoor staat: het
+     veld blijft even hoog, wat de leerling ook kiest. Het spel is dan niet
+     te zien, en het zwevende spelvenster (SharedRunner) verbergt zich mee. */
   .inTab .spelVlak {
     position: relative;
   }
 
-  .inTab.metHulp:not(.loopt) .canvasArea,
-  .inTab.metHulp:not(.loopt) .consolePanel {
+  .inTab.metHulp:not(.loopt) .canvasArea {
     display: flex;
-  }
-
-  .inTab.metHulp:not(.loopt) .consolePanel {
-    display: block;
   }
 
   .inTab .wegVoorHulp {
@@ -328,21 +320,26 @@
     overflow: auto;
   }
 
-  /* De console is er al voordat het spel iets schrijft, op een vaste
-     hoogte: anders verspringt het veld bij de eerste print(). */
-  .inTab .consolePanel {
-    height: calc(3.4em + var(--play-fout-extra, 0px));
-    max-height: none;
-    /* Bij een fout schuift de console over de onderkant van het vak van het
-       spel, en is het spelvenster zoveel lager (.spelPlek): het veld blijft
-       zo even hoog. Het spel is dan al gestopt. Eerst waren van een melding
-       twee regels te zien. */
-    margin-top: calc(-1 * var(--play-fout-extra, 0px));
-    position: relative;
+  /* De console staat onder de code: daar kijkt een leerling naar als zijn
+     programma een fout geeft. Onder het spel was hij twee regels hoog, en
+     stond de melding naast de code waar hij over gaat. Hij is er al voordat
+     het spel iets schrijft, één regel hoog, en groeit mee tot vier regels;
+     wat hij neemt, gaat van de code af (de rij erboven), dus het veld blijft
+     even hoog. */
+  .inTab .consolePanel,
+  .inTab:not(.loopt) .consolePanel {
+    display: block;
+    grid-column: 1;
+    grid-row: 2;
+    max-height: calc(5.8em + 9px);
   }
 
-  .inTab.metFout {
-    --play-fout-extra: 86px;
+  /* Een foutmelding in het kort is vijf of zes regels. Hij krijgt die
+     ruimte, maar niet meer dan een kleine helft van het veld: van de code
+     blijft dan nog iets staan. */
+  .inTab .consoleFout,
+  .inTab:not(.loopt) .consoleFout {
+    max-height: min(calc(8.7em + 9px), calc(var(--play-spel-hoogte, 300px) * 0.45));
   }
 }
 
