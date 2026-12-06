@@ -45,7 +45,7 @@ describe('de melding boven het veld', () => {
     const fout = { tekst: "NameError: name 'scor' is not defined", soort: 'NameError', regel: 4 };
     const { container } = render(<FoutMelding fout={fout} />);
     const melding = container.querySelector('[role="alert"]') as HTMLElement;
-    expect(melding.textContent).toContain("Fout in regel 4: NameError: name 'scor' is not defined");
+    expect(melding.textContent).toContain("Fout op regel 4: NameError: name 'scor' is not defined");
     expect(links(melding)).toEqual([
       ['Wat betekent NameError?', `${PAGINA}#${UITLEG.NameError}`],
       ['Zo lees je een foutmelding', `${PAGINA}#${LEZEN}`],
@@ -212,7 +212,11 @@ describe('de uitleg waar de melding naar linkt', () => {
 
 // Uit de review van de PR.
 describe('de melding en de console houden zich aan het veld', () => {
-  const opmaak = lees('src/components/CodeRunner/FoutMelding.module.css');
+  // De opmaak van de melding is die van het gedeelde onderdeel.
+  const opmaak = readFileSync(
+    join(process.cwd(), 'packages/shared/components/FoutMelding/styles.module.css'),
+    'utf8',
+  );
   const console_ = lees('src/components/CodeRunner/SpelConsole.module.css');
 
   // Op een telefoon schuift de melding in beeld. Zonder deze maat kwam hij
@@ -303,7 +307,7 @@ describe('de losse speeltuin', () => {
   });
 
   // De console staat er altijd. Na een voorbeeld, Reset, een bewaard
-  // programma of de andere bibliotheek stond "Fout in regel 7" boven code
+  // programma of de andere bibliotheek stond "Fout op regel 7" boven code
   // die die regel niet heeft.
   it('andere code in de editor haalt de melding van de vorige run weg', () => {
     const wis =

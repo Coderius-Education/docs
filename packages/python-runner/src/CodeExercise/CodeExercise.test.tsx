@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   DoelContext,
   type Hulp,
@@ -22,6 +23,13 @@ import CodeExercise from './index';
 // uitvoer komt, wat Reset en Stap voor stap doen, en wat er gebeurt als Python
 // niet laadt. Daarvoor is een nagemaakte Pyodide genoeg, en sneller.
 
+vi.mock('@docusaurus/Link', () => ({
+  default: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock('@docusaurus/BrowserOnly', () => ({
   default: ({ children }: { children: () => React.ReactNode }) => <>{children()}</>,
 }));
@@ -669,5 +677,134 @@ describe('het veld bewaart de code van de leerling', () => {
     const zonder = inTab(<CodeExercise>{'x = 1'}</CodeExercise>);
     await wachtTotGeladen();
     expect(zonder.container.textContent).toContain('Dit veld bewaart je code niet');
+  });
+});
+
+// De opdrachtgever, na de speeltuin van play: bouw dit ook voor de
+// python-cursus. Bij een fout staat er midden boven het veld een melding met
+// de regel, de fout en links naar de uitleg van de cursus. De fout stond al
+// in de uitvoer, tussen wat het programma printte.
+describe('de melding boven het veld bij een fout', () => {
+  const UITLEG = {
+    soorten: { NameError: '/hulp#nameerror' },
+    lezen: { to: '/hulp#hoe-los-je-zelf-een-fout-op', label: 'Zo los je zelf een fout op' },
+    anders: { to: '/hulp#foutmeldingen', label: 'Fouten die vaak voorkomen' },
+  };
+  const FOUT = [
+    'Traceback (most recent call last):',
+    '  File "/lib/python313.zip/_pyodide/_base.py", line 597, in eval_code_async',
+    '  File "<exec>", line 2, in <module>',
+    "NameError: name 'naam' is not defined",
+    '',
+  ].join('\n');
+  const melding = () => document.querySelector('[data-fout-melding]') as HTMLElement | null;
+
+  it('zegt de regel en de fout, met links naar de uitleg', async () => {
+    render(<CodeExercise foutUitleg={UITLEG}>{'x = 1\nprint(naam)'}</CodeExercise>);
+    await wachtTotGeladen();
+    expect(melding()).toBeNull();
+    nep.volgende = { stderr: FOUT };
+    fireEvent.click(knop(/Uitvoeren/));
+    await waitFor(() => expect(melding()).not.toBeNull());
+    expect(melding()?.textContent).toContain(
+      "Fout op regel 2: NameError: name 'naam' is not defined",
+    );
+    expect(
+      Array.from(melding()?.querySelectorAll('a') ?? []).map((a) => [
+        a.textContent,
+        a.getAttribute('href'),
+        a.getAttribute('target'),
+      ]),
+    ).toEqual([
+      ['Wat betekent NameError?', '/hulp#nameerror', '_blank'],
+      ['Zo los je zelf een fout op', '/hulp#hoe-los-je-zelf-een-fout-op', '_blank'],
+    ]);
+    // Het eerste in het veld: boven de code en de uitvoer.
+    expect(melding()?.parentElement?.firstElementChild).toBe(melding());
+    // De fout staat ook nog in de uitvoer, waar hij viel, met hetzelfde
+    // woord voor de regel (eerst "in regel" boven het veld en "op regel"
+    // eronder).
+    const uitvoer = Array.from(document.querySelectorAll('pre')).map((p) => p.textContent);
+    expect(uitvoer.join('\n---\n')).toContain(
+      "Fout op regel 2\nNameError: name 'naam' is not defined",
+    );
+  });
+
+  it('gaat weg bij een run die lukt', async () => {
+    render(<CodeExercise foutUitleg={UITLEG}>{'print(naam)'}</CodeExercise>);
+    await wachtTotGeladen();
+    nep.volgende = { stderr: FOUT };
+    fireEvent.click(knop(/Uitvoeren/));
+    await waitFor(() => expect(melding()).not.toBeNull());
+    nep.volgende = { stdout: 'hoi\n' };
+    fireEvent.click(knop(/Uitvoeren/));
+    await screen.findByText('hoi');
+    expect(melding()).toBeNull();
+  });
+
+  // Uit de review van de speeltuin van play: na Reset stond de melding van
+  // de vorige run boven de startcode.
+  it('gaat weg bij Reset', async () => {
+    render(<CodeExercise foutUitleg={UITLEG}>{'print(1)'}</CodeExercise>);
+    await wachtTotGeladen();
+    fireEvent.change(editor(), { target: { value: 'print(naam)' } });
+    nep.volgende = { stderr: FOUT };
+    fireEvent.click(knop(/Uitvoeren/));
+    await waitFor(() => expect(melding()).not.toBeNull());
+    await act(async () => fireEvent.click(knop('Reset')));
+    expect(melding()).toBeNull();
+  });
+
+  // Uit de review: een programma dat zichzelf stopt, heeft geen fout gemaakt.
+  it('sys.exit() geeft geen melding', async () => {
+    render(<CodeExercise foutUitleg={UITLEG}>{'import sys\nsys.exit()'}</CodeExercise>);
+    await wachtTotGeladen();
+    nep.volgende = {
+      stderr: [
+        'Traceback (most recent call last):',
+        '  File "<exec>", line 2, in <module>',
+        'SystemExit',
+        '',
+      ].join('\n'),
+    };
+    fireEvent.click(knop(/Uitvoeren/));
+    await screen.findByText(/SystemExit/);
+    expect(melding()).toBeNull();
+  });
+
+  it('een cursus die niet zegt waar zijn uitleg staat, heeft geen melding', async () => {
+    render(<CodeExercise>{'print(naam)'}</CodeExercise>);
+    await wachtTotGeladen();
+    nep.volgende = { stderr: FOUT };
+    fireEvent.click(knop(/Uitvoeren/));
+    await screen.findByText(/Fout op regel 2/);
+    expect(melding()).toBeNull();
+  });
+
+  // In een tabblad staan de code en de uitvoer naast elkaar in een raster,
+  // en de uitvoer houdt de eerste rij vast. Zonder deze regels kwam de
+  // melding onder het veld. De hoogte van de melding gaat van de code en de
+  // uitvoer af: het veld wordt er niet hoger van dan op het scherm past. In
+  // Chromium gemeten op 1280x720 en 1366x768.
+  it('staat in een tabblad boven de code en de uitvoer, en gaat van hun hoogte af', () => {
+    const css = readFileSync(
+      join(process.cwd(), 'packages/python-runner/src/CodeExercise/styles.module.css'),
+      'utf8',
+    );
+    const breed = css.slice(css.indexOf('@media (min-width: 997px)'));
+    expect(breed).toMatch(/\.inTab > \.fout \{\s*grid-row: 1;/);
+    expect(breed).toMatch(/\.inTab\.metFout > \.resultaat \{\s*grid-row: 2;/);
+    const bron = readFileSync(
+      join(process.cwd(), 'packages/python-runner/src/CodeExercise/index.tsx'),
+      'utf8',
+    );
+    // Uit de review: op een krap scherm (een veld van 180 tot 230 hoog) kwam
+    // de melding boven op de ondergrens van het veld, en was het hoger dan
+    // de ruimte die gemeten was. De code en de uitvoer geven daar nu verder
+    // mee, en de editor mag onder zijn gewone ondergrens.
+    expect(bron).toMatch(/Math\.max\(MIN_ONDER_MELDING, veldHoogte - meldingHoogte\)/);
+    expect(bron).toMatch(/const MIN_ONDER_MELDING = 110;/);
+    expect(bron).toMatch(/minHeight=\{Math\.min\(MIN_EDITOR, editorMax \?\? MIN_EDITOR\)\}/);
+    expect(bron).toMatch(/maxHeight: binnen,/);
   });
 });

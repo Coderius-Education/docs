@@ -2146,6 +2146,73 @@ overhoudt. Schrijf code in een les dus gewoon met vier spaties;
 `mdx-inspringing.test.ts` pint het MDX-gedrag vast voor als een upgrade het
 verandert.
 
+## Een melding boven het veld bij een fout
+
+Geeft het programma van een leerling een fout, dan staat er midden boven het
+oefenveld een melding: de regel, de fout zoals Python hem geeft, en links
+naar de uitleg van de cursus ("Fout op regel 3: NameError: name 'leeftijd' is
+not defined", "Wat betekent NameError?"). Zonder fout staat er niets. De
+opdrachtgever vroeg erom voor de speeltuin van play (december 2026: waarom
+niet midden boven een melding, alleen als er een fout is, met links naar hoe
+je de fout begrijpt en oplost) en daarna voor de python-cursus. Het onderdeel
+is `packages/shared/components/FoutMelding`; een veld geeft het de fout
+(`{ tekst, soort, regel }`) en de uitleg van zijn cursus (`FoutUitleg`: per
+soort een adres, en twee algemene links). Wat vastligt:
+
+- **De links openen in een nieuw tabblad**: de les, de code en de uitvoer
+  blijven staan.
+- **De links staan niet in de HTML van de build** (de melding is er pas bij
+  een fout), dus de linkcontrole van Docusaurus en `cross-links` zien ze
+  niet. Elke cursus legt zijn lijst in een test naast de pagina waar hij naar
+  wijst, in beide richtingen: `foutuitleg.test.ts` van python (de koppen van
+  `src/pages/hulp.mdx`, elk met een vast id) en `FoutMelding.test.tsx` van
+  play (de uitklapblokken van `src/pages/er_gaat_iets_mis.md`). Een nieuwe
+  soort fout op zo'n pagina hoort ook in de lijst.
+- **Een soort zonder eigen uitleg** (in python een AttributeError) linkt naar
+  de fouten die vaak voorkomen.
+- **De melding maakt het veld niet hoger dan op het scherm past.** In het
+  python-veld gaat zijn hoogte van de editor en de uitvoer af (`binnen` in
+  `CodeExercise`); in play van het vak van het spel, dat dan al gestopt is.
+- **Hij schuift in beeld** (`scrollIntoView`, alleen als hij er niet al
+  staat) met een `scroll-margin-top` die de navbar en de rij tabbladen
+  vrijlaat, en de fout zelf is hooguit twee regels.
+- **Andere code in het veld haalt hem weg**: een nieuwe run, Reset, een
+  bewaard programma dat opent. "Fout op regel 7" stond anders boven code
+  zonder die regel.
+- **In het python-veld staat de fout ook nog in de uitvoer** ("Fout op regel
+  3" en de fout), op de plek waar hij viel tussen wat het programma printte.
+  `foutVan` in `PyodideProvider.ts` geeft de melding dezelfde regel en
+  dezelfde fout (`onFout` van `runPython`).
+- **Hij blijft staan terwijl de leerling typt.** Die heeft de melding en de
+  links nodig terwijl hij de fout herstelt; het nummer is dat van de run,
+  net als in de uitvoer eronder.
+- **Eén woord voor de regel**: "Fout op regel 3", boven het veld, in de
+  uitvoer en in Stap voor stap. Eerst stond er boven het veld "in regel".
+- **De fout is de eerste regel zonder inspringing na de laatste
+  `Traceback`** (`foutVan`). Van onderaf zoeken naar een naam op Error of
+  Exception noemde bij een eigen fout (`class TeJong(Exception)`) de fout die
+  de leerling net had afgevangen, met een link naar de uitleg daarvan.
+- **Een programma dat zichzelf stopt** (`sys.exit()`) krijgt geen melding.
+- **Op een krap scherm geven de code en de uitvoer verder mee**
+  (`MIN_ONDER_MELDING`): met de gewone ondergrens van het veld kwam de
+  melding er bovenop.
+- **Een cursus zet hem aan** door het veld te zeggen waar zijn uitleg staat
+  (`foutUitleg` van `CodeExercise` en `PythonPlayground`; python doet dat in
+  `src/components/CodeExercise` en `src/pages/playground.tsx`). Zonder is er
+  geen melding: ctf en de IDE hebben geen pagina om naar te linken. De
+  `PyRunner` van algoritmes heeft hem nog niet.
+
+In Chromium nagespeeld op de gebouwde python-site (een NameError, een
+vergeten haakje, delen door nul, een ValueError (toen nog zonder eigen
+uitleg) en een programma van 25
+regels, op 1280×720, 1366×768 en 390×800): de melding staat boven de code,
+het paneel blijft binnen het scherm, en elk adres komt op de pagina Hulp bij
+zijn kop uit. `meet-les-tabs python --streng --klik`: 787 van de 787
+schermen passen, en na een klik op Uitvoeren 518 van de 518. Na een klik op
+Tip en Oplossing zijn vier metingen 9 pixels te lang (16f.2, 15j.2 en 15k.1);
+dat was al zo op de live site, zonder melding: met de oplossing open schuift
+de code zijwaarts en komt er een schuifbalk onder de editor bij. Voor play: zie `sites/informatica/play/CLAUDE.md`.
+
 ## Oefenvelden bewaren hun code
 
 Het oefenveld van web (`CodeEditor`), dat van python (`CodeExercise`) en

@@ -97,11 +97,21 @@ export function getPyodide(): Promise<PyodideInterface> {
   return poging;
 }
 
+/** Waar een fout op neerkomt: voor de melding boven het veld (FoutMelding). */
+export interface Fout {
+  /** De fout zelf: de laatste regel van de traceback. */
+  tekst: string;
+  /** De soort (`NameError`), of null als de regel er geen noemt. */
+  soort: string | null;
+  /** De regel in de code van de leerling, of null als die er niet bij staat. */
+  regel: number | null;
+}
+
 /**
- * Format a Python traceback into a student-friendly error message.
- * Example output: "Fout op regel 3\nNameError: naam 'x' is niet gedefinieerd"
+ * Haalt uit een traceback van Python de regel in de code van de leerling en
+ * de fout zelf. Null als er niets in staat.
  */
-export function filterTraceback(raw: string): string {
+export function foutVan(raw: string): Fout | null {
   const lines = raw.split('\n');
 
   // Extract the last line number from a <exec> frame
@@ -113,10 +123,22 @@ export function filterTraceback(raw: string): string {
     }
   }
 
+  // De fout zelf: de eerste regel zonder inspringing na de laatste
+  // "Traceback". Eerst telde alleen een regel met een naam op Error,
+  // Exception of Warning, van onderaf gezocht: bij een eigen fout
+  // (`class TeJong(Exception)`) won dan een eerdere regel, en noemde de
+  // melding de fout die de leerling net had afgevangen.
+  let errorLine = '';
+  const laatste = lines.lastIndexOf('Traceback (most recent call last):');
+  for (let i = laatste + 1; laatste >= 0 && i < lines.length; i++) {
+    if (!lines[i].trim() || /^\s/.test(lines[i])) continue;
+    errorLine = lines[i].trim();
+    break;
+  }
+
   // Extract the error line (e.g. "NameError: name 'x' is not defined")
   // It's the last non-empty line that looks like "ErrorType: message"
-  let errorLine = '';
-  for (let i = lines.length - 1; i >= 0; i--) {
+  for (let i = lines.length - 1; !errorLine && i >= 0; i--) {
     const trimmed = lines[i].trim();
     if (trimmed && /^[A-Z]\w*(Error|Exception|Warning)/.test(trimmed)) {
       errorLine = trimmed;
@@ -134,15 +156,23 @@ export function filterTraceback(raw: string): string {
     }
   }
 
-  if (!errorLine) return raw;
+  if (!errorLine) return null;
+  const soort = /^([A-Za-z_][\w.]*)(?::|$)/.exec(errorLine);
+  return {
+    tekst: errorLine,
+    soort: soort ? soort[1] : null,
+    regel: lineNumber ? Number(lineNumber) : null,
+  };
+}
 
-  const parts: string[] = [];
-  if (lineNumber) {
-    parts.push(`Fout op regel ${lineNumber}`);
-  }
-  parts.push(errorLine);
-
-  return parts.join('\n');
+/**
+ * Format a Python traceback into a student-friendly error message.
+ * Example output: "Fout op regel 3\nNameError: naam 'x' is niet gedefinieerd"
+ */
+export function filterTraceback(raw: string): string {
+  const fout = foutVan(raw);
+  if (!fout) return raw;
+  return fout.regel ? `Fout op regel ${fout.regel}\n${fout.tekst}` : fout.tekst;
 }
 
 // `input()` in de browser. Pyodide draait op de hoofdthread en input() is
@@ -251,6 +281,12 @@ _coderius_t._coderius_tekening() if hasattr(_coderius_t, '_coderius_tekening') e
 /** Voor elke run: zet `turtle` op true om `import turtle` te laten werken. */
 export interface RunOpties {
   turtle?: boolean;
+  /**
+   * Bij een fout van Python: waar hij op neerkomt (foutVan). De tekst van de
+   * fout staat ook in de uitvoer; hiermee kan een veld er een melding met
+   * uitleg boven zetten.
+   */
+  onFout?: (fout: Fout) => void;
 }
 
 export interface RunPythonStreamOptions {
@@ -414,7 +450,7 @@ export function sluitVerseMain(
 export async function runPython(
   pyodide: PyodideInterface,
   code: string,
-  { turtle }: RunOpties = {},
+  { turtle, onFout }: RunOpties = {},
 ): Promise<string> {
   pyodide.runPython(`
 import sys
@@ -463,6 +499,10 @@ sys.stderr = sys.__stderr__
   // JS-fout; zonder die terugval zag de leerling een lege uitvoer.
   const foutTekst = stderr || jsError;
   if (didError && foutTekst) {
+    const fout = foutVan(foutTekst);
+    // Een programma dat zichzelf stopt (sys.exit(), exit()) heeft geen fout
+    // gemaakt: geen melding met uitleg boven het veld.
+    if (fout && fout.soort !== 'SystemExit') onFout?.(fout);
     const filtered = filterTraceback(foutTekst);
     return (stdout ? `${stdout}\n` : '') + filtered;
   }

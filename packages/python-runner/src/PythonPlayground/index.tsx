@@ -1,3 +1,4 @@
+import FoutMelding, { type Fout, type FoutUitleg } from '@coderius/shared/components/FoutMelding';
 import MijnProgrammas from '@coderius/shared/components/MijnProgrammas';
 import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import { type Programmas, maakProgrammas } from '@coderius/shared/programmas';
@@ -45,9 +46,17 @@ export interface PythonPlaygroundProps {
    * programma's (issue 269). Zonder `site` bewaart hij niets.
    */
   site?: string;
+  /**
+   * Waar de cursus zijn foutmeldingen uitlegt. Daarmee staat er bij een fout
+   * een melding boven de speeltuin, met links naar die uitleg.
+   */
+  foutUitleg?: FoutUitleg;
 }
 
-export default function PythonPlayground({ site }: PythonPlaygroundProps = {}): React.JSX.Element {
+export default function PythonPlayground({
+  site,
+  foutUitleg,
+}: PythonPlaygroundProps = {}): React.JSX.Element {
   const [code, setCode] = useState(DEFAULT_CODE);
   const veldRef = useRef<HTMLDivElement>(null);
   const huidig = useMemo<Code>(() => ({ code }), [code]);
@@ -65,6 +74,8 @@ export default function PythonPlayground({ site }: PythonPlaygroundProps = {}): 
         ? 'Niet bewaard: deze browser slaat hier niets op (privévenster?). Download je programma als je het wilt houden.'
         : null;
   const [output, setOutput] = useState('');
+  // Waar de fout van de laatste run op neerkomt, voor de melding bovenaan.
+  const [fout, setFout] = useState<Fout | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
   const [opname, setOpname] = useState<Opname | null>(null);
@@ -118,10 +129,11 @@ export default function PythonPlayground({ site }: PythonPlaygroundProps = {}): 
     if (!pyodide) return;
     setIsRunning(true);
     setOutput('');
+    setFout(null);
     setOpname(null);
     setTekening(null);
     try {
-      const result = await runPython(pyodide, code, { turtle: true });
+      const result = await runPython(pyodide, code, { turtle: true, onFout: setFout });
       setOutput(result);
       setTekening(haalTekening(pyodide));
     } catch (err) {
@@ -137,6 +149,7 @@ export default function PythonPlayground({ site }: PythonPlaygroundProps = {}): 
     if (!pyodide) return;
     setIsRunning(true);
     setOutput('');
+    setFout(null);
     setTekening(null);
     try {
       setOpnameCode(code);
@@ -161,6 +174,8 @@ export default function PythonPlayground({ site }: PythonPlaygroundProps = {}): 
 
   return (
     <div ref={veldRef} className={styles.playground} data-zaad={bewaard.zaad || undefined}>
+      {/* Bij een fout: de regel, de fout en links naar de uitleg van de cursus. */}
+      {foutUitleg && <FoutMelding fout={fout} uitleg={foutUitleg} />}
       <div className={styles.editorSection}>
         <div className={styles.toolbar}>
           <span className={styles.label}>Python Code</span>
@@ -175,6 +190,7 @@ export default function PythonPlayground({ site }: PythonPlaygroundProps = {}): 
                 onOpen={(w) => {
                   setCode(w.code);
                   setOutput('');
+                  setFout(null);
                   setOpname(null);
                   setTekening(null);
                 }}
@@ -223,7 +239,14 @@ export default function PythonPlayground({ site }: PythonPlaygroundProps = {}): 
       <div className={styles.outputSection}>
         <div className={styles.toolbar}>
           <span className={styles.label}>Output</span>
-          <button type="button" className={styles.clearButton} onClick={() => setOutput('')}>
+          <button
+            type="button"
+            className={styles.clearButton}
+            onClick={() => {
+              setOutput('');
+              setFout(null);
+            }}
+          >
             Wissen
           </button>
         </div>

@@ -172,7 +172,7 @@ function PlaygroundInner({
 
   // Andere code in de editor (een voorbeeld, Reset, een bewaard programma,
   // de andere bibliotheek): het spel stopt, en de console en de melding van
-  // de vorige run gaan weg. De console staat er altijd; "Fout in regel 7"
+  // de vorige run gaan weg. De console staat er altijd; "Fout op regel 7"
   // stond anders boven code die die regel niet heeft.
   const nieuweCode = useCallback(() => {
     handleStop();

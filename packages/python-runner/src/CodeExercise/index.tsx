@@ -1,3 +1,4 @@
+import FoutMelding, { type Fout, type FoutUitleg } from '@coderius/shared/components/FoutMelding';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
 import {
   type Hulp,
@@ -25,6 +26,13 @@ import styles from './styles.module.css';
 const MIN_VELD = 180;
 /** Lager wordt de editor niet. */
 const MIN_EDITOR = 120;
+/**
+ * Lager worden de code en de uitvoer niet als er een melding boven staat: de
+ * werkbalk en drie regels. Op een krap scherm is het veld 180 tot 230 hoog;
+ * met MIN_VELD als ondergrens kwam de melding daar bovenop, en was het veld
+ * hoger dan de ruimte die gemeten was.
+ */
+const MIN_ONDER_MELDING = 110;
 /** De hoogte van de werkbalk, tot hij gemeten is. */
 const BALK = 40;
 /** De rand van het veld, boven en onder: die telt mee in zijn hoogte. */
@@ -34,17 +42,23 @@ function CodeExerciseInner({
   starterCode,
   aanwijzing,
   site,
+  foutUitleg,
   doel,
   hulp,
 }: {
   starterCode: string;
   aanwijzing?: string;
   site?: string;
+  foutUitleg?: FoutUitleg;
   doel?: React.ReactNode;
   hulp?: Hulp | null;
 }) {
   const [code, setCode] = useState(starterCode);
   const [output, setOutput] = useState('');
+  // Waar de fout van de laatste run op neerkomt: voor de melding boven het
+  // veld, in een cursus die zegt waar zijn uitleg staat (foutUitleg). De
+  // tekst van de fout staat ook in de uitvoer, op de plek waar hij viel.
+  const [fout, setFout] = useState<Fout | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
   const [opname, setOpname] = useState<Opname | null>(null);
@@ -100,7 +114,27 @@ function CodeExerciseInner({
     }
     bewaard.wis();
     setCode(starterCode);
+    // De melding van de vorige run gaat over code die er niet meer staat.
+    setFout(null);
   }, [site, code, starterCode, bewaard.wis]);
+  // De melding bij een fout staat boven de code en de uitvoer. In een
+  // tabblad gaat zijn hoogte van de editor en de uitvoer af: het veld wordt
+  // er niet hoger van dan op het scherm past. Gemeten voor het beeld er
+  // staat, anders is het veld een beeld lang te hoog.
+  const meldingRef = useRef<HTMLDivElement>(null);
+  const [meldingHoogte, setMeldingHoogte] = useState(0);
+  const heeftMelding = !!fout && !!foutUitleg;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: de melding komt en gaat met de fout; het effect leest alleen de ref
+  useLayoutEffect(() => {
+    const el = meldingRef.current;
+    if (!el) return setMeldingHoogte(0);
+    const meet = () => setMeldingHoogte(el.offsetHeight);
+    meet();
+    if (typeof ResizeObserver === 'undefined') return;
+    const kijker = new ResizeObserver(meet);
+    kijker.observe(el);
+    return () => kijker.disconnect();
+  }, [heeftMelding]);
   const [veldHoogte, setVeldHoogte] = useState<number | null>(null);
   const [veldBreedte, setVeldBreedte] = useState<number | null>(null);
   const stapt = opname !== null;
@@ -141,8 +175,11 @@ function CodeExerciseInner({
     const hoogte = kolomRef.current?.offsetHeight ?? 0;
     if (hoogte > kolomMin) setKolomMin(hoogte);
   });
-  const editorMax =
-    veldHoogte === null ? undefined : veldHoogte - (balkRef.current?.offsetHeight ?? BALK);
+  // Wat er in een tabblad voor de code en de uitvoer is: het veld, zonder
+  // de melding bij een fout.
+  const binnen =
+    veldHoogte === null ? null : Math.max(MIN_ONDER_MELDING, veldHoogte - meldingHoogte);
+  const editorMax = binnen === null ? undefined : binnen - (balkRef.current?.offsetHeight ?? BALK);
   // Met de tip of de oplossing open krijgt die kolom de breedte die zijn
   // langste regel code nodig heeft, minstens de helft van het veld: de code
   // van de leerling levert in. Anders was het eind van een regel afgesneden.
@@ -202,11 +239,12 @@ function CodeExerciseInner({
     setIsRunning(true);
     setWeergave('uitvoer');
     setOutput('');
+    setFout(null);
     setOpname(null);
     setTekening(null);
     try {
       const { haalTekening, runPython } = await import('../PyodideProvider');
-      const result = await runPython(pyodide, code, { turtle: true });
+      const result = await runPython(pyodide, code, { turtle: true, onFout: setFout });
       setOutput(result);
       setTekening(haalTekening(pyodide));
     } catch (err) {
@@ -223,6 +261,7 @@ function CodeExerciseInner({
     setIsRunning(true);
     setWeergave('uitvoer');
     setOutput('');
+    setFout(null);
     setTekening(null);
     try {
       const { tracePython } = await import('../PyodideProvider');
@@ -314,6 +353,7 @@ function CodeExerciseInner({
         // pixels te lang, met de code er twee keer.
         stapper !== undefined && styles.staptInTab,
         hulpKolom !== null && styles.naastHulp,
+        heeftMelding && styles.metFout,
       ]
         .filter(Boolean)
         .join(' ')}
@@ -323,6 +363,11 @@ function CodeExerciseInner({
           : ({ '--hulp-breedte': `${hulpKolom}px` } as React.CSSProperties)
       }
     >
+      {/* Bij een fout: de regel, de fout en links naar de uitleg van de
+          cursus, boven de code en de uitvoer. */}
+      {foutUitleg && (
+        <FoutMelding fout={fout} uitleg={foutUitleg} vakRef={meldingRef} className={styles.fout} />
+      )}
       {/* Op een smal scherm staat het doel boven de code: onder een startcode
           van dertig regels zag de leerling pas na het scrollen wat hij moest
           maken. Op een breed scherm staat het in de uitvoerkolom (hieronder). */}
@@ -376,7 +421,9 @@ function CodeExerciseInner({
           // eroverheen komen.
           disabled={isLoading || !bewaard.geladen}
           placeholder={aanwijzing ?? 'Schrijf hier je code'}
-          minHeight={MIN_EDITOR}
+          // Met een melding boven het veld kan de editor op een krap scherm
+          // lager zijn dan zijn gewone ondergrens.
+          minHeight={Math.min(MIN_EDITOR, editorMax ?? MIN_EDITOR)}
           maxHeight={editorMax}
           // Naast de tip of de oplossing is de code smaller. Een regel die
           // dan niet past, schuift: afgebroken telde de kantlijn hem als
@@ -398,12 +445,12 @@ function CodeExerciseInner({
         ref={kolomRef}
         className={`${styles.resultaat}${doel && tekening ? ` ${styles.vergelijk}` : ''}`}
         style={
-          veldHoogte === null
+          binnen === null
             ? undefined
             : ({
-                maxHeight: veldHoogte,
-                minHeight: kolomMin || undefined,
-                '--veld-hoogte': `${veldHoogte}px`,
+                maxHeight: binnen,
+                minHeight: Math.min(kolomMin, binnen) || undefined,
+                '--veld-hoogte': `${binnen}px`,
               } as React.CSSProperties)
         }
       >
@@ -448,8 +495,15 @@ function CodeExerciseInner({
 export default function CodeExercise({
   children,
   site,
+  foutUitleg,
 }: {
   children: string;
+  /**
+   * Waar de cursus zijn foutmeldingen uitlegt. Daarmee staat er bij een fout
+   * een melding boven het veld, met links naar die uitleg; zonder staat de
+   * fout alleen in de uitvoer.
+   */
+  foutUitleg?: FoutUitleg;
   /**
    * Het registry-id van de cursus ('python'). Daarmee bewaart het veld de
    * code van de leerling in deze browser; zonder bewaart het niets.
@@ -485,6 +539,7 @@ export default function CodeExercise({
           starterCode={code}
           aanwijzing={aanwijzing}
           site={site}
+          foutUitleg={foutUitleg}
           doel={doel}
           hulp={hulp}
         />

@@ -368,18 +368,18 @@ describe('een foutmelding in de console', () => {
   // vindt een leerling die niet weet dat hij daar moet kijken niet.
   it('bij een fout staat boven het veld de regel, de fout en de uitleg', () => {
     const { container } = render(<InTab />);
-    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    expect(container.querySelector('[data-fout-melding]')).toBeNull();
     fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
     act(() => gestart[0].listeners.onStdout('hoi\n'));
     // Gewone uitvoer geeft geen melding.
-    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    expect(container.querySelector('[data-fout-melding]')).toBeNull();
     act(() => {
       for (const regel of LOG) gestart[0].listeners.onStderr(`${regel}\n`);
     });
-    const melding = container.querySelector('[data-play-fout]') as HTMLElement;
+    const melding = container.querySelector('[data-fout-melding]') as HTMLElement;
     expect(melding.getAttribute('role')).toBe('alert');
     expect(melding.textContent).toContain(
-      "Fout in regel 1: NameError: name 'snelheid' is not defined",
+      "Fout op regel 1: NameError: name 'snelheid' is not defined",
     );
     const links = Array.from(melding.querySelectorAll('a')).map((a) => [
       a.textContent,
@@ -396,7 +396,7 @@ describe('een foutmelding in de console', () => {
 
     // Een nieuwe run haalt hem weg.
     fireEvent.click(knop(container, /Opnieuw spelen/) as HTMLButtonElement);
-    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    expect(container.querySelector('[data-fout-melding]')).toBeNull();
   });
 
   // Uit de review: na Reset stond de melding van de vorige run boven de
@@ -409,10 +409,10 @@ describe('een foutmelding in de console', () => {
     act(() => {
       for (const regel of LOG) gestart[0].listeners.onStderr(`${regel}\n`);
     });
-    expect(container.querySelector('[data-play-fout]')).not.toBeNull();
+    expect(container.querySelector('[data-fout-melding]')).not.toBeNull();
     zeker = true;
     await act(async () => fireEvent.click(knop(container, /^Reset$/) as HTMLButtonElement));
-    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    expect(container.querySelector('[data-fout-melding]')).toBeNull();
     expect(container.querySelector('[data-console-fout]')).toBeNull();
   });
 

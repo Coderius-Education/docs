@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterTraceback } from './PyodideProvider';
+import { filterTraceback, foutVan } from './PyodideProvider';
 
 // filterTraceback maakt van een Pyodide-traceback de foutmelding die de
 // leerling ziet: "Fout op regel N" plus de laatste foutregel. Pyodide zet zijn
@@ -96,5 +96,83 @@ describe('filterTraceback', () => {
 
   it('geeft een lege invoer ongewijzigd terug', () => {
     expect(filterTraceback('')).toBe('');
+  });
+});
+
+// Voor de melding boven het veld (FoutMelding): dezelfde regel en dezelfde
+// fout als in de uitvoer, en de soort erbij voor de link naar de uitleg.
+describe('foutVan', () => {
+  it('geeft de fout, zijn soort en de regel in de code van de leerling', () => {
+    const raw = traceback(
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 5, in <module>',
+      '  File "<exec>", line 2, in deel',
+      'ZeroDivisionError: division by zero',
+    );
+    expect(foutVan(raw)).toEqual({
+      tekst: 'ZeroDivisionError: division by zero',
+      soort: 'ZeroDivisionError',
+      regel: 2,
+    });
+  });
+
+  it('een fout zonder tekst erachter heeft ook een soort', () => {
+    const raw = traceback(
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 3, in <module>',
+      'RecursionError',
+    );
+    expect(foutVan(raw)).toEqual({ tekst: 'RecursionError', soort: 'RecursionError', regel: 3 });
+  });
+
+  it('zonder regel in de code van de leerling is de regel null', () => {
+    expect(foutVan('PythonError: iets ging mis')).toEqual({
+      tekst: 'PythonError: iets ging mis',
+      soort: 'PythonError',
+      regel: null,
+    });
+  });
+
+  // Uit de review: de melding boven het veld noemde de fout die de leerling
+  // net had afgevangen, met een link naar de uitleg daarvan.
+  it('bij een fout tijdens het afhandelen van een andere telt de laatste', () => {
+    const raw = traceback(
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 4, in <module>',
+      "ValueError: invalid literal for int() with base 10: 'x'",
+      '',
+      'During handling of the above exception, another exception occurred:',
+      '',
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 6, in <module>',
+      'TeJong: geen getal',
+    );
+    expect(foutVan(raw)).toEqual({ tekst: 'TeJong: geen getal', soort: 'TeJong', regel: 6 });
+    expect(filterTraceback(raw)).toBe('Fout op regel 6\nTeJong: geen getal');
+  });
+
+  it('een fout met een tekst van meer regels: de eerste regel is de fout', () => {
+    const raw = traceback(
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 1, in <module>',
+      'ValueError: eerste regel',
+      'tweede',
+    );
+    expect(foutVan(raw)).toMatchObject({ tekst: 'ValueError: eerste regel', soort: 'ValueError' });
+  });
+
+  it('een lege melding is geen fout', () => {
+    expect(foutVan('')).toBeNull();
+    expect(foutVan('\n  \n')).toBeNull();
+  });
+
+  it('zegt hetzelfde als de tekst in de uitvoer', () => {
+    const raw = traceback(
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 2, in <module>',
+      "NameError: name 'x' is not defined",
+    );
+    const fout = foutVan(raw);
+    expect(filterTraceback(raw)).toBe(`Fout op regel ${fout?.regel}\n${fout?.tekst}`);
   });
 });
