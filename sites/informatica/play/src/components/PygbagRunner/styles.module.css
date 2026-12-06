@@ -208,9 +208,11 @@
   display: none;
 }
 
-/* De console staat op een smal scherm onder het spel, en is er pas als het
-   spel loopt: ervoor was het een lege balk onder de knoppen. */
-.inTab:not(.loopt) .consolePanel {
+/* De console staat op een smal scherm onder het spel. Zonder spel en zonder
+   tekst is hij er niet: dat was een lege balk onder de knoppen. Staat er
+   iets in, dan blijft hij: start het spel niet (Pyodide laadt niet op dit
+   netwerk), dan stopt het veld meteen weer, en stond de reden nergens. */
+.inTab:not(.loopt) .consolePanel[data-console-leeg] {
   display: none;
 }
 
@@ -328,7 +330,7 @@
      even hoog. Ook bij een fout: een melding in het kort is vier of vijf
      regels, en waar hij op neerkomt staat boven het veld (FoutMelding). */
   .inTab .consolePanel,
-  .inTab:not(.loopt) .consolePanel,
+  .inTab:not(.loopt) .consolePanel[data-console-leeg],
   .inTab .consoleFout {
     display: block;
     grid-column: 1;

@@ -8,8 +8,12 @@
 }
 
 /* Rechtsboven in de console, naast de eerste regels: zo kost de knop geen
-   regel in een vak dat er maar een paar heeft. */
+   regel in een vak dat er maar een paar heeft. Hij blijft bovenaan staan als
+   de console schuift: die schuift bij een fout naar het begin van de
+   melding, en met een regel uitvoer erboven was de knop dan uit beeld. */
 .knop {
+  position: sticky;
+  top: 0;
   float: right;
   margin: 0 0 2px 8px;
   padding: 0 6px;

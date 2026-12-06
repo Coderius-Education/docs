@@ -14,9 +14,19 @@ export default function SpelConsole({ inhoud, className }) {
   // De hele melding, voor wie hem wil zien. Een nieuwe run begint weer kort.
   const [heel, setHeel] = useState(false);
   const leeg = inhoud.regels.length === 0;
+  // Een nieuwe run: wat er stond, is niet meer het begin van wat er staat.
+  // Leeg is niet genoeg: speelt de oplossing, dan begint de console met de
+  // regel die dat zegt.
+  const vorige = useRef(inhoud.heel);
   useEffect(() => {
-    if (leeg) setHeel(false);
-  }, [leeg]);
+    const was = vorige.current;
+    vorige.current = inhoud.heel;
+    const nu = inhoud.heel;
+    const gaatVerder =
+      nu.length >= was.length &&
+      was.every((regel, i) => regel.isError === nu[i].isError && nu[i].text.startsWith(regel.text));
+    if (!gaatVerder || nu.length === 0) setHeel(false);
+  }, [inhoud.heel]);
 
   const regels = heel ? inhoud.heel : inhoud.regels;
   // Nieuwe uitvoer onderaan in beeld; bij een fout het begin van de melding:
@@ -32,7 +42,12 @@ export default function SpelConsole({ inhoud, className }) {
   }, [regels, inhoud.fout]);
 
   return (
-    <div ref={vak} className={className} data-console-fout={inhoud.fout ? '' : undefined}>
+    <div
+      ref={vak}
+      className={className}
+      data-console-fout={inhoud.fout ? '' : undefined}
+      data-console-leeg={leeg ? '' : undefined}
+    >
       {inhoud.ingekort && (
         <button type="button" className={styles.knop} onClick={() => setHeel((was) => !was)}>
           {heel ? 'Korte melding' : 'Hele melding'}

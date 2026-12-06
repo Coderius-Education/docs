@@ -2,7 +2,7 @@
  * Waar de uitleg van een soort fout staat: de pagina "Ik krijg een
  * foutmelding" (src/pages/er_gaat_iets_mis.md), met per soort een
  * uitklapblok. De melding boven het veld (FoutMelding.jsx) linkt ernaartoe;
- * `foutuitleg.test.ts` eist dat elk blok bestaat en over die soort gaat.
+ * `FoutMelding.test.tsx` eist dat elk blok bestaat en over die soort gaat.
  */
 export const PAGINA = '/er_gaat_iets_mis';
 

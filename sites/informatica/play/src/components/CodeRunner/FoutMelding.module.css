@@ -8,11 +8,23 @@
   font-size: 0.85rem;
   line-height: 1.4;
   text-align: center;
+  /* Schuift de melding in beeld (een telefoon), dan komt hij onder de navbar
+     en de rij tabbladen uit, niet erachter: dezelfde maat als een kop in een
+     tabblad (LesTabs). */
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 6.5rem);
 }
 
+/* Hooguit twee regels: een fout met een hele lijst in zijn tekst maakte de
+   melding anders hoger dan het vak van het spel. De hele tekst staat in de
+   console. */
 .kop {
+  display: -webkit-box;
   margin: 0;
+  overflow: hidden;
   font-weight: 600;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 /* De fout zelf, zoals Python hem geeft. Hij breekt af waar het moet: een

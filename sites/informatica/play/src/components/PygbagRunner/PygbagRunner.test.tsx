@@ -399,6 +399,23 @@ describe('een foutmelding in de console', () => {
     expect(container.querySelector('[data-play-fout]')).toBeNull();
   });
 
+  // Uit de review: na Reset stond de melding van de vorige run boven de
+  // startcode, die die regel niet heeft.
+  it('Reset haalt de melding en de console van de vorige run weg', async () => {
+    const { container } = render(<InTab />);
+    const editor = container.querySelector('textarea') as HTMLTextAreaElement;
+    fireEvent.change(editor, { target: { value: 'print(scor)' } });
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    act(() => {
+      for (const regel of LOG) gestart[0].listeners.onStderr(`${regel}\n`);
+    });
+    expect(container.querySelector('[data-play-fout]')).not.toBeNull();
+    zeker = true;
+    await act(async () => fireEvent.click(knop(container, /^Reset$/) as HTMLButtonElement));
+    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    expect(container.querySelector('[data-console-fout]')).toBeNull();
+  });
+
   // Het veld rekent zijn hoogte uit wat er om het vak van het spel heen
   // staat. De melding gaat op een breed scherm van dat vak af; telde hij ook
   // mee als "eromheen", dan ging hij er twee keer af. In Chromium gemeten op
@@ -411,7 +428,7 @@ describe('een foutmelding in de console', () => {
     expect(bron).toMatch(
       /const rond =\s*veld\.offsetHeight -\s*kolom\.querySelector\('\[data-play-spel\]'\)\.offsetHeight -\s*\(meldingRef\.current\?\.offsetHeight \?\? 0\);/,
     );
-    expect(bron).toMatch(/veldBreedte > 0 \? spel - meldingHoogte :/);
+    expect(bron).toMatch(/veldBreedte > 0\s*\? Math\.max\(0, spel - meldingHoogte\)/);
   });
 
   it('het spelvenster volgt het hele vak van het spel, ook bij een fout', () => {

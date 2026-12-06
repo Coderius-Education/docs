@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GESTOPT, kortConsole, kortMelding } from './foutmelding';
+import { GESTOPT, kortConsole, kortMelding, samenvatting } from './foutmelding';
 import gevangen from './foutmelding.gevangen.json';
+import { ensureAsync, rewriteTraceback } from './puur';
 
 // De console van de speeltuin liet van een fout de hele traceback zien: tien
 // regels voor een NameError op het hoofdniveau, eenentwintig voor een
@@ -186,5 +187,84 @@ describe('de regels van de console', () => {
   it('een fout op het hoofdniveau is wel een fout', () => {
     const c = kortConsole([{ text: G.hoofdniveau.tekst, isError: true }], G.hoofdniveau.code);
     expect(c.fout).toBe(true);
+  });
+});
+
+// Uit de review van de PR: twee meldingen waar de korte vorm niet klopte.
+// Niet gevangen in de browser: opgebouwd in de vorm die Python ze geeft.
+describe('wat de korte vorm eerst liet staan', () => {
+  it('een functie die zichzelf blijft aanroepen: geen stappen door play', () => {
+    const tekst = [
+      'Traceback (most recent call last):',
+      '  File "/lib/python313.zip/_pyodide/_base.py", line 597, in eval_code_async',
+      '    await CodeRunner(',
+      '  File "<jouw_code>", line 7, in <module>',
+      '  File "<jouw_code>", line 5, in f',
+      '  File "<jouw_code>", line 5, in f',
+      '  [Previous line repeated 980 more times]',
+      '  File "<jouw_code>", line 4, in f',
+      '  File "/home/pyodide/play/api/generators.py", line 50, in new_box',
+      '    return Box(',
+      'RecursionError: maximum recursion depth exceeded',
+      '',
+    ].join('\n');
+    const code = 'import play\n\ndef f():\n    play.new_box()\n    f()\n\nf()\n';
+    const { tekst: kort } = kortMelding(tekst, code);
+    expect(kort).toBe(
+      [
+        'Traceback (most recent call last):',
+        '  File "<jouw_code>", line 7, in <module>',
+        '    f()',
+        '  File "<jouw_code>", line 5, in f',
+        '    f()',
+        '  File "<jouw_code>", line 5, in f',
+        '    f()',
+        '  [Previous line repeated 980 more times]',
+        '  File "<jouw_code>", line 4, in f',
+        '    play.new_box()',
+        'RecursionError: maximum recursion depth exceeded',
+        '',
+      ].join('\n'),
+    );
+    expect(kort).not.toContain('generators.py');
+    expect(samenvatting(kort)).toEqual({
+      tekst: 'RecursionError: maximum recursion depth exceeded',
+      soort: 'RecursionError',
+      regel: 4,
+    });
+  });
+
+  // Bij pygame-ce zet de speeltuin de code in een functie en roept die aan
+  // (ensureAsync). Die aanroep staat voorbij het eind van de code van de
+  // leerling: "line 6" in een programma van vier regels.
+  it('pygame-ce: geen stap voor een regel die de leerling niet schreef', () => {
+    const code = [
+      'import pygame',
+      'pygame.init()',
+      'scherm = pygame.display.set_mode((400, 300))',
+      'print(scor)',
+    ].join('\n');
+    const omhuld = ensureAsync(code);
+    const aanroep = omhuld.code.split('\n').indexOf('await main()') + 1;
+    const fout = omhuld.code.split('\n').indexOf('    print(scor)') + 1;
+    const ruw = [
+      'Traceback (most recent call last):',
+      `  File "<jouw_code>", line ${aanroep}, in <module>`,
+      `  File "<jouw_code>", line ${fout}, in main`,
+      "NameError: name 'scor' is not defined",
+      '',
+    ].join('\n');
+    const melding = rewriteTraceback(ruw, omhuld.lineOffset, omhuld.ingevoegd);
+    // Zo komt hij binnen: de aanroep op een regel die er niet is.
+    expect(melding).toContain('line 6, in <module>');
+    expect(kortMelding(melding, code).tekst).toBe(
+      [
+        'Traceback (most recent call last):',
+        '  File "<jouw_code>", line 4, in main',
+        '    print(scor)',
+        "NameError: name 'scor' is not defined",
+        '',
+      ].join('\n'),
+    );
   });
 });

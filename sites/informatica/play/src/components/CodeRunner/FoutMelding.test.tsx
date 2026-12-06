@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import type React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openBlok } from '../OpenBijHash';
 import FoutMelding from './FoutMelding';
+import SpelConsole from './SpelConsole';
 import { kortConsole, samenvatting } from './foutmelding';
 import { LEZEN, PAGINA, UITLEG, VEELGEMAAKT } from './foutuitleg';
 
@@ -209,6 +210,79 @@ describe('de uitleg waar de melding naar linkt', () => {
   });
 });
 
+// Uit de review van de PR.
+describe('de melding en de console houden zich aan het veld', () => {
+  const opmaak = lees('src/components/CodeRunner/FoutMelding.module.css');
+  const console_ = lees('src/components/CodeRunner/SpelConsole.module.css');
+
+  // Op een telefoon schuift de melding in beeld. Zonder deze maat kwam hij
+  // bovenaan het venster, achter de navbar en de rij tabbladen.
+  it('de melding komt onder de navbar en de rij tabbladen uit', () => {
+    expect(opmaak).toMatch(
+      /\.melding \{[^}]*scroll-margin-top: calc\(var\(--ifm-navbar-height\) \+ 6\.5rem\);/,
+    );
+  });
+
+  // Een fout met een hele lijst in zijn tekst maakte de melding hoger dan het
+  // vak van het spel, en dan was het veld niet meer even hoog.
+  it('de fout in de melding is hooguit twee regels, en het vak wordt niet negatief', () => {
+    expect(opmaak).toMatch(/\.kop \{[^}]*-webkit-line-clamp: 2;/);
+    expect(lees('src/components/PygbagRunner/index.jsx')).toMatch(
+      /Math\.max\(0, spel - meldingHoogte\)/,
+    );
+  });
+
+  // De console schuift bij een fout naar het begin van de melding. Met een
+  // regel uitvoer erboven (of "Dit is de oplossing van de les") schoof de
+  // knop Hele melding dan uit beeld.
+  it('de knop Hele melding blijft bovenaan staan als de console schuift', () => {
+    expect(console_).toMatch(/\.knop \{[^}]*position: sticky;\s*top: 0;/);
+  });
+
+  // Start het spel niet (Pyodide laadt niet), dan stopt het veld meteen weer.
+  // Op een smal scherm was de console er alleen zolang het spel liep: de
+  // reden stond nergens.
+  it('op een smal scherm blijft een console met tekst staan zonder spel', () => {
+    const veld = lees('src/components/PygbagRunner/styles.module.css');
+    const smal = veld.slice(0, veld.indexOf('@media (min-width: 997px)'));
+    expect(smal).toMatch(
+      /\.inTab:not\(\.loopt\) \.consolePanel\[data-console-leeg\] \{\s*display: none;/,
+    );
+    expect(smal).not.toMatch(/\.inTab:not\(\.loopt\) \.consolePanel \{/);
+    const leeg = render(<SpelConsole inhoud={kortConsole([])} />);
+    expect(leeg.container.querySelector('[data-console-leeg]')).not.toBeNull();
+    leeg.unmount();
+    const vol = render(
+      <SpelConsole inhoud={kortConsole([{ text: 'Pyodide laadt niet\n', isError: true }])} />,
+    );
+    expect(vol.container.querySelector('[data-console-leeg]')).toBeNull();
+  });
+
+  it('een nieuwe run begint met de korte melding, ook als de oplossing speelt', () => {
+    const fout = [
+      { text: 'Traceback (most recent call last):\n', isError: true },
+      {
+        text: '  File "/lib/python313.zip/_pyodide/_base.py", line 597, in eval_code_async\n',
+        isError: true,
+      },
+      { text: '  File "<jouw_code>", line 1, in <module>\n', isError: true },
+      { text: "NameError: name 'scor' is not defined\n", isError: true },
+    ];
+    const { container, rerender } = render(
+      <SpelConsole inhoud={kortConsole(fout, 'print(scor)')} />,
+    );
+    const knop = () => container.querySelector('button') as HTMLButtonElement;
+    fireEvent.click(knop());
+    expect(knop().textContent).toBe('Korte melding');
+    // De oplossing speelt: de console begint met één regel, niet leeg.
+    const oplossing = [{ text: 'Dit is de oplossing van de les\n', isError: false }];
+    rerender(<SpelConsole inhoud={kortConsole(oplossing)} />);
+    rerender(<SpelConsole inhoud={kortConsole([...oplossing, ...fout], 'print(scor)')} />);
+    expect(knop().textContent).toBe('Hele melding');
+    expect(container.textContent).not.toContain('_pyodide');
+  });
+});
+
 describe('de losse speeltuin', () => {
   const bron = lees('src/pages/speeltuin.tsx');
 
@@ -226,6 +300,18 @@ describe('de losse speeltuin', () => {
     expect(editor).not.toContain('isRunning');
     const spel = bron.slice(bron.indexOf('className={styles.outputPanel}'));
     expect(spel).not.toContain('<SpelConsole');
+  });
+
+  // De console staat er altijd. Na een voorbeeld, Reset, een bewaard
+  // programma of de andere bibliotheek stond "Fout in regel 7" boven code
+  // die die regel niet heeft.
+  it('andere code in de editor haalt de melding van de vorige run weg', () => {
+    const wis =
+      /const nieuweCode = useCallback\(\(\) => \{\s*handleStop\(\);\s*setConsoleLines\(\[\]\);/;
+    expect(bron).toMatch(wis);
+    expect(bron.match(/nieuweCode\(\);/g)?.length).toBe(4);
+    // Stop zelf laat de melding staan: de code is dezelfde.
+    expect(bron.match(/handleStop\(\);/g)?.length).toBe(1);
   });
 
   it('de melding staat boven de code en het spel', () => {

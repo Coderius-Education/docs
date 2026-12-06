@@ -170,6 +170,15 @@ function PlaygroundInner({
     setIsRunning(false);
   }, [shared, ownerId]);
 
+  // Andere code in de editor (een voorbeeld, Reset, een bewaard programma,
+  // de andere bibliotheek): het spel stopt, en de console en de melding van
+  // de vorige run gaan weg. De console staat er altijd; "Fout in regel 7"
+  // stond anders boven code die die regel niet heeft.
+  const nieuweCode = useCallback(() => {
+    handleStop();
+    setConsoleLines([]);
+  }, [handleStop]);
+
   // Fire requestRun only after the slot is in the DOM.
   useEffect(() => {
     if (!isRunning || !pendingRunRef.current || !slotRef.current || !shared) return;
@@ -224,7 +233,7 @@ function PlaygroundInner({
       return;
     setCode(preset.code);
     setMode(preset.mode);
-    handleStop();
+    nieuweCode();
   }
 
   async function handleReset() {
@@ -244,7 +253,7 @@ function PlaygroundInner({
       return;
     bewaard.wis();
     setCode(standaardCode(mode));
-    handleStop();
+    nieuweCode();
   }
 
   // De twee knoppen bij een gedeelde link. Wat je aan de code uit de link
@@ -313,7 +322,7 @@ function PlaygroundInner({
             ]}
             onKies={(nieuw) => {
               setMode(nieuw);
-              handleStop();
+              nieuweCode();
             }}
             className={styles.modeSelect}
           />
@@ -329,7 +338,7 @@ function PlaygroundInner({
             onOpen={(werk) => {
               setCode(werk.code);
               setMode(werk.modus);
-              handleStop();
+              nieuweCode();
             }}
             className={styles.presetsButton}
           />

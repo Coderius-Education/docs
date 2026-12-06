@@ -245,6 +245,8 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
     if (!zeker) return;
     bewaard.wis();
     setEditableCode(code);
+    // De melding van de vorige run gaat over code die er niet meer staat.
+    setConsoleLines([]);
   }
 
   /** Speelt code af in het vak van dit veld: die van de leerling, of de oplossing. */
@@ -429,7 +431,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   // melding van het vak van het spel af; op een smal scherm staat het spel
   // onder de code en wordt het veld zoveel hoger.
   const vakHoogte =
-    spel != null && veldBreedte > 0 ? spel - meldingHoogte : (spel ?? displayHeight);
+    spel != null && veldBreedte > 0 ? Math.max(0, spel - meldingHoogte) : (spel ?? displayHeight);
 
   if (inTab) {
     // Code en spel staan allebei in de pagina; de opmaak zet ze op een breed

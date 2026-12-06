@@ -95,11 +95,23 @@ export function kortMelding(tekst, code = '') {
       const stap = STAP.exec(regel);
       if (stap) {
         sluitStap();
-        stapEigen = stap[1] === EIGEN_BESTAND;
+        // Een regel voorbij het eind van de code is niet van de leerling:
+        // bij pygame-ce staat daar de aanroep die de speeltuin toevoegt.
+        stapEigen = stap[1] === EIGEN_BESTAND && (!code || Number(stap[2]) <= bron.length);
         if (stapEigen) {
           uit.push(regel);
           const regelCode = bron[Number(stap[2]) - 1]?.trim();
           codeBij = regelCode || null;
+        }
+        continue;
+      }
+      // "[Previous line repeated 980 more times]", bij een functie die
+      // zichzelf blijft aanroepen: hoort bij de stap erboven. Als fout
+      // gelezen, kwam elke stap door de bestanden van play erna in beeld.
+      if (/^ {2}\[Previous line repeated /.test(regel)) {
+        if (stapEigen) {
+          sluitStap();
+          uit.push(regel);
         }
         continue;
       }
