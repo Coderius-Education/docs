@@ -325,21 +325,15 @@
      stond de melding naast de code waar hij over gaat. Hij is er al voordat
      het spel iets schrijft, één regel hoog, en groeit mee tot vier regels;
      wat hij neemt, gaat van de code af (de rij erboven), dus het veld blijft
-     even hoog. */
+     even hoog. Ook bij een fout: een melding in het kort is vier of vijf
+     regels, en waar hij op neerkomt staat boven het veld (FoutMelding). */
   .inTab .consolePanel,
-  .inTab:not(.loopt) .consolePanel {
+  .inTab:not(.loopt) .consolePanel,
+  .inTab .consoleFout {
     display: block;
     grid-column: 1;
     grid-row: 2;
     max-height: calc(5.8em + 9px);
-  }
-
-  /* Een foutmelding in het kort is vijf of zes regels. Hij krijgt die
-     ruimte, maar niet meer dan een kleine helft van het veld: van de code
-     blijft dan nog iets staan. */
-  .inTab .consoleFout,
-  .inTab:not(.loopt) .consoleFout {
-    max-height: min(calc(8.7em + 9px), calc(var(--play-spel-hoogte, 300px) * 0.45));
   }
 }
 

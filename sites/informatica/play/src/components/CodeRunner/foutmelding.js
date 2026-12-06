@@ -126,20 +126,59 @@ export function kortMelding(tekst, code = '') {
 }
 
 /**
+ * Waar een melding in het kort op neerkomt: de fout zelf (de laatste regel
+ * van de traceback), zijn soort, en de regel in de code van de leerling. Voor
+ * de melding boven het veld (FoutMelding.jsx), die zegt waar het misging en
+ * naar de uitleg van die soort fout linkt.
+ *
+ * @param {string} kort De melding in het kort (`kortMelding(...).tekst`).
+ * @returns {{ tekst: string, soort: string | null, regel: number | null } | null}
+ *   Null als er geen traceback in staat.
+ */
+export function samenvatting(kort) {
+  let uit = null;
+  let inTraceback = false;
+  let regel = null;
+  for (const r of String(kort).split('\n')) {
+    if (r === TRACEBACK) {
+      inTraceback = true;
+      regel = null;
+      continue;
+    }
+    if (!inTraceback) continue;
+    const stap = STAP.exec(r);
+    // De laatste stap in de code van de leerling: daar ging het mis.
+    if (stap) {
+      if (stap[1] === EIGEN_BESTAND) regel = Number(stap[2]);
+      continue;
+    }
+    if (/^ /.test(r) || r === '') continue;
+    // De fout zelf. Bij een fout tijdens het afhandelen van een andere
+    // volgt er nog een traceback: de laatste telt.
+    const soort = /^([A-Za-z_][\w.]*)(?::|$)/.exec(r);
+    uit = { tekst: r, soort: soort ? soort[1] : null, regel };
+    inTraceback = false;
+  }
+  return uit;
+}
+
+/**
  * De regels van de console, met elke foutmelding ingekort. Een melding komt
  * regel voor regel binnen: opeenvolgende foutregels zijn samen één melding.
  *
  * @param {{ text: string, isError: boolean }[]} regels
  * @param {string} [code]
- * @returns {{ regels: { text: string, isError: boolean }[], heel: { text: string, isError: boolean }[], ingekort: boolean, fout: boolean }}
+ * @returns {{ regels: { text: string, isError: boolean }[], heel: { text: string, isError: boolean }[], ingekort: boolean, fout: boolean, laatste: ReturnType<typeof samenvatting> }}
  *   `fout`: er staat een melding met een traceback, of een fout waarna het
- *   spel stopte; dan krijgt de console meer ruimte.
+ *   spel stopte. `laatste`: waar de laatste fout op neerkomt (samenvatting),
+ *   voor de melding boven het veld.
  */
 export function kortConsole(regels, code = '') {
   const kort = [];
   const heel = [];
   let ingekort = false;
   let fout = false;
+  let laatste = null;
   let blok = null;
   const sluit = () => {
     if (blok === null) return;
@@ -148,6 +187,7 @@ export function kortConsole(regels, code = '') {
     heel.push({ text: m.heel, isError: true });
     ingekort = ingekort || m.tekst !== m.heel;
     fout = fout || m.gestopt || m.heel.includes(TRACEBACK);
+    laatste = samenvatting(m.tekst) ?? laatste;
     blok = null;
   };
   for (const regel of regels) {
@@ -160,5 +200,5 @@ export function kortConsole(regels, code = '') {
     heel.push(regel);
   }
   sluit();
-  return { regels: kort, heel, ingekort, fout };
+  return { regels: kort, heel, ingekort, fout, laatste };
 }

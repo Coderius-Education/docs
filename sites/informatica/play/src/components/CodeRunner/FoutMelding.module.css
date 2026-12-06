@@ -1,0 +1,46 @@
+/* De melding boven een veld bij een fout: midden boven, over de hele breedte.
+   De kleuren van Infima voor een fout, in licht en donker elk hun eigen paar. */
+.melding {
+  padding: 5px 12px 6px;
+  border-bottom: 2px solid var(--ifm-color-danger-dark);
+  background: var(--ifm-color-danger-contrast-background);
+  color: var(--ifm-color-danger-contrast-foreground);
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.kop {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* De fout zelf, zoals Python hem geeft. Hij breekt af waar het moet: een
+   lange melding valt niet buiten het veld. */
+.kop code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 0.95em;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 1.25rem;
+  margin: 1px 0 0;
+}
+
+.links a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.links a:hover,
+.links a:focus-visible {
+  text-decoration-thickness: 2px;
+}

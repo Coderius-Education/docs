@@ -23,6 +23,13 @@ type Luisteraars = {
 const gestart: { ownerId: number; code: string; slotEl?: Element; listeners: Luisteraars }[] = [];
 const gestopt: number[] = [];
 
+vi.mock('@docusaurus/Link', () => ({
+  default: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock('../SharedRunner', () => ({
   schedule: () => {},
   requestRun: (run: {
@@ -346,15 +353,65 @@ describe('een foutmelding in de console', () => {
       /\.inTab \.werkvlak \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto auto;/,
     );
     expect(breed).toMatch(/\.spelKolom \{[^}]*grid-column: 2;\s*grid-row: 1 \/ span 3;/);
-    expect(breed).toMatch(/\.consolePanel \{[^}]*grid-column: 1;\s*grid-row: 2;/);
+    expect(breed).toMatch(/\.consoleFout \{[^}]*grid-column: 1;\s*grid-row: 2;/);
     expect(breed).toMatch(/\.inTab \.actions \{[^}]*grid-row: 3;/);
-    // Een grens in pixels of em, geen procent: in een rij die zijn hoogte van
-    // de inhoud krijgt, telt een procent niet, en dan rekt een lange melding
-    // het veld op.
-    const grenzen = [...breed.matchAll(/\.console(?:Panel|Fout) \{[^}]*max-height: ([^;]+);/g)];
-    expect(grenzen.length).toBe(2);
-    for (const [, grens] of grenzen) expect(grens).not.toContain('%');
-    expect(breed).toMatch(/\.consoleFout \{[^}]*var\(--play-spel-hoogte/);
+    // Een grens in em, geen procent: in een rij die zijn hoogte van de inhoud
+    // krijgt, telt een procent niet, en dan rekt een lange melding het veld op.
+    // Ook bij een fout groeit hij niet verder: waar de fout op neerkomt,
+    // staat boven het veld.
+    const grens = /\.consoleFout \{[^}]*max-height: ([^;]+);/.exec(breed);
+    expect(grens?.[1]).toMatch(/^calc\([\d.]+em \+ \d+px\)$/);
+  });
+
+  // De opdrachtgever: waarom niet midden boven een melding, alleen als er een
+  // fout is, met links naar hoe je de fout begrijpt en oplost. De console
+  // vindt een leerling die niet weet dat hij daar moet kijken niet.
+  it('bij een fout staat boven het veld de regel, de fout en de uitleg', () => {
+    const { container } = render(<InTab />);
+    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    act(() => gestart[0].listeners.onStdout('hoi\n'));
+    // Gewone uitvoer geeft geen melding.
+    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    act(() => {
+      for (const regel of LOG) gestart[0].listeners.onStderr(`${regel}\n`);
+    });
+    const melding = container.querySelector('[data-play-fout]') as HTMLElement;
+    expect(melding.getAttribute('role')).toBe('alert');
+    expect(melding.textContent).toContain(
+      "Fout in regel 1: NameError: name 'snelheid' is not defined",
+    );
+    const links = Array.from(melding.querySelectorAll('a')).map((a) => [
+      a.textContent,
+      a.getAttribute('href'),
+      a.getAttribute('target'),
+    ]);
+    expect(links).toEqual([
+      ['Wat betekent NameError?', '/er_gaat_iets_mis#nameerror', '_blank'],
+      ['Zo lees je een foutmelding', '/er_gaat_iets_mis#foutmelding-lezen', '_blank'],
+    ]);
+    // Boven de code en het spel: het eerste in het veld.
+    const veld = container.querySelector('[data-play-veld]') as HTMLElement;
+    expect(veld.firstElementChild).toBe(melding);
+
+    // Een nieuwe run haalt hem weg.
+    fireEvent.click(knop(container, /Opnieuw spelen/) as HTMLButtonElement);
+    expect(container.querySelector('[data-play-fout]')).toBeNull();
+  });
+
+  // Het veld rekent zijn hoogte uit wat er om het vak van het spel heen
+  // staat. De melding gaat op een breed scherm van dat vak af; telde hij ook
+  // mee als "eromheen", dan ging hij er twee keer af. In Chromium gemeten op
+  // 1280x720 en 1366x768: het veld is voor en na een fout even hoog.
+  it('de melding gaat van het vak van het spel af, niet twee keer', () => {
+    const bron = readFileSync(
+      join(process.cwd(), 'sites/informatica/play/src/components/PygbagRunner/index.jsx'),
+      'utf8',
+    );
+    expect(bron).toMatch(
+      /const rond =\s*veld\.offsetHeight -\s*kolom\.querySelector\('\[data-play-spel\]'\)\.offsetHeight -\s*\(meldingRef\.current\?\.offsetHeight \?\? 0\);/,
+    );
+    expect(bron).toMatch(/veldBreedte > 0 \? spel - meldingHoogte :/);
   });
 
   it('het spelvenster volgt het hele vak van het spel, ook bij een fout', () => {

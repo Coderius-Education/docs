@@ -6,6 +6,7 @@ import BrowserOnly from '@docusaurus/BrowserOnly';
 import Layout from '@theme/Layout';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import FoutMelding from '../components/CodeRunner/FoutMelding';
 import SpelConsole from '../components/CodeRunner/SpelConsole';
 import { kortConsole } from '../components/CodeRunner/foutmelding';
 import { detectMode } from '../components/CodeRunner/puur';
@@ -381,6 +382,9 @@ function PlaygroundInner({
           {nietBewaard}
         </div>
       )}
+
+      {/* Bij een fout: de regel, de fout en links naar de uitleg. */}
+      <FoutMelding fout={consoleKort.laatste} />
 
       {/* Split view */}
       <div className={styles.splitView}>

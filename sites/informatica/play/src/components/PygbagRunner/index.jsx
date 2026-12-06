@@ -11,6 +11,7 @@ import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import React, { useCallback, useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import CodeEditor from '../CodeRunner/CodeEditor';
+import FoutMelding from '../CodeRunner/FoutMelding';
 import SpelConsole from '../CodeRunner/SpelConsole';
 import { detectMode, ensureAsync } from '../CodeRunner/engine';
 import { kortConsole } from '../CodeRunner/foutmelding';
@@ -100,6 +101,24 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   const weergaveRef = useRef(weergave);
   weergaveRef.current = weergave;
   const [veldBreedte, setVeldBreedte] = useState(0);
+  // De melding bij een fout staat boven de code en het spel. Op een breed
+  // scherm is het vak van het spel zoveel lager: het veld blijft even hoog,
+  // en het spel is dan al gestopt. Gemeten voor het beeld er staat, anders
+  // is het veld een beeld lang te hoog.
+  const meldingRef = useRef(null);
+  const [meldingHoogte, setMeldingHoogte] = useState(0);
+  const heeftMelding = !!consoleKort.laatste;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: de melding komt en gaat met de fout; het effect leest alleen de ref
+  useLayoutEffect(() => {
+    const el = meldingRef.current;
+    if (!el) return setMeldingHoogte(0);
+    const meet = () => setMeldingHoogte(el.offsetHeight);
+    meet();
+    if (typeof ResizeObserver === 'undefined') return;
+    const kijker = new ResizeObserver(meet);
+    kijker.observe(el);
+    return () => kijker.disconnect();
+  }, [heeftMelding]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: na een andere kolombreedte meet het spel zijn kolom opnieuw.
   useLayoutEffect(() => {
     const veld = veldRef.current;
@@ -123,7 +142,13 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
       // Naast de code is het vak zoveel hoger als de console was, die daar
       // onder de code staat: het veld houdt zijn hoogte (maat.js).
       const eigen = vakNaastCode(kolom.clientWidth, displayHeight);
-      const rond = veld.offsetHeight - kolom.querySelector('[data-play-spel]').offsetHeight;
+      // Wat er om het vak van het spel heen staat. De melding bij een fout
+      // telt niet mee: het vak is dan zoveel lager (hieronder), en met de
+      // melding erbij werd het dat twee keer.
+      const rond =
+        veld.offsetHeight -
+        kolom.querySelector('[data-play-spel]').offsetHeight -
+        (meldingRef.current?.offsetHeight ?? 0);
       // Het scherm van dit veld: de stap, of het tabblad zonder stappen.
       const stap = veld.closest('[data-les-stap]') ?? paneel;
       const teZien = (el) => el.getClientRects().length > 0;
@@ -373,15 +398,20 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
       )}
     </div>
   );
-  // In een tabblad staat de console onder de code (de opmaak): daar kijkt
-  // een leerling naar als zijn programma een fout geeft. Bij een fout krijgt
-  // hij meer ruimte; die gaat van de code af, zodat het veld even hoog blijft.
+  // In een tabblad staat de console onder de code (de opmaak). Wat hij
+  // neemt, gaat van de code af, zodat het veld even hoog blijft. Bij een
+  // fout staat de hele melding hier; waar het op neerkomt, staat boven het
+  // veld (melding hieronder).
   const console_ = (
     <SpelConsole
       inhoud={consoleKort}
       className={`${styles.consolePanel}${consoleKort.fout ? ` ${styles.consoleFout}` : ''}`}
     />
   );
+
+  // De melding boven het veld, alleen bij een fout: de regel, de fout en
+  // links naar de uitleg (FoutMelding).
+  const melding = <FoutMelding fout={consoleKort.laatste} vakRef={meldingRef} />;
 
   const toontHulp = !!hulp && weergave !== 'uitvoer';
   // Met de tip of de oplossing open krijgt die de breedte die zijn langste
@@ -394,6 +424,12 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
           { minDeel: 1 - kolomMaat.deel },
         )}px`
       : `minmax(0, ${kolomMaat.deel}fr) minmax(0, ${1 - kolomMaat.deel}fr)`;
+
+  // Naast de code (veldBreedte is er alleen op een breed scherm) gaat de
+  // melding van het vak van het spel af; op een smal scherm staat het spel
+  // onder de code en wordt het veld zoveel hoger.
+  const vakHoogte =
+    spel != null && veldBreedte > 0 ? spel - meldingHoogte : (spel ?? displayHeight);
 
   if (inTab) {
     // Code en spel staan allebei in de pagina; de opmaak zet ze op een breed
@@ -408,12 +444,10 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
         data-play-veld=""
         data-zaad={bewaard.zaad || undefined}
         className={`${styles.runner} ${styles.inTab}${isRunning ? ` ${styles.loopt}` : ''}${hulp ? ` ${styles.metHulp}` : ''}`}
-        style={{
-          '--play-code-schaal': kolomMaat.schaal,
-          '--play-spel-hoogte': `${spel ?? displayHeight}px`,
-        }}
+        style={{ '--play-code-schaal': kolomMaat.schaal }}
       >
         {title && kop}
+        {melding}
         <div className={styles.werkvlak} style={{ gridTemplateColumns: kolommen }}>
           <div className={styles.codeKolom}>
             <div className={styles.codeBinnen}>{editor}</div>
@@ -427,7 +461,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
                   ref={slotRef}
                   data-play-spel=""
                   className={styles.canvasArea}
-                  style={{ height: spel ?? displayHeight, background: '#1a1a2e' }}
+                  style={{ height: vakHoogte, background: '#1a1a2e' }}
                 >
                   {/* Het zwevende spelvenster (SharedRunner) volgt dit vak. */}
                   {!isRunning && canRunInBrowser && (
@@ -477,6 +511,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   return (
     <div ref={veldRef} className={styles.runner} data-zaad={bewaard.zaad || undefined}>
       {kop}
+      {melding}
       {isRunning ? (
         <>
           <div
