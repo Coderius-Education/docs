@@ -1,7 +1,7 @@
-import type { PyodideInterface } from '@coderius/python-runner/PyodideProvider';
+import { type PyodideInterface, foutVan } from '@coderius/python-runner/PyodideProvider';
 import { laadLokalePyodide } from '@coderius/python-runner/pyodide-in-node';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { draaiInVerseMain } from '../components/PyRunner/draai';
+import { KLAARGEZET, draaiInVerseMain } from '../components/PyRunner/draai';
 
 // Alle runners op een pagina delen één Pyodide. Draaide een runner zonder
 // eigen globals, dan bleef alles van een eerdere run staan, ook van een andere
@@ -66,5 +66,39 @@ describe('elke run van PyRunner begint leeg', () => {
   it('na een fout staat de echte __main__ terug', async () => {
     expect(await fout('1 / 0')).toContain('ZeroDivisionError');
     expect(py.runPython('import sys; sys.modules["__main__"] is _coderius_echte_main')).toBe(true);
+  });
+});
+
+// De klaargezette code en de code van de editor draaiden onder dezelfde naam.
+// Bij een fout in een klaargezette functie zei het veld dan "Fout op regel 2":
+// regel 2 van code die de leerling niet ziet. De melding boven het veld noemt
+// die regel ook, en linkt naar de uitleg van de fout.
+describe('een fout wijst naar de regel in de editor', () => {
+  const verborgen = [
+    'def controleer(lijst):',
+    '    assert lijst == sorted(lijst), "de lijst is niet gesorteerd"',
+    '',
+    'def derde(lijst):',
+    '    return lijst[2]',
+  ].join('\n');
+
+  it('een test in de klaargezette code die faalt: de regel van de aanroep', async () => {
+    const raw = await fout('getallen = [3, 1, 2]\n\n\ncontroleer(getallen)', verborgen);
+    expect(raw).toContain(`File "${KLAARGEZET}", line 2, in controleer`);
+    expect(foutVan(raw)).toEqual({
+      tekst: 'AssertionError: de lijst is niet gesorteerd',
+      soort: 'AssertionError',
+      regel: 4,
+    });
+  });
+
+  it('een fout in een klaargezette functie: de regel in de editor die hem aanriep', async () => {
+    const raw = await fout('kort = [1]\nprint(derde(kort))', verborgen);
+    expect(foutVan(raw)).toMatchObject({ soort: 'IndexError', regel: 2 });
+  });
+
+  it('een fout in de code van de editor zelf houdt zijn regel', async () => {
+    const raw = await fout('x = 1\nprint(y)', verborgen);
+    expect(foutVan(raw)).toMatchObject({ soort: 'NameError', regel: 2 });
   });
 });

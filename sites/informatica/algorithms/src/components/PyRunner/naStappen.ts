@@ -11,11 +11,25 @@ export function naStappen(opname: Opname): {
   stdout: string;
   errorMsg: string;
   statusMsg: string;
+  /** Voor de melding boven het veld: de fout van Python, als die er was. */
+  fout: { tekst: string; soort: string; regel: number | null } | null;
 } {
   const fout = opname.fout
     ? `${opname.fout.regel ? `Fout op regel ${opname.fout.regel}\n` : ''}${opname.fout.soort}: ${opname.fout.bericht}`
     : '';
+  // 'Fout' is geen fout van Python: dan liep het opnemen zelf mis. En een
+  // programma dat zichzelf stopt, heeft geen fout gemaakt.
+  const vanPython =
+    opname.fout && opname.fout.soort !== 'Fout' && opname.fout.soort !== 'SystemExit';
   return {
+    fout:
+      opname.fout && vanPython
+        ? {
+            tekst: `${opname.fout.soort}: ${opname.fout.bericht}`,
+            soort: opname.fout.soort,
+            regel: opname.fout.regel,
+          }
+        : null,
     stdout: opname.uitvoer,
     errorMsg: fout,
     statusMsg: opname.afgekapt

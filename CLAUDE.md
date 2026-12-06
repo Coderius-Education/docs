@@ -2199,8 +2199,21 @@ soort een adres, en twee algemene links). Wat vastligt:
 - **Een cursus zet hem aan** door het veld te zeggen waar zijn uitleg staat
   (`foutUitleg` van `CodeExercise` en `PythonPlayground`; python doet dat in
   `src/components/CodeExercise` en `src/pages/playground.tsx`). Zonder is er
-  geen melding: ctf en de IDE hebben geen pagina om naar te linken. De
-  `PyRunner` van algoritmes heeft hem nog niet.
+  geen melding: ctf en de IDE hebben geen pagina om naar te linken.
+- **Algoritmes linkt naar de pagina van de python-cursus.** De cursus heeft
+  geen eigen pagina en leert dezelfde taal. De lijst met soorten staat
+  daarom in `@coderius/python-runner/foutuitleg` (`foutUitlegPython(adres)`):
+  python geeft `/hulp` mee, algoritmes het adres uit de registry
+  (`routeUrl('python', '/hulp')` in `src/data/foutuitleg.ts`). Het veld van
+  algoritmes (`PyRunner`) haalt de hoogte van de melding van de editor en de
+  uitvoer af in `veldOpmaak` (`melding`); de editor mag er lager door worden,
+  tot drie regels.
+- **In algoritmes draait de klaargezette code onder een eigen naam**
+  (`KLAARGEZET` in `PyRunner/draai.ts`). De regel van de fout is de laatste
+  stap in `<exec>`, de code van de editor. Met dezelfde naam voor beide wees
+  "Fout op regel 2" bij een test in de klaargezette code die faalde naar
+  regel 2 van code die de leerling niet ziet; nu is het de regel in de editor
+  die de test aanriep (`pyrunner-namespace.test.ts`, met de echte Pyodide).
 
 In Chromium nagespeeld op de gebouwde python-site (een NameError, een
 vergeten haakje, delen door nul, een ValueError (toen nog zonder eigen
@@ -2211,7 +2224,11 @@ zijn kop uit. `meet-les-tabs python --streng --klik`: 787 van de 787
 schermen passen, en na een klik op Uitvoeren 518 van de 518. Na een klik op
 Tip en Oplossing zijn vier metingen 9 pixels te lang (16f.2, 15j.2 en 15k.1);
 dat was al zo op de live site, zonder melding: met de oplossing open schuift
-de code zijwaarts en komt er een schuifbalk onder de editor bij. Voor play: zie `sites/informatica/play/CLAUDE.md`.
+de code zijwaarts en komt er een schuifbalk onder de editor bij. Voor
+algoritmes nagespeeld in les bubble sort, Aanpassen (een NameError, een
+IndexError, een vergeten haakje, `sys.exit()` en een programma van 31 regels,
+op 1280×720, 1366×768 en 390×800): de melding staat boven de code en het
+paneel blijft binnen het scherm. Voor play: zie `sites/informatica/play/CLAUDE.md`.
 
 ## Oefenvelden bewaren hun code
 

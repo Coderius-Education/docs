@@ -213,6 +213,18 @@
     grid-column: 1 / -1;
   }
 
+  /* De melding bij een fout staat boven de code en de uitvoer, over de hele
+     breedte; die schuiven een rij op. Zonder deze regels stond de melding
+     onder het veld: de code en de uitvoer houden anders de eerste rij bezet. */
+  .inTab > .fout {
+    grid-row: 1;
+  }
+
+  .inTab.metFout:not(.onder) > .codeKolom,
+  .inTab.metFout > .resultaat {
+    grid-row: 2;
+  }
+
   .staptInTab > .codeKolom {
     grid-column: 1 / -1;
   }

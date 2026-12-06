@@ -12,8 +12,20 @@ const BOMEN_OPHALEN =
   "import json as _coderius_json; _coderius_json.dumps(globals().get('_coderius_bomen') or [])";
 
 type Draaier = {
-  runPythonAsync: (code: string, options?: { globals?: unknown }) => Promise<unknown>;
+  runPythonAsync: (
+    code: string,
+    options?: { globals?: unknown; filename?: string },
+  ) => Promise<unknown>;
 };
+
+/**
+ * De naam waaronder de klaargezette code draait. De code van de editor
+ * draait als `<exec>`, en daar zoekt de foutmelding zijn regel (foutVan).
+ * Met dezelfde naam wees "Fout op regel 5" bij een fout in een klaargezette
+ * functie naar regel 5 van code die de leerling niet ziet; nu is het de
+ * regel in de editor die die functie aanriep.
+ */
+export const KLAARGEZET = '<klaargezet>';
 
 /**
  * Draait de verborgen code en daarna de code van de editor, samen in een
@@ -37,7 +49,7 @@ export async function draaiInVerseMain(
   const opties = namespace ? { globals: namespace } : undefined;
   try {
     await py.runPythonAsync(BOMEN_LEEG, opties);
-    if (verborgen) await py.runPythonAsync(verborgen, opties);
+    if (verborgen) await py.runPythonAsync(verborgen, { ...opties, filename: KLAARGEZET });
     await py.runPythonAsync(code, opties);
     return (await py.runPythonAsync(BOMEN_OPHALEN, opties)) as string;
   } finally {
