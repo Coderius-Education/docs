@@ -30,7 +30,7 @@ describe('het oefenveld van de cursus', () => {
   it('bewaart de code van de leerling: het veld weet welke cursus het is', () => {
     // Zonder `site` bewaart het veld niets, en was het werk weg bij herladen.
     expect(lees('../components/CodeExercise/index.tsx')).toMatch(
-      /<CodeExercise \{\.\.\.props\} site="python" \/>/,
+      /<CodeExercise \{\.\.\.props\} site="python" [^>]*\/>/,
     );
   });
 

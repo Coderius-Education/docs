@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setPyodideLoader } from '../PyodideProvider';
 import { type Nep, nepPyodide } from '../nep-pyodide';
 import PythonPlayground from './index';
@@ -8,6 +9,14 @@ import PythonPlayground from './index';
 // De losse speeltuinpagina (/playground van de python-cursus): dezelfde knoppen
 // als CodeExercise, met een eigen begincode. Zie CodeExercise.test.tsx voor de
 // aanpak met een nagemaakte Pyodide.
+
+vi.mock('@docusaurus/Link', () => ({
+  default: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 
 const knop = (naam: string | RegExp) =>
   screen.getByRole('button', { name: naam }) as HTMLButtonElement;
@@ -61,5 +70,43 @@ describe('PythonPlayground', () => {
     expect(knop("Mijn programma's")).toBeTruthy();
     await screen.findByRole('alert');
     expect(screen.getByRole('alert').textContent).toMatch(/Niet bewaard/);
+  });
+});
+
+// Zoals in het oefenveld: bij een fout een melding bovenaan, met links naar
+// de uitleg van de cursus.
+describe('de melding boven de speeltuin bij een fout', () => {
+  const UITLEG = {
+    soorten: { TypeError: '/hulp#typeerror' },
+    lezen: { to: '/hulp#hoe-los-je-zelf-een-fout-op', label: 'Zo los je zelf een fout op' },
+    anders: { to: '/hulp#foutmeldingen', label: 'Fouten die vaak voorkomen' },
+  };
+  const FOUT = [
+    'Traceback (most recent call last):',
+    '  File "<exec>", line 3, in <module>',
+    'TypeError: can only concatenate str (not "int") to str',
+    '',
+  ].join('\n');
+  const melding = () => document.querySelector('[data-fout-melding]') as HTMLElement | null;
+
+  it('zegt de regel en de fout, en gaat weg met Wissen', async () => {
+    render(<PythonPlayground foutUitleg={UITLEG} />);
+    await waitFor(() => expect(knop(/Uitvoeren/).disabled).toBe(false));
+    nep.volgende = { stderr: FOUT };
+    fireEvent.click(knop(/Uitvoeren/));
+    await waitFor(() => expect(melding()).not.toBeNull());
+    expect(melding()?.textContent).toContain('Fout in regel 3: TypeError');
+    expect(melding()?.querySelector('a')?.getAttribute('href')).toBe('/hulp#typeerror');
+    fireEvent.click(knop('Wissen'));
+    expect(melding()).toBeNull();
+  });
+
+  it('zonder uitleg van de cursus is er geen melding', async () => {
+    render(<PythonPlayground />);
+    await waitFor(() => expect(knop(/Uitvoeren/).disabled).toBe(false));
+    nep.volgende = { stderr: FOUT };
+    fireEvent.click(knop(/Uitvoeren/));
+    await screen.findByText(/Fout op regel 3/);
+    expect(melding()).toBeNull();
   });
 });

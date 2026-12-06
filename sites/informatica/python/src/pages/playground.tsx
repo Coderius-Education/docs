@@ -19,7 +19,8 @@ export default function PlaygroundPage(): ReactNode {
         <BrowserOnly fallback={<PlaygroundFallback />}>
           {() => {
             const PythonPlayground = require('@site/src/components/PythonPlayground').default;
-            return <PythonPlayground site="python" />;
+            const { FOUT_UITLEG } = require('@site/src/data/foutuitleg');
+            return <PythonPlayground site="python" foutUitleg={FOUT_UITLEG} />;
           }}
         </BrowserOnly>
       </main>

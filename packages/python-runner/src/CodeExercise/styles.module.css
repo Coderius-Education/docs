@@ -163,6 +163,17 @@
     grid-column: 1 / -1;
   }
 
+  /* De melding bij een fout staat boven de code en de uitvoer, over de hele
+     breedte; die schuiven een rij op. Zonder deze regels stond de melding
+     onder het veld: de uitvoer houdt anders de eerste rij bezet. */
+  .inTab > .fout {
+    grid-row: 1;
+  }
+
+  .inTab.metFout > .resultaat {
+    grid-row: 2;
+  }
+
   /* Is de uitvoer of het doelplaatje hoger dan de code, dan loopt de editor
      door tot onderaan het veld. */
   .inTab > .editorSection {

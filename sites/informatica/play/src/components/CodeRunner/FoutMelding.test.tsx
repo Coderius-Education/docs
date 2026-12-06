@@ -212,7 +212,11 @@ describe('de uitleg waar de melding naar linkt', () => {
 
 // Uit de review van de PR.
 describe('de melding en de console houden zich aan het veld', () => {
-  const opmaak = lees('src/components/CodeRunner/FoutMelding.module.css');
+  // De opmaak van de melding is die van het gedeelde onderdeel.
+  const opmaak = readFileSync(
+    join(process.cwd(), 'packages/shared/components/FoutMelding/styles.module.css'),
+    'utf8',
+  );
   const console_ = lees('src/components/CodeRunner/SpelConsole.module.css');
 
   // Op een telefoon schuift de melding in beeld. Zonder deze maat kwam hij

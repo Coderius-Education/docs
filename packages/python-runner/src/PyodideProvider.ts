@@ -97,11 +97,21 @@ export function getPyodide(): Promise<PyodideInterface> {
   return poging;
 }
 
+/** Waar een fout op neerkomt: voor de melding boven het veld (FoutMelding). */
+export interface Fout {
+  /** De fout zelf: de laatste regel van de traceback. */
+  tekst: string;
+  /** De soort (`NameError`), of null als de regel er geen noemt. */
+  soort: string | null;
+  /** De regel in de code van de leerling, of null als die er niet bij staat. */
+  regel: number | null;
+}
+
 /**
- * Format a Python traceback into a student-friendly error message.
- * Example output: "Fout op regel 3\nNameError: naam 'x' is niet gedefinieerd"
+ * Haalt uit een traceback van Python de regel in de code van de leerling en
+ * de fout zelf. Null als er niets in staat.
  */
-export function filterTraceback(raw: string): string {
+export function foutVan(raw: string): Fout | null {
   const lines = raw.split('\n');
 
   // Extract the last line number from a <exec> frame
@@ -134,15 +144,23 @@ export function filterTraceback(raw: string): string {
     }
   }
 
-  if (!errorLine) return raw;
+  if (!errorLine) return null;
+  const soort = /^([A-Za-z_][\w.]*)(?::|$)/.exec(errorLine);
+  return {
+    tekst: errorLine,
+    soort: soort ? soort[1] : null,
+    regel: lineNumber ? Number(lineNumber) : null,
+  };
+}
 
-  const parts: string[] = [];
-  if (lineNumber) {
-    parts.push(`Fout op regel ${lineNumber}`);
-  }
-  parts.push(errorLine);
-
-  return parts.join('\n');
+/**
+ * Format a Python traceback into a student-friendly error message.
+ * Example output: "Fout op regel 3\nNameError: naam 'x' is niet gedefinieerd"
+ */
+export function filterTraceback(raw: string): string {
+  const fout = foutVan(raw);
+  if (!fout) return raw;
+  return fout.regel ? `Fout op regel ${fout.regel}\n${fout.tekst}` : fout.tekst;
 }
 
 // `input()` in de browser. Pyodide draait op de hoofdthread en input() is
@@ -251,6 +269,12 @@ _coderius_t._coderius_tekening() if hasattr(_coderius_t, '_coderius_tekening') e
 /** Voor elke run: zet `turtle` op true om `import turtle` te laten werken. */
 export interface RunOpties {
   turtle?: boolean;
+  /**
+   * Bij een fout van Python: waar hij op neerkomt (foutVan). De tekst van de
+   * fout staat ook in de uitvoer; hiermee kan een veld er een melding met
+   * uitleg boven zetten.
+   */
+  onFout?: (fout: Fout) => void;
 }
 
 export interface RunPythonStreamOptions {
@@ -414,7 +438,7 @@ export function sluitVerseMain(
 export async function runPython(
   pyodide: PyodideInterface,
   code: string,
-  { turtle }: RunOpties = {},
+  { turtle, onFout }: RunOpties = {},
 ): Promise<string> {
   pyodide.runPython(`
 import sys
@@ -463,6 +487,8 @@ sys.stderr = sys.__stderr__
   // JS-fout; zonder die terugval zag de leerling een lege uitvoer.
   const foutTekst = stderr || jsError;
   if (didError && foutTekst) {
+    const fout = foutVan(foutTekst);
+    if (fout) onFout?.(fout);
     const filtered = filterTraceback(foutTekst);
     return (stdout ? `${stdout}\n` : '') + filtered;
   }
