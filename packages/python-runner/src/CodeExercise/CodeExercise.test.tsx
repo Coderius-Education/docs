@@ -707,7 +707,7 @@ describe('de melding boven het veld bij een fout', () => {
     fireEvent.click(knop(/Uitvoeren/));
     await waitFor(() => expect(melding()).not.toBeNull());
     expect(melding()?.textContent).toContain(
-      "Fout in regel 2: NameError: name 'naam' is not defined",
+      "Fout op regel 2: NameError: name 'naam' is not defined",
     );
     expect(
       Array.from(melding()?.querySelectorAll('a') ?? []).map((a) => [
@@ -721,8 +721,13 @@ describe('de melding boven het veld bij een fout', () => {
     ]);
     // Het eerste in het veld: boven de code en de uitvoer.
     expect(melding()?.parentElement?.firstElementChild).toBe(melding());
-    // De fout staat ook nog in de uitvoer, waar hij viel.
-    screen.getByText(/Fout op regel 2/);
+    // De fout staat ook nog in de uitvoer, waar hij viel, met hetzelfde
+    // woord voor de regel (eerst "in regel" boven het veld en "op regel"
+    // eronder).
+    const uitvoer = Array.from(document.querySelectorAll('pre')).map((p) => p.textContent);
+    expect(uitvoer.join('\n---\n')).toContain(
+      "Fout op regel 2\nNameError: name 'naam' is not defined",
+    );
   });
 
   it('gaat weg bij een run die lukt', async () => {
@@ -747,6 +752,23 @@ describe('de melding boven het veld bij een fout', () => {
     fireEvent.click(knop(/Uitvoeren/));
     await waitFor(() => expect(melding()).not.toBeNull());
     await act(async () => fireEvent.click(knop('Reset')));
+    expect(melding()).toBeNull();
+  });
+
+  // Uit de review: een programma dat zichzelf stopt, heeft geen fout gemaakt.
+  it('sys.exit() geeft geen melding', async () => {
+    render(<CodeExercise foutUitleg={UITLEG}>{'import sys\nsys.exit()'}</CodeExercise>);
+    await wachtTotGeladen();
+    nep.volgende = {
+      stderr: [
+        'Traceback (most recent call last):',
+        '  File "<exec>", line 2, in <module>',
+        'SystemExit',
+        '',
+      ].join('\n'),
+    };
+    fireEvent.click(knop(/Uitvoeren/));
+    await screen.findByText(/SystemExit/);
     expect(melding()).toBeNull();
   });
 
@@ -776,7 +798,13 @@ describe('de melding boven het veld bij een fout', () => {
       join(process.cwd(), 'packages/python-runner/src/CodeExercise/index.tsx'),
       'utf8',
     );
-    expect(bron).toMatch(/Math\.max\(MIN_VELD, veldHoogte - meldingHoogte\)/);
+    // Uit de review: op een krap scherm (een veld van 180 tot 230 hoog) kwam
+    // de melding boven op de ondergrens van het veld, en was het hoger dan
+    // de ruimte die gemeten was. De code en de uitvoer geven daar nu verder
+    // mee, en de editor mag onder zijn gewone ondergrens.
+    expect(bron).toMatch(/Math\.max\(MIN_ONDER_MELDING, veldHoogte - meldingHoogte\)/);
+    expect(bron).toMatch(/const MIN_ONDER_MELDING = 110;/);
+    expect(bron).toMatch(/minHeight=\{Math\.min\(MIN_EDITOR, editorMax \?\? MIN_EDITOR\)\}/);
     expect(bron).toMatch(/maxHeight: binnen,/);
   });
 });

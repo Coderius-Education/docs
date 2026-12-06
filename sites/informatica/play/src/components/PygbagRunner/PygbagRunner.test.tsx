@@ -379,7 +379,7 @@ describe('een foutmelding in de console', () => {
     const melding = container.querySelector('[data-fout-melding]') as HTMLElement;
     expect(melding.getAttribute('role')).toBe('alert');
     expect(melding.textContent).toContain(
-      "Fout in regel 1: NameError: name 'snelheid' is not defined",
+      "Fout op regel 1: NameError: name 'snelheid' is not defined",
     );
     const links = Array.from(melding.querySelectorAll('a')).map((a) => [
       a.textContent,

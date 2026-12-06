@@ -133,6 +133,34 @@ describe('foutVan', () => {
     });
   });
 
+  // Uit de review: de melding boven het veld noemde de fout die de leerling
+  // net had afgevangen, met een link naar de uitleg daarvan.
+  it('bij een fout tijdens het afhandelen van een andere telt de laatste', () => {
+    const raw = traceback(
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 4, in <module>',
+      "ValueError: invalid literal for int() with base 10: 'x'",
+      '',
+      'During handling of the above exception, another exception occurred:',
+      '',
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 6, in <module>',
+      'TeJong: geen getal',
+    );
+    expect(foutVan(raw)).toEqual({ tekst: 'TeJong: geen getal', soort: 'TeJong', regel: 6 });
+    expect(filterTraceback(raw)).toBe('Fout op regel 6\nTeJong: geen getal');
+  });
+
+  it('een fout met een tekst van meer regels: de eerste regel is de fout', () => {
+    const raw = traceback(
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 1, in <module>',
+      'ValueError: eerste regel',
+      'tweede',
+    );
+    expect(foutVan(raw)).toMatchObject({ tekst: 'ValueError: eerste regel', soort: 'ValueError' });
+  });
+
   it('een lege melding is geen fout', () => {
     expect(foutVan('')).toBeNull();
     expect(foutVan('\n  \n')).toBeNull();

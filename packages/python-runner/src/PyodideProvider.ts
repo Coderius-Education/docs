@@ -123,10 +123,22 @@ export function foutVan(raw: string): Fout | null {
     }
   }
 
+  // De fout zelf: de eerste regel zonder inspringing na de laatste
+  // "Traceback". Eerst telde alleen een regel met een naam op Error,
+  // Exception of Warning, van onderaf gezocht: bij een eigen fout
+  // (`class TeJong(Exception)`) won dan een eerdere regel, en noemde de
+  // melding de fout die de leerling net had afgevangen.
+  let errorLine = '';
+  const laatste = lines.lastIndexOf('Traceback (most recent call last):');
+  for (let i = laatste + 1; laatste >= 0 && i < lines.length; i++) {
+    if (!lines[i].trim() || /^\s/.test(lines[i])) continue;
+    errorLine = lines[i].trim();
+    break;
+  }
+
   // Extract the error line (e.g. "NameError: name 'x' is not defined")
   // It's the last non-empty line that looks like "ErrorType: message"
-  let errorLine = '';
-  for (let i = lines.length - 1; i >= 0; i--) {
+  for (let i = lines.length - 1; !errorLine && i >= 0; i--) {
     const trimmed = lines[i].trim();
     if (trimmed && /^[A-Z]\w*(Error|Exception|Warning)/.test(trimmed)) {
       errorLine = trimmed;
@@ -488,7 +500,9 @@ sys.stderr = sys.__stderr__
   const foutTekst = stderr || jsError;
   if (didError && foutTekst) {
     const fout = foutVan(foutTekst);
-    if (fout) onFout?.(fout);
+    // Een programma dat zichzelf stopt (sys.exit(), exit()) heeft geen fout
+    // gemaakt: geen melding met uitleg boven het veld.
+    if (fout && fout.soort !== 'SystemExit') onFout?.(fout);
     const filtered = filterTraceback(foutTekst);
     return (stdout ? `${stdout}\n` : '') + filtered;
   }

@@ -26,6 +26,13 @@ import styles from './styles.module.css';
 const MIN_VELD = 180;
 /** Lager wordt de editor niet. */
 const MIN_EDITOR = 120;
+/**
+ * Lager worden de code en de uitvoer niet als er een melding boven staat: de
+ * werkbalk en drie regels. Op een krap scherm is het veld 180 tot 230 hoog;
+ * met MIN_VELD als ondergrens kwam de melding daar bovenop, en was het veld
+ * hoger dan de ruimte die gemeten was.
+ */
+const MIN_ONDER_MELDING = 110;
 /** De hoogte van de werkbalk, tot hij gemeten is. */
 const BALK = 40;
 /** De rand van het veld, boven en onder: die telt mee in zijn hoogte. */
@@ -170,7 +177,8 @@ function CodeExerciseInner({
   });
   // Wat er in een tabblad voor de code en de uitvoer is: het veld, zonder
   // de melding bij een fout.
-  const binnen = veldHoogte === null ? null : Math.max(MIN_VELD, veldHoogte - meldingHoogte);
+  const binnen =
+    veldHoogte === null ? null : Math.max(MIN_ONDER_MELDING, veldHoogte - meldingHoogte);
   const editorMax = binnen === null ? undefined : binnen - (balkRef.current?.offsetHeight ?? BALK);
   // Met de tip of de oplossing open krijgt die kolom de breedte die zijn
   // langste regel code nodig heeft, minstens de helft van het veld: de code
@@ -413,7 +421,9 @@ function CodeExerciseInner({
           // eroverheen komen.
           disabled={isLoading || !bewaard.geladen}
           placeholder={aanwijzing ?? 'Schrijf hier je code'}
-          minHeight={MIN_EDITOR}
+          // Met een melding boven het veld kan de editor op een krap scherm
+          // lager zijn dan zijn gewone ondergrens.
+          minHeight={Math.min(MIN_EDITOR, editorMax ?? MIN_EDITOR)}
           maxHeight={editorMax}
           // Naast de tip of de oplossing is de code smaller. Een regel die
           // dan niet past, schuift: afgebroken telde de kantlijn hem als

@@ -49,7 +49,7 @@ describe('de melding boven een oefenveld', () => {
     const { container } = render(<FoutMelding fout={fout} uitleg={UITLEG} />);
     const melding = container.querySelector('[data-fout-melding]') as HTMLElement;
     expect(melding.getAttribute('role')).toBe('alert');
-    expect(melding.textContent).toContain("Fout in regel 3: NameError: name 'x' is not defined");
+    expect(melding.textContent).toContain("Fout op regel 3: NameError: name 'x' is not defined");
     // In een nieuw tabblad: de les en de uitvoer blijven staan.
     expect(links(melding)).toEqual([
       ['Wat betekent NameError?', '/hulp#nameerror', '_blank'],

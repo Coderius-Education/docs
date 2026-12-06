@@ -74,7 +74,7 @@ export default function FoutMelding({
     >
       <p className={styles.kop}>
         <span aria-hidden="true">&#x26A0; </span>
-        {fout.regel ? `Fout in regel ${fout.regel}: ` : 'Er ging iets mis: '}
+        {fout.regel ? `Fout op regel ${fout.regel}: ` : 'Er ging iets mis: '}
         <code>{fout.tekst}</code>
       </p>
       <p className={styles.links}>

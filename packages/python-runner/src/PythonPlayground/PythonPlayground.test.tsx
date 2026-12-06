@@ -95,7 +95,7 @@ describe('de melding boven de speeltuin bij een fout', () => {
     nep.volgende = { stderr: FOUT };
     fireEvent.click(knop(/Uitvoeren/));
     await waitFor(() => expect(melding()).not.toBeNull());
-    expect(melding()?.textContent).toContain('Fout in regel 3: TypeError');
+    expect(melding()?.textContent).toContain('Fout op regel 3: TypeError');
     expect(melding()?.querySelector('a')?.getAttribute('href')).toBe('/hulp#typeerror');
     fireEvent.click(knop('Wissen'));
     expect(melding()).toBeNull();
