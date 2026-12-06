@@ -1,0 +1,30 @@
+{
+  "hoofdniveau": {
+    "code": "import play\n\nspeler = play.new_box(color='orange')\nprint(scor)\n\nplay.start_program()\n",
+    "tekst": "Traceback (most recent call last):\n  File \"/lib/python313.zip/_pyodide/_base.py\", line 597, in eval_code_async\n    await CodeRunner(\n    ...<9 lines>...\n    .run_async(globals, locals)\n  File \"/lib/python313.zip/_pyodide/_base.py\", line 411, in run_async\n    coroutine = eval(self.code, globals, locals)\n  File \"<jouw_code>\", line 4, in <module>\nNameError: name 'scor' is not defined\n"
+  },
+  "syntax": {
+    "code": "import play\n\nspeler = play.new_box(color='orange'\n\nplay.start_program()\n",
+    "tekst": "Traceback (most recent call last):\n  File \"/lib/python313.zip/_pyodide/_base.py\", line 597, in eval_code_async\n    await CodeRunner(\n          ~~~~~~~~~~^\n        source,\n        ^^^^^^^\n    ...<5 lines>...\n        optimize=optimize,\n        ^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/lib/python313.zip/_pyodide/_base.py\", line 285, in __init__\n    self.ast = next(self._gen)\n               ~~~~^^^^^^^^^^^\n  File \"/lib/python313.zip/_pyodide/_base.py\", line 149, in _parse_and_compile_gen\n    mod = compile(source, filename, mode, flags | ast.PyCF_ONLY_AST)\n  File \"<jouw_code>\", line 3\n    speler = play.new_box(color='orange'\n                         ^\nSyntaxError: '(' was never closed\n"
+  },
+  "lus": {
+    "code": "import play\n\nspeler = play.new_box(color='orange')\n\n@play.repeat_forever\ndef beweeg():\n    speler.x += snelheid\n\nplay.start_program()\n",
+    "tekst": "\u001b[31;1m2026-12-06 19:19:33,451 - play - CRITICAL - Error in game_loop:\nTraceback (most recent call last):\n  File \"/home/pyodide/play/core/game_loop_wrapper.py\", line 26, in applicator\n    return await result\n           ^^^^^^^^^^^^\n  File \"/home/pyodide/play/core/__init__.py\", line 121, in game_loop\n    await callback_manager.run_callbacks_inline(CallbackType.REPEAT_FOREVER)\n  File \"/home/pyodide/play/callback/__init__.py\", line 171, in run_callbacks_inline\n    await run_async_callback(callback, [], [])\n  File \"/home/pyodide/play/callback/callback_helpers.py\", line 80, in run_async_callback\n    await callback(*callback_args, **kwargs)\n  File \"/home/pyodide/play/api/events.py\", line 91, in repeat_wrapper\n    await run_async_callback(\n    ...<3 lines>...\n    )\n  File \"/home/pyodide/play/callback/callback_helpers.py\", line 80, in run_async_callback\n    await callback(*callback_args, **kwargs)\n  File \"/home/pyodide/play/utils/async_helpers.py\", line 97, in async_func\n    return func(*args, **kwargs)\n  File \"<jouw_code>\", line 7, in beweeg\nNameError: name 'snelheid' is not defined\n (game_loop_wrapper.py:31)\u001b[0m\n"
+  },
+  "start": {
+    "code": "import play\n\nspeler = play.new_box(color='orange')\n\n@play.when_program_starts\ndef begin():\n    speler.kleur()\n\nplay.start_program()\n",
+    "tekst": "\u001b[31;1m2026-12-06 19:19:41,596 - play - CRITICAL - Error in callback task:\nTraceback (most recent call last):\n  File \"/home/pyodide/play/callback/callback_helpers.py\", line 95, in _stop_on_error\n    await callback(*args, **kwargs)\n  File \"/home/pyodide/play/api/events.py\", line 37, in wrapper\n    return await run_async_callback(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/pyodide/play/callback/callback_helpers.py\", line 80, in run_async_callback\n    await callback(*callback_args, **kwargs)\n  File \"/home/pyodide/play/utils/async_helpers.py\", line 97, in async_func\n    return func(*args, **kwargs)\n  File \"<jouw_code>\", line 7, in begin\nAttributeError: 'Box' object has no attribute 'kleur'\n (callback_helpers.py:87)\u001b[0m\n"
+  },
+  "genest": {
+    "code": "import play\n\nspeler = play.new_box(color='orange')\n\ndef stap(hoeveel):\n    speler.x += hoeveel + extra\n\n@play.repeat_forever\ndef beweeg():\n    stap(5)\n\nplay.start_program()\n",
+    "tekst": "\u001b[31;1m2026-12-06 19:19:49,758 - play - CRITICAL - Error in game_loop:\nTraceback (most recent call last):\n  File \"/home/pyodide/play/core/game_loop_wrapper.py\", line 26, in applicator\n    return await result\n           ^^^^^^^^^^^^\n  File \"/home/pyodide/play/core/__init__.py\", line 121, in game_loop\n    await callback_manager.run_callbacks_inline(CallbackType.REPEAT_FOREVER)\n  File \"/home/pyodide/play/callback/__init__.py\", line 171, in run_callbacks_inline\n    await run_async_callback(callback, [], [])\n  File \"/home/pyodide/play/callback/callback_helpers.py\", line 80, in run_async_callback\n    await callback(*callback_args, **kwargs)\n  File \"/home/pyodide/play/api/events.py\", line 91, in repeat_wrapper\n    await run_async_callback(\n    ...<3 lines>...\n    )\n  File \"/home/pyodide/play/callback/callback_helpers.py\", line 80, in run_async_callback\n    await callback(*callback_args, **kwargs)\n  File \"/home/pyodide/play/utils/async_helpers.py\", line 97, in async_func\n    return func(*args, **kwargs)\n  File \"<jouw_code>\", line 10, in beweeg\n  File \"<jouw_code>\", line 6, in stap\nNameError: name 'extra' is not defined\n (game_loop_wrapper.py:31)\u001b[0m\n"
+  },
+  "waarschuwing": {
+    "code": "import play\n\nprint('begin')\ntekst = play.new_text('hoi', font='bestaatniet')\n\nplay.start_program()\n",
+    "tekst": "begin\n\u001b[33;20m2026-12-06 19:19:57,895 - play - WARNING - Font 'bestaatniet' not found, using default font (text.py:133)\u001b[0m\n"
+  },
+  "await_": {
+    "code": "import play\n\nspeler = play.new_box(color='orange')\n\n@play.when_program_starts\nasync def begin():\n    play.timer(seconds=1)\n    speler.x = 100\n\nplay.start_program()\n",
+    "tekst": "\u001b[33;20m2026-12-06 19:20:06,051 - play - WARNING - Looks like you forgot \"await\" before timer() on line 7 of file <jouw_code>.\nTo fix this, write: await timer(...) (async_helpers.py:74)\u001b[0m\n"
+  }
+}

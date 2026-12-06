@@ -10,6 +10,16 @@ export const VERHOUDING = 0.75;
 export const KLEINSTE_SPEL = 180;
 
 /**
+ * De console stond onder het spel, 41 pixels hoog, en staat op een breed
+ * scherm nu onder de code. Het veld houdt de hoogte die het met de console
+ * had: het vak van het spel is zoveel hoger dan het spel zelf. Zonder die
+ * ruimte was het veld 41 pixels lager en ging de console ook nog van de code
+ * af: op 1024 pixels breed bleven er bij een foutmelding twee regels code
+ * over. Wat de console niet gebruikt, is zo voor de code.
+ */
+export const VOOR_CONSOLE = 41;
+
+/**
  * De hoogte van het spel in een kolom van deze breedte: wat de les vraagt
  * (`height`), maar niet hoger dan het venster van play in die kolom wordt.
  * Daarboven staat er alleen een donkere rand onder het spel.
@@ -18,14 +28,20 @@ export function spelHoogte(kolomBreedte, gevraagd) {
   return Math.min(gevraagd, Math.round(kolomBreedte * VERHOUDING));
 }
 
+/** De hoogte van het vak van het spel naast de code (zie VOOR_CONSOLE). */
+export function vakNaastCode(kolomBreedte, gevraagd) {
+  return spelHoogte(kolomBreedte, gevraagd) + VOOR_CONSOLE;
+}
+
 /**
  * Tussen welke hoogtes het hele veld zich aan het scherm aanpast. `rond` is
- * wat er in het veld om het spel heen staat: de kop en de console.
+ * wat er in het veld om het vak van het spel heen staat: de rij Spel, Tip en
+ * Oplossing.
  */
 export function veldGrenzen(kolomBreedte, rond) {
   return {
-    min: rond + KLEINSTE_SPEL,
-    max: rond + Math.round(kolomBreedte * VERHOUDING),
+    min: rond + KLEINSTE_SPEL + VOOR_CONSOLE,
+    max: rond + Math.round(kolomBreedte * VERHOUDING) + VOOR_CONSOLE,
   };
 }
 
@@ -68,7 +84,7 @@ export function codeKolom(tekens, breedte) {
  */
 export function spelInBlok({ scherm, zonderVeld, rond, eigen }) {
   const vrij = scherm - MARGE - zonderVeld - rond;
-  return Math.round(Math.max(Math.min(KLEINSTE_SPEL, eigen), Math.min(vrij, eigen)));
+  return Math.round(Math.max(Math.min(KLEINSTE_SPEL + VOOR_CONSOLE, eigen), Math.min(vrij, eigen)));
 }
 
 /**

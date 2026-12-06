@@ -4,10 +4,12 @@ import {
   CODE_MIN,
   KLEINSTE_LETTER,
   KLEINSTE_SPEL,
+  VOOR_CONSOLE,
   codeKolom,
   knip,
   spelHoogte,
   spelInBlok,
+  vakNaastCode,
   veldGrenzen,
   veldInScherm,
 } from './maat';
@@ -27,7 +29,20 @@ describe('de hoogte van het spel', () => {
   });
 
   it('het veld past zich aan tussen een speelbaar spel en de hele kolom', () => {
-    expect(veldGrenzen(418, 85)).toEqual({ min: 85 + KLEINSTE_SPEL, max: 85 + 314 });
+    expect(veldGrenzen(418, 85)).toEqual({
+      min: 85 + KLEINSTE_SPEL + VOOR_CONSOLE,
+      max: 85 + 314 + VOOR_CONSOLE,
+    });
+  });
+
+  // De console stond onder het spel en staat nu onder de code. Zonder deze
+  // ruimte was het veld 41 pixels lager, en ging de console ook nog van de
+  // code af: op 1024 pixels breed bleven er bij een foutmelding twee regels
+  // code over (in Chromium gemeten).
+  it('naast de code is het vak zoveel hoger als de console was', () => {
+    expect(VOOR_CONSOLE).toBe(41);
+    expect(vakNaastCode(418, 450)).toBe(314 + 41);
+    expect(vakNaastCode(418, 300)).toBe(300 + 41);
   });
 });
 
@@ -100,7 +115,9 @@ describe('het spel in een open oplossing', () => {
   });
 
   it('blijft speelbaar als er geen ruimte is: dan schuift de oplossing', () => {
-    expect(spelInBlok({ scherm: 720, zonderVeld: 560, rond, eigen: 300 })).toBe(KLEINSTE_SPEL);
+    expect(spelInBlok({ scherm: 720, zonderVeld: 560, rond, eigen: 300 })).toBe(
+      KLEINSTE_SPEL + VOOR_CONSOLE,
+    );
   });
 });
 

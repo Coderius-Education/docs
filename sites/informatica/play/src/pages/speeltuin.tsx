@@ -6,6 +6,9 @@ import BrowserOnly from '@docusaurus/BrowserOnly';
 import Layout from '@theme/Layout';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import FoutMelding from '../components/CodeRunner/FoutMelding';
+import SpelConsole from '../components/CodeRunner/SpelConsole';
+import { kortConsole } from '../components/CodeRunner/foutmelding';
 import { detectMode } from '../components/CodeRunner/puur';
 import { codeerDeelLink } from '../lib/deellink';
 import {
@@ -46,9 +49,12 @@ function PlaygroundInner({
   const [isRunning, setIsRunning] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
+  // De code die nu draait: de console haalt er de regel onder een
+  // foutmelding uit, en kort de melding in (foutmelding.js).
+  const [gespeeld, setGespeeld] = useState('');
+  const consoleKort = useMemo(() => kortConsole(consoleLines, gespeeld), [consoleLines, gespeeld]);
   const presetsRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
-  const consoleRef = useRef<HTMLDivElement>(null);
   const pendingRunRef = useRef<PendingRun | null>(null);
 
   const ownerId = useMemo(() => 'speeltuin', []);
@@ -127,14 +133,6 @@ function PlaygroundInner({
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
-  // Auto-scroll console
-  // biome-ignore lint/correctness/useExhaustiveDependencies: consoleLines triggert bewust een her-scroll; de body zelf leest alleen de ref.
-  useEffect(() => {
-    if (consoleRef.current) {
-      consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
-    }
-  }, [consoleLines]);
-
   // Release the shared iframe on unmount (navigation away).
   useEffect(() => {
     return () => {
@@ -149,6 +147,7 @@ function PlaygroundInner({
   const handleRun = useCallback(() => {
     if (!engine || !shared) return;
     setConsoleLines([]);
+    setGespeeld(code);
 
     let userPythonCode = code;
     let lineOffset = 0;
@@ -170,6 +169,15 @@ function PlaygroundInner({
     if (shared) shared.stop(ownerId);
     setIsRunning(false);
   }, [shared, ownerId]);
+
+  // Andere code in de editor (een voorbeeld, Reset, een bewaard programma,
+  // de andere bibliotheek): het spel stopt, en de console en de melding van
+  // de vorige run gaan weg. De console staat er altijd; "Fout in regel 7"
+  // stond anders boven code die die regel niet heeft.
+  const nieuweCode = useCallback(() => {
+    handleStop();
+    setConsoleLines([]);
+  }, [handleStop]);
 
   // Fire requestRun only after the slot is in the DOM.
   useEffect(() => {
@@ -225,7 +233,7 @@ function PlaygroundInner({
       return;
     setCode(preset.code);
     setMode(preset.mode);
-    handleStop();
+    nieuweCode();
   }
 
   async function handleReset() {
@@ -245,7 +253,7 @@ function PlaygroundInner({
       return;
     bewaard.wis();
     setCode(standaardCode(mode));
-    handleStop();
+    nieuweCode();
   }
 
   // De twee knoppen bij een gedeelde link. Wat je aan de code uit de link
@@ -314,7 +322,7 @@ function PlaygroundInner({
             ]}
             onKies={(nieuw) => {
               setMode(nieuw);
-              handleStop();
+              nieuweCode();
             }}
             className={styles.modeSelect}
           />
@@ -330,7 +338,7 @@ function PlaygroundInner({
             onOpen={(werk) => {
               setCode(werk.code);
               setMode(werk.modus);
-              handleStop();
+              nieuweCode();
             }}
             className={styles.presetsButton}
           />
@@ -384,34 +392,29 @@ function PlaygroundInner({
         </div>
       )}
 
+      {/* Bij een fout: de regel, de fout en links naar de uitleg. */}
+      <FoutMelding fout={consoleKort.laatste} />
+
       {/* Split view */}
       <div className={styles.splitView}>
         <div className={styles.editorPanel}>
-          <CodeEditor value={code} onChange={setCode} readOnly={!bewaard.geladen} height="100%" />
+          <div className={styles.editorVak}>
+            <CodeEditor value={code} onChange={setCode} readOnly={!bewaard.geladen} height="100%" />
+          </div>
+          {/* De console staat onder de code: daar kijk je naar als je
+              programma een fout geeft. Hij blijft staan als het spel stopt;
+              onder het spel verdween de melding van een fout bij het laden
+              samen met het spel. */}
+          <SpelConsole
+            inhoud={consoleKort}
+            className={`${styles.consolePanel}${consoleKort.fout ? ` ${styles.consoleFout}` : ''}`}
+          />
         </div>
         <div className={styles.outputPanel}>
           {isRunning ? (
-            <>
-              <div ref={slotRef} className={styles.outputFrame} style={{ background: '#1a1a2e' }}>
-                {/* SharedRunner positions its iframe over this slot */}
-              </div>
-              <div ref={consoleRef} className={styles.consolePanel}>
-                {consoleLines.length === 0 ? (
-                  <span className={styles.consolePlaceholder}>
-                    Console - output van print() verschijnt hier
-                  </span>
-                ) : (
-                  consoleLines.map((line, i) => (
-                    <span
-                      key={`${i}-${line.text}`}
-                      className={line.isError ? styles.errLine : undefined}
-                    >
-                      {line.text}
-                    </span>
-                  ))
-                )}
-              </div>
-            </>
+            <div ref={slotRef} className={styles.outputFrame} style={{ background: '#1a1a2e' }}>
+              {/* SharedRunner positions its iframe over this slot */}
+            </div>
           ) : (
             <div className={styles.outputPlaceholder}>
               <p>

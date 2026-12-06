@@ -15,14 +15,35 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // als zijn scherm dichtgaat: het spelvenster zweeft los boven de pagina
 // (SharedRunner) en bleef anders over het volgende scherm heen staan.
 
-type Luisteraars = { onError: (melding: string, fataal: boolean) => void };
-const gestart: { ownerId: number; code: string; listeners: Luisteraars }[] = [];
+type Luisteraars = {
+  onError: (melding: string, fataal: boolean) => void;
+  onStdout: (tekst: string) => void;
+  onStderr: (tekst: string) => void;
+};
+const gestart: { ownerId: number; code: string; slotEl?: Element; listeners: Luisteraars }[] = [];
 const gestopt: number[] = [];
 
+vi.mock('@docusaurus/Link', () => ({
+  default: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  ),
+}));
 vi.mock('../SharedRunner', () => ({
   schedule: () => {},
-  requestRun: (run: { ownerId: number; code: string; listeners: Luisteraars }) => {
-    gestart.push({ ownerId: run.ownerId, code: run.code, listeners: run.listeners });
+  requestRun: (run: {
+    ownerId: number;
+    code: string;
+    slotEl?: Element;
+    listeners: Luisteraars;
+  }) => {
+    gestart.push({
+      ownerId: run.ownerId,
+      code: run.code,
+      slotEl: run.slotEl,
+      listeners: run.listeners,
+    });
     return gestart.length;
   },
   stop: (ownerId: number) => {
@@ -242,6 +263,178 @@ describe('als er niets meer draait', () => {
     act(() => gestart[0].listeners.onError('NameError', false));
     expect(gestopt).toEqual([]);
     expect(knop(container, /Stop/)).toBeDefined();
+  });
+});
+
+describe('een foutmelding in de console', () => {
+  // De console liet de hele traceback zien: drieëntwintig regels voor een
+  // fout in een functie met @play.repeat_forever, in een vak van twee regels.
+  // Wat er nu staat, komt uit CodeRunner/foutmelding.js; hier dat het veld
+  // hem gebruikt, met de code die draaide.
+  const LOG = [
+    '\u001b[31;1m2026-12-06 19:19:33,451 - play - CRITICAL - Error in game_loop:',
+    'Traceback (most recent call last):',
+    '  File "/home/pyodide/play/core/game_loop_wrapper.py", line 26, in applicator',
+    '    return await result',
+    '  File "<jouw_code>", line 1, in beweeg',
+    "NameError: name 'snelheid' is not defined",
+    ' (game_loop_wrapper.py:31)\u001b[0m',
+  ];
+
+  it('toont de melding in het kort, en de hele melding achter een knop', () => {
+    const { container } = render(<InTab />);
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    // De melding komt regel voor regel binnen, zoals van Pyodide.
+    act(() => {
+      for (const regel of LOG) gestart[0].listeners.onStderr(`${regel}\n`);
+    });
+    const console_ = container.querySelector('[data-console-fout]') as HTMLElement;
+    expect(console_).not.toBeNull();
+    const tekst = () => (console_.querySelector('[data-fout]') as HTMLElement).textContent;
+    expect(tekst()).toBe(
+      [
+        'Traceback (most recent call last):',
+        '  File "<jouw_code>", line 1, in beweeg',
+        `    ${gestart[0].code.split('\n')[0].trim()}`,
+        "NameError: name 'snelheid' is not defined",
+        'Het spel is gestopt door deze fout.',
+        '',
+      ].join('\n'),
+    );
+
+    fireEvent.click(knop(container, /Hele melding/) as HTMLButtonElement);
+    expect(tekst()).toContain('game_loop_wrapper.py');
+    expect(tekst()).not.toContain('\u001b');
+    fireEvent.click(knop(container, /Korte melding/) as HTMLButtonElement);
+    expect(tekst()).not.toContain('game_loop_wrapper.py');
+  });
+
+  it('gewone uitvoer heeft geen knop en maakt de console niet groter', () => {
+    const { container } = render(<InTab />);
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    act(() => gestart[0].listeners.onStdout('hoi\n'));
+    expect(container.textContent).toContain('hoi');
+    expect(container.querySelector('[data-console-fout]')).toBeNull();
+    expect(knop(container, /melding/)).toBeUndefined();
+  });
+
+  it('een nieuwe run begint met een lege console', () => {
+    const { container } = render(<InTab />);
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    act(() =>
+      gestart[0].listeners.onError('Traceback (most recent call last):\nNameError: x\n', false),
+    );
+    expect(container.querySelector('[data-console-fout]')).not.toBeNull();
+    fireEvent.click(knop(container, /Opnieuw spelen/) as HTMLButtonElement);
+    expect(container.querySelector('[data-console-fout]')).toBeNull();
+  });
+
+  // De console stond onder het spel, twee regels hoog: de melding stond naast
+  // de code waar hij over gaat, en wie naar zijn code keek, zag hem niet. Hij
+  // staat nu onder de code. Wat hij bij een fout extra neemt, gaat van de
+  // code af: de rij van de code is de enige die meegeeft, dus het veld blijft
+  // even hoog. In Chromium gemeten op 1280x720 en 1366x768: het veld is voor
+  // en na een fout even hoog, en het spelvenster houdt zijn maat.
+  it('de console staat onder de code, niet onder het spel', () => {
+    const { container } = render(<InTab />);
+    const console_ = container.querySelector('[class*="consolePanel"]') as HTMLElement;
+    const werkvlak = container.querySelector('[class*="werkvlak"]') as HTMLElement;
+    expect(console_.parentElement).toBe(werkvlak);
+    expect(console_.closest('[class*="spelKolom"]')).toBeNull();
+    // Na het spel in de bron: op een smal scherm staat hij eronder.
+    expect(werkvlak.lastElementChild).toBe(console_);
+
+    const css = readFileSync(
+      join(process.cwd(), 'sites/informatica/play/src/components/PygbagRunner/styles.module.css'),
+      'utf8',
+    );
+    const breed = css.slice(css.indexOf('@media (min-width: 997px)'));
+    expect(breed).toMatch(
+      /\.inTab \.werkvlak \{[^}]*grid-template-rows: minmax\(0, 1fr\) auto auto;/,
+    );
+    expect(breed).toMatch(/\.spelKolom \{[^}]*grid-column: 2;\s*grid-row: 1 \/ span 3;/);
+    expect(breed).toMatch(/\.consoleFout \{[^}]*grid-column: 1;\s*grid-row: 2;/);
+    expect(breed).toMatch(/\.inTab \.actions \{[^}]*grid-row: 3;/);
+    // Een grens in em, geen procent: in een rij die zijn hoogte van de inhoud
+    // krijgt, telt een procent niet, en dan rekt een lange melding het veld op.
+    // Ook bij een fout groeit hij niet verder: waar de fout op neerkomt,
+    // staat boven het veld.
+    const grens = /\.consoleFout \{[^}]*max-height: ([^;]+);/.exec(breed);
+    expect(grens?.[1]).toMatch(/^calc\([\d.]+em \+ \d+px\)$/);
+  });
+
+  // De opdrachtgever: waarom niet midden boven een melding, alleen als er een
+  // fout is, met links naar hoe je de fout begrijpt en oplost. De console
+  // vindt een leerling die niet weet dat hij daar moet kijken niet.
+  it('bij een fout staat boven het veld de regel, de fout en de uitleg', () => {
+    const { container } = render(<InTab />);
+    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    act(() => gestart[0].listeners.onStdout('hoi\n'));
+    // Gewone uitvoer geeft geen melding.
+    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    act(() => {
+      for (const regel of LOG) gestart[0].listeners.onStderr(`${regel}\n`);
+    });
+    const melding = container.querySelector('[data-play-fout]') as HTMLElement;
+    expect(melding.getAttribute('role')).toBe('alert');
+    expect(melding.textContent).toContain(
+      "Fout in regel 1: NameError: name 'snelheid' is not defined",
+    );
+    const links = Array.from(melding.querySelectorAll('a')).map((a) => [
+      a.textContent,
+      a.getAttribute('href'),
+      a.getAttribute('target'),
+    ]);
+    expect(links).toEqual([
+      ['Wat betekent NameError?', '/er_gaat_iets_mis#nameerror', '_blank'],
+      ['Zo lees je een foutmelding', '/er_gaat_iets_mis#foutmelding-lezen', '_blank'],
+    ]);
+    // Boven de code en het spel: het eerste in het veld.
+    const veld = container.querySelector('[data-play-veld]') as HTMLElement;
+    expect(veld.firstElementChild).toBe(melding);
+
+    // Een nieuwe run haalt hem weg.
+    fireEvent.click(knop(container, /Opnieuw spelen/) as HTMLButtonElement);
+    expect(container.querySelector('[data-play-fout]')).toBeNull();
+  });
+
+  // Uit de review: na Reset stond de melding van de vorige run boven de
+  // startcode, die die regel niet heeft.
+  it('Reset haalt de melding en de console van de vorige run weg', async () => {
+    const { container } = render(<InTab />);
+    const editor = container.querySelector('textarea') as HTMLTextAreaElement;
+    fireEvent.change(editor, { target: { value: 'print(scor)' } });
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    act(() => {
+      for (const regel of LOG) gestart[0].listeners.onStderr(`${regel}\n`);
+    });
+    expect(container.querySelector('[data-play-fout]')).not.toBeNull();
+    zeker = true;
+    await act(async () => fireEvent.click(knop(container, /^Reset$/) as HTMLButtonElement));
+    expect(container.querySelector('[data-play-fout]')).toBeNull();
+    expect(container.querySelector('[data-console-fout]')).toBeNull();
+  });
+
+  // Het veld rekent zijn hoogte uit wat er om het vak van het spel heen
+  // staat. De melding gaat op een breed scherm van dat vak af; telde hij ook
+  // mee als "eromheen", dan ging hij er twee keer af. In Chromium gemeten op
+  // 1280x720 en 1366x768: het veld is voor en na een fout even hoog.
+  it('de melding gaat van het vak van het spel af, niet twee keer', () => {
+    const bron = readFileSync(
+      join(process.cwd(), 'sites/informatica/play/src/components/PygbagRunner/index.jsx'),
+      'utf8',
+    );
+    expect(bron).toMatch(
+      /const rond =\s*veld\.offsetHeight -\s*kolom\.querySelector\('\[data-play-spel\]'\)\.offsetHeight -\s*\(meldingRef\.current\?\.offsetHeight \?\? 0\);/,
+    );
+    expect(bron).toMatch(/veldBreedte > 0\s*\? Math\.max\(0, spel - meldingHoogte\)/);
+  });
+
+  it('het spelvenster volgt het hele vak van het spel, ook bij een fout', () => {
+    const { container } = render(<InTab />);
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    expect(gestart[0].slotEl).toBe(container.querySelector('[data-play-spel]'));
   });
 });
 

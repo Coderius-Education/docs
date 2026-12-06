@@ -141,6 +141,7 @@
   color: #cfc;
   font-family: monospace;
   font-size: 12px;
+  line-height: 1.45;
   padding: 4px 8px;
   min-height: 1.5em;
   max-height: 100px;
@@ -150,13 +151,10 @@
   border-top: 1px solid var(--ifm-color-emphasis-200);
 }
 
-.consolePlaceholder {
-  color: #666;
-  font-style: italic;
-}
-
-.errLine {
-  color: #f88;
+/* Met een foutmelding: genoeg ruimte voor de melding in het kort (vijf
+   regels, zie CodeRunner/foutmelding.js). */
+.consoleFout {
+  max-height: 180px;
 }
 
 /* In een les-tabblad (zie index.jsx). Op een smal scherm staat het spel
@@ -206,8 +204,15 @@
 }
 
 .inTab.metHulp:not(.loopt) .canvasArea,
-.inTab.metHulp:not(.loopt) .consolePanel,
 .wegVoorHulp {
+  display: none;
+}
+
+/* De console staat op een smal scherm onder het spel. Zonder spel en zonder
+   tekst is hij er niet: dat was een lege balk onder de knoppen. Staat er
+   iets in, dan blijft hij: start het spel niet (Pyodide laadt niet op dit
+   netwerk), dan stopt het veld meteen weer, en stond de reden nergens. */
+.inTab:not(.loopt) .consolePanel[data-console-leeg] {
   display: none;
 }
 
@@ -236,16 +241,18 @@
    de code schuift in haar vak; anders rekt een lang programma het veld op tot
    onder de rand van het scherm. */
 @media (min-width: 997px) {
+  /* Links onder elkaar: de code, de console en de knoppen. Het spel staat
+     ernaast, over de hele hoogte. */
   .inTab .werkvlak {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
   }
 
   .inTab .spelKolom,
   .inTab.loopt .spelKolom {
     display: block;
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1 / span 3;
     border-left: 1px solid var(--ifm-color-emphasis-200);
   }
 
@@ -279,7 +286,7 @@
 
   .inTab .actions {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 3;
     padding: 0.4rem 0.75rem;
   }
 
@@ -293,21 +300,15 @@
     padding: 0.3rem 0.9rem;
   }
 
-  /* Het spel en zijn console houden hun plek als de tip of de oplossing
-     ervoor staat: het veld blijft even hoog, wat de leerling ook kiest. Het
-     spel is dan niet te zien, en het zwevende spelvenster (SharedRunner)
-     verbergt zich mee. */
+  /* Het spel houdt zijn plek als de tip of de oplossing ervoor staat: het
+     veld blijft even hoog, wat de leerling ook kiest. Het spel is dan niet
+     te zien, en het zwevende spelvenster (SharedRunner) verbergt zich mee. */
   .inTab .spelVlak {
     position: relative;
   }
 
-  .inTab.metHulp:not(.loopt) .canvasArea,
-  .inTab.metHulp:not(.loopt) .consolePanel {
+  .inTab.metHulp:not(.loopt) .canvasArea {
     display: flex;
-  }
-
-  .inTab.metHulp:not(.loopt) .consolePanel {
-    display: block;
   }
 
   .inTab .wegVoorHulp {
@@ -321,11 +322,20 @@
     overflow: auto;
   }
 
-  /* De console is er al voordat het spel iets schrijft, op een vaste
-     hoogte: anders verspringt het veld bij de eerste print(). */
-  .inTab .consolePanel {
-    height: 3.4em;
-    max-height: none;
+  /* De console staat onder de code: daar kijkt een leerling naar als zijn
+     programma een fout geeft. Onder het spel was hij twee regels hoog, en
+     stond de melding naast de code waar hij over gaat. Hij is er al voordat
+     het spel iets schrijft, één regel hoog, en groeit mee tot vier regels;
+     wat hij neemt, gaat van de code af (de rij erboven), dus het veld blijft
+     even hoog. Ook bij een fout: een melding in het kort is vier of vijf
+     regels, en waar hij op neerkomt staat boven het veld (FoutMelding). */
+  .inTab .consolePanel,
+  .inTab:not(.loopt) .consolePanel[data-console-leeg],
+  .inTab .consoleFout {
+    display: block;
+    grid-column: 1;
+    grid-row: 2;
+    max-height: calc(5.8em + 9px);
   }
 }
 

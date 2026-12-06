@@ -11,14 +11,19 @@ import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import React, { useCallback, useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import CodeEditor from '../CodeRunner/CodeEditor';
+import FoutMelding from '../CodeRunner/FoutMelding';
+import SpelConsole from '../CodeRunner/SpelConsole';
 import { detectMode, ensureAsync } from '../CodeRunner/engine';
+import { kortConsole } from '../CodeRunner/foutmelding';
 import { requestRun, schedule, stop as sharedStop } from '../SharedRunner';
 import {
   CODE_MIN,
   KLEINSTE_SPEL,
+  VOOR_CONSOLE,
   codeKolom,
   spelHoogte,
   spelInBlok,
+  vakNaastCode,
   veldGrenzen,
   veldInScherm,
 } from './maat';
@@ -31,6 +36,10 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   const [editableCode, setEditableCode] = useState(code);
   const [isRunning, setIsRunning] = useState(false);
   const [consoleLines, setConsoleLines] = useState([]);
+  // De code die nu draait, zoals hij in de editor stond: de console haalt er
+  // de regel onder een foutmelding uit (foutmelding.js).
+  const [gespeeld, setGespeeld] = useState('');
+  const consoleKort = useMemo(() => kortConsole(consoleLines, gespeeld), [consoleLines, gespeeld]);
   const [copied, setCopied] = useState(false);
   // Telt de klikken op Speel: in een tabblad blijft de knop staan terwijl
   // het spel draait, en een tweede klik begint opnieuw.
@@ -38,7 +47,6 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
 
   const ownerId = useMemo(() => nextOwnerId++, []);
   const slotRef = useRef(null);
-  const consoleRef = useRef(null);
   const pendingRunRef = useRef(null);
 
   // Determine execution mode: explicit prop > auto-detect from code
@@ -93,6 +101,24 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   const weergaveRef = useRef(weergave);
   weergaveRef.current = weergave;
   const [veldBreedte, setVeldBreedte] = useState(0);
+  // De melding bij een fout staat boven de code en het spel. Op een breed
+  // scherm is het vak van het spel zoveel lager: het veld blijft even hoog,
+  // en het spel is dan al gestopt. Gemeten voor het beeld er staat, anders
+  // is het veld een beeld lang te hoog.
+  const meldingRef = useRef(null);
+  const [meldingHoogte, setMeldingHoogte] = useState(0);
+  const heeftMelding = !!consoleKort.laatste;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: de melding komt en gaat met de fout; het effect leest alleen de ref
+  useLayoutEffect(() => {
+    const el = meldingRef.current;
+    if (!el) return setMeldingHoogte(0);
+    const meet = () => setMeldingHoogte(el.offsetHeight);
+    meet();
+    if (typeof ResizeObserver === 'undefined') return;
+    const kijker = new ResizeObserver(meet);
+    kijker.observe(el);
+    return () => kijker.disconnect();
+  }, [heeftMelding]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: na een andere kolombreedte meet het spel zijn kolom opnieuw.
   useLayoutEffect(() => {
     const veld = veldRef.current;
@@ -109,12 +135,20 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
       // zou het spel dus hoger worden: het veld houdt de hoogte die het had,
       // anders verspringt alles eronder bij elke wissel.
       if (weergaveRef.current !== 'uitvoer') return;
-      const eigen = spelHoogte(kolom.clientWidth, displayHeight);
       // Op een smal scherm staat het spel onder de knoppen, op de hoogte die
       // bij zijn breedte hoort: op een telefoon stond er anders een donkere
       // band onder.
-      if (!breed.matches) return setSpel(eigen);
-      const rond = veld.offsetHeight - kolom.querySelector('[data-play-spel]').offsetHeight;
+      if (!breed.matches) return setSpel(spelHoogte(kolom.clientWidth, displayHeight));
+      // Naast de code is het vak zoveel hoger als de console was, die daar
+      // onder de code staat: het veld houdt zijn hoogte (maat.js).
+      const eigen = vakNaastCode(kolom.clientWidth, displayHeight);
+      // Wat er om het vak van het spel heen staat. De melding bij een fout
+      // telt niet mee: het vak is dan zoveel lager (hieronder), en met de
+      // melding erbij werd het dat twee keer.
+      const rond =
+        veld.offsetHeight -
+        kolom.querySelector('[data-play-spel]').offsetHeight -
+        (meldingRef.current?.offsetHeight ?? 0);
       // Het scherm van dit veld: de stap, of het tabblad zonder stappen.
       const stap = veld.closest('[data-les-stap]') ?? paneel;
       const teZien = (el) => el.getClientRects().length > 0;
@@ -158,7 +192,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
         veldInScherm({
           scherm,
           zonderVeld: onderkant - veld.offsetHeight - anderen,
-          nodigVoorAnderen: binnen.length * (rond + KLEINSTE_SPEL),
+          nodigVoorAnderen: binnen.length * (rond + KLEINSTE_SPEL + VOOR_CONSOLE),
           min,
           max,
         }) - rond,
@@ -181,14 +215,6 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   useEffect(() => {
     if (canRunInBrowser) schedule(code);
   }, [canRunInBrowser, code]);
-
-  // Auto-scroll console to bottom when new lines arrive
-  // biome-ignore lint/correctness/useExhaustiveDependencies: consoleLines triggert bewust een her-scroll; de body zelf leest alleen de ref.
-  useEffect(() => {
-    if (consoleRef.current) {
-      consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
-    }
-  }, [consoleLines]);
 
   // Stop our run if the component unmounts (page navigation, etc).
   useEffect(() => () => sharedStop(ownerId), [ownerId]);
@@ -219,11 +245,14 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
     if (!zeker) return;
     bewaard.wis();
     setEditableCode(code);
+    // De melding van de vorige run gaat over code die er niet meer staat.
+    setConsoleLines([]);
   }
 
   /** Speelt code af in het vak van dit veld: die van de leerling, of de oplossing. */
   function speel(bron, melding) {
     setConsoleLines(melding ? [{ text: `${melding}\n`, isError: false }] : []);
+    setGespeeld(bron);
 
     // Prepare code per mode. Play-mode appends start_program() if missing;
     // pygame-mode wraps user code in async main and exposes a line offset
@@ -371,21 +400,20 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
       )}
     </div>
   );
+  // In een tabblad staat de console onder de code (de opmaak). Wat hij
+  // neemt, gaat van de code af, zodat het veld even hoog blijft. Bij een
+  // fout staat de hele melding hier; waar het op neerkomt, staat boven het
+  // veld (melding hieronder).
   const console_ = (
-    <div ref={consoleRef} className={styles.consolePanel}>
-      {consoleLines.length === 0 ? (
-        <span className={styles.consolePlaceholder}>
-          Console - output van print() verschijnt hier
-        </span>
-      ) : (
-        consoleLines.map((line, i) => (
-          <span key={`${i}-${line.text}`} className={line.isError ? styles.errLine : undefined}>
-            {line.text}
-          </span>
-        ))
-      )}
-    </div>
+    <SpelConsole
+      inhoud={consoleKort}
+      className={`${styles.consolePanel}${consoleKort.fout ? ` ${styles.consoleFout}` : ''}`}
+    />
   );
+
+  // De melding boven het veld, alleen bij een fout: de regel, de fout en
+  // links naar de uitleg (FoutMelding).
+  const melding = <FoutMelding fout={consoleKort.laatste} vakRef={meldingRef} />;
 
   const toontHulp = !!hulp && weergave !== 'uitvoer';
   // Met de tip of de oplossing open krijgt die de breedte die zijn langste
@@ -398,6 +426,12 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
           { minDeel: 1 - kolomMaat.deel },
         )}px`
       : `minmax(0, ${kolomMaat.deel}fr) minmax(0, ${1 - kolomMaat.deel}fr)`;
+
+  // Naast de code (veldBreedte is er alleen op een breed scherm) gaat de
+  // melding van het vak van het spel af; op een smal scherm staat het spel
+  // onder de code en wordt het veld zoveel hoger.
+  const vakHoogte =
+    spel != null && veldBreedte > 0 ? Math.max(0, spel - meldingHoogte) : (spel ?? displayHeight);
 
   if (inTab) {
     // Code en spel staan allebei in de pagina; de opmaak zet ze op een breed
@@ -415,6 +449,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
         style={{ '--play-code-schaal': kolomMaat.schaal }}
       >
         {title && kop}
+        {melding}
         <div className={styles.werkvlak} style={{ gridTemplateColumns: kolommen }}>
           <div className={styles.codeKolom}>
             <div className={styles.codeBinnen}>{editor}</div>
@@ -428,8 +463,9 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
                   ref={slotRef}
                   data-play-spel=""
                   className={styles.canvasArea}
-                  style={{ height: spel ?? displayHeight, background: '#1a1a2e' }}
+                  style={{ height: vakHoogte, background: '#1a1a2e' }}
                 >
+                  {/* Het zwevende spelvenster (SharedRunner) volgt dit vak. */}
                   {!isRunning && canRunInBrowser && (
                     <p className={styles.wacht}>
                       Klik op Speel in browser. Het spel verschijnt hier.
@@ -438,7 +474,6 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
                     </p>
                   )}
                 </div>
-                {console_}
               </div>
               {hulp?.tip && (
                 <div className={styles.hulpLaag} hidden={weergave !== 'tip'}>
@@ -466,6 +501,10 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
               )}
             </div>
           </div>
+          {/* Na het spel in de bron: op een smal scherm staat de console
+              onder het spel. Op een breed scherm zet de opmaak hem onder de
+              code. */}
+          {console_}
         </div>
       </div>
     );
@@ -474,6 +513,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   return (
     <div ref={veldRef} className={styles.runner} data-zaad={bewaard.zaad || undefined}>
       {kop}
+      {melding}
       {isRunning ? (
         <>
           <div
