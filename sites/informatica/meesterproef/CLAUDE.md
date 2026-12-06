@@ -57,12 +57,12 @@ Volgende doet dat.
 ## Beoordeling
 
 `docs/05-beoordeling.mdx`. De meesterproef heeft geen eigen beoordelingsmodel
-(de opdrachtgever, december 2026). Voor drie cursussen staat de basis vast:
+(de opdrachtgever, december 2026). Voor vier cursussen staat de basis vast:
 Fullstack niveau 2 voor wat je bouwt en niveau 3 voor de veiligheid, Godot
-niveau 4, Algoritmes niveau 1. Bij elk ander project (een andere cursus, of op
+niveau 4, Robotica niveau 4, Algoritmes niveau 1. Bij elk ander project (een andere cursus, of op
 avontuur) neemt de leerling contact op met zijn docent; die kijkt welke
 leerdoelen het meest op het project lijken, en overlegt als er geen op lijkt.
-`begeleid.test.ts` pint de drie vast en eist dat elk genoemd niveau bestaat.
+`begeleid.test.ts` pint de vier vast en eist dat elk genoemd niveau bestaat.
 "Leerdoelen" van een cursus zijn iets anders dan het leerdoel of maakdoel van
 een project: de pagina zegt dat zelf. Dat het afspreken vóór het begin
 gebeurt, tegelijk met het plan, is een invulling van de schrijver.

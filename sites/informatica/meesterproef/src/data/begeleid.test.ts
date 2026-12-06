@@ -49,7 +49,7 @@ describe('de cursussen bij een begeleid project', () => {
     expect(genoemdIn).toEqual([]);
   });
 
-  // De basis van de beoordeling staat vast voor drie cursussen (de
+  // De basis van de beoordeling staat vast voor vier cursussen (de
   // opdrachtgever, december 2026). Verandert hij, dan hier en op de pagina.
   // Een niveau dat een cursus niet (meer) heeft, is een link naar niets.
   it('Beoordeling noemt de afgesproken niveaus, en elk niveau bestaat', () => {
@@ -61,7 +61,13 @@ describe('de cursussen bij een begeleid project', () => {
     const gelinkt = [...pagina.matchAll(/\(site:([a-z]+)\/leerdoelen\/niveau-(\d)\)/g)].map(
       (m) => `${m[1]} ${m[2]}`,
     );
-    expect(gelinkt).toEqual(['fullstack 2', 'fullstack 3', 'godot 4', 'algorithms 1']);
+    expect(gelinkt).toEqual([
+      'fullstack 2',
+      'fullstack 3',
+      'godot 4',
+      'robotica 4',
+      'algorithms 1',
+    ]);
     // Geen andere link naar leerdoelen: voor de rest neemt de leerling contact op.
     expect(pagina.match(/\/leerdoelen/g)?.length).toBe(gelinkt.length);
     for (const link of gelinkt) {
