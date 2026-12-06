@@ -182,6 +182,32 @@ print("Ik ben", leeftijd, "jaar oud.")
 Met een komma in `print()` gaat het goed, en later doe je het met een [f-string](site:python/docs/tekst/04a-f-strings). Komt de tekst uit `input()` en wil je ermee rekenen, maak er dan eerst een getal van met `int()`: zie [Tekst naar getal](site:python/docs/basis/03b-tekst-naar-getal).
 :::
 
+### ValueError \{#valueerror}
+
+:::danger[ValueError]
+Je geeft een functie een waarde die hij niet kan gebruiken. Meestal is het `int()` of `float()` met tekst die geen getal is: letters, een lege tekst, of een komma waar een punt hoort.
+
+{/* foutmelding-van: fout-helft */}
+
+```
+ValueError: invalid literal for int() with base 10: 'vijftien'
+```
+
+{/* niet-draaien: de FOUT-helft valt expres om */}
+
+```python
+# FOUT
+leeftijd = int("vijftien")
+print(leeftijd + 1)
+
+# GOED
+leeftijd = int("15")
+print(leeftijd + 1)
+```
+
+Achter de dubbele punt staat de tekst waar Python geen getal van kon maken. Komt die tekst uit `input()`, dan typte iemand iets anders dan een getal: zie [Tekst naar getal](site:python/docs/basis/03b-tekst-naar-getal). In [Try en except](site:python/docs/fouten/16a-try-en-except) vang je die fout af, zodat je programma niet stopt.
+:::
+
 ### ZeroDivisionError \{#zerodivisionerror}
 
 :::danger[ZeroDivisionError]

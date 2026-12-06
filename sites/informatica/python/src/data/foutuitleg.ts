@@ -16,6 +16,7 @@ export const SOORTEN = [
   'IndentationError',
   'NameError',
   'TypeError',
+  'ValueError',
   'ZeroDivisionError',
   'IndexError',
   'KeyError',

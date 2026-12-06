@@ -2168,8 +2168,8 @@ soort een adres, en twee algemene links). Wat vastligt:
   `src/pages/hulp.mdx`, elk met een vast id) en `FoutMelding.test.tsx` van
   play (de uitklapblokken van `src/pages/er_gaat_iets_mis.md`). Een nieuwe
   soort fout op zo'n pagina hoort ook in de lijst.
-- **Een soort zonder eigen uitleg** (in python een ValueError) linkt naar de
-  fouten die vaak voorkomen.
+- **Een soort zonder eigen uitleg** (in python een AttributeError) linkt naar
+  de fouten die vaak voorkomen.
 - **De melding maakt het veld niet hoger dan op het scherm past.** In het
   python-veld gaat zijn hoogte van de editor en de uitvoer af (`binnen` in
   `CodeExercise`); in play van het vak van het spel, dat dan al gestopt is.
@@ -2190,7 +2190,8 @@ soort een adres, en twee algemene links). Wat vastligt:
   `PyRunner` van algoritmes heeft hem nog niet.
 
 In Chromium nagespeeld op de gebouwde python-site (een NameError, een
-vergeten haakje, delen door nul, een ValueError en een programma van 25
+vergeten haakje, delen door nul, een ValueError (toen nog zonder eigen
+uitleg) en een programma van 25
 regels, op 1280×720, 1366×768 en 390×800): de melding staat boven de code,
 het paneel blijft binnen het scherm, en elk adres komt op de pagina Hulp bij
 zijn kop uit. Voor play: zie `sites/informatica/play/CLAUDE.md`.
