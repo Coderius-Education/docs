@@ -11,7 +11,9 @@ import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import React, { useCallback, useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import CodeEditor from '../CodeRunner/CodeEditor';
+import SpelConsole from '../CodeRunner/SpelConsole';
 import { detectMode, ensureAsync } from '../CodeRunner/engine';
+import { kortConsole } from '../CodeRunner/foutmelding';
 import { requestRun, schedule, stop as sharedStop } from '../SharedRunner';
 import {
   CODE_MIN,
@@ -31,6 +33,10 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   const [editableCode, setEditableCode] = useState(code);
   const [isRunning, setIsRunning] = useState(false);
   const [consoleLines, setConsoleLines] = useState([]);
+  // De code die nu draait, zoals hij in de editor stond: de console haalt er
+  // de regel onder een foutmelding uit (foutmelding.js).
+  const [gespeeld, setGespeeld] = useState('');
+  const consoleKort = useMemo(() => kortConsole(consoleLines, gespeeld), [consoleLines, gespeeld]);
   const [copied, setCopied] = useState(false);
   // Telt de klikken op Speel: in een tabblad blijft de knop staan terwijl
   // het spel draait, en een tweede klik begint opnieuw.
@@ -38,7 +44,6 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
 
   const ownerId = useMemo(() => nextOwnerId++, []);
   const slotRef = useRef(null);
-  const consoleRef = useRef(null);
   const pendingRunRef = useRef(null);
 
   // Determine execution mode: explicit prop > auto-detect from code
@@ -182,14 +187,6 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
     if (canRunInBrowser) schedule(code);
   }, [canRunInBrowser, code]);
 
-  // Auto-scroll console to bottom when new lines arrive
-  // biome-ignore lint/correctness/useExhaustiveDependencies: consoleLines triggert bewust een her-scroll; de body zelf leest alleen de ref.
-  useEffect(() => {
-    if (consoleRef.current) {
-      consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
-    }
-  }, [consoleLines]);
-
   // Stop our run if the component unmounts (page navigation, etc).
   useEffect(() => () => sharedStop(ownerId), [ownerId]);
 
@@ -224,6 +221,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   /** Speelt code af in het vak van dit veld: die van de leerling, of de oplossing. */
   function speel(bron, melding) {
     setConsoleLines(melding ? [{ text: `${melding}\n`, isError: false }] : []);
+    setGespeeld(bron);
 
     // Prepare code per mode. Play-mode appends start_program() if missing;
     // pygame-mode wraps user code in async main and exposes a line offset
@@ -371,20 +369,13 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
       )}
     </div>
   );
+  // Bij een fout krijgt de console meer ruimte (in een tabblad gaat die van
+  // het vak van het spel af, zodat het veld even hoog blijft: de opmaak).
   const console_ = (
-    <div ref={consoleRef} className={styles.consolePanel}>
-      {consoleLines.length === 0 ? (
-        <span className={styles.consolePlaceholder}>
-          Console - output van print() verschijnt hier
-        </span>
-      ) : (
-        consoleLines.map((line, i) => (
-          <span key={`${i}-${line.text}`} className={line.isError ? styles.errLine : undefined}>
-            {line.text}
-          </span>
-        ))
-      )}
-    </div>
+    <SpelConsole
+      inhoud={consoleKort}
+      className={`${styles.consolePanel}${consoleKort.fout ? ` ${styles.consoleFout}` : ''}`}
+    />
   );
 
   const toontHulp = !!hulp && weergave !== 'uitvoer';
@@ -411,7 +402,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
         ref={veldRef}
         data-play-veld=""
         data-zaad={bewaard.zaad || undefined}
-        className={`${styles.runner} ${styles.inTab}${isRunning ? ` ${styles.loopt}` : ''}${hulp ? ` ${styles.metHulp}` : ''}`}
+        className={`${styles.runner} ${styles.inTab}${isRunning ? ` ${styles.loopt}` : ''}${hulp ? ` ${styles.metHulp}` : ''}${consoleKort.fout ? ` ${styles.metFout}` : ''}`}
         style={{ '--play-code-schaal': kolomMaat.schaal }}
       >
         {title && kop}
@@ -425,11 +416,15 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
             <div className={styles.spelVlak}>
               <div className={toontHulp ? styles.wegVoorHulp : undefined}>
                 <div
-                  ref={slotRef}
                   data-play-spel=""
                   className={styles.canvasArea}
                   style={{ height: spel ?? displayHeight, background: '#1a1a2e' }}
                 >
+                  {/* Het zwevende spelvenster (SharedRunner) volgt dit vak.
+                      Bij een fout is het lager, en neemt de console die
+                      ruimte: het vak eromheen houdt zijn hoogte, want daar
+                      rekent het veld mee (meet hierboven). */}
+                  <div ref={slotRef} className={styles.spelPlek} />
                   {!isRunning && canRunInBrowser && (
                     <p className={styles.wacht}>
                       Klik op Speel in browser. Het spel verschijnt hier.

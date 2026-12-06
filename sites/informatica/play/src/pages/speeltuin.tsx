@@ -6,6 +6,8 @@ import BrowserOnly from '@docusaurus/BrowserOnly';
 import Layout from '@theme/Layout';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import SpelConsole from '../components/CodeRunner/SpelConsole';
+import { kortConsole } from '../components/CodeRunner/foutmelding';
 import { detectMode } from '../components/CodeRunner/puur';
 import { codeerDeelLink } from '../lib/deellink';
 import {
@@ -46,9 +48,12 @@ function PlaygroundInner({
   const [isRunning, setIsRunning] = useState(false);
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
+  // De code die nu draait: de console haalt er de regel onder een
+  // foutmelding uit, en kort de melding in (foutmelding.js).
+  const [gespeeld, setGespeeld] = useState('');
+  const consoleKort = useMemo(() => kortConsole(consoleLines, gespeeld), [consoleLines, gespeeld]);
   const presetsRef = useRef<HTMLDivElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
-  const consoleRef = useRef<HTMLDivElement>(null);
   const pendingRunRef = useRef<PendingRun | null>(null);
 
   const ownerId = useMemo(() => 'speeltuin', []);
@@ -127,14 +132,6 @@ function PlaygroundInner({
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
 
-  // Auto-scroll console
-  // biome-ignore lint/correctness/useExhaustiveDependencies: consoleLines triggert bewust een her-scroll; de body zelf leest alleen de ref.
-  useEffect(() => {
-    if (consoleRef.current) {
-      consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
-    }
-  }, [consoleLines]);
-
   // Release the shared iframe on unmount (navigation away).
   useEffect(() => {
     return () => {
@@ -149,6 +146,7 @@ function PlaygroundInner({
   const handleRun = useCallback(() => {
     if (!engine || !shared) return;
     setConsoleLines([]);
+    setGespeeld(code);
 
     let userPythonCode = code;
     let lineOffset = 0;
@@ -395,22 +393,10 @@ function PlaygroundInner({
               <div ref={slotRef} className={styles.outputFrame} style={{ background: '#1a1a2e' }}>
                 {/* SharedRunner positions its iframe over this slot */}
               </div>
-              <div ref={consoleRef} className={styles.consolePanel}>
-                {consoleLines.length === 0 ? (
-                  <span className={styles.consolePlaceholder}>
-                    Console - output van print() verschijnt hier
-                  </span>
-                ) : (
-                  consoleLines.map((line, i) => (
-                    <span
-                      key={`${i}-${line.text}`}
-                      className={line.isError ? styles.errLine : undefined}
-                    >
-                      {line.text}
-                    </span>
-                  ))
-                )}
-              </div>
+              <SpelConsole
+                inhoud={consoleKort}
+                className={`${styles.consolePanel}${consoleKort.fout ? ` ${styles.consoleFout}` : ''}`}
+              />
             </>
           ) : (
             <div className={styles.outputPlaceholder}>

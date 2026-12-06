@@ -15,7 +15,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // als zijn scherm dichtgaat: het spelvenster zweeft los boven de pagina
 // (SharedRunner) en bleef anders over het volgende scherm heen staan.
 
-type Luisteraars = { onError: (melding: string, fataal: boolean) => void };
+type Luisteraars = {
+  onError: (melding: string, fataal: boolean) => void;
+  onStdout: (tekst: string) => void;
+  onStderr: (tekst: string) => void;
+};
 const gestart: { ownerId: number; code: string; listeners: Luisteraars }[] = [];
 const gestopt: number[] = [];
 
@@ -242,6 +246,97 @@ describe('als er niets meer draait', () => {
     act(() => gestart[0].listeners.onError('NameError', false));
     expect(gestopt).toEqual([]);
     expect(knop(container, /Stop/)).toBeDefined();
+  });
+});
+
+describe('een foutmelding in de console', () => {
+  // De console liet de hele traceback zien: drieëntwintig regels voor een
+  // fout in een functie met @play.repeat_forever, in een vak van twee regels.
+  // Wat er nu staat, komt uit CodeRunner/foutmelding.js; hier dat het veld
+  // hem gebruikt, met de code die draaide.
+  const LOG = [
+    '\u001b[31;1m2026-12-06 19:19:33,451 - play - CRITICAL - Error in game_loop:',
+    'Traceback (most recent call last):',
+    '  File "/home/pyodide/play/core/game_loop_wrapper.py", line 26, in applicator',
+    '    return await result',
+    '  File "<jouw_code>", line 1, in beweeg',
+    "NameError: name 'snelheid' is not defined",
+    ' (game_loop_wrapper.py:31)\u001b[0m',
+  ];
+
+  it('toont de melding in het kort, en de hele melding achter een knop', () => {
+    const { container } = render(<InTab />);
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    // De melding komt regel voor regel binnen, zoals van Pyodide.
+    act(() => {
+      for (const regel of LOG) gestart[0].listeners.onStderr(`${regel}\n`);
+    });
+    const console_ = container.querySelector('[data-console-fout]') as HTMLElement;
+    expect(console_).not.toBeNull();
+    const tekst = () => (console_.querySelector('[data-fout]') as HTMLElement).textContent;
+    expect(tekst()).toBe(
+      [
+        'Traceback (most recent call last):',
+        '  File "<jouw_code>", line 1, in beweeg',
+        `    ${gestart[0].code.split('\n')[0].trim()}`,
+        "NameError: name 'snelheid' is not defined",
+        'Het spel is gestopt door deze fout.',
+        '',
+      ].join('\n'),
+    );
+
+    fireEvent.click(knop(container, /Hele melding/) as HTMLButtonElement);
+    expect(tekst()).toContain('game_loop_wrapper.py');
+    expect(tekst()).not.toContain('\u001b');
+    fireEvent.click(knop(container, /Korte melding/) as HTMLButtonElement);
+    expect(tekst()).not.toContain('game_loop_wrapper.py');
+  });
+
+  it('gewone uitvoer heeft geen knop en maakt de console niet groter', () => {
+    const { container } = render(<InTab />);
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    act(() => gestart[0].listeners.onStdout('hoi\n'));
+    expect(container.textContent).toContain('hoi');
+    expect(container.querySelector('[data-console-fout]')).toBeNull();
+    expect(knop(container, /melding/)).toBeUndefined();
+  });
+
+  it('een nieuwe run begint met een lege console', () => {
+    const { container } = render(<InTab />);
+    fireEvent.click(knop(container, /Speel in browser/) as HTMLButtonElement);
+    act(() =>
+      gestart[0].listeners.onError('Traceback (most recent call last):\nNameError: x\n', false),
+    );
+    expect(container.querySelector('[data-console-fout]')).not.toBeNull();
+    fireEvent.click(knop(container, /Opnieuw spelen/) as HTMLButtonElement);
+    expect(container.querySelector('[data-console-fout]')).toBeNull();
+  });
+
+  // In een tabblad is de console twee regels hoog. Bij een fout neemt hij
+  // ruimte van het vak van het spel, zodat het veld even hoog blijft: het
+  // vak eromheen houdt zijn hoogte (daar rekent het veld mee), en het
+  // zwevende spelvenster volgt een lager vak erin. In Chromium gemeten op
+  // 1280x720 en 1366x768: het veld is voor en na de fout even hoog, en het
+  // spelvenster en de console overlappen niet.
+  it('bij een fout is het spelvenster lager en de console zoveel hoger', () => {
+    const css = readFileSync(
+      join(process.cwd(), 'sites/informatica/play/src/components/PygbagRunner/styles.module.css'),
+      'utf8',
+    );
+    expect(css).toMatch(/\.inTab\.metFout \{\s*--play-fout-extra: \d+px;/);
+    expect(css).toMatch(/\.spelPlek \{[^}]*inset: 0 0 var\(--play-fout-extra, 0px\) 0;/);
+    expect(css).toMatch(
+      /\.inTab \.consolePanel \{[^}]*height: calc\(3\.4em \+ var\(--play-fout-extra, 0px\)\);[^}]*margin-top: calc\(-1 \* var\(--play-fout-extra, 0px\)\);/,
+    );
+    // De extra ruimte staat alleen aan waar de console een vaste hoogte
+    // heeft: op een breed scherm.
+    const buitenMedia = css.slice(0, css.indexOf('@media (min-width: 997px)'));
+    expect(buitenMedia).not.toContain('--play-fout-extra:');
+
+    const { container } = render(<InTab />);
+    const vak = container.querySelector('[data-play-spel]') as HTMLElement;
+    // Het spelvenster volgt het vak erin, niet het vak dat het veld meet.
+    expect(vak.firstElementChild?.tagName).toBe('DIV');
   });
 });
 

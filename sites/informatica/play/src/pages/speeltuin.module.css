@@ -269,13 +269,9 @@
   flex-shrink: 0;
 }
 
-.consolePlaceholder {
-  color: #666;
-  font-style: italic;
-}
-
-.errLine {
-  color: #f88;
+/* Met een foutmelding: genoeg ruimte voor de melding in het kort. */
+.consoleFout {
+  max-height: 220px;
 }
 
 /* Responsive */

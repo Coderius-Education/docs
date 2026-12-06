@@ -1,0 +1,30 @@
+.leeg {
+  color: #666;
+  font-style: italic;
+}
+
+.fout {
+  color: #f88;
+}
+
+/* Rechtsboven in de console, naast de eerste regels: zo kost de knop geen
+   regel in een vak dat er maar een paar heeft. */
+.knop {
+  float: right;
+  margin: 0 0 2px 8px;
+  padding: 0 6px;
+  border: 1px solid #555;
+  border-radius: 4px;
+  background: #222;
+  color: #ccc;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.knop:hover,
+.knop:focus-visible {
+  border-color: #999;
+  color: #fff;
+}

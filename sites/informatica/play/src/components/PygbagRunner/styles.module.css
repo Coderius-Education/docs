@@ -150,13 +150,20 @@
   border-top: 1px solid var(--ifm-color-emphasis-200);
 }
 
-.consolePlaceholder {
-  color: #666;
-  font-style: italic;
+/* Met een foutmelding: genoeg ruimte voor de melding in het kort (vijf
+   regels, zie CodeRunner/foutmelding.js). */
+.consoleFout {
+  max-height: 180px;
 }
 
-.errLine {
-  color: #f88;
+/* Waar het zwevende spelvenster staat: het hele vak van het spel. */
+.canvasArea {
+  position: relative;
+}
+
+.spelPlek {
+  position: absolute;
+  inset: 0 0 var(--play-fout-extra, 0px) 0;
 }
 
 /* In een les-tabblad (zie index.jsx). Op een smal scherm staat het spel
@@ -324,8 +331,18 @@
   /* De console is er al voordat het spel iets schrijft, op een vaste
      hoogte: anders verspringt het veld bij de eerste print(). */
   .inTab .consolePanel {
-    height: 3.4em;
+    height: calc(3.4em + var(--play-fout-extra, 0px));
     max-height: none;
+    /* Bij een fout schuift de console over de onderkant van het vak van het
+       spel, en is het spelvenster zoveel lager (.spelPlek): het veld blijft
+       zo even hoog. Het spel is dan al gestopt. Eerst waren van een melding
+       twee regels te zien. */
+    margin-top: calc(-1 * var(--play-fout-extra, 0px));
+    position: relative;
+  }
+
+  .inTab.metFout {
+    --play-fout-extra: 86px;
   }
 }
 
