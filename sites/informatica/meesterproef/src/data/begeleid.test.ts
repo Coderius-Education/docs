@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITES, SITES_BY_ID, siteDir } from '@coderius/shared/sites';
 import { describe, expect, it } from 'vitest';
@@ -49,18 +49,34 @@ describe('de cursussen bij een begeleid project', () => {
     expect(genoemdIn).toEqual([]);
   });
 
-  // De pagina Beoordeling linkt naar de leerdoelen van elke cursus bij
-  // begeleid die ze heeft. Krijgt een cursus leerdoelen, dan hoort hij erbij.
-  it('Beoordeling linkt naar de leerdoelen van elke cursus die ze heeft', () => {
+  // De basis van de beoordeling staat vast voor vier cursussen (de
+  // opdrachtgever, december 2026). Verandert hij, dan hier en op de pagina.
+  // Een niveau dat een cursus niet (meer) heeft, is een link naar niets.
+  it('Beoordeling noemt de afgesproken niveaus, en elk niveau bestaat', () => {
     const repo = join(__dirname, '../../../../..');
     const pagina = readFileSync(
       join(repo, siteDir('meesterproef'), 'docs/05-beoordeling.mdx'),
       'utf8',
     );
-    const gelinkt = [...pagina.matchAll(/\(site:([a-z]+)\/leerdoelen\)/g)].map((m) => m[1]).sort();
-    const metLeerdoelen = genoemd
-      .filter((id) => existsSync(join(repo, siteDir(id), 'src/leerdoelen.json')))
-      .sort();
-    expect(gelinkt).toEqual(metLeerdoelen);
+    const gelinkt = [...pagina.matchAll(/\(site:([a-z]+)\/leerdoelen\/niveau-(\d)\)/g)].map(
+      (m) => `${m[1]} ${m[2]}`,
+    );
+    expect(gelinkt).toEqual([
+      'fullstack 2',
+      'fullstack 3',
+      'godot 4',
+      'robotica 4',
+      'algorithms 1',
+    ]);
+    // Geen andere link naar leerdoelen: voor de rest neemt de leerling contact op.
+    expect(pagina.match(/\/leerdoelen/g)?.length).toBe(gelinkt.length);
+    for (const link of gelinkt) {
+      const [cursus, niveau] = link.split(' ');
+      expect(genoemd, `${cursus} staat bij begeleid`).toContain(cursus);
+      const leerdoelen = JSON.parse(
+        readFileSync(join(repo, siteDir(cursus), 'src/leerdoelen.json'), 'utf8'),
+      );
+      expect(leerdoelen.niveaus, link).toContain(niveau);
+    }
   });
 });
