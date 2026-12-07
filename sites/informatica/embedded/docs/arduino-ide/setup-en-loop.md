@@ -4,6 +4,8 @@ sidebar_position: 3
 
 # 2.3 setup en loop
 
+### Twee vaste blokken
+
 Elke Arduino-sketch heeft precies twee vaste blokken: `setup()` en `loop()`. Ze hebben elk een eigen taak.
 
 ```cpp

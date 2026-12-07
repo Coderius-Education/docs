@@ -52,11 +52,6 @@ void loop() {
 }
 ```
 
-<WokwiSimulator
-  projectUrl="https://wokwi.com/projects/new/arduino-uno"
-  title="Simuleer: knipperen zonder delay"
-/>
-
 ## Hoe werkt dit?
 
 ```cpp
@@ -71,6 +66,13 @@ if (millis() - vorige >= interval) {
 :::note
 `unsigned long` is een getaltype dat heel grote getallen aankan. Dat is nodig, want `millis()` telt door tot in de miljoenen.
 :::
+
+Probeer de code van De oplossing in de simulator:
+
+<WokwiSimulator
+  projectUrl="https://wokwi.com/projects/new/arduino-uno"
+  title="Simuleer: knipperen zonder delay"
+/>
 
 ## Opdracht 6.1.a: Knipperen én tellen
 

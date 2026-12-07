@@ -724,7 +724,7 @@ De opdrachtgever wil dat een leerling in een les niet meer hoeft te scrollen.
 Elke `##`-sectie van een les is daarom een tabblad bovenaan de pagina, en de
 inhoudsopgave rechts is weg. Dat is sinds november 2026 de standaard
 (schrijfgids §2 en §15). De web-cursus, de python-cursus, robotica,
-fullstack, linux, ctf, de editor-cursus, algoritmes, Godot en play zijn omgezet, de andere nog niet. De meesterproef heeft ze ook, al is het geen cursus: daar hoeft zo geen pagina te scrollen (`sites/informatica/meesterproef/CLAUDE.md`). Een site zet het aan met `lesTabs: true` in `createConfig`; een
+fullstack, linux, ctf, de editor-cursus, algoritmes, Godot, play en embedded zijn omgezet. De meesterproef heeft ze ook, al is het geen cursus: daar hoeft zo geen pagina te scrollen (`sites/informatica/meesterproef/CLAUDE.md`). Een site zet het aan met `lesTabs: true` in `createConfig`; een
 pagina zet het uit met `les_tabs: false` in de front matter.
 
 Een cursus omzetten is werk per cursus, niet één schakelaar:

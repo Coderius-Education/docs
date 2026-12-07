@@ -1023,6 +1023,7 @@ describe('cursussen met tabbladen', () => {
         'algorithms',
         'ctf',
         'editor',
+        'embedded',
         'fullstack',
         'godot',
         'linux',

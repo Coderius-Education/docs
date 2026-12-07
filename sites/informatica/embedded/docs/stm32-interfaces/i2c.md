@@ -72,4 +72,4 @@ I2C-pinnen staan in **open-drain** (`OD`): ze kunnen de lijn alleen laag trekken
 
 ## Echte data lezen
 
-Om een sensor echt uit te lezen gebruik je `HAL_I2C_Master_Transmit()` en `HAL_I2C_Master_Receive()` met de registers uit de datasheet van dat apparaat. De scanner hierboven is de eerste stap: weten dát het apparaat er is.
+Om een sensor echt uit te lezen gebruik je `HAL_I2C_Master_Transmit()` en `HAL_I2C_Master_Receive()` met de registers uit de datasheet van dat apparaat. De scanner uit Apparaten zoeken is de eerste stap: weten dát het apparaat er is.

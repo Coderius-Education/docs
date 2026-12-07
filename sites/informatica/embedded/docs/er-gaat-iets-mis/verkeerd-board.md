@@ -1,4 +1,5 @@
 ---
+les_tabs: false
 sidebar_position: 6
 ---
 

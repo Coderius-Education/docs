@@ -4,6 +4,8 @@ sidebar_position: 1
 
 # 1.1 Wat is embedded?
 
+### Een verstopte computer
+
 In de magnetron, je fiets met versnellingsverlichting, een wasmachine, een drone: overal zitten kleine computers verstopt. Zo'n verstopte computer die één apparaat aanstuurt heet een **embedded systeem**. Embedded betekent letterlijk "ingebed": de computer zit ingebouwd in iets anders.
 
 Het hart van zo'n systeem is een **microcontroller**: een complete computer op één chip, met processor, geheugen en aansluitingen voor de buitenwereld.
