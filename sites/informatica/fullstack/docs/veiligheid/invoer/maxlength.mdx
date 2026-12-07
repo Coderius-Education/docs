@@ -102,7 +102,7 @@ print(antwoord.json())
 print(antwoord.status_code)
 ```
 
-Uitvoer:
+Draai het met `python te_groot.py`. Het print:
 
 {/* draai: te_groot.py */}
 
@@ -119,15 +119,15 @@ precies een miljoen kwam er nog net door. Die grens beschermt je tegen het
 ergste, maar een bericht in een gastenboek hoort geen megabyte te zijn. De
 echte grens zet je zelf, in [les 3](site:fullstack/docs/veiligheid/invoer/grenzen).
 
-<Voorspel soort="Controlevraag" vraag="Een klasgenoot haalt in DevTools maxlength uit het formulier in zijn eigen browser, en verstuurt 300 tekens. Komt dat bericht in je database?">
-  <Keuze goed uitleg="De HTML in zijn browser mag hij veranderen, en je endpoint controleert de lengte nog niet.">Ja: de grens stond alleen in zijn browser</Keuze>
-  <Keuze uitleg="Je server stuurt de HTML één keer op. Wat een browser er daarna mee doet, ziet je server niet.">Nee: jouw server stuurde het formulier, dus jouw maxlength geldt nog</Keuze>
-  <Keuze uitleg="Starlette weigert pas boven een megabyte. Hoeveel tekens is dat ongeveer?">Nee: Starlette houdt een te lang veld tegen</Keuze>
+<Voorspel soort="Controlevraag" vraag="Stel: je formulier zet de naam in een verborgen veld (type hidden) met de waarde Sara, zodat de bezoeker hem niet kan veranderen. Een script stuurt als naam Alex. Welke naam komt in je database?">
+  <Keuze goed uitleg="Het script stuurt zijn eigen velden. Je endpoint ziet alleen het verzoek, en daarin staat Alex.">Alex: het verborgen veld stond alleen in de HTML</Keuze>
+  <Keuze uitleg="Je server stuurde die HTML naar de browser. Gebruikte het script die HTML?">Sara: de waarde staat vast in jouw HTML</Keuze>
+  <Keuze uitleg="bericht_plaatsen kijkt niet waar een veld vandaan komt. Wat controleert het wel?">Geen: je server weigert een naam van buiten het formulier</Keuze>
   <Uitleg>
 
-  Alles in je HTML is een hulp voor de bezoeker. Wie de HTML in zijn browser
-  aanpast of een script gebruikt, stuurt wat hij wil, en je endpoint ziet alleen
-  wat er in het verzoek staat.
+  Alles in je HTML is een hulp voor de bezoeker, ook een verborgen veld. Wie
+  een script gebruikt, stuurt wat hij wil, en je endpoint ziet alleen wat er in
+  het verzoek staat.
 
   </Uitleg>
 </Voorspel>

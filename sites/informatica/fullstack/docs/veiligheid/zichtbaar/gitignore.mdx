@@ -58,9 +58,11 @@ __pycache__/
 
 Een regel die eindigt op `/` slaat een hele map over. `*.db` slaat elk bestand
 over dat op `.db` eindigt: `gastenboek.db`, `sessies.db`, en in je eigen
-gastenboek ook `gebruikers.db`. Sla op en typ opnieuw `git status --short`.
+gastenboek ook `gebruikers.db`. Sla het bestand op.
 
 ### Kijk wat git nu ziet
+
+Typ opnieuw `git status --short` in de terminal.
 
 <Gelukt>
 
@@ -127,7 +129,9 @@ project, dat al langer in git staat, laat `git status --short` na je
 
 **Oorzaak:** je had `sessies.db` al eerder met git vastgelegd, met een commit.
 `.gitignore` slaat alleen bestanden over die git nog niet kent. Een bestand dat
-al in je repository staat, blijft git volgen.
+al in je repository staat, blijft git volgen. Veranderde hij sinds die commit
+niet, dan noemt `git status --short` hem niet eens. Welke databases git volgt,
+zie je met `git ls-files "*.db"`.
 
 **Oplossing:** haal het bestand uit git, maar laat het op je computer staan:
 
@@ -181,7 +185,8 @@ Loop deze lijst af:
 - `docs_url=None`, `redoc_url=None` en `openapi_url=None` staan in je
   `FastAPI()`, voordat je je server openzet zoals in Laat het aan anderen zien.
 - Er staat een `.gitignore` met `.venv/`, `__pycache__/` en `*.db`.
-- `git status --short` noemt geen `.db`-bestand.
+- `git ls-files "*.db"` print niets: geen database staat in git. Een database
+  die al vastgelegd is, ziet `git status --short` pas als hij verandert.
 - Een zip die je deelt, bevat geen `.db`-bestand en geen `.venv`.
 
 Voor de handleiding verander je alleen de regel waar je app begint. Vervang je

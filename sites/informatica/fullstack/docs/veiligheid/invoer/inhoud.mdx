@@ -22,7 +22,7 @@ antwoord = httpx.post(adres, data={"naam": "   ", "bericht": "hoi"})
 print(antwoord.status_code, antwoord.json())
 ```
 
-Uitvoer:
+Draai het met `python spaties.py`. Het print:
 
 ```
 200 {'lengte': 3}

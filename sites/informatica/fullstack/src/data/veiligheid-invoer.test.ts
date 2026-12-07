@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -260,5 +261,104 @@ describe('een nieuwe import in Invoer controleren', () => {
       vorige = namen(nu);
     }
     expect(fout).toEqual([]);
+  });
+});
+
+describe('Invoer controleren, na de doorloop van december 2026', () => {
+  // Een leerling-doorloop draaide elk script van de reeks na. Wat hij vond,
+  // staat hieronder vast. De regels voor scripts en schermen zijn dezelfde als
+  // in veiligheid-zichtbaar.test.ts.
+  const MAP = join(DOCS, 'veiligheid/invoer');
+  const lees = (stap: string) => readFileSync(join(MAP, `${stap}.mdx`), 'utf8');
+  const STAPPEN = readdirSync(MAP).map((n) => n.slice(0, -4));
+  const sectie = (tekst: string, kop: string) =>
+    tekst.split(new RegExp(`^${kop}\\s*$`, 'm'))[1]?.split(/^## /m)[0] ?? '';
+  const require = createRequire(import.meta.url);
+  const GEDEELD = '../../../../../packages/shared/plugins';
+  const { schermenVan } = require(`${GEDEELD}/les-schermen.js`);
+  const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
+
+  // Een script dat de les neerzet, krijgt een zin met `python x.py` voordat de
+  // uitvoer of het Gelukt-blok komt. spaties.py, cijfer.py, stemming.py,
+  // pagina.py en paden.py hadden die niet.
+  function scriptsZonderDraai(tekst: string): string[] {
+    const fout: string[] = [];
+    for (const m of tekst.matchAll(/\{\/\* bestand: ([\w/]+\.py) \*\/\}/g)) {
+      const naam = m[1];
+      const rest = tekst.slice((m.index ?? 0) + m[0].length);
+      const einden = [
+        rest.search(new RegExp(`\\{/\\* draai: ${naam.replace('.', '\\.')}`)),
+        rest.search(/^Uitvoer/m),
+        rest.indexOf('<Gelukt>'),
+      ].filter((i) => i >= 0);
+      const stuk = rest.slice(0, einden.length ? Math.min(...einden) : rest.length);
+      if (!stuk.includes(`python ${naam}`)) fout.push(naam);
+    }
+    return fout;
+  }
+
+  it.each(STAPPEN)('%s: elk script krijgt een zin met python <script>', (stap) => {
+    expect(scriptsZonderDraai(lees(stap))).toEqual([]);
+  });
+
+  it.each(STAPPEN)('%s: geen scherm begint met Uitvoer of met het Gelukt-blok', async (stap) => {
+    const parse = await mdxParser();
+    const schermen = schermenVan(lees(stap), parse, {
+      velden: ['VerzoekCyclus', 'Gelukt'],
+      volScherm: true,
+      stapNaam: true,
+    }) as { naam: string; blokken: { soort: string; tekst: string }[] }[];
+    const fout = schermen
+      .filter((s) => {
+        const eerste = s.blokken[0];
+        if (!eerste) return false;
+        if (eerste.soort === 'tekst' && /^\s*Uitvoer\b/.test(eerste.tekst)) return true;
+        return eerste.soort === 'veld' && s.naam !== 'main.py';
+      })
+      .map((s) => s.naam);
+    expect(fout).toEqual([]);
+  });
+
+  it('de eerste les zegt wat te doen als een oude server poort 8000 nog bezet', () => {
+    // De server van Wat je server laat zien draait in het oude venster door;
+    // de nieuwe start niet, en het formulier geeft {"detail":"Not Found"}.
+    const mis = sectie(lees('startbestand'), '## Er gaat iets mis');
+    expect(mis).toContain('### Address already in use');
+    expect(mis).toContain('[WinError 10048]');
+    expect(mis).toContain('{"detail":"Not Found"}');
+    expect(mis).toContain('Ctrl+C');
+  });
+
+  it('de controlevraag van maxlength vraagt iets anders dan opdracht 1', () => {
+    // Beide gingen over 300 tekens zonder de grens uit de HTML.
+    const tekst = lees('maxlength');
+    const vraag = tekst.match(/<Voorspel soort="Controlevraag" vraag="([^"]+)"/)?.[1] ?? '';
+    expect(tekst).toContain('### Opdracht 1: Predict - 300 tekens');
+    expect(vraag).not.toMatch(/\b300\b/);
+  });
+
+  it('les 3 zegt niet dat de controle uit les 5 er al is', () => {
+    expect(lees('grenzen')).not.toMatch(/komt nu langs twee controles/);
+  });
+
+  it('de praktijk heeft Wat grote sites nog meer doen als eigen tabblad', () => {
+    // Als #### stond het in de stap Een 422 zegt genoeg, en vond een test met
+    // toContain de kop toch.
+    const tekst = lees('praktijk');
+    expect(tekst).toMatch(/^## Wat jij zelf doet$/m);
+    expect(tekst).toMatch(/^## Wat grote sites nog meer doen$/m);
+  });
+
+  it('een vraag van de praktijk mag het antwoord van deze pagina halen, en zegt dat', () => {
+    // De upload van 2 GB staat alleen in een uitklapblok op deze pagina.
+    const opdracht = sectie(lees('praktijk'), '## Opdracht: welke aanpak past\\?');
+    expect(opdracht.split('<details>')[0]).toMatch(/van deze pagina/);
+  });
+
+  it('alleen letters en cijfers is ook in Python alleen a tot en met z en 0 tot en met 9', () => {
+    // isalnum() laat ook José, ² en een Cyrillische Ѕаrа door.
+    const tekst = lees('praktijk');
+    expect(tekst).toContain('naam.isascii() and naam.isalnum()');
+    expect(tekst).not.toContain('laat precies dat door');
   });
 });
