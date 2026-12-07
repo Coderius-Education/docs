@@ -1,11 +1,20 @@
+---
+title: Embedded Cheatsheet
+description: De functies, pinnen en commando's van Arduino, PlatformIO en de STM32 op één pagina, met een zoeker die ook in de code zoekt.
+# De knoppen per hoofdstuk van de zoeker doen al wat de inhoudsopgave deed.
+hide_table_of_contents: true
+---
+
 # Embedded Cheatsheet
 
-Snel iets opzoeken? Hieronder staan de functies, pinnen en commando's die je het vaakst nodig hebt. Klik een blok open voor een minimaal voorbeeld.
+De functies, pinnen en commando's die je het vaakst nodig hebt, op één pagina. Zoek met het veld hieronder: het zoekt ook in de code. Of kies een onderwerp en klik een vraag aan.
+
+<NaslagZoeker soort="cheatsheet" voorbeeld="Zoek, bijvoorbeeld pinMode of HAL_GPIO" />
 
 ## Arduino-basis
 
 <details>
-<summary>Hoe ziet een leeg programma eruit? (setup / loop)</summary>
+<summary>Hoe ziet een leeg programma eruit? (setup, loop)</summary>
 
 ```cpp
 void setup() {
@@ -20,7 +29,7 @@ void loop() {
 </details>
 
 <details>
-<summary>Een pin als uitgang of ingang instellen (pinMode)</summary>
+<summary>Hoe stel ik een pin in als uitgang of ingang? (pinMode)</summary>
 
 ```cpp
 void setup() {
@@ -32,7 +41,7 @@ void setup() {
 </details>
 
 <details>
-<summary>Wachten (delay)</summary>
+<summary>Hoe laat ik het programma wachten? (delay)</summary>
 
 ```cpp
 delay(1000);  // wacht 1000 milliseconden = 1 seconde
@@ -43,7 +52,7 @@ delay(1000);  // wacht 1000 milliseconden = 1 seconde
 ## Digitale IO
 
 <details>
-<summary>Een LED aan- of uitzetten (digitalWrite)</summary>
+<summary>Hoe zet ik een LED aan of uit? (digitalWrite)</summary>
 
 ```cpp
 digitalWrite(13, HIGH);  // aan (5V)
@@ -53,7 +62,7 @@ digitalWrite(13, LOW);   // uit (0V)
 </details>
 
 <details>
-<summary>Een knop uitlezen (digitalRead)</summary>
+<summary>Hoe lees ik een knop uit? (digitalRead)</summary>
 
 ```cpp
 int waarde = digitalRead(2);  // HIGH of LOW
@@ -66,7 +75,7 @@ Met `INPUT_PULLUP` is een ingedrukte knop `LOW`.
 ## Analoge IO & PWM
 
 <details>
-<summary>Een analoge waarde inlezen (analogRead)</summary>
+<summary>Hoe lees ik een analoge waarde in? (analogRead)</summary>
 
 ```cpp
 int waarde = analogRead(A0);  // 0 t/m 1023 op de Uno
@@ -75,7 +84,7 @@ int waarde = analogRead(A0);  // 0 t/m 1023 op de Uno
 </details>
 
 <details>
-<summary>Een LED dimmen met PWM (analogWrite)</summary>
+<summary>Hoe dim ik een LED? (analogWrite)</summary>
 
 ```cpp
 analogWrite(9, 128);  // 0 = uit, 255 = volledig aan. Alleen op ~pinnen.
@@ -84,7 +93,7 @@ analogWrite(9, 128);  // 0 = uit, 255 = volledig aan. Alleen op ~pinnen.
 </details>
 
 <details>
-<summary>Een bereik omrekenen (map)</summary>
+<summary>Hoe reken ik een bereik om? (map)</summary>
 
 ```cpp
 int helderheid = map(analogRead(A0), 0, 1023, 0, 255);
@@ -95,7 +104,7 @@ int helderheid = map(analogRead(A0), 0, 1023, 0, 255);
 ## Serieel
 
 <details>
-<summary>De seriële monitor starten en printen (Serial)</summary>
+<summary>Hoe print ik naar de seriële monitor? (Serial)</summary>
 
 ```cpp
 void setup() {
@@ -115,7 +124,7 @@ Zet de monitor in je editor op dezelfde snelheid (9600 baud).
 ## Timing zonder delay
 
 <details>
-<summary>Iets doen op een interval zonder te blokkeren (millis)</summary>
+<summary>Hoe doe ik iets op een vaste tijd zonder te wachten? (millis)</summary>
 
 ```cpp
 unsigned long vorige = 0;
@@ -134,7 +143,7 @@ void loop() {
 ## PlatformIO
 
 <details>
-<summary>Een minimale platformio.ini voor de Arduino Uno</summary>
+<summary>Hoe ziet platformio.ini eruit voor een Arduino Uno? (platformio.ini)</summary>
 
 ```ini
 [env:uno]
@@ -147,7 +156,7 @@ monitor_speed = 9600
 </details>
 
 <details>
-<summary>Een platformio.ini voor de STM32 Blue Pill (HAL)</summary>
+<summary>Hoe ziet platformio.ini eruit voor een Blue Pill? (platformio.ini)</summary>
 
 ```ini
 [env:bluepill]
@@ -160,7 +169,7 @@ upload_protocol = stlink
 </details>
 
 <details>
-<summary>Een library toevoegen (lib_deps)</summary>
+<summary>Hoe voeg ik een library toe? (lib_deps)</summary>
 
 ```ini
 lib_deps =
@@ -170,7 +179,7 @@ lib_deps =
 </details>
 
 <details>
-<summary>Veelgebruikte PlatformIO-commando's</summary>
+<summary>Welke PlatformIO-commando's heb ik vaak nodig? (pio run)</summary>
 
 ```bash
 pio run                 # bouwen
@@ -183,7 +192,7 @@ pio device monitor      # seriële monitor openen
 ## STM32 (Blue Pill)
 
 <details>
-<summary>Klok naar een poort aanzetten (verplichte eerste stap)</summary>
+<summary>Hoe zet ik de klok van een poort aan? (\_\_HAL_RCC_GPIOC_CLK_ENABLE)</summary>
 
 ```c
 __HAL_RCC_GPIOC_CLK_ENABLE();  // poort C
@@ -195,7 +204,7 @@ In een STM32 staat elk onderdeel uit tot je de klok aanzet. Vergeet je dit, dan 
 </details>
 
 <details>
-<summary>Een pin als uitgang instellen en aansturen (HAL_GPIO)</summary>
+<summary>Hoe stuur ik een pin aan op de Blue Pill? (HAL_GPIO_WritePin)</summary>
 
 ```c
 GPIO_InitTypeDef gpio = {0};
@@ -212,7 +221,7 @@ De ingebouwde LED (`PC13`) is omgekeerd bedraad: `GPIO_PIN_RESET` zet hem aan.
 </details>
 
 <details>
-<summary>Een knop inlezen met pull-up (HAL_GPIO)</summary>
+<summary>Hoe lees ik een knop met pull-up in? (HAL_GPIO_ReadPin)</summary>
 
 ```c
 GPIO_InitTypeDef knop = {0};
@@ -229,7 +238,7 @@ if (HAL_GPIO_ReadPin(GPIOB, GPIO_PIN_10) == GPIO_PIN_RESET) {
 </details>
 
 <details>
-<summary>Analoog inlezen met de ADC (12-bit)</summary>
+<summary>Hoe lees ik een analoge waarde in met de ADC? (HAL_ADC_GetValue)</summary>
 
 ```c
 HAL_ADC_Start(&hadc);
@@ -242,7 +251,7 @@ uint32_t waarde = HAL_ADC_GetValue(&hadc);  // 0 t/m 4095
 ## Interfaces (HAL)
 
 <details>
-<summary>Tekst versturen via UART (HAL_UART)</summary>
+<summary>Hoe verstuur ik tekst via UART? (HAL_UART_Transmit)</summary>
 
 ```c
 char tekst[] = "Hallo\r\n";
@@ -252,7 +261,7 @@ HAL_UART_Transmit(&huart, (uint8_t *)tekst, 7, 100);
 </details>
 
 <details>
-<summary>I2C-apparaten zoeken (HAL_I2C)</summary>
+<summary>Hoe vind ik I2C-apparaten? (HAL_I2C_IsDeviceReady)</summary>
 
 ```c
 for (uint8_t adres = 1; adres < 127; adres++) {
@@ -267,7 +276,7 @@ Schuif het adres één bit op (`adres << 1`): HAL verwacht het 8-bits adres.
 </details>
 
 <details>
-<summary>Een byte sturen via SPI (HAL_SPI)</summary>
+<summary>Hoe stuur ik een byte via SPI? (HAL_SPI_Transmit)</summary>
 
 ```c
 HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_RESET);  // CS laag = selecteer
@@ -278,7 +287,7 @@ HAL_GPIO_WritePin(GPIOA, GPIO_PIN_4, GPIO_PIN_SET);    // CS hoog = klaar
 </details>
 
 <details>
-<summary>PWM-helderheid aanpassen (HAL timer)</summary>
+<summary>Hoe pas ik de helderheid aan met PWM? (\_\_HAL_TIM_SET_COMPARE)</summary>
 
 ```c
 HAL_TIM_PWM_Start(&htim, TIM_CHANNEL_1);
@@ -290,7 +299,7 @@ __HAL_TIM_SET_COMPARE(&htim, TIM_CHANNEL_1, 500);  // 0 = uit, period = vol
 ## Onder de motorkap (registers)
 
 <details>
-<summary>Blink met registers op de Blue Pill (PC13)</summary>
+<summary>Hoe laat ik een LED knipperen met registers? (GPIOC->ODR)</summary>
 
 ```c
 #include "stm32f1xx.h"

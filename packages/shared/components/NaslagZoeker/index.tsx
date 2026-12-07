@@ -3,7 +3,7 @@ import { normaal, past, splitsLabel } from './logica';
 import styles from './styles.module.css';
 
 // Gedeeld: de cheatsheet en Er gaat iets mis van fullstack, de cheatsheets
-// van linux en play, en die van python en web. De compacte rijen staan in
+// van linux en play, en die van python, web, godot, robotica en embedded. De compacte rijen staan in
 // packages/shared/css/custom.css.
 //
 // Een zoekbalk boven een naslagpagina die uit <details>-blokken onder
@@ -35,7 +35,7 @@ interface Hoofdstuk {
 
 /**
  * Waar de naslag staat: de markdown van een docs-pagina, of het artikel van
- * een losse pagina in src/pages (de cheatsheets van python en web), waar de
+ * een losse pagina in src/pages (de meeste cheatsheets), waar de
  * zoeker direct in staat.
  */
 export function naslagVan(zoeker: HTMLElement): Element | null {

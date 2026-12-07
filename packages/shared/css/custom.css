@@ -270,12 +270,12 @@ html[data-klas]:not([data-klas-klaar]) .theme-doc-sidebar-menu {
 }
 
 /* De naslagpagina's (Cheatsheet, Er gaat iets mis): met de zoeker erop
-   (packages/shared/components/NaslagZoeker; fullstack, linux, play, python
-   en web)
+   (packages/shared/components/NaslagZoeker; fullstack, linux, play, python,
+   web, godot, robotica en embedded)
    (NaslagZoeker zet data-naslag) worden de uitklapblokken compacte rijen in
    plaats van losse blauwe kaarten, zodat er meer onderwerpen in beeld
    staan. Op een docs-pagina staat de naslag in .theme-doc-markdown, op een
-   losse pagina (de cheatsheets van python en web, in src/pages) in het
+   losse pagina (de cheatsheets in src/pages) in het
    artikel waar de zoeker direct in staat. */
 html:has([data-naslag])
   :is(.theme-doc-markdown, article:has(> [data-naslag]))
