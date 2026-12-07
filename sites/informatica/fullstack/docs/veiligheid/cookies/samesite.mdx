@@ -28,7 +28,8 @@ hangt af van wat er op de andere site gebeurt:
 | `strict` | niet mee | niet mee | niet mee |
 | `none` | mee | mee | mee |
 
-Bij `none` gaat de cookie alleen mee als hij ook `secure` heeft; daarover gaat
+Bij `none` gaat de cookie alleen mee als hij ook `secure` heeft: dan gaat hij
+alleen over `https`. Wat er zonder `secure` gebeurt, staat bij
 [Er gaat iets mis](#er-gaat-iets-mis).
 
 ### Een link is een GET
@@ -145,10 +146,10 @@ andere site, en antwoordt je server met `{"detail":"Log eerst in"}`.
 
 ### Opdracht 1: Predict - Strikt
 
-Je zet `samesite="strict"`. Een klasgenoot is ingelogd op je gastenboek, en
-klikt op de schoolsite op een link naar jouw gastenboek.
+Je zet `samesite="strict"`. Je bent ingelogd op je gastenboek, en klikt op de
+schoolsite op een link naar je gastenboek.
 
-**Vraag:** is hij op de pagina die opent ingelogd?
+**Vraag:** ben je op de pagina die opent ingelogd?
 
 <details>
 <summary>Tip</summary>
@@ -161,7 +162,7 @@ Kijk in de tabel uit Wat `samesite` doet naar de kolom met de link.
 <summary>Antwoord</summary>
 
 Nee. Met `strict` gaat de cookie niet mee als de link op een andere site staat.
-Hij ziet je gastenboek alsof hij er nieuw is. Klikt hij daarna op een link
+Je ziet je gastenboek alsof je er nieuw bent. Klik je daarna op een link
 binnen je gastenboek, dan gaat de cookie wel weer mee.
 
 </details>

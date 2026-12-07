@@ -246,9 +246,24 @@ describe('Veiligheid sluit aan op de accounts uit de basis', () => {
   });
 
   it('Controleer op wat de server weet: fout met een naam van de bezoeker, goed met de sessie', () => {
+    // De les zei "het verschil zit in één regel" en toonde alleen de if. Maar
+    // de tijdelijke versie mist ook de parameter sessie_id en het with-blok:
+    // wie alleen de if terugzette, kreeg bij elke DELETE een 500 met
+    // NameError: name 'mijn' is not defined (nagedraaid), en nam die kapotte
+    // server mee naar Cookies afschermen.
+    const tekst = readFileSync(join(VEILIGHEID, 'toegang/server-weet.mdx'), 'utf8');
     const code = python('toegang/server-weet.mdx').join('\n');
     expect(code).toContain('async def bericht_verwijderen(sleutel: str, naam: str = ""):');
-    expect(code).toMatch(/# FOUT\n[^\n]*!= naam:[\s\S]*# GOED\n[^\n]*!= mijn\.get\("naam"\):/);
+    const terug = tekst.slice(tekst.indexOf('## Zet de goede controle terug')).split('\n## ')[0];
+    const goed = [...terug.matchAll(/```python[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]).join('\n');
+    expect(goed).toContain(
+      'async def bericht_verwijderen(sleutel: str, sessie_id: str = Cookie(default="")):',
+    );
+    expect(goed).toContain('mijn = sessies.get(sessie_id, {})');
+    expect(goed).toContain('!= mijn.get("naam"):');
+    expect(terug).not.toMatch(/in één regel/);
+    const mis = tekst.split('\n## Er gaat iets mis\n')[1]?.split('\n## ')[0] ?? '';
+    expect(mis).toContain("### NameError: name 'mijn' is not defined");
   });
 
   it('in Cookies afschermen zet alleen /inloggen de sessie-cookie', () => {
@@ -279,5 +294,198 @@ describe('Veiligheid sluit aan op de accounts uit de basis', () => {
 
   it('de statuscodes op de startpagina noemen 401', () => {
     expect(lees('index.mdx')).toMatch(/\| `401` \|/);
+  });
+});
+
+// Uit de leerling-doorloop van december 2026. Alle beloofde uitvoer klopte; de
+// bevindingen gingen over wat op een ander scherm of in een opdracht staat.
+describe('Wie mag wat, doorloop van december 2026', () => {
+  const tekstVan = (stap: string) =>
+    readFileSync(join(VEILIGHEID, 'toegang', `${stap}.mdx`), 'utf8');
+  const misVan = (tekst: string) =>
+    tekst.split('\n## Er gaat iets mis\n')[1]?.split('\n## ')[0] ?? '';
+  const stappenToegang = (
+    (sidebars.veiligheidSidebar as unknown as (string | { items: string[] })[]).find(
+      (c): c is { items: string[] } =>
+        typeof c !== 'string' && c.items[0]?.startsWith('veiligheid/toegang/'),
+    )?.items ?? []
+  ).map((id) => id.slice('veiligheid/toegang/'.length));
+
+  it('in je eigen project noemt de server van de reeks die nog op poort 8000 draait', () => {
+    // Draaide de server van de reeks nog, dan startte het eigen project niet,
+    // en praatte test_eigen.py met de server van de reeks: Registreren: 200,
+    // Bestaat: 405, POST /verwijderen: 404 en DELETE /bericht: 403 (nagedraaid).
+    // Die 403 is wat het groene blok belooft, terwijl het eigen endpoint nooit
+    // getest was.
+    const mis = misVan(tekstVan('eigen-project'));
+    expect(mis).toMatch(/### Registreren en inloggen: 200/);
+    const blok = mis.slice(mis.indexOf('### Registreren en inloggen: 200')).split('\n### ')[0];
+    expect(blok).toContain('`Bestaat: 405`');
+    expect(blok).toContain('[WinError 10048]');
+    expect(blok).toMatch(/Ctrl\+C/);
+  });
+
+  it('de eerste les met een server noemt de bezette poort in de vorm van fastapi dev', () => {
+    const mis = misVan(tekstVan(stappenToegang[0]));
+    expect(mis).toContain('### Address already in use');
+    expect(mis).toContain('[WinError 10048]');
+  });
+
+  it('de controlevraag van in je eigen project vraagt iets anders dan die van elk endpoint apart', () => {
+    // Beide vroegen "een controle beschermt alleen zijn eigen endpoint", met
+    // /wijzig en /bewerken. In het eigen project gaat het nu om de eigenaar:
+    // een controle die iedereen weigert, geeft Alex ook 403.
+    const vraag = (stap: string) =>
+      tekstVan(stap).match(/<Voorspel soort="Controlevraag" vraag="([^"]*)"/)?.[1] ?? '';
+    expect(vraag('elk-endpoint')).toMatch(/wijzig/);
+    expect(vraag('eigen-project')).not.toMatch(/bewerken|wijzig/);
+    expect(tekstVan('eigen-project')).toMatch(/<Keuze goed[^>]*>Of Sara/);
+  });
+
+  it('een opdracht vraagt niet nog eens wat een eerdere opdracht of de praktijk al vroeg', () => {
+    // "Waarom helpt een lange sleutel niet?" stond als opdracht in les 2 en
+    // les 4, en het antwoord ook in de praktijk.
+    const titels = stappenToegang.flatMap((stap) =>
+      [...tekstVan(stap).matchAll(/^### Opdracht \d+: [^\n]*/gm)].map((m) => `${stap}: ${m[0]}`),
+    );
+    expect(titels.filter((t) => /lange sleutel/i.test(t))).toEqual([]);
+  });
+
+  it('een controlevraag gebruikt een beeld dat het gastenboek heeft', () => {
+    // "Je zet in app.js een controle": de knop Verwijderen is een htmx-knop of
+    // een formulier, en de server van de reeks heeft geen pagina.
+    expect(tekstVan('zwakheid')).not.toContain('app.js');
+    // De afleider "Een 422" kon de leerling alleen uitsluiten als hij wist dat
+    // FastAPI een veld zonder parameter overslaat, en dat leerde hij nergens.
+    expect(tekstVan('gastenboek')).not.toMatch(/<Keuze[^>]*>Een 422/);
+  });
+
+  it('een antwoord leunt niet op wat alleen in een opdracht van een andere les stond', () => {
+    // "In die les veranderde je zelf de cookie in het tabblad App": dat was
+    // opdracht 3 van Onthouden met een cookie, niet de les zelf.
+    expect(tekstVan('server-weet')).not.toContain('In die les veranderde je zelf de cookie');
+  });
+});
+
+// Patronen uit dezelfde doorloop, voor Wie mag wat en Cookies afschermen samen.
+describe('Wie mag wat en Cookies afschermen: elk scherm en elke fout op zichzelf', () => {
+  const REEKSEN = ['toegang', 'cookies'];
+  const lessenVan = (map: string) =>
+    (
+      (sidebars.veiligheidSidebar as unknown as (string | { items: string[] })[]).find(
+        (c): c is { items: string[] } =>
+          typeof c !== 'string' && c.items[0]?.startsWith(`veiligheid/${map}/`),
+      )?.items ?? []
+    ).map((id) => id.slice(`veiligheid/${map}/`.length));
+  const bron = (map: string, stap: string) =>
+    readFileSync(join(VEILIGHEID, map, `${stap}.mdx`), 'utf8');
+  // Wat vóór de opdrachten staat: de uitleg, het groene blok en Er gaat iets mis.
+  const hoofdtekst = (tekst: string) => tekst.split(/\n## Opdracht(?:en)?\n/)[0];
+  const opdrachten = (tekst: string) => tekst.split(/\n## Opdracht(?:en)?\n/)[1] ?? '';
+
+  it('de hoofdtekst noemt geen script dat alleen in een opdracht gemaakt wordt', () => {
+    // "zoals dief.py in les 2": dief.py bestaat alleen in opdracht 1 van les 2.
+    for (const map of REEKSEN) {
+      const lessen = lessenVan(map);
+      const alleenInOpdracht = new Set(
+        lessen.flatMap((stap) =>
+          [
+            ...opdrachten(bron(map, stap)).matchAll(
+              /\{\/\* bestand: ([\w./-]+) \*\/\}|Maak [^.]*?`([\w-]+\.py)`/g,
+            ),
+          ].map((m) => m[1] ?? m[2]),
+        ),
+      );
+      for (const stap of lessen)
+        for (const naam of [
+          ...hoofdtekst(bron(map, stap)).matchAll(/\{\/\* bestand: ([\w./-]+) \*\/\}/g),
+        ])
+          alleenInOpdracht.delete(naam[1]);
+      const fout = lessen.flatMap((stap) =>
+        [...alleenInOpdracht]
+          .filter((naam) => hoofdtekst(bron(map, stap)).includes(naam))
+          .map((naam) => `${map}/${stap}: ${naam}`),
+      );
+      expect(fout).toEqual([]);
+    }
+  });
+
+  it('de hoofdtekst wijst niet naar een opdracht van de reeks zelf', () => {
+    // Er gaat iets mis in elk-endpoint noemde "het script in opdracht 1", een
+    // fout die alleen met dat script ontstond, op een tabblad vóór de
+    // opdrachten. "opdracht 5 van Sessies" (een andere les) mag.
+    const fout = REEKSEN.flatMap((map) =>
+      lessenVan(map).flatMap((stap) =>
+        [
+          ...hoofdtekst(bron(map, stap))
+            .replace(/\s+/g, ' ')
+            .matchAll(/\bopdracht \d+\b(?! van)/gi),
+        ].map((m) => `${map}/${stap}: ${m[0]}`),
+      ),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('geen scherm begint midden in een genummerde lijst', () => {
+    // In cookies/zwakheid stond "1." in de stap In de ontwikkelaarstools, en
+    // begon de stap In de Console met "2. Typ in de Console".
+    const fout: string[] = [];
+    for (const map of REEKSEN)
+      for (const stap of lessenVan(map)) {
+        const zonderCode = bron(map, stap).replace(/```[\s\S]*?```/g, '');
+        for (const scherm of zonderCode.split(/^#{2,3} /m).slice(1)) {
+          const eerste = scherm
+            .split('\n')
+            .slice(1)
+            .find((regel) => regel.trim() && !/^\{\/\*.*\*\/\}$/.test(regel.trim()));
+          if (eerste && /^\d+\. /.test(eerste) && !/^1\. /.test(eerste))
+            fout.push(`${map}/${stap}: ${scherm.split('\n')[0]}`);
+        }
+      }
+    expect(fout).toEqual([]);
+  });
+
+  it('de opdracht van de praktijk zegt welk uitklapblok hij nodig heeft', () => {
+    // De pagina zegt bij Wat grote sites nog meer doen "Klap open wat je wilt
+    // lezen", maar de moderator (een rol) en secure stonden alleen in een
+    // uitklapblok. Wie ze dicht liet, kon die situatie niet beantwoorden.
+    const fout: string[] = [];
+    for (const map of REEKSEN) {
+      const tekst = bron(map, 'praktijk').replace(/^---[\s\S]*?---/, '');
+      const start = tekst.search(/^#{2,4} Wat grote sites nog meer doen/m);
+      const opdracht = tekst.slice(tekst.search(/^## Opdracht/m));
+      const sectie = tekst.slice(start, tekst.search(/^## Opdracht/m));
+      const intro = opdracht.split('<details>')[0];
+      const antwoord =
+        opdracht.match(/<summary>Antwoord<\/summary>([\s\S]*?)<\/details>/)?.[1] ?? '';
+      const zichtbaar = tekst
+        .slice(0, tekst.search(/^## Opdracht/m))
+        .replace(/<details>[\s\S]*?<\/details>/g, '')
+        .toLowerCase();
+      const blokken = [
+        ...sectie.matchAll(/<details>\s*<summary>([^<]*)<\/summary>([\s\S]*?)<\/details>/g),
+      ].map((m) => ({
+        sleutel: m[1].split(':')[0].trim(),
+        termen: [...`${m[1]} ${m[2]}`.matchAll(/\*\*([^*]+)\*\*|`([^`]+)`/g)]
+          .map((t) => (t[1] ?? t[2]).toLowerCase())
+          .filter((t) => t.length >= 3),
+      }));
+      expect(blokken.length, map).toBeGreaterThan(1);
+      const woord = (term: string) =>
+        new RegExp(`(^|[^\\wé])${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\wé])`);
+      for (const punt of antwoord.split(/^\d+\. /m).slice(1)) {
+        // Een punt dat naar een les van de reeks linkt, staat daar.
+        if (punt.includes('(site:fullstack/docs/veiligheid/')) continue;
+        for (const blok of blokken)
+          for (const term of blok.termen)
+            if (
+              woord(term).test(punt.toLowerCase()) &&
+              !woord(term).test(zichtbaar) &&
+              !intro.includes(blok.sleutel)
+            )
+              fout.push(`${map}: "${term}" staat alleen in ${blok.sleutel}`);
+      }
+    }
+    expect(fout).toEqual([]);
   });
 });

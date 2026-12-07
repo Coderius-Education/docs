@@ -81,18 +81,33 @@ Sara staat in je browser nog in de lijst.
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Je gastenboek krijgt later een knop Bewerken, met een endpoint POST /bewerken. Wat zegt de 403 van je script over dat endpoint?">
-  <Keuze uitleg="De 403 komt uit de controle in het verwijderendpoint. Staat die ook in /bewerken?">Dat het ook dicht is</Keuze>
-  <Keuze goed uitleg="Een controle beschermt alleen het endpoint waar hij in staat. /bewerken test je met een eigen regel in het script.">Niets, dat test je apart</Keuze>
-  <Keuze uitleg="Een knop verbergen houdt niemand tegen die het verzoek zelf stuurt.">Dat het dicht is als de knop verborgen is</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je script geeft bij POST /verwijderen en DELETE /bericht allebei 403. Wat weet je daarmee nog niet?">
+  <Keuze uitleg="Dat zegt de 403 juist: de server weigert Alex.">Wat Alex met het bericht van Sara kan</Keuze>
+  <Keuze goed uitleg="Een controle die iedereen weigert, geeft Alex ook 403. Of de eigenaar nog mag, test je apart.">Of Sara haar eigen bericht nog kan weghalen</Keuze>
+  <Keuze uitleg="Daarvoor staat Bestaat in het script: 200 betekent dat de sleutel klopt.">Of de sleutel die je kopieerde klopt</Keuze>
   <Uitleg>
 
-  Eén `403` laat zien dat één endpoint controleert. Elk endpoint dat iets verandert, kan de controle vergeten. Daarom loop je ze in de opdracht van deze les allemaal langs.
+  Een `403` voor Alex zegt alleen dat Alex niet mag. Een controle die op de verkeerde naam let, weigert ook de eigenaar, en geeft Alex net zo goed `403`. Verwijder het bericht daarom ook als Sara, in je browser: dan moet het weg zijn.
 
   </Uitleg>
 </Voorspel>
 
 ## Er gaat iets mis
+
+### Registreren en inloggen: 200
+
+Het script print `Registreren: 200`, `Inloggen: 200`, `Bestaat: 405` en
+`POST /verwijderen: 404`. Bij `DELETE /bericht` staat wel `403`.
+
+**Oorzaak:** het script praat met de server van de reeks, niet met je eigen
+gastenboek. Die draait nog op poort 8000, in de map `veiligheid-toegang`, en
+antwoordt met JSON in plaats van een omleiding. Je eigen server kon daardoor
+niet starten: in zijn terminal staat `Address already in use`, of op Windows
+`[WinError 10048]`. Ook de `403` komt van de server van de reeks, dus over je
+eigen endpoints zegt het script niets.
+
+**Oplossing:** stop de server van de reeks met Ctrl+C in zijn terminal, start je
+eigen server opnieuw en draai het script nog een keer.
 
 ### Bestaat: 404
 

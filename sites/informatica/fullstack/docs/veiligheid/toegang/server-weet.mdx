@@ -18,7 +18,7 @@ tijdelijk door deze versie:
 
 {/* vervang: main.py */}
 
-{/* route-dubbel: tijdelijke foute versie van het DELETE-endpoint, daarna zet je die uit les 3 terug */}
+{/* route-dubbel: tijdelijke foute versie, later teruggezet */}
 ```python
 @app.delete("/bericht/{sleutel}")
 async def bericht_verwijderen(sleutel: str, naam: str = ""):
@@ -52,13 +52,12 @@ Nog in het gastenboek: ['Sara', 'Alex']
 #### Sara stuurt haar naam mee
 
 Alex stuurt geen naam mee en krijgt `403`. Maar Sara ook: zij stuurt evenmin
-een naam mee, en dus blokkeert deze controle zelfs de eigenaar. Verander nu in
-het script de regel waarmee Alex verwijdert, zodat hij de naam van Sara
-meestuurt:
+een naam mee, en dus blokkeert deze controle zelfs de eigenaar. Laat Alex nu in
+het script de naam van Sara meesturen:
 
 {/* vervang: test_verwijderen.py */}
 
-{/* niet-compileren: de regel uit de for-lus van test_verwijderen.py, ingesprongen */}
+{/* niet-compileren: ingesprongen regel */}
 ```python
         antwoord = alex.delete(f"/bericht/{sleutel}?naam=Sara")
 ```
@@ -107,20 +106,38 @@ de sleutel waarmee de server zijn eigen gegevens terugvindt.
 
 ## Zet de goede controle terug
 
-Zet `bericht_verwijderen` uit [les 3](site:fullstack/docs/veiligheid/toegang/controle) terug, en zet in het script de
-regel van Alex terug. Het verschil zit in één regel:
+Zet de hele functie uit [les 3](site:fullstack/docs/veiligheid/toegang/controle) terug, niet alleen de `if`.
+De gemarkeerde regels zijn anders dan in de tijdelijke versie: de parameter
+`sessie_id`, het `with`-blok en de `if`.
 
-```python
-# FOUT
-if bericht is None or bericht["naam"] != naam:
-    raise HTTPException(status_code=403, detail="Dit is niet jouw bericht")
+{/* vervang: main.py */}
 
-# GOED
-if bericht is None or bericht["naam"] != mijn.get("naam"):
-    raise HTTPException(status_code=403, detail="Dit is niet jouw bericht")
+{/* route-dubbel: goede versie uit les 3 */}
+```python {2-4,8}
+@app.delete("/bericht/{sleutel}")
+async def bericht_verwijderen(sleutel: str, sessie_id: str = Cookie(default="")):
+    with SqliteDict("sessies.db") as sessies:
+        mijn = sessies.get(sessie_id, {})
+
+    with SqliteDict("gastenboek.db") as db:
+        bericht = db.get(sleutel)
+        if bericht is None or bericht["naam"] != mijn.get("naam"):
+            raise HTTPException(status_code=403, detail="Dit is niet jouw bericht")
+        del db[sleutel]
+        db.commit()
+    return {"bericht": "Verwijderd"}
 ```
 
-Meer over wat je van een bezoeker kunt geloven: [Server of browser?](site:fullstack/docs/FastAPI/in-de-browser/server-of-browser)
+Zet in het script ook de regel van Alex terug:
+
+{/* vervang: test_verwijderen.py */}
+
+{/* niet-compileren: ingesprongen regel */}
+```python
+        antwoord = alex.delete(f"/bericht/{sleutel}")
+```
+
+Wat je van een bezoeker kunt geloven: [Server of browser?](site:fullstack/docs/FastAPI/in-de-browser/server-of-browser)
 
 <Voorspel soort="Controlevraag" vraag="Een klasgenoot zet de naam niet in de URL, maar in een verborgen veld naam in het verwijderformulier, met de naam van wie er ingelogd is. Zijn endpoint vergelijkt met dat veld. Is dat veiliger?">
   <Keuze uitleg="Verborgen is alleen het scherm. Wat staat er in het verzoek dat de browser verstuurt, en wie kan dat verzoek zelf maken?">Ja, want de bezoeker ziet het veld niet</Keuze>
@@ -145,6 +162,23 @@ bij elke keer twee nieuwe berichten, naast de oude.
 
 **Oplossing:** gooi `gastenboek.db`, `sessies.db` en `gebruikers.db` weg voordat
 je het script opnieuw draait.
+
+### NameError: name 'mijn' is not defined
+
+Na het terugzetten print `test_verwijderen.py`
+`Alex verwijdert het bericht van Sara: 500` en stopt het met een foutmelding
+van `httpx`. In de terminal van je server eindigt de foutmelding met:
+
+```text
+NameError: name 'mijn' is not defined
+```
+
+**Oorzaak:** je zette alleen de regel met de `if` terug. De functie heeft dan
+nog de parameter `naam`, en geen `sessie_id` en geen `with`-blok van
+`sessies.db`. Zonder dat blok bestaat `mijn` niet.
+
+**Oplossing:** vervang de hele functie door die bij Zet de goede controle
+terug.
 
 ## Opdrachten
 
@@ -171,24 +205,37 @@ Wie bepaalt wat er in een cookie staat?
 <details>
 <summary>Antwoord</summary>
 
-Nee. In die les veranderde je zelf de cookie in het tabblad App, en de server
-geloofde het. Een cookie met een naam is net zo goed door de bezoeker te
+Nee. Een cookie staat in de browser van de bezoeker: in het tabblad **App**
+verandert hij de waarde met een dubbelklik, en een script stuurt elke cookie
+die het wil. Een cookie met een naam is dus net zo goed door de bezoeker te
 bepalen als een formulierveld of de URL. Daarom staat in een sessie-cookie
 alleen een sessie-id, en zoekt de server de naam zelf op.
 
 </details>
 
-### Opdracht 2: Investigate - Waarom helpt een lange sleutel niet?
+### Opdracht 2: Investigate - Een verzonnen sessie-id
 
-De sleutels van berichten zijn lang, zoals `bericht_1767000000000000000`. Waarom
-is dat geen reden om te geloven dat alleen de schrijver de sleutel kent?
+De cookie `sessie_id` stuurt de bezoeker zelf mee. Wat als hij er zelf een
+verzint? Zet onderaan `test_verwijderen.py` een bezoeker met een verzonnen id,
+die elk bericht probeert te verwijderen:
+
+```python
+nep = httpx.Client(base_url=adres, cookies={"sessie_id": "1234"})
+for sleutel, bericht in nep.get("/berichten").json().items():
+    print("Met een verzonnen id:", nep.delete(f"/bericht/{sleutel}").status_code)
+```
+
+Gooi de databases weg en draai het script. Welke statuscode krijgt deze
+bezoeker, en waarom?
 
 <details>
 <summary>Antwoord</summary>
 
-Omdat de sleutel in de pagina staat, voor iedereen die de lijst opvraagt. Je
-zag in [les 2](site:fullstack/docs/veiligheid/toegang/zwakheid) dat Alex hem zo uit `/berichten` haalde. Een sleutel
-zegt welk bericht, niet wie het mag.
+`403`. Met `cookies=` krijgt een `Client` een cookie mee, alsof hij die al had.
+Onder `1234` staat niets in `sessies.db`, dus `mijn` is een lege dictionary en
+`mijn.get("naam")` geeft `None`. Dat is nooit gelijk aan de naam bij een
+bericht. Alleen een id dat de server zelf uitgaf bij het inloggen, hoort bij
+een naam, en zo'n id raadt niemand: het zijn 32 willekeurige tekens.
 
 </details>
 

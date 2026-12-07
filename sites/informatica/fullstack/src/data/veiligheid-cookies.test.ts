@@ -262,3 +262,86 @@ describe('de reeks Cookies afschermen', () => {
     expect(tekst).not.toContain('nog twee dingen');
   });
 });
+
+// Uit de leerling-doorloop van december 2026. Alle beloofde uitvoer klopte; de
+// bevindingen gingen over wat op een ander scherm of in een opdracht staat.
+describe('Cookies afschermen, doorloop van december 2026', () => {
+  const misVan = (tekst: string) =>
+    tekst.split('\n## Er gaat iets mis\n')[1]?.split('\n## ')[0] ?? '';
+  const blokVan = (mis: string, kop: string) =>
+    mis.slice(mis.indexOf(`### ${kop}`)).split('\n### ')[0];
+
+  it('de eerste les noemt de server van Wie mag wat die nog op poort 8000 draait', () => {
+    // Die server heeft geen map static: op /static/formulier.html staat dan
+    // {"detail":"Not Found"}, net als bij een bestand op de verkeerde plek.
+    const mis = misVan(lees(stappen[0]));
+    expect(mis).toContain('### Address already in use');
+    expect(blokVan(mis, 'Address already in use')).toContain('[WinError 10048]');
+  });
+
+  it('een lege document.cookie noemt ook een gesloten privévenster', () => {
+    // Les 1 raadt een privévenster aan, en les 2 begint met "Je bent
+    // ingelogd". Wie dat venster tussendoor sloot, had geen cookie meer; Er
+    // gaat iets mis noemde alleen localhost tegenover 127.0.0.1.
+    const blok = blokVan(misVan(lees('zwakheid')), 'Een lege tekst').replace(/\s+/g, ' ');
+    expect(blok).toContain('privévenster');
+    expect(blok).toContain('localhost');
+    expect(blok).toMatch(/log opnieuw in/);
+  });
+
+  it('het antwoord van In je eigen project geeft het uitloggen dat bij een HTML-gastenboek past', () => {
+    // De enige code in de reeks gaf een JSONResponse terug. In een gastenboek
+    // met HTML kwam je na Uitloggen op een kale pagina {"bericht":"Uitgelogd"}.
+    const antwoord =
+      lees('eigen-project').match(/<summary>Antwoord<\/summary>([\s\S]*?)<\/details>/)?.[1] ?? '';
+    expect(antwoord).toContain('RedirectResponse');
+    expect(antwoord).toContain(
+      '(site:fullstack/docs/FastAPI/onthouden/cookie-of-sessie#opdracht-5-make---uitloggen)',
+    );
+  });
+
+  it('een opdracht vraagt niet wat de les er net zelf over zei', () => {
+    // httponly: "waarom gaat de cookie nog mee?" stond in de stap De cookie
+    // gaat nog mee. verlopen: "ziet de server hoe oud de cookie is?" stond in
+    // de eerste alinea en letterlijk in de uitleg van de controlevraag.
+    expect(lees('httponly')).not.toMatch(/### Opdracht \d+: [^\n]*nog mee/);
+    expect(lees('verlopen')).not.toMatch(/### Opdracht \d+: [^\n]*hoe oud/);
+    // De controlevraag van les 2 vroeg de eerste zin van les 1 terug.
+    expect(lees('zwakheid')).not.toContain('vraag="Waarom is het erg');
+  });
+
+  it('een cookie hoort bij het adres, ook in de antwoorden', () => {
+    // Les 1 zegt dat een cookie bij 127.0.0.1 hoort, niet bij de poort; het
+    // antwoord van les 2 zei "elke pagina op 127.0.0.1:8000", met een Path=/
+    // dat nergens was uitgelegd.
+    expect(lees('zwakheid')).not.toContain('Path=/');
+    expect(lees('zwakheid').replace(/\s+/g, ' ')).not.toMatch(/pagina op `127\.0\.0\.1:8000`/);
+  });
+
+  it('samesite zegt wat secure doet, de eerste keer dat het valt', () => {
+    const tekst = lees('samesite').replace(/\s+/g, ' ');
+    const eerste = tekst.indexOf('`secure`');
+    expect(tekst.slice(eerste, eerste + 120)).toContain('`https`');
+  });
+
+  it('een opdracht van samesite gaat over je eigen browser', () => {
+    // "Een klasgenoot is ingelogd op je gastenboek": op 127.0.0.1 kan dat niet.
+    expect(lees('samesite')).not.toMatch(/klasgenoot is ingelogd/);
+  });
+
+  it('het tabblad main.py van uitloggen zegt dat samesite uit les 4 komt', () => {
+    // De markering vergelijkt met les 3, want les 4 heeft geen stand. De zin
+    // zei "nieuw of veranderd in deze les", ook over samesite="lax".
+    const tekst = lees('uitloggen');
+    const stand = tekst.slice(tekst.indexOf('<summary>Zo ziet je `main.py` er nu uit</summary>'));
+    expect(stand.slice(0, stand.indexOf('```python')).replace(/\s+/g, ' ')).toMatch(
+      /samesite="lax"`, kwam er in les 4 bij/,
+    );
+  });
+
+  it('een antwoord over wat de server terugstuurt, staat in de vorm van de server', () => {
+    // Opdracht 2 van uitloggen vraagt wat de server antwoordt; elders staat
+    // dat als {"detail":…}, niet als een dictionary van Python.
+    expect(lees('uitloggen')).not.toMatch(/^`\{'bericht': 'Uitgelogd'\}`\./m);
+  });
+});

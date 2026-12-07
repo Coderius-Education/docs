@@ -116,7 +116,11 @@ Loop deze lijst af:
   met `sessie_ophalen`, zodat een verlopen sessie telt als niet ingelogd.
 - Er is een `@app.post("/uitloggen")` dat de sessie in `sessies.db` weggooit
   en de cookie weghaalt met `delete_cookie`, met een formulierknop
-  (`<form method="post" action="/uitloggen">`) op je pagina.
+  (`<form method="post" action="/uitloggen">`) op je pagina. In je gastenboek
+  geeft het een `RedirectResponse(url="/gastenboek", status_code=303)` terug,
+  niet de `JSONResponse` uit [les 5](site:fullstack/docs/veiligheid/cookies/uitloggen): daarmee kom je na de klik op een
+  kale pagina met `{"bericht":"Uitgelogd"}`. De hele functie staat in
+  [opdracht 5 van Cookie of sessie?](site:fullstack/docs/FastAPI/onthouden/cookie-of-sessie#opdracht-5-make---uitloggen).
 - Een cookie die je eigen JavaScript wél moet lezen, zoals een voorkeur voor
   een donker thema, krijgt geen `httponly`. Daar hangen ook geen rechten aan.
 

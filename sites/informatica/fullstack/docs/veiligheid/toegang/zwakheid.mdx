@@ -106,10 +106,10 @@ Je server weet precies wie Alex is: de naam staat in zijn sessie. Alleen vraagt
 `bericht_verwijderen` er niet naar. Een verborgen knop, zoals in opdracht 4 van
 Sessies, maakt dat alleen minder zichtbaar.
 
-<Voorspel soort="Controlevraag" vraag="Je zet in app.js een controle: de knop stuurt alleen een DELETE als het bericht van jou is. Alex draait daarna test_verwijderen.py nog een keer. Welke statuscode krijgt hij?">
-  <Keuze uitleg="Een 403 moet de server zelf geven. Waar draait app.js, en waar draait het script van Alex?">`403`, want app.js weigert hem</Keuze>
-  <Keuze uitleg="De sleutel haalt het script uit /berichten, niet uit de knop. Wat verandert app.js daaraan?">Geen, want zonder knop vindt hij de sleutel niet</Keuze>
-  <Keuze goed uitleg="app.js draait in de browser. Het script stuurt het DELETE-verzoek zelf, en het endpoint vraagt nog steeds niet wie er komt.">`200`, want het script slaat app.js over</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je zet in de pagina een controle in JavaScript: de knop stuurt alleen een DELETE als het bericht van jou is. Alex draait daarna test_verwijderen.py nog een keer. Welke statuscode krijgt hij?">
+  <Keuze uitleg="Een 403 moet de server zelf geven. Waar draait dat JavaScript, en waar draait het script van Alex?">`403`, want het JavaScript weigert hem</Keuze>
+  <Keuze uitleg="De sleutel haalt het script uit /berichten, niet uit de knop. Wat verandert de controle in de pagina daaraan?">Geen, want zonder knop vindt hij de sleutel niet</Keuze>
+  <Keuze goed uitleg="Dat JavaScript draait in de browser. Het script stuurt het DELETE-verzoek zelf, en het endpoint vraagt nog steeds niet wie er komt.">`200`, want het script opent de pagina niet</Keuze>
   <Uitleg>
 
   Wat in de browser draait, of het nu een verborgen knop is of een controle in JavaScript, is een hulp voor wie de pagina gebruikt. De server ziet alleen het verzoek, en dat kan iedereen zelf versturen. Een slot moet dus op de server zitten, in het endpoint.

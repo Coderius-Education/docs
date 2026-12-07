@@ -132,7 +132,7 @@ Sara logt uit, en het script kijkt of haar `Client` de cookie nog heeft.
 </Regel>
 
 <Regel n={13} tot={14}>
-Een tweede `Client` krijgt het bewaarde id met `cookies=` mee, zoals `dief.py` in [les 2](site:fullstack/docs/veiligheid/cookies/zwakheid), en probeert het bericht van Sara te verwijderen.
+Een tweede `Client` krijgt het bewaarde id met `cookies=` mee, alsof hij die cookie al had, en probeert het bericht van Sara te verwijderen.
 </Regel>
 
 </CodeUitleg>
@@ -227,7 +227,7 @@ Een nieuwe bezoeker, zonder cookie, stuurt `POST /uitloggen`.
 <details>
 <summary>Antwoord</summary>
 
-`{'bericht': 'Uitgelogd'}`. Het sessie-id is leeg, dus `if sessie_id in sessies`
+`{"bericht":"Uitgelogd"}`. Het sessie-id is leeg, dus `if sessie_id in sessies`
 is niet waar en er gaat niets weg. Daarna haalt `delete_cookie` een cookie weg
 die er niet was. Er gaat niets mis: uitloggen als je niet bent ingelogd, doet
 niets.
@@ -238,6 +238,9 @@ niets.
 <summary>Zo ziet je `main.py` er nu uit</summary>
 
 De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
+Eén daarvan is ouder: regel 39, `samesite="lax"`, kwam er in les 4 bij, en
+die les had geen eigen tabblad `main.py`.
 
 ```python {39,91-99}
 import secrets

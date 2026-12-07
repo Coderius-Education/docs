@@ -16,10 +16,10 @@ als een script het kan lezen, en standaard kan dat.
 
 ### In de ontwikkelaarstools
 
-1. Open `http://127.0.0.1:8000/static/formulier.html` en open de
-   ontwikkelaarstools. Kijk in het tabblad **App** (Firefox: Opslag) onder
-   Cookies bij `http://127.0.0.1:8000`. Daar staat `sessie_id`, met in de kolom
-   **HttpOnly** niets:
+Open `http://127.0.0.1:8000/static/formulier.html` en open de
+ontwikkelaarstools. Kijk in het tabblad **App** (Firefox: Opslag) onder Cookies
+bij `http://127.0.0.1:8000`. Daar staat `sessie_id`, met in de kolom
+**HttpOnly** niets:
 
 <DevtoolsPaneel tab="App">
 
@@ -31,8 +31,8 @@ als een script het kan lezen, en standaard kan dat.
 
 ### In de Console
 
-2. Typ in de **Console** `document.cookie`. De Console antwoordt met je
-   sessie-id; bij jou is het getal anders:
+Typ op de pagina met het formulier in de **Console** `document.cookie`. De Console
+antwoordt met je sessie-id; bij jou is het getal anders:
 
 <DevtoolsPaneel tab="Console">
   <ConsoleRegels
@@ -59,13 +59,13 @@ pagina draait, kan het ook, en daar zit de zwakheid. Staat er ergens een gat
 zoals in [HTML van een bezoeker](site:fullstack/docs/veiligheid/xss/gastenboek), dan draait er misschien een
 script van een ander op je pagina, en dat leest je sessie-id net zo makkelijk.
 
-<Voorspel soort="Controlevraag" vraag="Waarom is het erg dat een script op je pagina je sessie-id kan lezen?">
-  <Keuze uitleg="In de cookie staat alleen een willekeurig getal. Je wachtwoord staat er niet in, en ook niet in de sessie.">Het script haalt er je wachtwoord uit</Keuze>
-  <Keuze goed uitleg="De server herkent je alleen aan het sessie-id. Wie het meestuurt, krijgt jouw sessie, zonder wachtwoord.">Met dat getal is iemand voor je server ingelogd als jij</Keuze>
-  <Keuze uitleg="Met een ander getal in je cookie vindt de server geen sessie, en ben je hooguit uitgelogd. Wat kan iemand die jouw getal heeft?">Het script verandert het getal, en dan loopt je server vast</Keuze>
+<Voorspel soort="Controlevraag" vraag="Een script van een ander las je sessie-id. Jij merkt het en logt in een nieuw tabblad opnieuw in. Kan hij daarna nog als jij een bericht plaatsen?">
+  <Keuze uitleg="Je krijgt een nieuw id, maar inloggen gooit niets weg. Wat staat er nog in sessies.db?">Nee, want je kreeg een nieuw sessie-id</Keuze>
+  <Keuze uitleg="Raden hoeft hij niet: hij heeft het getal al, en stuurt het zelf mee.">Nee, want het getal is te lang om te raden</Keuze>
+  <Keuze goed uitleg="inloggen zet een nieuwe sessie erbij en laat de oude staan. Met het oude id is hij voor je server nog steeds jou.">Ja, de oude sessie staat er nog</Keuze>
   <Uitleg>
 
-  Het sessie-id werkt als een sleutel: de server vraagt niet wie hem gebruikt. Daarom hoort een script er niet bij te kunnen, en dat regel je in de volgende stap.
+  Je server herkent een bezoeker alleen aan het sessie-id, en een sessie verdwijnt niet vanzelf. Daarom hoort een script er niet bij te kunnen, en dat regel je in de volgende stap. Hoe een sessie wel verdwijnt, zie je bij uitloggen.
 
   </Uitleg>
 </Voorspel>
@@ -74,14 +74,18 @@ script van een ander op je pagina, en dat leest je sessie-id net zo makkelijk.
 
 ### Een lege tekst
 
-`document.cookie` geeft `''`, een lege tekst, terwijl je wel bent ingelogd.
+`document.cookie` geeft `''`, een lege tekst, en in het tabblad **App** staat
+geen `sessie_id`.
 
-**Oorzaak:** je hebt de pagina geopend via `localhost:8000` in plaats van
-`127.0.0.1:8000`, of andersom. Het is dezelfde server, maar voor de browser zijn
-het twee verschillende sites, elk met eigen cookies.
+**Oorzaak:** de browser heeft voor dit adres geen sessie-cookie. Je sloot het
+privévenster waarin je in [les 1](site:fullstack/docs/veiligheid/cookies/formulier) inlogde, en daarmee zijn zijn cookies weg. Of je
+verwijderde de cookie in **App**. Of je opende de pagina via `localhost:8000`
+en logde in op `127.0.0.1:8000`: voor de browser zijn dat twee sites, elk met
+eigen cookies.
 
-**Oplossing:** gebruik overal hetzelfde adres. Log in en open de Console op
-`127.0.0.1:8000`.
+**Oplossing:** open `http://127.0.0.1:8000/static/formulier.html` en log
+opnieuw in met het tweede formulier. Typ daarna in de Console van dat venster
+weer `document.cookie`.
 
 ### Meer cookies dan `sessie_id`
 
@@ -144,8 +148,8 @@ Je opent in hetzelfde browservenster een tweede tabblad met
 <details>
 <summary>Antwoord</summary>
 
-Ja. Een cookie hoort bij de site, niet bij één pagina of tabblad. Met `Path=/`
-geldt hij voor elke pagina op `127.0.0.1:8000`, en een script op elk van die
-pagina's kan hem lezen.
+Ja. Een cookie hoort bij het adres `127.0.0.1`, niet bij één pagina of
+tabblad. De browser geeft hem aan elke pagina van je server, en een script op
+elk van die pagina's kan hem lezen.
 
 </details>
