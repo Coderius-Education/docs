@@ -1,6 +1,20 @@
+---
+title: Robotica Cheatsheet
+description: De code voor de sensoren en actuatoren van je robot op één pagina, met een zoeker die ook in de code zoekt.
+# De knoppen per hoofdstuk van de zoeker doen al wat de inhoudsopgave deed.
+hide_table_of_contents: true
+---
+
 # Robotica Cheatsheet
 
-Handige tips en veelvoorkomende problemen voor jouw robotica-project.
+De code voor je robot op één pagina. Zoek met het veld hieronder: het zoekt ook in de code. Of kies een onderwerp en klik een vraag aan.
+
+<NaslagZoeker soort="cheatsheet" voorbeeld="Zoek, bijvoorbeeld motor of TOF" />
+
+## Bezette pinnen
+
+<details>
+<summary>Welke pinnen gebruikt I2C? (A4, A5)</summary>
 
 :::danger[Let op: A4 en A5 zijn bezet bij gebruik van een multiplexer.]
 
@@ -8,17 +22,23 @@ Pinnen **A4** en **A5** worden gebruikt voor **I2C communicatie** (SDA en SCL). 
 
 :::
 
+</details>
+
+<details>
+<summary>Welke pinnen gebruikt het motor shield? (D2, D3, D4, D11)</summary>
+
 :::danger[Let op: D2, D3, D4 en D11 zijn bezet bij gebruik van het motor shield.]
 
 Pinnen **D2**, **D3**, **D4** en **D11** worden door het motor shield gebruikt om de motoren aan te sturen: per motor een richtingspin en een snelheidspin, zoals je ze aan `DCMotors` meegeeft ([De vier pinnen](site:robotica/docs/onderdelen/dc-motor#pinnen)). Sluit hier **geen** andere sensoren of actuatoren op aan.
 
 :::
----
+
+</details>
 
 ## IR-Sensor (Analoog)
 
 <details>
-<summary>IR-sensor uitlezen</summary>
+<summary>Hoe lees ik een IR-sensor uit? (AnalogIR)</summary>
 
 ```python
 from leaphymicropython.sensors.linesensor import AnalogIR
@@ -29,12 +49,10 @@ kleur = a0.black_or_white()     # Geeft "black" of "white"
 ```
 </details>
 
----
-
 ## DC Motoren
 
 <details>
-<summary>Testen welke motor welke is</summary>
+<summary>Welke motor is A en welke is B? (test)</summary>
 
 ```python
 from leaphymicropython.actuators.dcmotor import DCMotors
@@ -54,7 +72,7 @@ motor_b.test()  # Motor B gaat kort vooruit en achteruit
 </details>
 
 <details>
-<summary>Vooruit rijden</summary>
+<summary>Hoe rijd ik vooruit? (forward)</summary>
 
 ```python
 # Snelheid tussen 0-255
@@ -64,7 +82,7 @@ motor_b.forward(200)
 </details>
 
 <details>
-<summary>Achteruit rijden</summary>
+<summary>Hoe rijd ik achteruit? (backward)</summary>
 
 ```python
 motor_a.backward(200)
@@ -73,7 +91,7 @@ motor_b.backward(200)
 </details>
 
 <details>
-<summary>Stoppen</summary>
+<summary>Hoe stop ik de motoren? (stop)</summary>
 
 ```python
 motor_a.stop()
@@ -82,19 +100,15 @@ motor_b.stop()
 </details>
 
 <details>
-<summary>Motor shield uitschakelen</summary>
+<summary>Hoe zet ik de motoren helemaal uit?</summary>
 
 Gebruik de zwarte schakelaar op het motor shield om de motoren volledig uit te schakelen. Dit voorkomt dat de motoren onverwacht gaan draaien tijdens het programmeren.
 </details>
 
-
-
----
-
 ## TOF-Sensor (Time of Flight)
 
 <details>
-<summary>Basis code (zonder multiplexer)</summary>
+<summary>Hoe meet ik een afstand? (TimeOfFlight)</summary>
 
 ```python
 from leaphymicropython.sensors.tof import TimeOfFlight
@@ -107,7 +121,7 @@ print(afstand)  # Bijvoorbeeld: 234 (= 23,4 cm)
 </details>
 
 <details>
-<summary>Basis code (met multiplexer)</summary>
+<summary>Hoe gebruik ik twee TOF-sensoren op de multiplexer? (channel)</summary>
 
 ```python
 from leaphymicropython.sensors.tof import TimeOfFlight
@@ -127,7 +141,7 @@ afstand_2 = tof_2.get_distance()
 </details>
 
 <details>
-<summary>Alleen geldige metingen gebruiken</summary>
+<summary>Hoe gebruik ik alleen geldige metingen? (if afstand > 8090)</summary>
 
 `get_distance()` geeft altijd een getal terug. **Alles boven 8090 is geen echte afstand.**
 
@@ -142,7 +156,7 @@ else:
 </details>
 
 <details>
-<summary>Betekenis van de getallen</summary>
+<summary>Wat betekent het getal van de TOF-sensor? (get_distance)</summary>
 
 | Waarde | Betekenis |
 |---|---|
@@ -153,12 +167,11 @@ else:
 
 De volgende `get_distance()` probeert na een fout vanzelf opnieuw te verbinden.
 </details>
----
 
 ## OLED-Scherm (SH1106 128x64)
 
 <details>
-<summary>Basis code</summary>
+<summary>Hoe zet ik tekst op het scherm? (text, show)</summary>
 
 ```python
 from leaphymicropython.actuators.oled_screen import OLEDSH1106
@@ -180,7 +193,7 @@ oled.show()
 </details>
 
 <details>
-<summary>Sensorwaarden tonen op het scherm</summary>
+<summary>Hoe zet ik een sensorwaarde op het scherm? (f-string)</summary>
 
 ```python
 # Zet getallen in een f-string
@@ -205,6 +218,3 @@ oled.show()
 
 Een letter is 8 × 8 pixels keer `scale`. Met `scale=2` passen er 8 tekens op een regel, met `scale=3` nog 5. `scale` is een heel getal: 1, 2, 3, …
 </details>
-
-
-

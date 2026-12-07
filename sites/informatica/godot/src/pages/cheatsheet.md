@@ -1,13 +1,20 @@
-# Godot nodes — overzicht
-
-Snelle naslag van alle node-types die in deze tutorial worden gebruikt.
-
 ---
+title: Nodes cheatsheet
+description: Alle node-types uit de Godot-cursus op één pagina, met een zoeker die ook in de code zoekt.
+# De knoppen per hoofdstuk van de zoeker doen al wat de inhoudsopgave deed.
+hide_table_of_contents: true
+---
+
+# Nodes cheatsheet
+
+Alle nodes uit de lessen op één pagina. Zoek met het veld hieronder: het zoekt ook in de code. Of kies een onderwerp en klik een vraag aan.
+
+<NaslagZoeker soort="cheatsheet" voorbeeld="Zoek, bijvoorbeeld Area2D of camera" />
 
 ## Coördinatensysteem \{#coordinaten}
 
 <details>
-<summary>Hoe werkt het coördinatensysteem?</summary>
+<summary>Hoe werkt het coördinatensysteem? (x, y)</summary>
 
 | Richting | As | Waarde |
 |---|---|---|
@@ -20,12 +27,10 @@ Het punt `(0, 0)` zit in de **linkerbovenhoek** van het scherm. Daarom is de jum
 
 </details>
 
----
-
 ## Level & wereld \{#level-wereld}
 
 <details>
-<summary>Node2D — basis van je level-scene</summary>
+<summary>Waar begint een level-scene mee? (Node2D)</summary>
 
 De basisnode voor alles in een 2D-wereld. Heeft een positie, rotatie en schaal.
 
@@ -40,7 +45,7 @@ Als root van je level/wereld-scene — de node waar alle andere nodes als child 
 </details>
 
 <details>
-<summary>TileMapLayer — level bouwen met tegels</summary>
+<summary>Hoe bouw ik een level met tegels? (TileMapLayer)</summary>
 
 Een node waarmee je de wereld opbouwt uit herhalende tegels (tiles), zoals platforms en de grond.
 
@@ -56,7 +61,7 @@ Voor het bouwen van je level — sneller dan losse sprites voor elk platform.
 </details>
 
 <details>
-<summary>TextureRect — schermvullende afbeelding voor de achtergrond</summary>
+<summary>Hoe zet ik een afbeelding achter het hele scherm? (TextureRect)</summary>
 
 Een UI-node die een afbeelding kan tonen die meeschaalt met het schermformaat — via *anchors* en *stretch modes*. Geschikt voor achtergronden; voor losse sprites gebruik je `Sprite2D`.
 
@@ -72,12 +77,10 @@ Zo leer je het in [Achtergrond](site:godot/docs/background_image). Anchors en de
 
 </details>
 
----
-
 ## Hoofdpersoon \{#hoofdpersoon}
 
 <details>
-<summary>CharacterBody2D — je speler</summary>
+<summary>Welke node is mijn speler? (CharacterBody2D)</summary>
 
 Een node voor een speelbaar karakter dat beweegt en botst met de wereld. Heeft ingebouwde ondersteuning voor `move_and_slide()`.
 
@@ -93,7 +96,7 @@ CharacterBody2D
 </details>
 
 <details>
-<summary>AnimatedSprite2D — animaties voor je karakter</summary>
+<summary>Hoe geef ik mijn karakter animaties? (AnimatedSprite2D)</summary>
 
 Toont een afbeelding die kan wisselen tussen animaties, opgebouwd uit losse frames.
 
@@ -108,7 +111,7 @@ Als child van `CharacterBody2D` voor animaties zoals idle, run en jump.
 </details>
 
 <details>
-<summary>CollisionShape2D — hitbox / botsingsgebied</summary>
+<summary>Hoe geef ik een node een hitbox? (CollisionShape2D)</summary>
 
 Definieert het botsingsgebied (hitbox) van een node. Godot gebruikt dit om te detecteren wanneer twee objecten elkaar raken.
 
@@ -123,7 +126,7 @@ Als child van `CharacterBody2D` of `Area2D` — zonder dit kan Godot geen botsin
 </details>
 
 <details>
-<summary>Camera2D — camera die de speler volgt</summary>
+<summary>Hoe laat ik de camera de speler volgen? (Camera2D)</summary>
 
 Een camera-node die meebeweegt met zijn parent. Zonder camera staat het beeld stil terwijl de speler beweegt.
 
@@ -138,12 +141,10 @@ Als child van `CharacterBody2D` voor een mee-bewegende camera bij grotere levels
 
 </details>
 
----
-
 ## Collectibles & vijanden \{#collectibles-vijanden}
 
 <details>
-<summary>Area2D — muntjes en vijanden detecteren</summary>
+<summary>Hoe merk ik dat de speler een muntje of vijand raakt? (Area2D)</summary>
 
 Een node die detecteert wanneer andere objecten er doorheen bewegen — zonder zelf te botsen of te vallen.
 
@@ -162,7 +163,7 @@ Area2D
 </details>
 
 <details>
-<summary>Sprite2D — stilstaande afbeelding</summary>
+<summary>Hoe zet ik een stilstaande afbeelding neer? (Sprite2D)</summary>
 
 Toont één stilstaande afbeelding in de scene.
 
@@ -174,12 +175,10 @@ Voor objecten zonder animatie, zoals een muntje of een stilstaande vijand.
 
 </details>
 
----
-
 ## UI & menu \{#ui-menu}
 
 <details>
-<summary>CanvasLayer — UI die altijd op het scherm blijft</summary>
+<summary>Hoe blijft UI altijd op het scherm? (CanvasLayer)</summary>
 
 Een speciale node die zijn children **los van de camera** rendert — de inhoud blijft altijd op dezelfde plek op het scherm, ongeacht hoe de camera beweegt.
 
@@ -195,7 +194,7 @@ CanvasLayer
 </details>
 
 <details>
-<summary>Label — score of levens weergeven</summary>
+<summary>Hoe laat ik de score of de levens zien? (Label)</summary>
 
 Toont tekst op het scherm.
 
@@ -209,7 +208,7 @@ Voor het weergeven van de score, het aantal levens, of andere informatie aan de 
 </details>
 
 <details>
-<summary>Control — basis-node voor UI-schermen</summary>
+<summary>Waar begint een UI-scherm mee? (Control)</summary>
 
 De basisnode voor alle UI in Godot. Vult standaard het hele scherm en is de root voor menu-scènes.
 
@@ -222,7 +221,7 @@ Als root van een menu-scène (start menu, game over scherm, settings).
 </details>
 
 <details>
-<summary>VBoxContainer — verticale layout voor menu-items</summary>
+<summary>Hoe zet ik menu-items onder elkaar? (VBoxContainer)</summary>
 
 Een UI-container die zijn child-nodes netjes verticaal onder elkaar stapelt. Ideaal voor een rijtje knoppen in een menu.
 
@@ -235,7 +234,7 @@ Als child van `Control` om labels en knoppen onder elkaar te zetten.
 </details>
 
 <details>
-<summary>Button — klikbare knop</summary>
+<summary>Hoe maak ik een knop? (Button)</summary>
 
 Een UI-knop waarop de speler kan klikken. Stuurt het signaal `pressed` zodra hij wordt aangeklikt.
 
@@ -249,12 +248,10 @@ In menu's (start spel, afsluiten, level 2) en dialoogvensters.
 
 </details>
 
----
-
 ## Autoload \{#autoload}
 
 <details>
-<summary>Node — Autoload-root voor global.gd</summary>
+<summary>Hoe maak ik variabelen die in elke scene bestaan? (Autoload)</summary>
 
 De meest basale node in Godot. Heeft zelf geen positie of grafiek — alleen een naam en children. Gebruikt als root voor scripts die geen positie nodig hebben, zoals een globaal script.
 
@@ -275,12 +272,10 @@ func reset() -> void:
 
 </details>
 
----
-
 ## Spawnen \{#spawnen}
 
 <details>
-<summary>Timer — periodiek iets laten gebeuren</summary>
+<summary>Hoe laat ik iets steeds opnieuw gebeuren? (Timer)</summary>
 
 Een onzichtbare stopwatch die aftelt en dan het signal `timeout` stuurt.
 
@@ -298,10 +293,13 @@ Zo leer je het in [Automatisch spawnen met een Timer](site:godot/docs/spawn_time
 
 </details>
 
----
+## Handige links \{#links}
 
-## Handige links
+<details>
+<summary>Waar lees ik meer over Godot? (docs.godotengine.org)</summary>
 
 - [Godot documentatie](https://docs.godotengine.org/en/stable/)
 - [Pixel Adventure assets](https://pixelfrog-assets.itch.io/pixel-adventure-1)
 - [GDScript leren (interactief)](https://gdquest.github.io/learn-gdscript/)
+
+</details>

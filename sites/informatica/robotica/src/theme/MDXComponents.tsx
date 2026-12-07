@@ -9,6 +9,7 @@ import LesTabs, {
   LesVeld,
   LesVoorbeeld,
 } from '@coderius/shared/components/LesTabs';
+import NaslagZoeker from '@coderius/shared/components/NaslagZoeker';
 import Puzzel from '@coderius/shared/components/Puzzel';
 import Voorkennis from '@coderius/shared/components/Voorkennis';
 import Voorspel, { Keuze, Uitleg } from '@coderius/shared/components/Voorspel';
@@ -23,6 +24,8 @@ import MDXComponents from '@theme-original/MDXComponents';
 // tekst renderen.
 export default {
   ...MDXComponents,
+  // De zoeker boven de cheatsheet (src/pages/cheatsheet.md).
+  NaslagZoeker,
   Voorkennis,
   // Een Parsons-puzzel: regels in de goede volgorde zetten (## Puzzel).
   Puzzel,
