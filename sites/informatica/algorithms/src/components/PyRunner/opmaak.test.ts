@@ -115,7 +115,9 @@ describe('de melding boven het veld bij een fout', () => {
   it('het veld zet en wist de melding op de goede momenten', () => {
     const bron = readFileSync(new URL('./PyRunnerImpl.tsx', import.meta.url), 'utf8');
     expect(bron.match(/setFout\(null\);/g)?.length).toBe(3);
-    expect(bron).toMatch(/gevonden && gevonden\.soort !== 'SystemExit' \? gevonden : null/);
+    // foutVoorMelding laat een programma dat zichzelf stopt weg, en een fout
+    // die niet van Python komt; `gestart` een fout bij het klaarzetten.
+    expect(bron).toContain('setFout(gestart ? foutVoorMelding(raw) : null);');
     expect(bron).toContain('<FoutMelding fout={fout} uitleg={FOUT_UITLEG}');
     expect(bron).toContain('melding: meldingHoogte,');
     // Geen eigen kopie meer van het lezen van een traceback.

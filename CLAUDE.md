@@ -2214,6 +2214,22 @@ soort een adres, en twee algemene links). Wat vastligt:
   "Fout op regel 2" bij een test in de klaargezette code die faalde naar
   regel 2 van code die de leerling niet ziet; nu is het de regel in de editor
   die de test aanriep (`pyrunner-namespace.test.ts`, met de echte Pyodide).
+- **Alleen een fout van Python geeft de melding** (`foutVoorMelding` in
+  `PyodideProvider.ts`, voor python en algoritmes). Kan Pyodide niet laden
+  (een schoolnetwerk dat het bestand tegenhoudt), dan stond er "Er ging iets
+  mis: Kan … niet laden" met links naar de uitleg van foutmeldingen, bij code
+  die nooit gedraaid had. De fout staat dan alleen in de uitvoer. In
+  algoritmes geldt dat ook voor het klaarzetten (`gestart` in `PyRunnerImpl`):
+  houdt het netwerk de wheels van matplotlib tegen, dan is de
+  ModuleNotFoundError niet van de leerling. En een `pyodide.js` die niet
+  laadde, gaat uit de pagina: de klik op Voer uit vond hem anders terug en
+  bleef op "Python wordt geladen" staan (`usePyodide.test.ts`).
+- **De code van de runner van algoritmes draait ook onder een eigen naam**
+  (`VAN_DE_RUNNER`, `<coderius>`): matplotlib klaarzetten, de grafieken en de
+  bomen ophalen. Een grafiek die pas bij het tekenen omviel, gaf "Fout op
+  regel 17" bij een programma van zes regels. En wat het programma printte
+  voordat het omviel, blijft in algoritmes boven de fout staan: eerst was dat
+  weg.
 
 In Chromium nagespeeld op de gebouwde python-site (een NameError, een
 vergeten haakje, delen door nul, een ValueError (toen nog zonder eigen

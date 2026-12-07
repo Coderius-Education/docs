@@ -3,7 +3,11 @@ import type {
   Opname,
   PyodideInterface as StapPyodide,
 } from '@coderius/python-runner/PyodideProvider';
-import { filterTraceback, foutVan, tracePython } from '@coderius/python-runner/PyodideProvider';
+import {
+  filterTraceback,
+  foutVoorMelding,
+  tracePython,
+} from '@coderius/python-runner/PyodideProvider';
 import Stapper from '@coderius/python-runner/Stapper';
 import FoutMelding, { type Fout } from '@coderius/shared/components/FoutMelding';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
@@ -17,7 +21,7 @@ import { FOUT_UITLEG } from '../../data/foutuitleg';
 import ParseTree from '../ParseTree';
 import { type Getiteld, leesBomen } from '../ParseTree/boom';
 import { codeSchaal } from './breedte';
-import { draaiInVerseMain } from './draai';
+import { VAN_DE_RUNNER, draaiInVerseMain } from './draai';
 import { heeftMatplotlibNodig } from './matplotlib';
 import { naStappen } from './naStappen';
 import { MIN_REGELS, editorHoogte, rondOm, veldOpmaak } from './opmaak';
@@ -271,7 +275,7 @@ export default function PyRunnerImpl({
       await py.loadPackage(packageList);
     }
     if (needsMatplotlib && !matplotlibLoadedRef.current) {
-      await py.runPythonAsync(MATPLOTLIB_SETUP);
+      await py.runPythonAsync(MATPLOTLIB_SETUP, { filename: VAN_DE_RUNNER });
       matplotlibLoadedRef.current = true;
     }
     return py;
@@ -286,11 +290,17 @@ export default function PyRunnerImpl({
     setBomen([]);
     setOpname(null);
     setWeergave('uitvoer');
+    // Buiten de try: wat het programma printte voordat het omviel, blijft
+    // staan. Eerst was dat weg, en zag de leerling alleen de fout.
+    let out = '';
+    let err = '';
+    // Pas vanaf hier draait de code van de leerling. Mislukt het klaarzetten
+    // (Pyodide of matplotlib laadt niet), dan is dat geen fout in zijn code:
+    // de fout staat in de uitvoer, zonder melding met uitleg erboven.
+    let gestart = false;
     try {
       const py = await maakKlaar();
 
-      let out = '';
-      let err = '';
       py.setStdout({
         batched: (s) => {
           out += `${s}\n`;
@@ -307,10 +317,13 @@ export default function PyRunnerImpl({
 
       setStatus('running');
       setStatusMsg('Bezig met uitvoeren…');
+      gestart = true;
       const bomenJson = await draaiInVerseMain(py, code, verborgenCode);
 
       if (needsMatplotlib && matplotlibLoadedRef.current) {
-        const result = await py.runPythonAsync('_coderius_collect_plots()');
+        const result = await py.runPythonAsync('_coderius_collect_plots()', {
+          filename: VAN_DE_RUNNER,
+        });
         const arr =
           // @ts-expect-error PyProxy has toJs
           typeof result?.toJs === 'function' ? result.toJs() : (result as string[]);
@@ -325,10 +338,10 @@ export default function PyRunnerImpl({
       setStatusMsg(err ? 'Klaar — met meldingen' : 'Klaar');
     } catch (e: unknown) {
       const raw = e instanceof Error ? e.message : String(e);
+      setStdout(out);
+      setStderr(err);
       setErrorMsg(filterTraceback(raw));
-      // Een programma dat zichzelf stopt (sys.exit()) heeft geen fout gemaakt.
-      const gevonden = foutVan(raw);
-      setFout(gevonden && gevonden.soort !== 'SystemExit' ? gevonden : null);
+      setFout(gestart ? foutVoorMelding(raw) : null);
       setStatus('error');
       setStatusMsg('Er ging iets mis');
     }
@@ -365,7 +378,7 @@ export default function PyRunnerImpl({
         // "Voer uit" (ook van een andere runner op de pagina) ze als
         // achtergebleven figuren erbij tonen.
         if (needsMatplotlib && matplotlibLoadedRef.current) {
-          await py.runPythonAsync("_coderius_plt.close('all')");
+          await py.runPythonAsync("_coderius_plt.close('all')", { filename: VAN_DE_RUNNER });
         }
       }
       setStatus('done');

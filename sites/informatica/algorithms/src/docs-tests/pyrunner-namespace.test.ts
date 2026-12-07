@@ -1,7 +1,14 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { type PyodideInterface, foutVan } from '@coderius/python-runner/PyodideProvider';
 import { laadLokalePyodide } from '@coderius/python-runner/pyodide-in-node';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { KLAARGEZET, draaiInVerseMain } from '../components/PyRunner/draai';
+import { KLAARGEZET, VAN_DE_RUNNER, draaiInVerseMain } from '../components/PyRunner/draai';
+
+const IMPL = readFileSync(
+  fileURLToPath(new URL('../components/PyRunner/PyRunnerImpl.tsx', import.meta.url)),
+  'utf8',
+);
 
 // Alle runners op een pagina delen één Pyodide. Draaide een runner zonder
 // eigen globals, dan bleef alles van een eerdere run staan, ook van een andere
@@ -100,5 +107,61 @@ describe('een fout wijst naar de regel in de editor', () => {
   it('een fout in de code van de editor zelf houdt zijn regel', async () => {
     const raw = await fout('x = 1\nprint(y)', verborgen);
     expect(foutVan(raw)).toMatchObject({ soort: 'NameError', regel: 2 });
+  });
+});
+
+// Ook de code van de runner zelf draaide als `<exec>`: het ophalen van de
+// bomen en van de grafieken. Viel die om (een grafiek die pas bij het tekenen
+// faalt), dan noemde de melding een regel van dat stukje: "Fout op regel 17"
+// bij een programma van zes regels.
+describe('een fout in de code van de runner zelf noemt geen regel van de leerling', () => {
+  it('bomen die niet als JSON te schrijven zijn', async () => {
+    const raw = await fout('x = 1\ny = 2\n_coderius_bomen = [{1, 2}]');
+    expect(raw).toContain(`File "${VAN_DE_RUNNER}", line 1`);
+    expect(foutVan(raw)).toMatchObject({ soort: 'TypeError', regel: null });
+  });
+
+  it('elk stukje dat de runner zelf draait, heeft de naam van de runner', () => {
+    const aanroepen = [...IMPL.matchAll(/py\.runPythonAsync\(([\s\S]*?)\);/g)].map((m) => m[1]);
+    expect(aanroepen.length).toBeGreaterThanOrEqual(3);
+    for (const aanroep of aanroepen) expect(aanroep).toContain('filename: VAN_DE_RUNNER');
+  });
+});
+
+// Wat een programma printte voordat het omviel, was weg: de uitvoer werd
+// alleen na een geslaagde run gezet. Een leerling die met print zocht waar
+// het misging, zag alleen de fout.
+describe('na een fout blijft de uitvoer van het programma staan', () => {
+  it('de uitvoer tot de fout komt bij de leerling', async () => {
+    uitvoer = '';
+    await fout('print("ronde 1")\nprint("ronde 2")\nprint(1 / 0)');
+    expect(uitvoer).toBe('ronde 1\nronde 2\n');
+  });
+
+  it('het veld zet die uitvoer ook na een fout', () => {
+    const run = IMPL.slice(IMPL.indexOf('const handleRun'), IMPL.indexOf('const handleStap'));
+    const vangt = run.slice(run.indexOf('} catch (e: unknown) {'));
+    expect(vangt).toContain('setStdout(out)');
+    expect(vangt).toContain('setFout(gestart ? foutVoorMelding(raw) : null)');
+    // De uitvoer staat buiten de try, anders kan de catch er niet bij.
+    expect(run.indexOf("let out = '';")).toBeLessThan(run.indexOf('try {'));
+  });
+});
+
+// Laadt matplotlib niet (een schoolnetwerk dat de wheels tegenhoudt), dan
+// valt het klaarzetten om met een ModuleNotFoundError: een fout van Python,
+// maar niet in de code van de leerling. In Chromium nagespeeld met
+// geblokkeerde wheels: er stond een melding met links naar de uitleg.
+describe('een fout bij het klaarzetten is geen fout van de leerling', () => {
+  it('de melding komt pas vanaf het draaien van de code van de leerling', () => {
+    const run = IMPL.slice(IMPL.indexOf('const handleRun'), IMPL.indexOf('const handleStap'));
+    const klaar = run.indexOf('await maakKlaar()');
+    const gestart = run.indexOf('gestart = true;');
+    const draait = run.indexOf('await draaiInVerseMain(');
+    expect(klaar).toBeGreaterThan(0);
+    expect(gestart).toBeGreaterThan(klaar);
+    expect(draait).toBeGreaterThan(gestart);
+    // Tussen het teken en het draaien staat niets dat nog kan omvallen.
+    expect(run.slice(gestart, draait)).not.toContain('await');
   });
 });

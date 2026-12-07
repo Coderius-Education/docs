@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filterTraceback, foutVan } from './PyodideProvider';
+import { filterTraceback, foutVan, foutVoorMelding } from './PyodideProvider';
 
 // filterTraceback maakt van een Pyodide-traceback de foutmelding die de
 // leerling ziet: "Fout op regel N" plus de laatste foutregel. Pyodide zet zijn
@@ -174,5 +174,34 @@ describe('foutVan', () => {
     );
     const fout = foutVan(raw);
     expect(filterTraceback(raw)).toBe(`Fout op regel ${fout?.regel}\n${fout?.tekst}`);
+  });
+});
+
+// De melding boven het veld linkt naar de uitleg van foutmeldingen. Kan
+// Pyodide niet laden (een schoolnetwerk dat het bestand tegenhoudt), dan is
+// dat geen fout in de code van de leerling: eerst stond er dan "Er ging iets
+// mis: Kan … niet laden" met links naar de uitleg van een NameError.
+describe('foutVoorMelding', () => {
+  it('een fout van Python geeft de melding', () => {
+    const raw = traceback(
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 2, in <module>',
+      "NameError: name 'x' is not defined",
+    );
+    expect(foutVoorMelding(raw)).toEqual(foutVan(raw));
+    expect(foutVoorMelding(raw)).toMatchObject({ soort: 'NameError', regel: 2 });
+  });
+
+  it('een fout die niet van Python komt, geeft geen melding', () => {
+    const raw = 'Kan https://voorbeeld.test/pyodide/pyodide.js niet laden';
+    expect(foutVan(raw)).not.toBeNull();
+    expect(foutVoorMelding(raw)).toBeNull();
+    expect(foutVoorMelding('TypeError: Failed to fetch')).toBeNull();
+    expect(foutVoorMelding('')).toBeNull();
+  });
+
+  it('een programma dat zichzelf stopt, geeft geen melding', () => {
+    const raw = traceback(...PYODIDE_FRAMES, '  File "<exec>", line 3, in <module>', 'SystemExit');
+    expect(foutVoorMelding(raw)).toBeNull();
   });
 });

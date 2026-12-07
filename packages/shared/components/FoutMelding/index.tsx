@@ -13,7 +13,11 @@ export interface Fout {
   regel: number | null;
 }
 
-/** Waar de uitleg van een cursus staat: adressen op de eigen site. */
+/**
+ * Waar de uitleg van een cursus staat: adressen op de eigen site, of het hele
+ * adres van een pagina in een andere cursus (algoritmes linkt naar de pagina
+ * Hulp van python).
+ */
 export interface FoutUitleg {
   /** Per soort fout het adres van zijn uitleg, met anker (`/hulp#nameerror`). */
   soorten: Record<string, string>;

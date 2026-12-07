@@ -28,6 +28,15 @@ type Draaier = {
 export const KLAARGEZET = '<klaargezet>';
 
 /**
+ * De naam waaronder de code van de runner zelf draait: het klaarzetten en
+ * ophalen van de bomen, en matplotlib met het ophalen van de grafieken. Een
+ * grafiek die pas bij het tekenen omvalt (een titel met kapotte mathtext),
+ * gaf anders "Fout op regel 17" bij een programma van zes regels: regel 17
+ * van het stukje dat de grafieken ophaalt.
+ */
+export const VAN_DE_RUNNER = '<coderius>';
+
+/**
  * Draait de verborgen code en daarna de code van de editor, samen in een
  * verse module __main__, en geeft de bomen terug als JSON.
  *
@@ -48,10 +57,11 @@ export async function draaiInVerseMain(
   const namespace = openVerseMain(gedeeld);
   const opties = namespace ? { globals: namespace } : undefined;
   try {
-    await py.runPythonAsync(BOMEN_LEEG, opties);
+    const eigen = { ...opties, filename: VAN_DE_RUNNER };
+    await py.runPythonAsync(BOMEN_LEEG, eigen);
     if (verborgen) await py.runPythonAsync(verborgen, { ...opties, filename: KLAARGEZET });
     await py.runPythonAsync(code, opties);
-    return (await py.runPythonAsync(BOMEN_OPHALEN, opties)) as string;
+    return (await py.runPythonAsync(BOMEN_OPHALEN, eigen)) as string;
   } finally {
     sluitVerseMain(gedeeld, namespace);
   }

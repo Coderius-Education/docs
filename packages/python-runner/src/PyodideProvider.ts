@@ -166,6 +166,20 @@ export function foutVan(raw: string): Fout | null {
 }
 
 /**
+ * De fout voor de melding boven het veld, of null als er geen melding hoort.
+ * Alleen een fout van Python zelf telt: kan Pyodide niet laden (een
+ * schoolnetwerk dat het bestand tegenhoudt), dan stond er "Er ging iets mis:
+ * Kan … niet laden" met links naar de uitleg van foutmeldingen, bij code die
+ * nooit gedraaid had. En een programma dat zichzelf stopt (sys.exit(),
+ * exit()), heeft geen fout gemaakt.
+ */
+export function foutVoorMelding(raw: string): Fout | null {
+  if (!raw.includes('Traceback (most recent call last):')) return null;
+  const fout = foutVan(raw);
+  return fout && fout.soort !== 'SystemExit' ? fout : null;
+}
+
+/**
  * Format a Python traceback into a student-friendly error message.
  * Example output: "Fout op regel 3\nNameError: naam 'x' is niet gedefinieerd"
  */
@@ -499,10 +513,8 @@ sys.stderr = sys.__stderr__
   // JS-fout; zonder die terugval zag de leerling een lege uitvoer.
   const foutTekst = stderr || jsError;
   if (didError && foutTekst) {
-    const fout = foutVan(foutTekst);
-    // Een programma dat zichzelf stopt (sys.exit(), exit()) heeft geen fout
-    // gemaakt: geen melding met uitleg boven het veld.
-    if (fout && fout.soort !== 'SystemExit') onFout?.(fout);
+    const fout = foutVoorMelding(foutTekst);
+    if (fout) onFout?.(fout);
     const filtered = filterTraceback(foutTekst);
     return (stdout ? `${stdout}\n` : '') + filtered;
   }
