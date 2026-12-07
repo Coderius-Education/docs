@@ -104,11 +104,12 @@ Bij elke waarde in een controle is de vraag: wie heeft hem bepaald?
 Alleen wat de server zelf heeft vastgelegd, kun je vertrouwen. Het sessie-id is
 de sleutel waarmee de server zijn eigen gegevens terugvindt.
 
+Wat je van een bezoeker kunt geloven: [Server of browser?](site:fullstack/docs/FastAPI/in-de-browser/server-of-browser)
+
 ## Zet de goede controle terug
 
-Zet de hele functie uit [les 3](site:fullstack/docs/veiligheid/toegang/controle) terug, niet alleen de `if`.
-De gemarkeerde regels zijn anders dan in de tijdelijke versie: de parameter
-`sessie_id`, het `with`-blok en de `if`.
+Zet de hele functie uit [les 3](site:fullstack/docs/veiligheid/toegang/controle) terug. De gemarkeerde regels
+verschillen van de tijdelijke versie.
 
 {/* vervang: main.py */}
 
@@ -137,7 +138,7 @@ Zet in het script ook de regel van Alex terug:
         antwoord = alex.delete(f"/bericht/{sleutel}")
 ```
 
-Wat je van een bezoeker kunt geloven: [Server of browser?](site:fullstack/docs/FastAPI/in-de-browser/server-of-browser)
+Draai het script nog een keer: Alex krijgt weer een `403`.
 
 <Voorspel soort="Controlevraag" vraag="Een klasgenoot zet de naam niet in de URL, maar in een verborgen veld naam in het verwijderformulier, met de naam van wie er ingelogd is. Zijn endpoint vergelijkt met dat veld. Is dat veiliger?">
   <Keuze uitleg="Verborgen is alleen het scherm. Wat staat er in het verzoek dat de browser verstuurt, en wie kan dat verzoek zelf maken?">Ja, want de bezoeker ziet het veld niet</Keuze>

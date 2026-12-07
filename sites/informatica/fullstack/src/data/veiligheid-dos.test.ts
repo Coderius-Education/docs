@@ -246,14 +246,22 @@ describe('Te veel verzoeken en HTML van een bezoeker: wat een leerling ziet', ()
   });
 
   it('een getal dat een script print, staat in de tekst zoals het script het print', () => {
-    // meet.py print 2.3, niet 2,3.
+    // meet.py print 2.3, niet 2,3. Per zin en niet per regel: in verzoek.mdx
+    // stond "2,3 en 1,8 en 2,1" op de ene regel en "milliseconden" op de
+    // volgende, en dan zag de test het niet.
     const fout = lessen.flatMap(({ id, tekst }) =>
-      tekst
-        .replace(/```[\s\S]*?```/g, '')
-        .split('\n')
-        .filter((r) => /\d,\d/.test(r) && /milliseconden/.test(r))
-        .map((r) => `${id}: ${r}`),
+      zinnen(tekst.replace(/```[\s\S]*?```/g, '').replace(/\s+/g, ' '))
+        .filter((z) => /\d,\d/.test(z) && /milliseconden/.test(z))
+        .map((z) => `${id}: ${z}`),
     );
     expect(fout).toEqual([]);
+  });
+});
+
+describe('Te veel verzoeken, na de review van december 2026', () => {
+  it('De wet staat in de praktijk onder de limiet, als tussenkop', () => {
+    // Als eigen stap paste De wet samen met Een limiet per bezoeker op één
+    // scherm (56 pixels vrij), zoals in de praktijk van de andere reeksen.
+    expect(lees('praktijk')).toMatch(/^#### De wet$/m);
   });
 });

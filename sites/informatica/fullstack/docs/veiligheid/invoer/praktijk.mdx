@@ -31,8 +31,8 @@ async def profiel_opslaan(naam: str = Form(..., min_length=3, max_length=20)):
 is waar als een tekst alleen uit letters en cijfers bestaat, zonder spaties.
 Voor Python is ook `é` een letter, net als een `а` uit het Russische alfabet die
 eruitziet als de `a` van Sara. `isascii()` laat alleen de tekens van een
-Engels toetsenbord door, dus samen blijven `a` tot en met `z` en de cijfers
-over. Wat je vergeet te noemen, is dan geweigerd in plaats van toegestaan. Dat is
+Engels toetsenbord door, dus samen blijven de letters `a` tot en met `z`, met
+of zonder hoofdletter, en de cijfers over. Wat je vergeet te noemen, is dan geweigerd in plaats van toegestaan. Dat is
 hetzelfde idee als de lijst met stemmingen uit [les 7](site:fullstack/docs/veiligheid/invoer/keuzes) en de
 pagina's uit [les 8](site:fullstack/docs/veiligheid/invoer/paden). Je komt het later weer tegen in
 [Wie mag wat: in de praktijk](site:fullstack/docs/veiligheid/toegang/praktijk), als *deny by default*.

@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import sidebars from '../../sidebars';
+import { schermenZonderBegin, scriptsZonderDraai } from './veiligheid-helpers';
 
 // De reeks Wat je server laat zien gaat over twee gaten die geen aanval
 // nodig hebben: FastAPI zet uit zichzelf al je endpoints op /docs en
@@ -152,7 +153,6 @@ describe('Wat je server laat zien', () => {
 const VEILIGHEID = join(DOCS, 'veiligheid');
 const require = createRequire(import.meta.url);
 const GEDEELD = '../../../../../packages/shared/plugins';
-const { schermenVan } = require(`${GEDEELD}/les-schermen.js`);
 const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
 const parse = await mdxParser();
 const LESSEN = [
@@ -164,56 +164,13 @@ const leesLes = (id: string) => readFileSync(join(VEILIGHEID, `${id}.mdx`), 'utf
 const sectie = (tekst: string, kop: string) =>
   tekst.split(new RegExp(`^${kop}\\s*$`, 'm'))[1]?.split(/^## /m)[0] ?? '';
 
-// Een script dat de les neerzet ({/* bestand: x.py */}), krijgt een zin met
-// `python x.py` voordat de uitvoer of het Gelukt-blok komt. In zeven scripts
-// van vier lessen stond na de code direct "Uitvoer:", en begon het volgende
-// scherm daarmee, terwijl het script op het scherm ervoor stond.
-function scriptsZonderDraai(tekst: string): string[] {
-  const fout: string[] = [];
-  for (const m of tekst.matchAll(/\{\/\* bestand: ([\w/]+\.py) \*\/\}/g)) {
-    const naam = m[1];
-    const rest = tekst.slice((m.index ?? 0) + m[0].length);
-    const einden = [
-      rest.search(new RegExp(`\\{/\\* draai: ${naam.replace('.', '\\.')}`)),
-      rest.search(/^Uitvoer/m),
-      rest.indexOf('<Gelukt>'),
-    ].filter((i) => i >= 0);
-    const stuk = rest.slice(0, einden.length ? Math.min(...einden) : rest.length);
-    // De zin mag ook in de alinea vlak voor het script staan ("Maak … en
-    // draai het met `python x.py`:"). Dan blijft "Uitvoer:" direct onder de
-    // code, en zet de les code en uitvoer naast elkaar (LesVoorbeeld).
-    const voor = tekst.slice(0, m.index).trimEnd();
-    const alinea = voor.slice(voor.lastIndexOf('\n\n') + 2);
-    if (!`${alinea}\n${stuk}`.includes(`python ${naam}`)) fout.push(naam);
-  }
-  return fout;
-}
-
-// Een scherm begint niet met "Uitvoer:" of met het Gelukt-blok: dan staat
-// wat de leerling moet doen op het scherm ervoor.
-function schermenZonderBegin(bron: string): string[] {
-  const schermen = schermenVan(bron, parse, {
-    velden: ['VerzoekCyclus', 'DevtoolsPaneel', 'ConsoleRegels', 'Gelukt'],
-    volScherm: true,
-    stapNaam: true,
-  }) as { naam: string; blokken: { soort: string; tekst: string }[] }[];
-  return schermen
-    .filter((s) => {
-      const eerste = s.blokken[0];
-      if (!eerste) return false;
-      if (eerste.soort === 'tekst' && /^\s*Uitvoer\b/.test(eerste.tekst)) return true;
-      return eerste.soort === 'veld' && s.naam !== 'main.py';
-    })
-    .map((s) => s.naam);
-}
-
 describe('het gereedschap en Wat je server laat zien, na de doorloop', () => {
   it.each(LESSEN)('%s: elk script krijgt een zin met python <script>', (id) => {
     expect(scriptsZonderDraai(leesLes(id))).toEqual([]);
   });
 
   it.each(LESSEN)('%s: geen scherm begint met Uitvoer of met het Gelukt-blok', (id) => {
-    expect(schermenZonderBegin(leesLes(id))).toEqual([]);
+    expect(schermenZonderBegin(leesLes(id), parse)).toEqual([]);
   });
 
   it('de eerste les zegt wat te doen als de oefenserver poort 8000 nog bezet', () => {
@@ -314,5 +271,58 @@ describe('het gereedschap en Wat je server laat zien, na de doorloop', () => {
   it('het startbestand wijst naar een regel met zijn tekst, niet met een nummer van een ander tabblad', () => {
     const tekst = lees('startbestand');
     expect(sectie(tekst, '## Opdrachten')).not.toMatch(/regel \d+ en \d+/);
+  });
+});
+
+// De hulpfuncties uit veiligheid-helpers.ts, op een les die alleen de fout
+// heeft. Een code-review vond dat scriptsZonderDraai zonder einde de hele rest
+// van de les meenam, en een naam met een streepje oversloeg; en dat een scherm
+// dat met het diagram opent, als een scherm met het Gelukt-blok telde.
+describe('de hulpfuncties van de tests in Veiligheid', () => {
+  const script = (naam: string) => `{/* bestand: ${naam} */}\n\n\`\`\`python\nprint(1)\n\`\`\`\n`;
+
+  it('een script met een streepje in zijn naam telt mee', () => {
+    expect(scriptsZonderDraai(`${script('mijn-script.py')}\nUitvoer:\n`)).toEqual([
+      'mijn-script.py',
+    ]);
+  });
+
+  it('een zin onder een volgende kop telt niet voor het script ervoor', () => {
+    const les = `${script('x.py')}\n## Er gaat iets mis\n\nDraai \`python x.py\` opnieuw.\n`;
+    expect(scriptsZonderDraai(les)).toEqual(['x.py']);
+  });
+
+  it('python3 telt ook, en een andere naam niet', () => {
+    expect(scriptsZonderDraai(`${script('x.py')}\nDraai \`python3 x.py\`.\n\nUitvoer:\n`)).toEqual(
+      [],
+    );
+    expect(scriptsZonderDraai(`${script('x.py')}\nDraai \`python x.pyc\`.\n\nUitvoer:\n`)).toEqual([
+      'x.py',
+    ]);
+  });
+
+  it('alleen Uitvoer of het Gelukt-blok vooraan is een fout, niet het diagram', () => {
+    const les = [
+      '# Les',
+      '## Eerst',
+      'Tekst.',
+      '## Diagram',
+      '<VerzoekCyclus variant="toegang" />',
+      'Uitleg bij het diagram.',
+      '## Gelukt',
+      '<Gelukt>\n\nHet werkt.\n\n</Gelukt>',
+    ].join('\n\n');
+    expect(schermenZonderBegin(les, parse)).toEqual(['Gelukt']);
+  });
+});
+
+describe('Wat je server laat zien, na de review van december 2026', () => {
+  it('de eerste les zegt in de hoofdtekst dat je de oefenserver stopt', () => {
+    // Dat stond alleen in het uitklapblok met main.py van client, dus in het
+    // tabblad main.py: wie dat niet opende, kreeg Address already in use.
+    const note = lees('startbestand').split(':::note[Waar je werkt]')[1]?.split(':::')[0] ?? '';
+    expect(note).toMatch(/oefenserver/);
+    expect(note).toMatch(/Ctrl\+C/);
+    expect(note).toContain('](site:fullstack/docs/veiligheid/client)');
   });
 });

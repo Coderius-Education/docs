@@ -242,17 +242,31 @@ describe('een controlevraag gaat over een nieuw geval', () => {
     expect(Object.keys(NIEUW).sort()).toEqual([...lessen].sort());
   });
 
+  // Als los woord: "tim" telde ook in "optimaal" en in `time_cost`.
+  const alsWoord = (geval: string) =>
+    new RegExp(
+      `(?<![\\p{L}\\d_])${geval.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(?![\\p{L}\\d_])`,
+      'iu',
+    );
+
   it.each(Object.entries(NIEUW))(
-    '%s: de vraag noemt "%s", en de les ervoor niet',
+    '%s: de vraag noemt "%s", en de tekst ervoor niet',
     (stap, geval) => {
       const tekst = lees(stap);
       const i = tekst.indexOf('<Voorspel soort="Controlevraag"');
       const vraag = tekst.slice(i).match(/vraag="([^"]+)"/)?.[1] ?? '';
       const ervoor = tekst.slice(0, i).replace(/<Voorspel[\s\S]*?<\/Voorspel>/g, '');
-      expect(vraag.toLowerCase()).toContain(geval.toLowerCase());
-      expect(ervoor.toLowerCase()).not.toContain(geval.toLowerCase());
+      expect(vraag).toMatch(alsWoord(geval));
+      expect(ervoor).not.toMatch(alsWoord(geval));
     },
   );
+
+  it('een geval telt als los woord', () => {
+    expect('Kies optimaal').not.toMatch(alsWoord('tim'));
+    expect('met time_cost=3').not.toMatch(alsWoord('tim'));
+    expect('Stel dat Tim registreert').toMatch(alsWoord('tim'));
+    expect('een endpoint /hernoem erbij').toMatch(alsWoord('/hernoem'));
+  });
 });
 
 const parse = await mdxParser();
@@ -305,5 +319,43 @@ describe('Beveilig je eigen project', () => {
     const proef = tekst.split(/^## Test het zoals een bezoeker$/m)[1] ?? '';
     const zin = proef.split(/(?<=\.)\s/).find((z) => z.includes('`404`')) ?? '';
     expect(zin).toMatch(/openzet/);
+  });
+});
+
+// De review van PR #284 (december 2026).
+describe('Wachtwoorden, na de review van december 2026', () => {
+  it('Doe de test van pogingen laat het hele script in zijn vak staan', () => {
+    // Met het danger-blok en vier regels tekst erboven stonden 12 van de 14
+    // regels van pogingen.py in beeld (gemeten op 1280×720): codes.append en
+    // de print van /wijzig vielen onder de rand. Hoogstens 65 woorden boven
+    // het script.
+    const test =
+      lees('pogingen')
+        .split(/^## Doe de test$/m)[1]
+        ?.split('```python')[0] ?? '';
+    const woorden = test
+      .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+      .replace(/\]\([^)]*\)/g, ']')
+      .split(/\s+/)
+      .filter(Boolean).length;
+    expect(woorden).toBeLessThanOrEqual(65);
+  });
+
+  it('de Make-opdracht zegt waarom het wachtwoordveld geen strip() krijgt', () => {
+    // "Een ruime max_length, geen strip()" stond alleen in het antwoord, en de
+    // reden pas in de praktijk, een les later.
+    const tekst = lees('pogingen');
+    const opdracht = tekst.split(/^### Opdracht 3: Make - In je eigen project$/m)[1] ?? '';
+    const vraag = opdracht.split('<details>')[0];
+    expect(vraag).toContain('`strip()`');
+    expect(vraag).toMatch(/spaties/);
+  });
+
+  it('Beveilig je eigen project zet een kopie van lees_database.py in het project', () => {
+    // "Draai lees_database.py uit les 2 in de map van je project": dat script
+    // staat in veiligheid-wachtwoorden, niet in het project.
+    const tekst = readFileSync(join(VEILIGHEID, 'eigen-project.mdx'), 'utf8');
+    const zin = tekst.split(/(?<=\.)\s/).find((z) => z.includes('`lees_database.py`')) ?? '';
+    expect(zin).toMatch(/kopie/);
   });
 });

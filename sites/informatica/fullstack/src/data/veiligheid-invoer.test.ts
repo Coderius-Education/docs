@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import sidebars from '../../sidebars';
+import { schermenZonderBegin, scriptsZonderDraai } from './veiligheid-helpers';
 
 // Een endpoint dat een bezoeker met ?naam= een bestand laat kiezen, stuurt met
 // FileResponse(f"static/pages/{naam}") ook ../../main.py terug: nagedraaid
@@ -275,53 +276,14 @@ describe('Invoer controleren, na de doorloop van december 2026', () => {
     tekst.split(new RegExp(`^${kop}\\s*$`, 'm'))[1]?.split(/^## /m)[0] ?? '';
   const require = createRequire(import.meta.url);
   const GEDEELD = '../../../../../packages/shared/plugins';
-  const { schermenVan } = require(`${GEDEELD}/les-schermen.js`);
   const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
-
-  // Een script dat de les neerzet, krijgt een zin met `python x.py` voordat de
-  // uitvoer of het Gelukt-blok komt. spaties.py, cijfer.py, stemming.py,
-  // pagina.py en paden.py hadden die niet.
-  function scriptsZonderDraai(tekst: string): string[] {
-    const fout: string[] = [];
-    for (const m of tekst.matchAll(/\{\/\* bestand: ([\w/]+\.py) \*\/\}/g)) {
-      const naam = m[1];
-      const rest = tekst.slice((m.index ?? 0) + m[0].length);
-      const einden = [
-        rest.search(new RegExp(`\\{/\\* draai: ${naam.replace('.', '\\.')}`)),
-        rest.search(/^Uitvoer/m),
-        rest.indexOf('<Gelukt>'),
-      ].filter((i) => i >= 0);
-      const stuk = rest.slice(0, einden.length ? Math.min(...einden) : rest.length);
-      // De zin mag ook in de alinea vlak voor het script staan ("Maak … en
-      // draai het met `python x.py`:"). Dan blijft "Uitvoer:" direct onder de
-      // code, en zet de les code en uitvoer naast elkaar (LesVoorbeeld).
-      const voor = tekst.slice(0, m.index).trimEnd();
-      const alinea = voor.slice(voor.lastIndexOf('\n\n') + 2);
-      if (!`${alinea}\n${stuk}`.includes(`python ${naam}`)) fout.push(naam);
-    }
-    return fout;
-  }
 
   it.each(STAPPEN)('%s: elk script krijgt een zin met python <script>', (stap) => {
     expect(scriptsZonderDraai(lees(stap))).toEqual([]);
   });
 
   it.each(STAPPEN)('%s: geen scherm begint met Uitvoer of met het Gelukt-blok', async (stap) => {
-    const parse = await mdxParser();
-    const schermen = schermenVan(lees(stap), parse, {
-      velden: ['VerzoekCyclus', 'Gelukt'],
-      volScherm: true,
-      stapNaam: true,
-    }) as { naam: string; blokken: { soort: string; tekst: string }[] }[];
-    const fout = schermen
-      .filter((s) => {
-        const eerste = s.blokken[0];
-        if (!eerste) return false;
-        if (eerste.soort === 'tekst' && /^\s*Uitvoer\b/.test(eerste.tekst)) return true;
-        return eerste.soort === 'veld' && s.naam !== 'main.py';
-      })
-      .map((s) => s.naam);
-    expect(fout).toEqual([]);
+    expect(schermenZonderBegin(lees(stap), await mdxParser())).toEqual([]);
   });
 
   it('de eerste les zegt wat te doen als een oude server poort 8000 nog bezet', () => {
@@ -365,5 +327,18 @@ describe('Invoer controleren, na de doorloop van december 2026', () => {
     const tekst = lees('praktijk');
     expect(tekst).toContain('naam.isascii() and naam.isalnum()');
     expect(tekst).not.toContain('laat precies dat door');
+  });
+});
+
+describe('Invoer controleren, na de review van december 2026', () => {
+  it('de praktijk zegt dat isascii en isalnum ook hoofdletters doorlaten', () => {
+    // "samen blijven a tot en met z en de cijfers over": 'Sara'.isascii() and
+    // 'Sara'.isalnum() is True, en een leerling dacht dat Sara geweigerd werd.
+    const tekst = readFileSync(join(DOCS, 'veiligheid/invoer/praktijk.mdx'), 'utf8').replace(
+      /\s+/g,
+      ' ',
+    );
+    const zin = tekst.split(/(?<=\.) /).find((z) => z.includes('`isascii()` laat')) ?? '';
+    expect(zin).toMatch(/hoofdletter/);
   });
 });

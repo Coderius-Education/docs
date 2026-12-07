@@ -167,6 +167,9 @@ Je server start niet, en in de terminal eindigt de foutmelding met:
 NameError: name 'PasswordHasher' is not defined
 ```
 
+Een script dat je dan draait, krijgt geen antwoord, en stopt met `ReadTimeout`
+of `ConnectError`.
+
 **Oorzaak:** de regel `from argon2 import PasswordHasher` ontbreekt bovenaan
 `main.py`. `ph = PasswordHasher()` staat buiten een functie, dus Python voert
 hem al uit bij het starten.
@@ -177,7 +180,8 @@ hem al uit bij het starten.
 from argon2 import PasswordHasher
 ```
 
-Sla `main.py` op; `fastapi dev` start de server dan opnieuw.
+Sla `main.py` op. Is `fastapi dev` gestopt, start hem dan opnieuw met
+`fastapi dev main.py`.
 
 ## Opdrachten
 

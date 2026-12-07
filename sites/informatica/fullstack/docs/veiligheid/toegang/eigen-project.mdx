@@ -87,17 +87,19 @@ Sara staat in je browser nog in de lijst.
   <Keuze uitleg="Daarvoor staat Bestaat in het script: 200 betekent dat de sleutel klopt.">Of de sleutel die je kopieerde klopt</Keuze>
   <Uitleg>
 
-  Een `403` voor Alex zegt alleen dat Alex niet mag. Een controle die op de verkeerde naam let, weigert ook de eigenaar, en geeft Alex net zo goed `403`. Verwijder het bericht daarom ook als Sara, in je browser: dan moet het weg zijn.
+  Een `403` voor Alex zegt alleen dat Alex niet mag. Een controle die op de verkeerde naam let, weigert ook de eigenaar, en geeft Alex net zo goed `403`.
 
   </Uitleg>
 </Voorspel>
 
 ## Er gaat iets mis
 
-### Registreren en inloggen: 200
+### 405 bij Bestaat
 
-Het script print `Registreren: 200`, `Inloggen: 200`, `Bestaat: 405` en
-`POST /verwijderen: 404`. Bij `DELETE /bericht` staat wel `403`.
+Het script print `Bestaat: 405` en `POST /verwijderen: 404`. Bij
+`DELETE /bericht` staat wel `403`. Registreren en inloggen geven `200`, of
+`400` en `401` als je de reeks net hebt afgemaakt: Alex staat dan al in de
+database van de reeks, met een ander wachtwoord.
 
 **Oorzaak:** het script praat met de server van de reeks, niet met je eigen
 gastenboek. Die draait nog op poort 8000, in de map `veiligheid-toegang`, en
@@ -177,7 +179,9 @@ daarna niets: zonder sessie weigert de controle iedereen, ook de eigenaar.
 **Oorzaak:** je `/registreer` weigerde Alex. Of Alex bestaat al in je
 `gebruikers.db` met een ander wachtwoord, of je `/registreer` stelt eisen aan
 het wachtwoord die `maan4567` niet haalt. De melding zie je met
-`print(alex.post("/registreer", data=gegevens).text)`.
+`print(alex.post("/registreer", data=gegevens).text)`. Staat er ook
+`Bestaat: 405`, dan praat het script met de server van de reeks: zie
+[405 bij Bestaat](#405-bij-bestaat).
 
 **Oplossing:** kies in `gegevens` een naam die nog niet bestaat, en een
 wachtwoord dat aan je eigen eisen voldoet.
@@ -187,7 +191,8 @@ wachtwoord dat aan je eigen eisen voldoet.
 ### Opdracht 1: Make - In je eigen project
 
 Loop in je eigen project elk endpoint langs dat iets verandert of verwijdert.
-Zorg dat elk ervan zelf controleert of de bezoeker het mag.
+Zorg dat elk ervan zelf controleert of de bezoeker het mag. Verwijder daarna in
+je browser als Sara haar eigen bericht: dat moet nog lukken.
 
 <details>
 <summary>Tip</summary>

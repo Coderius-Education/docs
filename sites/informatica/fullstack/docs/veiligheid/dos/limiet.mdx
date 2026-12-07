@@ -148,19 +148,18 @@ achter `0x` verschilt per keer.
 
 **Oplossing:** zet `request: Request` tussen de haakjes van je functie:
 
+{/* niet-compileren: alleen de kop van de functie, zonder inhoud */}
+
 ```python
 # FOUT
-@app.get("/")
-@limiter.limit("5/minute")
 async def root():
-    return {"bericht": "Hallo wereld!"}
 
 # GOED
-@app.get("/")
-@limiter.limit("5/minute")
 async def root(request: Request):
-    return {"bericht": "Hallo wereld!"}
 ```
+
+Sla `main.py` op. Is `fastapi dev` gestopt, start hem dan opnieuw met
+`fastapi dev main.py`.
 
 ### Twintig keer `200`
 

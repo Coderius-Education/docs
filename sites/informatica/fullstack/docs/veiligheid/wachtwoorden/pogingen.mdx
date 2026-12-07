@@ -110,14 +110,12 @@ toch een limiet krijgt, zoek je uit in opdracht 2.
 
 :::danger[Alleen je eigen server]
 Probeer dit **uitsluitend** op je eigen server op `127.0.0.1`, met je eigen
-testaccount. Inlogpogingen doen op een account van een ander is strafbaar, ook
-als het "maar een testje" is.
+testaccount. Inlogpogingen op een account van een ander zijn strafbaar, ook als
+test.
 :::
 
-Start je server opnieuw. Staat Sara nog niet in je database, draai dan eerst
-`registreer.py` uit [les 1](site:fullstack/docs/veiligheid/wachtwoorden/startbestand). Maak daarna `pogingen.py`. Het probeert
-zes keer een fout wachtwoord op `/inloggen`, en daarna zes keer op `/wijzig`,
-waarvan het alleen de statuscodes print:
+Bestaat Sara nog niet, draai dan eerst `registreer.py` uit [les 1](site:fullstack/docs/veiligheid/wachtwoorden/startbestand).
+Maak daarna `pogingen.py`:
 
 {/* bestand: pogingen.py */}
 
@@ -289,6 +287,9 @@ async def wijzig(
 ):
 ```
 
+Sla `main.py` op. Is `fastapi dev` gestopt, start hem dan opnieuw met
+`fastapi dev main.py`.
+
 ### NameError: name 'Request' is not defined
 
 Je server start niet, en in de terminal eindigt de foutmelding met:
@@ -306,6 +307,9 @@ leest die kop al bij het starten. `Request` staat nog niet in de import uit
 ```python
 from fastapi import FastAPI, Form, HTTPException, Request
 ```
+
+Sla `main.py` op. Is `fastapi dev` gestopt, start hem dan opnieuw met
+`fastapi dev main.py`.
 
 Noemt de melding een andere naam, zoals `Limiter`, `RateLimitExceeded`,
 `_rate_limit_exceeded_handler` of `get_remote_address`, dan mist een van de
@@ -410,8 +414,8 @@ Je gastenboek heeft accounts sinds
 wachtwoorden nog als gewone tekst. Maak ze veilig met wat je in deze reeks
 leerde: Argon2 bij het registreren, `ph.verify` met `NEP` op elke plek die een
 wachtwoord controleert, een oude hash bijwerken na het inloggen, een limiet
-op elk van die plekken en op `/registreer`, en een ruime `max_length` op het
-wachtwoordveld.
+op elk van die plekken en op `/registreer`, en op het wachtwoordveld een ruime
+`max_length` zonder `strip()`: een wachtzin mag lang zijn en spaties hebben.
 
 <details>
 <summary>Tip</summary>

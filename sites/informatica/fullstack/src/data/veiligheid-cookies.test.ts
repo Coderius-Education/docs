@@ -335,7 +335,7 @@ describe('Cookies afschermen, doorloop van december 2026', () => {
     const tekst = lees('uitloggen');
     const stand = tekst.slice(tekst.indexOf('<summary>Zo ziet je `main.py` er nu uit</summary>'));
     expect(stand.slice(0, stand.indexOf('```python')).replace(/\s+/g, ' ')).toMatch(
-      /samesite="lax"`, kwam er in les 4 bij/,
+      /samesite="lax"` kwam er in les 4 bij/,
     );
   });
 
@@ -343,5 +343,31 @@ describe('Cookies afschermen, doorloop van december 2026', () => {
     // Opdracht 2 van uitloggen vraagt wat de server antwoordt; elders staat
     // dat als {"detail":…}, niet als een dictionary van Python.
     expect(lees('uitloggen')).not.toMatch(/^`\{'bericht': 'Uitgelogd'\}`\./m);
+  });
+});
+
+// De review van PR #284 (december 2026): het tabblad main.py van uitloggen
+// noemde "regel 39", maar het blok heeft geen regelnummers.
+describe('een regelnummer staat bij code met regelnummers', () => {
+  const VEILIGHEID = join(DOCS, 'veiligheid');
+  const alle = (map: string): string[] =>
+    readdirSync(map).flatMap((naam) => {
+      const pad = join(map, naam);
+      if (statSync(pad).isDirectory()) return alle(pad);
+      return naam.endsWith('.mdx') ? [pad] : [];
+    });
+
+  it('de tekst boven een stand noemt geen regel N als het blok geen nummers heeft', () => {
+    const fout: string[] = [];
+    for (const pad of alle(VEILIGHEID)) {
+      const tekst = readFileSync(pad, 'utf8');
+      for (const m of tekst.matchAll(
+        /<summary>Zo ziet je `main\.py` er nu uit<\/summary>([\s\S]*?)```python([^\n]*)\n/g,
+      )) {
+        if (/\bregel \d/.test(m[1]) && !m[2].includes('showLineNumbers'))
+          fout.push(pad.slice(VEILIGHEID.length + 1));
+      }
+    }
+    expect(fout).toEqual([]);
   });
 });

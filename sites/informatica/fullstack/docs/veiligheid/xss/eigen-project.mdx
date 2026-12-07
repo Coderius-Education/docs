@@ -26,7 +26,7 @@ Zet `escape()` om elke waarde van een bezoeker in zo'n f-string:
 `{escape(naam)}`. Na Sessies komt de naam uit de sessie: dan is het
 `{escape(mijn["naam"])}`.
 
-### Testen met een naam
+#### Testen met een naam
 
 Start je eigen server, registreer een account met de naam `<b>Sara</b>`, en
 schrijf daarmee een bericht.
@@ -114,25 +114,12 @@ Loop deze lijst af:
   `textContent` en niet `innerHTML`. De tekenteller uit
   [JavaScript erbij](site:fullstack/docs/FastAPI/in-de-browser/javascript) doet dat al goed.
 - Heb je het recept Een formulier versturen uit het
-  [htmx-overzicht](site:fullstack/docs/FastAPI/zonder-herladen/htmx-overzicht) overgenomen, kijk dan of daar
-  `escape(naam)` staat; dat is later aan het recept toegevoegd. Na Sessies
-  komt de naam uit de sessie: dan is het `escape(mijn["naam"])`.
+  [htmx-overzicht](site:fullstack/docs/FastAPI/zonder-herladen/htmx-overzicht) overgenomen: daar is
+  `escape(naam)` later aan toegevoegd. Die plek zette je al goed bij
+  [De naam na het versturen](#de-naam-na-het-versturen).
 - Ook een naam bij `/registreer` komt van een bezoeker. Wie zich registreert
   als `<b>Sara</b>`, staat zo in je lijst en op je detailpagina; in een
   `.html`-template blijft dat tekst.
-
-Gebruik je in je gastenboek het htmx-formulier, dan is dat de `return` van je
-`POST /gastenboek`. Zet `from html import escape` bij je imports, en laat de
-`return` zo eindigen:
-
-{/* niet-compileren: alleen de laatste regel van je POST /gastenboek */}
-
-```python
-    tekst = f"Bedankt, {escape(mijn['naam'])}. Je bericht staat in het gastenboek."
-    return HTMLResponse(tekst)
-```
-
-Heb je de sessies niet gebouwd, dan staat er `escape(naam)`.
 
 Stuurt je `POST /gastenboek` nog door met een `RedirectResponse`, dan zet hij
 geen tekst in HTML, en hoeft er niets bij. Je lijst, je detailpagina en

@@ -247,10 +247,47 @@ describe('HTML van een bezoeker: wat een leerling ziet', () => {
         const proza = zonderCode(deel);
         if (/\[0\](\[|\.)/.test(proza)) fout.push(`${stap}: [0] in de tekst`);
         for (const blok of code) {
-          if (/\[0\]/.test(blok) && !/\bif\b/.test(blok)) fout.push(`${stap}: ${blok.trim()}`);
+          // De if staat vóór de [0]: een if ergens anders in het blok
+          // beschermt hem niet.
+          const nul = blok.search(/\[0\]/);
+          if (nul >= 0 && !/\bif\b/.test(blok.slice(0, nul))) fout.push(`${stap}: ${blok.trim()}`);
         }
       }
     }
     expect(fout).toEqual([]);
+  });
+});
+
+// De review van PR #284 (december 2026).
+describe('HTML van een bezoeker, na de review van december 2026', () => {
+  it('de controlevraag van escape beschrijft code die draait', () => {
+    // "Je kopieert de regels uit berichten_lijst, maar zonder de twee met
+    // escape": dan bestaan naam en tekst niet meer, en geeft de f-string een
+    // NameError (een 500), geen vet bericht. Geen van de drie antwoorden klopte.
+    const vraag =
+      lees('escape').match(/<Voorspel soort="Controlevraag" vraag="([^"]+)"/)?.[1] ?? '';
+    expect(vraag).not.toMatch(/zonder de twee/);
+    expect(vraag).toContain("bericht['bericht']");
+    expect(vraag).toMatch(/zonder escape in de f-string/);
+  });
+
+  it('in je eigen project: de naam testen staat op het scherm van de naam', () => {
+    // De stap Testen met een naam was een zin en het Gelukt-blok, en paste
+    // samen met De naam na het versturen op één scherm (114 pixels vrij).
+    const tekst = lees('eigen-project');
+    const naam = tekst.split(/^## De naam na het versturen$/m)[1]?.split(/^## /m)[0] ?? '';
+    expect(naam).not.toMatch(/^### /m);
+    expect(naam).toMatch(/^#### Testen met een naam$/m);
+  });
+
+  it('in je eigen project: het antwoord doet de naam na het versturen niet nog eens voor', () => {
+    // De opdracht vraagt "de rest van je project"; het antwoord legde nog de
+    // htmx-return met escape(mijn['naam']) uit, die het eerste scherm al deed,
+    // met een "dat" dat nergens meer naar wees.
+    const tekst = lees('eigen-project');
+    const antwoord = tekst.split('<summary>Antwoord</summary>')[1] ?? '';
+    expect(antwoord).not.toContain("escape(mijn['naam'])");
+    expect(antwoord).not.toMatch(/dan is dat de `return`/);
+    expect(antwoord).toContain('](#de-naam-na-het-versturen)');
   });
 });

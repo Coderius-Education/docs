@@ -16,7 +16,9 @@ import styles from './styles.module.css';
 // De route Veiligheid gebruikt hetzelfde rondje met één toevoeging: de stap
 // waar de server controleert, heeft `controle` en valt op. Zo ziet de leerling
 // per reeks waar de grens zit, en dat die altijd aan de kant van de server
-// staat.
+// staat. Is de bezoeker daar een script met httpx (invoer, wachtwoorden, dos),
+// dan heet de linkerkolom Bezoeker: een schermlezer las anders "Browser: Een
+// script stuurt …".
 
 type Kant = 'browser' | 'server';
 
@@ -593,6 +595,8 @@ const ONLINE_STAPPEN: Stap[] = [
   },
 ];
 
+type Variant = { stappen: Stap[]; titel: string; links?: string };
+
 const VARIANTEN = {
   eerste: { stappen: EERSTE_STAPPEN, titel: 'Je eerste verzoek' },
   static: { stappen: STATIC_STAPPEN, titel: 'Eén pagina, drie verzoeken' },
@@ -601,28 +605,36 @@ const VARIANTEN = {
   htmx: { stappen: HTMX_STAPPEN, titel: 'Een verzoek zonder herladen' },
   sessie: { stappen: SESSIE_STAPPEN, titel: 'Herkend worden met een sessie' },
   zichtbaar: { stappen: ZICHTBAAR_STAPPEN, titel: 'Waar de controle zit: wat je server laat zien' },
-  invoer: { stappen: INVOER_STAPPEN, titel: 'Waar de controle zit: invoer' },
+  invoer: { stappen: INVOER_STAPPEN, titel: 'Waar de controle zit: invoer', links: 'Bezoeker' },
   xss: { stappen: XSS_STAPPEN, titel: 'Waar de controle zit: HTML van een bezoeker' },
   toegang: { stappen: TOEGANG_STAPPEN, titel: 'Waar de controle zit: wie mag wat' },
   cookies: { stappen: COOKIES_STAPPEN, titel: 'Waar de controle zit: cookies' },
-  wachtwoorden: { stappen: WACHTWOORDEN_STAPPEN, titel: 'Waar de controle zit: wachtwoorden' },
-  dos: { stappen: DOS_STAPPEN, titel: 'Waar de controle zit: te veel verzoeken' },
+  wachtwoorden: {
+    stappen: WACHTWOORDEN_STAPPEN,
+    titel: 'Waar de controle zit: wachtwoorden',
+    links: 'Bezoeker',
+  },
+  dos: {
+    stappen: DOS_STAPPEN,
+    titel: 'Waar de controle zit: te veel verzoeken',
+    links: 'Bezoeker',
+  },
   online: { stappen: ONLINE_STAPPEN, titel: 'Van je telefoon naar je container' },
-} as const;
+} satisfies Record<string, Variant>;
 
 export default function VerzoekCyclus({
   variant = 'get',
 }: {
   variant?: keyof typeof VARIANTEN;
 }): ReactElement {
-  const { stappen, titel } = VARIANTEN[variant];
+  const { stappen, titel, links = 'Browser' }: Variant = VARIANTEN[variant];
 
   return (
     <figure className={styles.cyclus}>
       <figcaption className={styles.titel}>{titel}</figcaption>
 
       <div className={styles.koppen} aria-hidden="true">
-        <span className={styles.kop}>Browser</span>
+        <span className={styles.kop}>{links}</span>
         <span className={styles.kop}>Server</span>
       </div>
 
@@ -655,7 +667,7 @@ export default function VerzoekCyclus({
                 )}
                 <strong className={styles.stapTitel}>
                   <span className={styles.srOnly}>
-                    {stap.kant === 'browser' ? 'Browser: ' : 'Server: '}
+                    {stap.kant === 'browser' ? `${links}: ` : 'Server: '}
                   </span>
                   {stap.titel}.
                 </strong>{' '}

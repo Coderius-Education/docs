@@ -780,3 +780,103 @@ describe('het diagram en de naslag passen bij de lessen van Veiligheid', () => {
     );
   });
 });
+
+// De review van PR #284 (december 2026, twee leerling-doorlopen en een op de
+// code) vond nog dit, verspreid over de reeksen.
+describe('Veiligheid na de review van december 2026', () => {
+  const alleLessen = (map: string): string[] =>
+    readdirSync(map).flatMap((naam) => {
+      const pad = join(map, naam);
+      if (statSync(pad).isDirectory()) return alleLessen(pad);
+      return naam.endsWith('.mdx') ? [pad] : [];
+    });
+  const lessen = alleLessen(VEILIGHEID).map((pad) => ({
+    id: pad.slice(VEILIGHEID.length + 1, -4),
+    tekst: readFileSync(pad, 'utf8'),
+  }));
+  const misVan = (tekst: string) =>
+    tekst.split('\n## Er gaat iets mis\n')[1]?.split('\n## ')[0] ?? '';
+
+  it('de uitleg van een vraag zegt niet wat de leerling moet doen', () => {
+    // "Verwijder het bericht daarom ook als Sara, in je browser" stond in de
+    // uitleg van een controlevraag (toegang/eigen-project). Die uitleg zie je
+    // pas na het goede antwoord: een opdracht hoort in de tekst of de opdracht.
+    // "Haal je de hulp weg, dan …" is een voorwaarde, geen opdracht.
+    const DOE =
+      /^(Verwijder|Draai|Zet|Maak|Open|Start|Test|Schrijf|Kopieer|Kijk|Probeer|Stop|Typ|Voeg|Haal|Log|Gooi|Controleer|Klik|Vervang|Sla)\b/;
+    const fout = lessen.flatMap(({ id, tekst }) =>
+      [...tekst.matchAll(/<Uitleg>([\s\S]*?)<\/Uitleg>/g)].flatMap((m) =>
+        m[1]
+          .split(/(?<=[.?!:])\s+/)
+          .map((z) => z.trim())
+          .filter((z) => DOE.test(z) && !/, dan\b/.test(z))
+          .map((z) => `${id}: ${z.slice(0, 60)}`),
+      ),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('een server die niet start: de oplossing zegt ook wat je doet als fastapi dev stopte', () => {
+    // "Sla main.py op; fastapi dev start de server dan opnieuw" klopt alleen
+    // als fastapi dev al draaide. Start je hem met een kapot main.py, dan
+    // stopt hij (fastapi-cli 0.0.34, exit 1), en doet opslaan niets.
+    const fout = lessen.flatMap(({ id, tekst }) =>
+      misVan(tekst)
+        .split(/\n(?=### )/)
+        .filter((s) => /start niet/.test(s) && /```python/.test(s))
+        .filter((s) => !s.includes('`fastapi dev main.py`'))
+        .map((s) => `${id}: ${s.split('\n')[0]}`),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('"Opdracht 1" midden in een zin heeft een kleine letter', () => {
+    // "het botnet uit Opdracht 1" in dos-en-ddos.
+    const fout = lessen.flatMap(({ id, tekst }) =>
+      tekst
+        .replace(/```[\s\S]*?```/g, '')
+        .split('\n')
+        .filter((r) => !r.startsWith('#') && /[a-zà-ÿ,] Opdracht \d/.test(r))
+        .map((r) => `${id}: ${r.trim()}`),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('de Engelse melding van Windows staat er zoals Windows hem schrijft', () => {
+    // WinError 10048: "Only one usage of each socket address …".
+    const fout = lessen.filter(({ tekst }) => /`only one usage/.test(tekst)).map(({ id }) => id);
+    expect(fout).toEqual([]);
+  });
+});
+
+describe('het diagram noemt de bezoeker zoals de les hem laat zijn', () => {
+  const diagram = readFileSync(
+    fileURLToPath(new URL('../components/VerzoekCyclus/index.tsx', import.meta.url)),
+    'utf8',
+  );
+
+  it('een kolom met een script met httpx heet Bezoeker, niet Browser', () => {
+    // "Browser: Je registreert. Een script stuurt naam en wachtwoord naar
+    // /registreer." las een schermlezer in wachtwoorden; invoer en dos deden
+    // hetzelfde.
+    const fout: string[] = [];
+    for (const m of diagram.matchAll(/const (\w+): Stap\[\] = \[([\s\S]*?)\n\];/g)) {
+      const metScript = m[2]
+        .split(/\n {2}\{/)
+        .some(
+          (stap) =>
+            stap.includes("kant: 'browser'") && /(Een|Je) script (stuurt|slaat)|httpx/.test(stap),
+        );
+      if (!metScript) continue;
+      const variant = diagram.match(new RegExp(`\\{\\s*stappen: ${m[1]},[^}]*\\}`))?.[0] ?? '';
+      if (!variant.includes("links: 'Bezoeker'")) fout.push(m[1]);
+    }
+    expect(fout).toEqual([]);
+    expect(diagram).toMatch(/<span className=\{styles\.kop\}>\{links\}<\/span>/);
+    expect(diagram).toContain("stap.kant === 'browser' ? `${links}: `");
+  });
+
+  it('de zin boven het diagram van wachtwoorden zegt niet dat de browser registreert', () => {
+    expect(lees('wachtwoorden', 'inloggen')).not.toMatch(/de browser ziet hem nooit/);
+  });
+});

@@ -318,11 +318,30 @@ describe('Wie mag wat, doorloop van december 2026', () => {
     // Die 403 is wat het groene blok belooft, terwijl het eigen endpoint nooit
     // getest was.
     const mis = misVan(tekstVan('eigen-project'));
-    expect(mis).toMatch(/### Registreren en inloggen: 200/);
-    const blok = mis.slice(mis.indexOf('### Registreren en inloggen: 200')).split('\n### ')[0];
-    expect(blok).toContain('`Bestaat: 405`');
+    expect(mis).toMatch(/### 405 bij Bestaat/);
+    const blok = mis.slice(mis.indexOf('### 405 bij Bestaat')).split('\n### ')[0];
     expect(blok).toContain('[WinError 10048]');
     expect(blok).toMatch(/Ctrl\+C/);
+  });
+
+  it('de fout van de server van de reeks herken je aan wat altijd gelijk is', () => {
+    // Wie net klaar is met de reeks, heeft Alex al in gebruikers.db (met
+    // maan456). test_eigen.py stuurt maan4567, en de server van de reeks
+    // geeft dan Registreren: 400 en Inloggen: 401, niet 200 en 200
+    // (nagedraaid met draai.py tot en met elk-endpoint). Bestaat: 405 en
+    // POST /verwijderen: 404 zijn er in beide gevallen.
+    const mis = misVan(tekstVan('eigen-project'));
+    const kop = mis.match(/^### (.*)$/m)?.[1] ?? '';
+    expect(kop, 'de eerste fout heet naar wat altijd gelijk is').toBe('405 bij Bestaat');
+    const blok = mis.slice(mis.indexOf('### 405 bij Bestaat')).split('\n### ')[0];
+    const symptoom = blok.split('**Oorzaak:**')[0];
+    expect(symptoom).toContain('`POST /verwijderen: 404`');
+    expect(symptoom).toMatch(/`200`/);
+    expect(symptoom).toMatch(/`400` en `401`/);
+    // En wie bij 400 en 401 begint te zoeken, komt ook daar terecht.
+    const fout400 = mis.slice(mis.indexOf('### Registreren: 400')).split('\n### ')[0];
+    expect(fout400).toContain('`Bestaat: 405`');
+    expect(fout400).toContain('](#405-bij-bestaat)');
   });
 
   it('de eerste les met een server noemt de bezette poort in de vorm van fastapi dev', () => {
@@ -380,8 +399,10 @@ describe('Wie mag wat en Cookies afschermen: elk scherm en elke fout op zichzelf
   const bron = (map: string, stap: string) =>
     readFileSync(join(VEILIGHEID, map, `${stap}.mdx`), 'utf8');
   // Wat vóór de opdrachten staat: de uitleg, het groene blok en Er gaat iets mis.
-  const hoofdtekst = (tekst: string) => tekst.split(/\n## Opdracht(?:en)?\n/)[0];
-  const opdrachten = (tekst: string) => tekst.split(/\n## Opdracht(?:en)?\n/)[1] ?? '';
+  // Een praktijkpagina heeft `## Opdracht: …` met een naam erachter.
+  const OPDRACHTEN = /\n## Opdracht(?:en)?(?:: [^\n]*)?\n/;
+  const hoofdtekst = (tekst: string) => tekst.split(OPDRACHTEN)[0];
+  const opdrachten = (tekst: string) => tekst.split(OPDRACHTEN)[1] ?? '';
 
   it('de hoofdtekst noemt geen script dat alleen in een opdracht gemaakt wordt', () => {
     // "zoals dief.py in les 2": dief.py bestaat alleen in opdracht 1 van les 2.
@@ -413,13 +434,14 @@ describe('Wie mag wat en Cookies afschermen: elk scherm en elke fout op zichzelf
   it('de hoofdtekst wijst niet naar een opdracht van de reeks zelf', () => {
     // Er gaat iets mis in elk-endpoint noemde "het script in opdracht 1", een
     // fout die alleen met dat script ontstond, op een tabblad vóór de
-    // opdrachten. "opdracht 5 van Sessies" (een andere les) mag.
+    // opdrachten. "opdracht 5 van Sessies" (een andere les) mag, "opdracht 2
+    // van les 3" (dezelfde reeks) niet.
     const fout = REEKSEN.flatMap((map) =>
       lessenVan(map).flatMap((stap) =>
         [
           ...hoofdtekst(bron(map, stap))
             .replace(/\s+/g, ' ')
-            .matchAll(/\bopdracht \d+\b(?! van)/gi),
+            .matchAll(/\bopdracht \d+\b(?! van (?!les \d))/gi),
         ].map((m) => `${map}/${stap}: ${m[0]}`),
       ),
     );
@@ -487,5 +509,35 @@ describe('Wie mag wat en Cookies afschermen: elk scherm en elke fout op zichzelf
       }
     }
     expect(fout).toEqual([]);
+  });
+});
+
+// De review van PR #284 (december 2026).
+describe('Wie mag wat, na de review van december 2026', () => {
+  const tekstVan = (stap: string) =>
+    readFileSync(join(VEILIGHEID, 'toegang', `${stap}.mdx`), 'utf8');
+  const sectie = (tekst: string, kop: string) =>
+    tekst.split(new RegExp(`^## ${kop.replace('?', '\\?')}$`, 'm'))[1]?.split(/^## /m)[0] ?? '';
+
+  it('het scherm met de hele functie heeft alleen de functie en de regel van Alex', () => {
+    // Met de link naar Server of browser? eronder stonden 11 van de 12 regels
+    // in beeld, en de return half onder de rand van zijn vak (gemeten op
+    // 1280×720). De link staat nu bij de tabel met wie een waarde bepaalt.
+    const tekst = tekstVan('server-weet');
+    const terug = sectie(tekst, 'Zet de goede controle terug').split('<Voorspel')[0];
+    expect(terug).not.toContain('server-of-browser');
+    // Tussen de laatste code en de vraag staat een alinea: direct onder code
+    // zet de build een vraag ernaast, en dan is de controlevraag geen eigen
+    // stap meer (toen de link wegging, was het scherm 282 pixels te lang).
+    expect(terug.trimEnd().endsWith('```')).toBe(false);
+    expect(sectie(tekst, 'Wie bepaalt deze waarde?')).toContain(
+      '](site:fullstack/docs/FastAPI/in-de-browser/server-of-browser)',
+    );
+  });
+
+  it('in je eigen project: dat de eigenaar nog mag, test de leerling in de opdracht', () => {
+    const tekst = tekstVan('eigen-project');
+    const opdracht = tekst.split(/^### Opdracht 1: Make - In je eigen project$/m)[1] ?? '';
+    expect(opdracht.split('<details>')[0]).toMatch(/als Sara haar eigen bericht/);
   });
 });
