@@ -921,9 +921,27 @@ describe('opruimen met de containerd-opslag van Docker 29 (december 2026)', () =
   });
 
   it('wie de schijf vol heeft, ruimt overal ook de build cache op', () => {
-    for (const id of ['online/server/bijwerken', 'online/server/nieuwe-versie']) {
-      const tekst = lees(id);
-      if (tekst.includes('image prune')) expect(tekst, id).toContain('builder prune');
+    const naslag = readFileSync(join(DOCS, 'troubleshooting.md'), 'utf8');
+    const vol = naslag
+      .split('<summary>no space left on device</summary>')[1]
+      .split('</details>')[0];
+    for (const [id, tekst] of [
+      ['online/server/bijwerken', lees('online/server/bijwerken')],
+      ['troubleshooting', vol],
+    ]) {
+      expect(tekst, id).toContain('builder prune');
+      expect(tekst, id).not.toMatch(/bij elke `--build` en elke `pull` blijft het vorige/i);
     }
+  });
+
+  // Nagespeeld met Docker 29.9: `docker builder prune` (zonder -a) gooit ook
+  // de cache van het image dat nu draait weg, en de volgende `--build` doet
+  // weer een volledige pip install. Les 39 zei dat die cache bleef staan, en
+  // Een nieuwe versie zette builder prune in het uitrolscript: dan bouwde
+  // elke uitrol zonder cache.
+  it('builder prune hoort bij het bijwerken, niet bij elke nieuwe versie', () => {
+    expect(lees('online/server/bijwerken')).not.toMatch(/cache van je huidige image blijv/);
+    expect(lees('online/server/bijwerken')).toMatch(/installeert je packages opnieuw/);
+    expect(lees('online/server/nieuwe-versie')).not.toContain('builder prune -f');
   });
 });

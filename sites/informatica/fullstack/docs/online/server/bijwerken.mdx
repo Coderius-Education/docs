@@ -48,7 +48,7 @@ Docker vraagt of je alle *dangling images* wilt weggooien: images zonder naam, w
 docker builder prune
 ```
 
-Je site, Traefik en de cache van je huidige image blijven staan.
+Je site en Traefik blijven staan. De build cache van je huidige image is ook weg: de volgende `--build` installeert je packages opnieuw en duurt daardoor wat langer.
 
 <Gelukt>
 
