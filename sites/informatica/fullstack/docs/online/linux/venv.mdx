@@ -117,3 +117,14 @@ Of: `/usr/bin/python3: No module named pip`.
 **Oorzaak:** je typte `python3 -m pip` terwijl de virtual environment niet aanstaat. Je probeert te installeren in de Python van Ubuntu zelf, en die laat dat niet toe, of heeft geen pip.
 
 **Oplossing:** zet hem aan met `source .venv/bin/activate`, kijk of `(.venv)` voor je prompt staat, en installeer opnieuw. Installeer geen `python3-pip` om dit te omzeilen.
+
+### No matching distribution found
+
+```text
+ERROR: Could not find a version that satisfies the requirement pywin32==306 (from versions: none)
+ERROR: No matching distribution found for pywin32==306
+```
+
+**Oorzaak:** in je `requirements.txt` staat een package dat alleen voor Windows bestaat, zoals `pywin32` of `pywinpty`. Op Windows werkte het, maar voor Linux is er geen versie van. pip stopt dan, en installeert niets uit je lijst.
+
+**Oplossing:** haal die regel uit `requirements.txt`, zoals in [les 4](site:fullstack/docs/online/project/requirements), en installeer opnieuw. Commit en push het bestand daarna, zodat de server straks dezelfde lijst krijgt.

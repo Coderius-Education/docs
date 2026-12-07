@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -277,6 +278,165 @@ describe('vanaf les 7 werk je alleen in Ubuntu', () => {
   });
 });
 
+describe('wat een doorloop als leerling van Op Windows vond (december 2026)', () => {
+  const foutSecties = (id: string) => {
+    const tekst = lees(id);
+    const mis = tekst.indexOf('\n## Er gaat iets mis\n');
+    const eind = tekst.indexOf('\n## ', mis + 1);
+    return tekst
+      .slice(mis, eind === -1 ? undefined : eind)
+      .split('\n### ')
+      .slice(1);
+  };
+
+  it('wie een andere poort aanraadt, zegt ook welk adres je dan opent', () => {
+    // "Start de kopie met --port 8001": de leerling opende daarna 8000, zag
+    // zijn eigen project en dacht dat de proef met de verse map gelukt was.
+    const fout: string[] = [];
+    for (const id of lessen)
+      for (const sectie of foutSecties(id))
+        for (const [, poort] of sectie.matchAll(/--port (\d+)/g))
+          if (poort !== '8000' && !sectie.includes(`127.0.0.1:${poort}`))
+            fout.push(`${id}: ${sectie.split('\n')[0]}`);
+    expect(fout).toEqual([]);
+  });
+
+  it('een fout die pas bij het openen van een pagina komt, zegt wat de browser toont', () => {
+    // Een ontbrekend template laat de server starten; de browser toont
+    // Internal Server Error, en de melding staat alleen in de terminal.
+    const fout = lessen.flatMap((id) =>
+      foutSecties(id)
+        .filter((s) => s.includes('TemplateNotFound') && !s.includes('Internal Server Error'))
+        .map((s) => `${id}: ${s.split('\n')[0]}`),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('les 1 gaat er niet van uit dat de firewall voor het eerst iets vraagt', () => {
+    // Laat het aan anderen zien liet de leerling al op Toegang toestaan
+    // klikken. Dan komt er geen venster, en mag Python het netwerk al op.
+    const tekst = lees('online/project/run');
+    const voor = tekst.slice(0, tekst.indexOf('<Gelukt>'));
+    expect(voor).not.toMatch(/De eerste keer opent Windows/);
+    expect(voor).toContain('site:fullstack/docs/FastAPI/afronden/laat-het-zien');
+    expect(
+      foutSecties('online/project/run').some((s) => s.startsWith('Er kwam geen venster')),
+    ).toBe(true);
+  });
+
+  it('wie met htmx inlogt, ziet een 401 in Netwerk en niet in de pagina', () => {
+    // Les 2 liet de tekst van een fout wachtwoord in de pagina zoeken. Een
+    // formulier met htmx zet een 401 niet in de pagina.
+    expect(lees('online/project/herstarten')).toMatch(/htmx[^\n]*\*\*Netwerk\*\*/);
+  });
+});
+
+describe('wat een doorloop als leerling van de andere hoofdstukken vond (december 2026)', () => {
+  const hoofdtekst = (id: string) => {
+    const tekst = lees(id);
+    return tekst
+      .slice(0, tekst.indexOf('\n## Er gaat iets mis\n'))
+      .replace(/<details>[\s\S]*?<\/details>/g, '')
+      .replace(/<Voorspel[\s\S]*?<\/Voorspel>/g, '');
+  };
+  const gelukt = (id: string) => lees(id).match(/<Gelukt>([\s\S]*?)<\/Gelukt>/)?.[1] ?? '';
+  const MAAKT_ACCOUNT =
+    /(maak|maakt|maken)\b[^.\n]*\baccount|\baccount\b[^.\n]*\bmaken|registreer/i;
+  const SCHRIJFT_BERICHT =
+    /(schrijf|schrijft|schrijven)\b[^.\n]*\bbericht|\bbericht\b[^.\n]*\b(schrijf|schrijft|schrijven)\b/i;
+  const LEUNT_OP_ACCOUNT = /\b(je|het) account\b/i;
+  const LEUNT_OP_BERICHT = /\b(je|het) (eerste )?bericht\b|\bberichten van\b/i;
+
+  it.each(['In een container', 'Op een echte server'])(
+    '%s: een groen blok rekent alleen op een account of bericht uit de hoofdtekst',
+    (deel) => {
+      // Het enige account op de server kwam uit een opdracht van les 33, en
+      // het bericht van les 23 uit een opdracht van les 21. Opdrachten mogen
+      // en hoeven niet: wie ze oversloeg, haalde het groene blok niet.
+      const items = delen.find((d) => d.label === deel)?.items ?? [];
+      expect(items.length).toBeGreaterThan(5);
+      const fout: string[] = [];
+      items.forEach((id, i) => {
+        const eerder = items
+          .slice(0, i + 1)
+          .map(hoofdtekst)
+          .join('\n');
+        const blok = gelukt(id);
+        if (LEUNT_OP_ACCOUNT.test(blok) && !MAAKT_ACCOUNT.test(eerder)) fout.push(`${id}: account`);
+        if (LEUNT_OP_BERICHT.test(blok) && !SCHRIJFT_BERICHT.test(eerder))
+          fout.push(`${id}: bericht`);
+      });
+      expect(fout).toEqual([]);
+    },
+  );
+
+  it('na les 25 ben je sam, dus chown voor .ssh gaat met sudo', () => {
+    // Les 26 liet in de terminal van sam chown -R sam:sam typen "zoals in
+    // les 25", waar je root was: Operation not permitted.
+    const na = lessen.slice(lessen.indexOf('online/server/gebruiker') + 1);
+    const fout = na.flatMap((id) =>
+      [...lees(id).matchAll(/(\S+ )?chown -R sam/g)].filter((m) => m[1] !== 'sudo ').map(() => id),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('het diagram van les 34 noemt de healthcheck niet, die komt pas in les 36', () => {
+    const diagram = readFileSync(
+      fileURLToPath(new URL('../components/VerzoekCyclus/index.tsx', import.meta.url)),
+      'utf8',
+    );
+    const online = diagram.slice(diagram.indexOf('const ONLINE_STAPPEN'));
+    expect(online.indexOf('\n];')).toBeGreaterThan(0);
+    expect(online.slice(0, online.indexOf('\n];'))).not.toMatch(/healthy/i);
+  });
+});
+
+describe('wat de review van de doorloop vond (december 2026)', () => {
+  it('een commando met een container noemt hem via Compose, niet bij zijn vaste naam', () => {
+    // Heet je repository anders, dan heet je map anders, en daarmee de
+    // container: gastenboek-gastenboek-1 gaf dan "No such object".
+    const fout = lessen.filter((id) =>
+      blokken(id, 'bash').some((b) => b.includes('gastenboek-gastenboek-1')),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('start_interval geldt tot de eerste test lukt', () => {
+    // Daarna is de container healthy en test Docker om de dertig seconden.
+    const zinnen = lees('online/server/healthcheck')
+      .split(/(?<=\.)\s/)
+      .filter((z) => z.includes('`start_interval`'));
+    expect(zinnen.length).toBeGreaterThan(0);
+    for (const zin of zinnen) expect(zin).toMatch(/eerste test lukt/);
+  });
+
+  it('een opdracht vraagt geen meting van vóór een stap die de les al deed', () => {
+    // Bij Opdrachten zijn de images al bijgewerkt: voor en na is dan gelijk.
+    const opdrachten = lees('online/server/bijwerken').split('\n## Opdrachten')[1];
+    expect(opdrachten).not.toMatch(/vóór het bijwerken|Werk daarna je images bij/);
+  });
+
+  it('les 38: chown staat bij de code, en het terugzetten op een server zegt wanneer', () => {
+    const tekst = lees('online/server/terugzetten');
+    const server = tekst.indexOf('\n## Op een server\n');
+    // De uitleg van chown en het Gelukt-blok staan op het scherm van de
+    // commando's in WSL, niet op een eigen tabblad zonder code.
+    const terug = tekst.slice(tekst.indexOf('\n## Terug in het volume\n'), server);
+    // Een eigen stap: hij noemt het hele commando, zodat hij zonder de
+    // stap ervoor te lezen is.
+    expect(terug).toMatch(
+      /### Weer van app\n\nDe laatste regel, `docker compose exec -u root gastenboek chown -R app \/app\/data`/,
+    );
+    expect(tekst.indexOf('<Gelukt>')).toBeLessThan(server);
+    expect(tekst).not.toMatch(/\n## Weer van app\n/);
+    // Op een werkende server overschrijft het terugzetten wat er sinds de
+    // back-up bij kwam.
+    expect(tekst.slice(server, tekst.indexOf('\n## Er gaat iets mis\n'))).toMatch(
+      /alleen als je server zijn databases kwijt is/,
+    );
+  });
+});
+
 describe('de keten van Docker', () => {
   const dockerfile = () => {
     const laatste = blokken('online/docker/niet-als-root', 'dockerfile').find((b) =>
@@ -418,11 +578,39 @@ describe('de server', () => {
     const backup = blokken('online/server/backup', 'bash').join('\n');
     expect(backup).toContain('cp ~/gastenboek/.env ~/backup/');
     expect(backup).toContain('cp -r ~/traefik ~/backup/');
-    expect(lees('online/extra/portainer')).toContain('cp -r ~/portainer ~/backup/');
     const script = blokken('online/extra/script', 'bash').join('\n');
     expect(script).toContain('cp ~/gastenboek/.env "$MAP"');
     expect(script).toContain('cp -r ~/traefik "$MAP"');
+    // ~/portainer (les 40) gaat mee met het script van les 41, ook als je
+    // Portainer niet installeerde. Les 40 liet eerst `cp -r ~/portainer
+    // ~/backup/` typen, maar les 37 had ~/backup al weggegooid: dan werd
+    // ~/backup een kopie van portainer, en stopte de volgende back-up.
+    expect(script).toContain('[ -d ~/portainer ] && cp -r ~/portainer "$MAP"');
+    // Les 40 typt niets in ~/backup; wie met de hand een back-up maakt,
+    // zet de regel in de volgorde van les 37, na die van ~/traefik.
+    expect(blokken('online/extra/portainer', 'bash').join('\n')).not.toContain('~/backup');
+    expect(lees('online/extra/portainer')).toMatch(
+      /na `cp -r ~\/traefik ~\/backup\/` ook `cp -r ~\/portainer ~\/backup\/`/,
+    );
+    expect(lees('online/extra/ophalen')).toMatch(/<Gelukt>[\s\S]*portainer[\s\S]*<\/Gelukt>/);
   });
+
+  it.runIf(process.platform === 'linux')(
+    'een nacht waarin het kopiëren mislukt, gooit geen goede back-up weg',
+    () => {
+      // Les 41 beloofde "nooit een goede back-up van eerder", maar het script
+      // keek alleen of tar lukte. Faalde docker compose cp, dan pakte tar een
+      // map zonder databases in, telde die mee als een van de zeven, en ging
+      // de oudste goede weg. Het proefscript draait het script uit de les met
+      // een nep-docker die faalt en een die slaagt (GNU tar en touch).
+      const proef = fileURLToPath(new URL('./backupscript-proef.sh', import.meta.url));
+      const uit = spawnSync('bash', [proef, join(DOCS, 'online/extra/script.mdx')], {
+        encoding: 'utf8',
+      });
+      expect(uit.stdout.split('\n').filter((r) => r.startsWith('FOUT'))).toEqual([]);
+      expect(uit.status).toBe(0);
+    },
+  );
 
   it('wie een back-up terugzet, geeft de databases terug aan app', () => {
     // docker compose cp zet bestanden in een container met de uid van wie
@@ -603,7 +791,9 @@ describe('wat de leerling typt, werkt in een verse Ubuntu', () => {
     for (const id of lessen) {
       for (const blok of hoofdblokken(id, 'bash')) {
         for (const regel of blok.split('\n')) {
-          if (/^(mkdir( -p)? ~\/backup$|scp\b.*~\/backup(\/|\s|$))/.test(regel)) weg = false;
+          // Een scp naar `sam@…:backup` maakt ~/backup op de server opnieuw.
+          if (/^(mkdir( -p)? ~\/backup$|scp\b.*(~\/backup(\/|\s|$)|:backup$))/.test(regel))
+            weg = false;
           else if (/~\/backup(\/|\s|$)/.test(regel) && !/^rm -r ~\/backup$/.test(regel) && weg)
             fout.push(`${id}: ${regel}`);
           if (/^rm -r ~\/backup$/.test(regel)) weg = true;

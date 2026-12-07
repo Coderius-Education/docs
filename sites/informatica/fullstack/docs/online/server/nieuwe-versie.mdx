@@ -28,7 +28,15 @@ Je site heeft `https`, dus de sessie-cookie kan de vlag `secure` krijgen: dan st
 
 Op je eigen computer blijft het werken: Chrome en Firefox laten een `secure`-cookie op `127.0.0.1`, `localhost` en `gastenboek.localhost` toch door. Had je `secure=True` al uit Cookies afschermen, dan hoef je hier niets te veranderen; kies dan een andere wijziging, zoals een tekst op je homepage. Commit en push het, en zet het daarna op de server.
 
+## Werk nooit op de server zelf
+
+Pas je code nooit aan op de server, ook niet "even snel" met nano. De volgende `git pull` weigert dan, of jouw wijziging staat nergens anders en is bij een nieuwe server weg. De server krijgt alleen code die eerst op GitHub stond.
+
+Een paar bestanden horen niet bij je project maar bij de server zelf: `.env` met je domeinnaam, en de map `~/traefik` met de voordeur. Die maak en verander je wel op de server, en ze staan nergens anders. Daarom gaan ze mee in de back-up van [les 37](site:fullstack/docs/online/server/backup).
+
 ## Twee stappen op de server
+
+Op de server zet je de nieuwe versie neer:
 
 ```bash
 cd ~/gastenboek
@@ -39,7 +47,9 @@ docker compose up -d --build
 - `git pull` haalt de nieuwe commits op.
 - `docker compose up -d --build` bouwt een nieuw image en vervangt de container. Kwam er niets bij in `requirements.txt`, dan staat de pip-stap er als `CACHED` ([les 15](site:fullstack/docs/online/docker/image)), en is het in een paar seconden klaar.
 
-Kijk daarna of het gelukt is:
+### Kijk of het gelukt is
+
+Kijk of de nieuwe container draait, en of er een fout in het logboek staat:
 
 ```bash
 docker compose ps
@@ -48,15 +58,9 @@ docker compose logs --tail 20
 
 Staat er `Up` bij de status en geen traceback in het logboek, open dan je site. Of hij ook echt antwoordt, laat Docker je in de volgende stap zelf nakijken.
 
-## Werk nooit op de server zelf
-
-Pas je code nooit aan op de server, ook niet "even snel" met nano. De volgende `git pull` weigert dan, of jouw wijziging staat nergens anders en is bij een nieuwe server weg. De server krijgt alleen code die eerst op GitHub stond.
-
-Een paar bestanden horen niet bij je project maar bij de server zelf: `.env` met je domeinnaam, en de map `~/traefik` met de voordeur. Die maak en verander je wel op de server, en ze staan nergens anders. Daarom gaan ze mee in de back-up van [les 37](site:fullstack/docs/online/server/backup).
-
 <Gelukt>
 
-Na de twee stappen staat bij `docker compose ps` `Up`, en kun je op je telefoon inloggen met je account van gisteren. Je site werkt met de nieuwe versie, en de berichten staan er nog.
+Bij `docker compose ps` staat `Up`, en op je telefoon log je in met het account dat je in [les 33](site:fullstack/docs/online/server/site) maakte. Je eerste bericht staat er nog, en je site werkt met de nieuwe versie.
 
 </Gelukt>
 
@@ -102,7 +106,7 @@ git checkout HEAD~1
 docker compose up -d --build
 ```
 
-`HEAD~1` is de commit vóór de laatste. Als je fix op GitHub staat, ga je terug naar de nieuwste versie, en doe je daarna weer de twee stappen:
+`HEAD~1` is de commit vóór de laatste. git zegt daarbij dat je in `detached HEAD` bent: je kijkt naar een oude commit, niet naar de nieuwste van een branch. Dat hoort zo als je terugkijkt. Als je fix op GitHub staat, ga je terug naar de nieuwste versie, en doe je daarna weer de twee stappen:
 
 ```bash
 git checkout main

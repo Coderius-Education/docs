@@ -65,9 +65,11 @@ networks:
 | `letsencrypt.acme.httpchallenge.entrypoint=web` | Let's Encrypt controleert via poort 80 of de naam bij jouw server hoort |
 | `letsencrypt.acme.storage=…` | waar de certificaten bewaard worden: in het volume `letsencrypt` |
 
-Zonder dat volume vraagt Traefik bij elke herstart een nieuw certificaat aan, en Let's Encrypt geeft er maar een paar per week voor dezelfde naam. Start Traefik opnieuw:
+Zonder dat volume vraagt Traefik bij elke herstart een nieuw certificaat aan, en Let's Encrypt geeft er maar een paar per week voor dezelfde naam.
 
 ### Traefik opnieuw starten
+
+Start Traefik opnieuw, met de nieuwe regels:
 
 ```bash
 docker compose up -d
@@ -93,13 +95,13 @@ Een verzoek dat ufw niet doorlaat, krijgt geen antwoord: de browser wacht en gee
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Een bezoeker typt http://gastenboek.voorbeeld.nl, zonder s. Wat gebeurt er?">
-  <Keuze uitleg="Traefik luistert nog op poort 80. Wat doet hij nu met een verzoek dat daar binnenkomt?">Hij ziet je site, maar zonder versleuteling</Keuze>
-  <Keuze goed uitleg="De ingang web stuurt elk verzoek door naar dezelfde pagina op https.">Hij komt vanzelf op `https://gastenboek.voorbeeld.nl`</Keuze>
-  <Keuze uitleg="Poort 80 staat open, en Traefik luistert erop. Er is wel iemand die antwoordt.">Zijn browser krijgt geen antwoord, want alleen 443 doet nog mee</Keuze>
+<Voorspel soort="Controlevraag" vraag="Op het wifi van een café staat een server die zich uitgeeft voor gastenboek.voorbeeld.nl, met een certificaat dat de eigenaar zelf maakte. Een bezoeker in het café typt https://gastenboek.voorbeeld.nl. Wat ziet hij?">
+  <Keuze uitleg="De naam typen kan iedereen. Wie heeft het certificaat van die server ondertekend?">Jouw gastenboek, want de naam klopt</Keuze>
+  <Keuze goed uitleg="Niemand die de browser kent, ondertekende dat certificaat. Dan vertrouwt hij het niet.">Een waarschuwing dat de verbinding niet veilig is</Keuze>
+  <Keuze uitleg="https alleen is niet genoeg: het certificaat moet van een partij zijn die de browser kent.">De pagina van die server, met https</Keuze>
   <Uitleg>
 
-  Traefik antwoordt op `http` met een omleiding (`301`) naar `https`. Daarom moest poort 80 open blijven: voor die omleiding, en voor Let's Encrypt, dat er het certificaat mee controleert. Er gaat over poort 80 geen inhoud van je site meer.
+  Een certificaat bewijst alleen iets als een bekende partij het ondertekende, zoals Let's Encrypt. Dezelfde waarschuwing krijgt een bezoeker van jouw site als het aanvragen misgaat: dan gebruikt Traefik een certificaat dat hij zelf maakte (zie Er gaat iets mis).
 
   </Uitleg>
 </Voorspel>
@@ -110,9 +112,20 @@ Een verzoek dat ufw niet doorlaat, krijgt geen antwoord: de browser wacht en gee
 
 De browser zegt dat de verbinding niet veilig is. Klik je op de details, dan is het certificaat van `TRAEFIK DEFAULT CERT`. In `docker compose logs` van Traefik staat `Unable to obtain ACME certificate`.
 
-**Oorzaak:** Let's Encrypt kon niet controleren dat de naam bij jouw server hoort, en Traefik gebruikt zolang een certificaat dat hij zelf maakte. Meestal wijst het A-record nog niet naar je server, of poort 80 is dicht. Een derde oorzaak zie je niet met `ping`: een oud `AAAA`-record (een IPv6-adres) van de parkeerpagina van je domeinbedrijf. Let's Encrypt kiest dan dat adres, en komt niet bij jouw server.
+**Oorzaak:** Let's Encrypt kon niet controleren dat de naam bij jouw server hoort, en Traefik gebruikt zolang een certificaat dat hij zelf maakte. Meestal wijst het A-record nog niet naar je server, of poort 80 is dicht. Of een oud `AAAA`-record (een IPv6-adres) van je domeinbedrijf wijst ergens anders heen; dat zie je niet met `ping`, en Let's Encrypt kiest dan dat adres.
 
-**Oplossing:** controleer met `getent ahosts gastenboek.voorbeeld.nl` alle adressen van je naam: staat er een adres tussen dat niet van jouw server is, haal dan dat record weg bij je domeinbedrijf. Kijk met `sudo ufw status` of 80 en 443 openstaan. Wacht daarna even: Traefik probeert het zelf opnieuw. Herstart hem niet steeds: Let's Encrypt laat maar een paar mislukte pogingen per uur toe.
+**Oplossing:** bekijk alle adressen van je naam:
+
+```bash
+getent ahosts gastenboek.voorbeeld.nl | grep STREAM
+```
+
+```text
+2001:db8::1     STREAM gastenboek.voorbeeld.nl
+203.0.113.10    STREAM
+```
+
+Je ziet één regel per adres; een adres met dubbele punten is een IPv6-adres uit een `AAAA`-record. Staat er een adres tussen dat niet van jouw server is, haal dan dat record weg bij je domeinbedrijf. Kijk met `sudo ufw status` of 80 en 443 openstaan. Wacht daarna even: Traefik probeert het zelf opnieuw. Herstart hem niet steeds, want Let's Encrypt laat maar een paar mislukte pogingen per uur toe.
 
 ### Je site werkt niet op het IP-adres
 
@@ -128,14 +141,29 @@ Op `http://203.0.113.10` krijg je een waarschuwing over de verbinding, en daarna
 Speel zonder computer na langs welke stations een verzoek reist, en waar het stopt bij elke melding uit deze route: [Waar komt je verzoek langs?](site:fullstack/docs/unplugged/waar-langs). Je docent kan de hand-out printen.
 :::
 
-### Opdracht 1: Run - HTTPS voor je site
+### Opdracht 1: Investigate - De omleiding van dichtbij
 
-Zet de nieuwe regels in de `compose.yaml` van Traefik, start hem opnieuw, en open je site met `https`. Klik in de adresbalk op het pictogram voor het adres: wie heeft het certificaat ondertekend, en tot wanneer is het geldig?
+Een browser volgt een omleiding zo snel dat je hem niet ziet. `curl` volgt hem niet, en met `-i` toont hij ook de koppen van het antwoord. Typ in WSL:
+
+```bash
+curl -i http://gastenboek.voorbeeld.nl
+```
+
+Welke statuscode staat op de eerste regel, en in welke kop staat het adres waar de browser daarna heen gaat?
 
 <details>
 <summary>Antwoord</summary>
 
-Als uitgever staat er Let's Encrypt, met een korte naam als `E5` of `R11` erbij. Het certificaat is hooguit drie maanden geldig, en Traefik vernieuwt het vanzelf ruim voordat het afloopt.
+```text
+HTTP/1.1 301 Moved Permanently
+Location: https://gastenboek.voorbeeld.nl/
+Date: Mon, 07 Dec 2026 14:00:54 GMT
+Content-Length: 17
+
+Moved Permanently
+```
+
+`301` betekent: deze pagina staat voortaan ergens anders. Het nieuwe adres staat in de kop `Location`, en een browser vraagt dat meteen op, nu over `https`. Er komt over poort 80 dus geen inhoud van je site mee. Toch moet die poort open blijven: voor deze omleiding, en voor Let's Encrypt, dat er je naam mee controleert.
 
 </details>
 

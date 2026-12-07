@@ -53,7 +53,9 @@ RUN useradd --system app && mkdir data && chown app data
 USER app
 ```
 
-`&&` voert de volgende stap alleen uit als de vorige lukte. Je hele Dockerfile is nu:
+`chown app data` (*change owner*) maakt `app` de eigenaar van de map `data`. Net als bij `/etc` in de Linux-cursus heeft alleen de eigenaar een `w`: zo mag `app` in `data` iets maken, en niet naast je code. `&&` voert de volgende stap alleen uit als de vorige lukte.
+
+Je hele Dockerfile is nu:
 
 ```dockerfile
 FROM python:3.13-slim

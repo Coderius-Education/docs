@@ -566,16 +566,15 @@ const ONLINE_STAPPEN: Stap[] = [
     titel: 'ufw laat 443 door',
     tekst: 'Alleen 22, 80 en 443 staan open. Een poort die Docker publiceert, gaat hier langs.',
     to: '/docs/online/server/dichtzetten',
-    les: 'De deuren dicht',
+    les: 'De firewall',
     controle: true,
   },
   {
     kant: 'server',
     titel: 'Traefik kiest de container',
-    tekst:
-      'Op de naam uit Host(…), en alleen een container die healthy is. Anders: 404 page not found.',
+    tekst: 'Op de naam uit Host(…). Past geen enkele container: 404 page not found.',
     to: '/docs/online/docker/traefik',
-    les: 'Een voordeur met Traefik',
+    les: 'Je site achter Traefik',
     controle: true,
   },
   {

@@ -15,15 +15,23 @@ Het script uit [les 41](site:fullstack/docs/online/extra/script) werkt als jij h
 crontab -e
 ```
 
-De eerste keer vraagt hij welke editor je wilt:
+De eerste keer heb je nog geen lijst, en vraagt hij welke editor je wilt:
 
 ```text
+no crontab for sam - using an empty one
+
 Select an editor.  To change later, run 'select-editor'.
   1. /bin/nano        <---- easiest
   2. /usr/bin/vim.basic
+
+Choose 1-2 [1]:
 ```
 
-Druk op Enter voor nano. Onder de regels met een `#` zet je één regel:
+Op jouw server kunnen er meer editors in de lijst staan. Typ het nummer dat voor `/bin/nano` staat, en druk op Enter.
+
+### De regel voor de back-up
+
+In nano staan regels met een `#` ervoor. Zet daaronder één regel:
 
 ```text
 30 3 * * * bash /home/sam/backup.sh >> /home/sam/backups/log.txt 2>&1
@@ -43,7 +51,7 @@ De eerste vijf velden zeggen wanneer:
 
 #### Het commando
 
-Na de vijf velden komt het commando: `bash /home/sam/backup.sh`, met erachter waar de uitvoer heen gaat. Schrijf hele paden, met `/home/sam` en niet `~`. `>> …/log.txt 2>&1` zet alles wat het script zegt, ook de fouten, achter elkaar in `log.txt`. Daar lees je achteraf wat er gebeurde terwijl jij sliep.
+Na de vijf velden komt het commando: `bash /home/sam/backup.sh`, met erachter waar de uitvoer heen gaat. Schrijf hele paden, met `/home/sam` en niet `~`. `>> …/log.txt` zet wat het script zegt achter wat er al in `log.txt` staat, en `2>&1` stuurt de foutmeldingen naar dezelfde plek; zonder `2>&1` kwamen die niet in `log.txt`. In `log.txt` lees je achteraf wat er gebeurde terwijl jij sliep.
 
 Sla op en sluit nano; cron zegt `crontab: installing new crontab`. `crontab -l` toont je lijst.
 
@@ -90,22 +98,16 @@ Het bestand van vandaag in `~/backups` heeft de tijd van die minuut, zoals `14:1
 
 <Voorspel soort="Controlevraag" vraag="Op een nacht is de schijf vol, en docker compose cp mislukt. Wat lees je 's ochtends onderaan log.txt?">
   <Keuze uitleg="Het script heeft geen set -e. Wat doet bash na een regel die misgaat?">Alleen de fout van het kopiëren, want het script stopte daar</Keuze>
-  <Keuze goed uitleg="bash gaat door na de mislukte regel. docker compose start draait, en ook dat komt in log.txt, onder de fout.">De fout van het kopiëren, en daaronder dat je site weer startte</Keuze>
+  <Keuze goed uitleg="bash gaat door na de mislukte regel. docker compose start komt onder de fout, en inpakken slaat het script over.">De fout van het kopiëren, en daaronder dat je site weer startte</Keuze>
   <Keuze uitleg="2>&1 stuurt ook de fouten naar log.txt. Daar is hij juist voor.">Niets: cron schrijft alleen op wat lukt</Keuze>
   <Uitleg>
 
-  Daarom kijk je af en toe in `log.txt`: cron zegt het je niet als er iets misgaat. Een nacht zonder back-up zie je daar, en je site draaide intussen door.
+  Onder `no space left on device` staan `Starting` en `Started`, en verder niets: het script maakte geen archief. Daarom kijk je af en toe in `log.txt`, want cron zegt het je niet als er iets misgaat. Een nacht zonder back-up zie je daar, en je site draaide intussen door.
 
   </Uitleg>
 </Voorspel>
 
 ## Er gaat iets mis
-
-### Er komt geen back-up, en geen log.txt
-
-**Oorzaak:** de map `~/backups` bestaat niet. Cron kan `log.txt` dan niet maken, en start het script niet eens.
-
-**Oplossing:** maak de map met `mkdir ~/backups`, en probeer het opnieuw met de tijd op twee minuten vanaf nu.
 
 ### De back-up komt op een ander uur
 
@@ -113,15 +115,13 @@ Het bestand van vandaag in `~/backups` heeft de tijd van die minuut, zoals `14:1
 
 **Oplossing:** reken de tijd om, of laat hem staan: 3:30 UTC is in Nederland ook midden in de nacht.
 
-### permission denied in log.txt
+### Ctrl+X werkt niet in crontab -e
 
-```text
-permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
-```
+Na `crontab -e` staat onderaan niet de balk van nano met `^X Exit`, en Ctrl+X doet niets.
 
-**Oorzaak:** `sam` zit niet in de groep `docker`. Bij het inloggen met ssh merk je dat meteen, maar cron draait ook als jij er niet bij bent.
+**Oorzaak:** je koos de eerste keer een ander nummer dan dat van nano. Dit is vim.
 
-**Oplossing:** zet `sam` in de groep zoals in [les 30](site:fullstack/docs/online/server/docker), en probeer het script met de hand.
+**Oplossing:** druk op Esc, typ `:q!` en druk op Enter: vim sluit zonder op te slaan. Kies daarna nano met `select-editor`, en typ opnieuw `crontab -e`.
 
 ### No such file or directory in log.txt
 
@@ -129,6 +129,13 @@ permission denied while trying to connect to the docker API at unix:///var/run/d
 /home/sam/backup.sh: line 4: cd: /root/gastenboek: No such file or directory
 ```
 
-**Oorzaak:** je zette de regel met `sudo crontab -e` in de lijst van `root`. Het script draait dan als `root`, en voor `root` is `~` de map `/root`.
+**Oorzaak:** je zette de regel met `sudo crontab -e` in de lijst van `root`. Het script draait dan als `root`, en voor `root` is `~` de map `/root`. `root` maakte ook `log.txt`, en in een bestand van `root` mag `sam` niet schrijven.
 
-**Oplossing:** haal de regel daar weg met `sudo crontab -e`, en zet hem in je eigen lijst met `crontab -e`, zonder `sudo`.
+**Oplossing:** haal de regel weg uit de lijst van `root` met `sudo crontab -e`, en gooi weg wat `root` maakte:
+
+```bash
+sudo rm ~/backups/log.txt
+sudo rm -r /root/backups
+```
+
+Zet de regel daarna in je eigen lijst met `crontab -e`, zonder `sudo`, en probeer het opnieuw met de tijd op twee minuten vanaf nu. Laat je de `log.txt` van `root` staan, dan stopt cron al bij `>> /home/sam/backups/log.txt` met `Permission denied`, en start het script niet.

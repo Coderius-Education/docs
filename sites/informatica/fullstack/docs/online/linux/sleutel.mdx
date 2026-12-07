@@ -21,7 +21,9 @@ Zet de publieke sleutel op GitHub zoals in [Je sleutel op GitHub](site:linux/doc
 ssh -T git@github.com
 ```
 
-De eerste keer vraagt ssh of je de vingerafdruk van GitHub vertrouwt; typ `yes`. Iedereen logt in als `git`, ook jij. GitHub herkent je aan je sleutel.
+De eerste keer vraagt ssh of je de vingerafdruk van GitHub vertrouwt; typ `yes`. Koos je in de Linux-cursus een passphrase voor je sleutel, dan vraagt ssh daarna `Enter passphrase for key '/home/sam/.ssh/id_ed25519':`. Typ je passphrase en druk op Enter; wat je typt, verschijnt niet. Die vraag komt ook bij elke `git clone`, `git pull` en `git push` met GitHub.
+
+Iedereen logt in als `git`, ook jij. GitHub herkent je aan je sleutel.
 
 <Gelukt>
 

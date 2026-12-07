@@ -28,21 +28,23 @@ tar -xzf 2026-11-03.tar.gz
 ls -A 2026-11-03
 ```
 
-`-x` betekent uitpakken, waar `-c` in het script inpakken was. Je krijgt de map die het script inpakte, met dezelfde drie dingen als de back-up van [les 37](site:fullstack/docs/online/server/backup). Terugzetten gaat dus zoals in [les 38](site:fullstack/docs/online/server/terugzetten), met `~/backups/2026-11-03/data/.` als bron.
+`-x` betekent uitpakken, waar `-c` in het script inpakken was. Je krijgt `data`, `.env` en `traefik`, zoals in [les 37](site:fullstack/docs/online/server/backup), en `portainer` als je [les 40](site:fullstack/docs/online/extra/portainer) deed. Terugzetten gaat zoals in [les 38](site:fullstack/docs/online/server/terugzetten), met `~/backups/2026-11-03/data/.` als bron.
 
 <Gelukt>
 
-`ls -A ~/backups/2026-11-03` toont in WSL:
+`ls -A ~/backups/2026-11-03` toont in WSL, zonder `portainer` als je geen Portainer hebt:
 
 ```text
-.env  data  traefik
+.env  data  portainer  traefik
 ```
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Je haalde de back-ups op 1 november naar je laptop. Op 10 november gaat de schijf van je server kapot. Welke berichten kun je terugzetten?">
-  <Keuze uitleg="Cron maakte elke nacht een back-up, maar waar stonden die van na 1 november?">Alles tot 9 november, want cron maakte elke nacht een back-up</Keuze>
-  <Keuze goed uitleg="De back-ups van na 1 november stonden alleen op de server, en zijn met de schijf weg. Op je laptop staat de nieuwste van 1 november.">Alles tot de nacht van 1 november</Keuze>
+Je site staat op internet, en je back-ups staan op twee plekken. Loop met de controlelijst van [Beveilig je eigen project](site:fullstack/docs/veiligheid/eigen-project) nog een keer je code na: dat is nu code op internet.
+
+<Voorspel soort="Controlevraag" vraag="Je haalde de back-ups op 1 november 's middags naar je laptop. Op 10 november gaat de schijf van je server kapot. Welke berichten kun je terugzetten?">
+  <Keuze uitleg="Cron maakte elke nacht een back-up, maar waar stonden die van na 1 november?">Alles tot 10 november om 3:30, want cron maakte elke nacht een back-up</Keuze>
+  <Keuze goed uitleg="De back-ups van na 1 november stonden alleen op de server, en zijn met de schijf weg. De nieuwste op je laptop maakte cron op 1 november om 3:30.">Alles tot 1 november om 3:30, de tijd van de nieuwste back-up op je laptop</Keuze>
   <Keuze uitleg="Je laptop heeft de back-ups van tot en met 1 november, en die kun je terugzetten zoals in les 38.">Niets, want de server is weg</Keuze>
   <Uitleg>
 
@@ -56,10 +58,11 @@ ls -A 2026-11-03
 ### No such file or directory bij scp
 
 ```text
+scp: remote readdir("backup/"): No such file or directory
 scp: backup/*.tar.gz: No such file or directory
 ```
 
-**Oorzaak:** op de server staat in die map geen `.tar.gz`. Hier staat er `backup` in plaats van `backups`: de map uit les 37, die je na het ophalen weggooide.
+**Oorzaak:** die map bestaat niet op de server. Hier staat `backup` in plaats van `backups`: de map uit les 37, die je na het ophalen weggooide.
 
 **Oplossing:** kijk op de server met `ls ~/backups` hoe de map en de bestanden heten, en typ het commando opnieuw.
 
@@ -72,5 +75,3 @@ tar (child): 2026-11-04.tar.gz: Cannot open: No such file or directory
 **Oorzaak:** er staat geen bestand met die naam in de map waar je bent, door een tikfout in de datum, of omdat je niet in `~/backups` stond.
 
 **Oplossing:** kijk met `ls ~/backups` welke bestanden er zijn, ga met `cd ~/backups` naar de map, en gebruik een naam uit de lijst.
-
-Je site staat op internet, en je back-ups staan op twee plekken. Loop met de controlelijst van [Beveilig je eigen project](site:fullstack/docs/veiligheid/eigen-project) nog een keer je code na: dat is nu code op internet.

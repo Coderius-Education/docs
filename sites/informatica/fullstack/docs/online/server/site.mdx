@@ -15,7 +15,13 @@ In je `compose.yaml` staat `Host(` met `gastenboek.localhost`. Op de server moet
       - traefik.http.routers.gastenboek.rule=Host(`${DOMEIN:-gastenboek.localhost}`)
 ```
 
-`${DOMEIN:-gastenboek.localhost}` betekent: de waarde van `DOMEIN`, of `gastenboek.localhost` als die er niet is. Zet `.env` in je `.gitignore` en je `.dockerignore`, en commit en push.
+`${DOMEIN:-gastenboek.localhost}` betekent: de waarde van `DOMEIN`, of `gastenboek.localhost` als die er niet is. Zet `.env` in je `.gitignore` en je `.dockerignore`, en zet de nieuwe versie op GitHub:
+
+```bash
+git add compose.yaml .gitignore .dockerignore
+git commit -m "Domeinnaam uit .env"
+git push
+```
 
 ## De naam op de server
 
@@ -32,9 +38,13 @@ docker compose up -d --build
 
 De `.env` hoort bij deze computer, niet bij je project. Zo werkt dezelfde `compose.yaml` op je laptop en op de server. Je site heeft geen `ports`, net als in WSL: alleen Traefik publiceert iets ([les 32](site:fullstack/docs/online/server/voordeur)).
 
+## Je eerste bericht
+
+Open je site op je telefoon, via mobiele data en niet via het wifi van school. De lijst is leeg: de databases van je laptop staan in een volume op je laptop. Maak een account en schrijf een eerste bericht. Met dat account en dat bericht kijk je in de volgende stappen of alles bewaard blijft.
+
 <Gelukt>
 
-Op je telefoon, via mobiele data en niet via het wifi van school, opent `http://gastenboek.voorbeeld.nl` je gastenboek. De lijst is leeg: de databases van je laptop staan in een volume op je laptop. HTTPS komt in de volgende stap.
+`http://gastenboek.voorbeeld.nl` opent op je telefoon je gastenboek, en na het inloggen staat je eerste bericht in de lijst. HTTPS komt in de volgende stap.
 
 </Gelukt>
 
@@ -64,6 +74,29 @@ docker compose config | grep Host
 docker compose up -d
 ```
 
+### Already up to date, en toch 404
+
+Op de server zegt `git pull`:
+
+```text
+Already up to date.
+```
+
+Je domein geeft daarna `404 page not found`, en `docker compose config | grep Host` toont nog de oude naam:
+
+```text
+      traefik.http.routers.gastenboek.rule: Host(`gastenboek.localhost`)
+```
+
+**Oorzaak:** je nieuwe `compose.yaml` staat nog niet op de server. Je pushte niet in WSL, of je typte `git pull` voordat de push klaar was. Op de server staat dan nog de regel zonder `${DOMEIN}`, en de `.env` doet niets.
+
+**Oplossing:** typ in WSL `git push`. Haal het daarna op de server opnieuw op, en start opnieuw:
+
+```bash
+git pull
+docker compose up -d
+```
+
 ### De browser krijgt geen antwoord
 
 **Oorzaak:** het A-record wijst nog niet naar je server ([les 27](site:fullstack/docs/online/server/naam)), of Traefik draait niet.
@@ -72,14 +105,14 @@ docker compose up -d
 
 ## Opdrachten
 
-### Opdracht 1: Run - Je site op internet
+### Opdracht 1: Investigate - Op het IP-adres
 
-Zet je site op de server, achter Traefik, met je eigen domeinnaam. Open hem op je telefoon via mobiele data, en maak er een account.
+Open op je telefoon `http://203.0.113.10`, het IP-adres van je server, en daarna `http://gastenboek.voorbeeld.nl`. Allebei komen ze bij dezelfde server. Waarom zie je maar op één van de twee je gastenboek?
 
 <details>
 <summary>Antwoord</summary>
 
-Je ziet je gastenboek, met een lege lijst: de databases van je laptop staan in een volume op je laptop, niet op de server. Werkt het niet, ga dan van achter naar voren: draait je site (`docker compose ps` in `~/gastenboek`), draait Traefik (`docker compose ps` in `~/traefik`), en wijst de naam naar je server?
+Op het IP-adres krijg je `404 page not found` van Traefik. De browser zet in elk verzoek de naam die je typte, en hier is dat `203.0.113.10`. Traefik zoekt een container met die naam in `Host(…)`, en vindt er geen. Op je domeinnaam past de regel wel. Zo kunnen er achter één Traefik veel sites staan, elk op een eigen naam.
 
 </details>
 

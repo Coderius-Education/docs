@@ -9,7 +9,7 @@ Met `fastapi dev` zag je een wijziging meteen: je sloeg `main.py` op, en de serv
 
 ## Een wijziging zonder herstart
 
-Laat je site draaien met `fastapi run main.py`. Log in met een verkeerd wachtwoord: je site zegt `Naam of wachtwoord klopt niet`. Die tekst staat in `main.py`. Maak er `Naam of wachtwoord klopt niet, probeer het opnieuw` van, sla op, en log nog een keer verkeerd in.
+Laat je site draaien met `fastapi run main.py`. Log in met een verkeerd wachtwoord: je site zegt `Naam of wachtwoord klopt niet`. Verstuurt htmx je inlogformulier, dan staat die tekst niet in de pagina maar in het tabblad **Netwerk**, bij **Reactie**. Die tekst staat in `main.py`. Maak er `Naam of wachtwoord klopt niet, probeer het opnieuw` van, sla op, en log nog een keer verkeerd in.
 
 Je ziet de oude tekst. In de terminal gebeurt niets: geen regel dat de server opnieuw start.
 
@@ -31,13 +31,13 @@ Na Ctrl+C en `fastapi run main.py` zegt je site bij een verkeerd wachtwoord `Naa
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Je server draait met fastapi run. Je verandert in main.py de tekst van een pagina en slaat op. Je herlaadt de pagina in je browser. Wat zie je?">
-  <Keuze uitleg="Dat doet fastapi dev. Kijkt fastapi run naar je bestanden?">De nieuwe tekst</Keuze>
-  <Keuze goed uitleg="fastapi run las main.py één keer, bij het starten. Wat je daarna verandert, draait pas na een herstart.">De oude tekst, tot je de server stopt en opnieuw start</Keuze>
-  <Keuze uitleg="De server blijft draaien met de code die hij bij het starten las. Er gaat niets mis.">Een foutmelding, want het bestand is veranderd terwijl de server draaide</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je server draait met fastapi run. Je zet een nieuw endpoint GET /over in main.py en slaat op. Zonder herstart open je /over in je browser. Wat krijg je?">
+  <Keuze uitleg="Dat doet fastapi dev. Weet de server die draait van het nieuwe endpoint?">De pagina van je nieuwe endpoint</Keuze>
+  <Keuze goed uitleg="De server kent alleen de endpoints die in main.py stonden toen hij startte. Voor hem bestaat /over niet.">`{"detail":"Not Found"}`, de 404 van FastAPI</Keuze>
+  <Keuze uitleg="De server draait door met de code die hij bij het starten las. Waar zoekt hij /over?">Een foutmelding, want main.py veranderde terwijl de server draaide</Keuze>
   <Uitleg>
 
-  `fastapi run` leest je code bij het starten en kijkt daarna niet meer. Met `dev` staat er bij het starten `Will watch for changes in these directories`; met `run` ontbreekt die regel.
+  Een nieuw endpoint is ook een wijziging in `main.py`. Na Ctrl+C en `fastapi run main.py` kent je server hem wel.
 
   </Uitleg>
 </Voorspel>

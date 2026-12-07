@@ -44,13 +44,13 @@ In WSL toont `ls -A ~/backup-gastenboek` drie dingen: de map `data` met je datab
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="In de back-up zitten je databases, .env en ~/traefik. Waarom zit main.py er niet in?">
-  <Keuze uitleg="main.py is wel belangrijk: zonder draait je site niet. Waar staat hij nog meer?">main.py is niet belangrijk</Keuze>
-  <Keuze goed uitleg="Je code staat op GitHub, en een nieuwe server haalt hem daar op. De databases, .env en ~/traefik staan alleen op deze server.">main.py staat al op GitHub</Keuze>
-  <Keuze uitleg="docker compose cp kan elk bestand uit de container kopiëren, ook main.py. Maar is dat nodig?">docker compose cp kopieert geen Python-bestanden</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je server gaat kapot, en je zet alles op een nieuwe server met je back-up. In de back-up zit ~/traefik, maar niet het volume letsencrypt. Krijgt je site op de nieuwe server weer https?">
+  <Keuze uitleg="Wie vroeg het certificaat de eerste keer aan? Kan dat nog een keer?">Nee, de certificaten zijn weg en komen niet terug</Keuze>
+  <Keuze goed uitleg="Een certificaat maak je opnieuw: Traefik vraagt het aan zodra je naam naar de nieuwe server wijst.">Ja, Traefik vraagt zelf een nieuw certificaat aan</Keuze>
+  <Keuze uitleg="In ~/traefik staat alleen compose.yaml. De certificaten staan in het volume letsencrypt.">Ja, want de certificaten staan in de map van Traefik</Keuze>
   <Uitleg>
 
-  Een back-up bevat wat je niet opnieuw kunt maken. Je code maak je opnieuw met `git clone`, je image met `docker compose up --build`. De berichten van je bezoekers en de instellingen van de server staan nergens anders.
+  Een back-up bevat wat je niet opnieuw kunt maken. Je code haal je van GitHub, je image bouw je, en een certificaat vraagt Traefik opnieuw aan. De berichten en accounts van je bezoekers, `.env` en de map `~/traefik` staan nergens anders.
 
   </Uitleg>
 </Voorspel>
@@ -63,6 +63,22 @@ In WSL toont `ls -A ~/backup-gastenboek` drie dingen: de map `data` met je datab
 
 **Oplossing:** gooi hem weg met `sudo rm -r ~/backup`, en laat `sudo` voortaan weg voor `docker`.
 
+### File exists bij mkdir ~/backup
+
+Bij een volgende back-up zegt `mkdir ~/backup` op de server:
+
+```text
+mkdir: cannot create directory ‘/home/sam/backup’: File exists
+```
+
+**Oorzaak:** `~/backup` staat er nog van de vorige keer: je gooide hem niet weg nadat je hem naar je laptop haalde. Ga je toch door, dan zet `docker compose cp` de nieuwe map `data` bínnen de oude, in `~/backup/data/data`.
+
+**Oplossing:** kijk of de vorige back-up op je laptop staat, en gooi `~/backup` op de server dan eerst weg. Begin daarna opnieuw bij `mkdir ~/backup`:
+
+```bash
+rm -r ~/backup
+```
+
 ### De nieuwe back-up staat in ~/backup-gastenboek/backup
 
 Je maakte een tweede back-up, en op je laptop toont `ls -A ~/backup-gastenboek`:
@@ -71,25 +87,33 @@ Je maakte een tweede back-up, en op je laptop toont `ls -A ~/backup-gastenboek`:
 .env  backup  data  traefik
 ```
 
-**Oorzaak:** `~/backup-gastenboek` bestond al van de vorige keer. Dan maakt `scp -r` de map `backup` daarbinnen, in plaats van de oude te vervangen. Daarbuiten staat nog de oude back-up.
+**Oorzaak:** `~/backup-gastenboek` bestond al van de vorige keer. Dan zet `scp -r` de map `backup` daarbinnen, in plaats van de oude te vervangen. `data`, `.env` en `traefik` ernaast zijn de oude back-up; de nieuwe staat in `backup`.
 
-**Oplossing:** geef de oude back-up eerst een andere naam, en haal de nieuwe opnieuw op:
+**Oplossing:** geef de oude back-up een andere naam, en verplaats de nieuwe naar de gewone plek. Gooi niets weg: op de server staat de nieuwe niet meer.
 
 ```bash
-rm -r ~/backup-gastenboek/backup
 mv ~/backup-gastenboek ~/backup-gastenboek-oud
-scp -r sam@gastenboek.voorbeeld.nl:backup ~/backup-gastenboek
+mv ~/backup-gastenboek-oud/backup ~/backup-gastenboek
 ```
+
+Daarna staat de nieuwe in `~/backup-gastenboek` en de oude in `~/backup-gastenboek-oud`.
 
 ## Opdrachten
 
-### Opdracht 1: Run - Een back-up op je laptop
+### Opdracht 1: Predict - Een tweede back-up
 
-Maak een back-up van je server, en haal hem naar je laptop. Wat staat er in `~/backup-gastenboek`?
+Een week later maak je opnieuw een back-up. De eerste wil je op je laptop houden, als `~/backup-gastenboek-1`. Voorspel eerst: wat toont `ls -A ~/backup-gastenboek` als je de eerste niet hernoemt, en de nieuwe met dezelfde `scp -r` ophaalt? Welk commando typ je in WSL vóór de `scp`, zodat het goed gaat?
 
 <details>
 <summary>Antwoord</summary>
 
-De map `data` met je databases (`gebruikers.db`, en de andere die je site gebruikt), het bestand `.env`, en de map `traefik` met de `compose.yaml` van de voordeur. Met die drie, en je repository op GitHub, kun je op een nieuwe server alles terugzetten.
+Zonder hernoemen zet `scp -r` de nieuwe als map `backup` in de oude: `.env  backup  data  traefik`. Hernoem de oude daarom eerst, en haal dan de nieuwe op:
+
+```bash
+mv ~/backup-gastenboek ~/backup-gastenboek-1
+scp -r sam@gastenboek.voorbeeld.nl:backup ~/backup-gastenboek
+```
+
+Nu staan er twee mappen met elk `data`, `.env` en `traefik`. Op de server gaat het goed, als je `~/backup` de vorige keer weggooide: `mkdir ~/backup` maakt dan een lege map, en `docker compose cp` zet `data` erin.
 
 </details>

@@ -21,27 +21,21 @@ Na een nieuwe versie zegt `docker compose ps` `Up`. Nu laat je Docker ook nakijk
       start_interval: 2s
 ```
 
-`test` is het commando dat Docker in de container draait: een regel Python die je homepage opvraagt. Geeft die een fout of geen antwoord, dan is de test mislukt. In het image staat geen `curl`, maar wel Python. `interval` is hoe vaak Docker kijkt, en in de eerste dertig seconden (`start_period`) kijkt hij elke twee seconden (`start_interval`).
+`test` is het commando dat Docker in de container draait: een regel Python die je homepage opvraagt. Geeft die een fout of geen antwoord, dan is de test mislukt. In het image staat geen `curl`, maar wel Python. `interval` is hoe vaak Docker kijkt, en in de eerste dertig seconden (`start_period`) kijkt hij elke twee seconden (`start_interval`), tot de eerste test lukt.
 
 ### De nieuwe versie op de server
 
-Commit en push, en zet de nieuwe versie op de server met de twee stappen. Nu staat er meer bij de status:
+Commit en push, en zet de nieuwe versie op de server met de twee stappen. Kijk dan met `docker compose ps` in de kolom `STATUS`, tussen `CREATED` en `PORTS`. Daar staat nu meer:
 
 ```text
-NAME                      STATUS
-gastenboek-gastenboek-1   Up 4 seconds (healthy)
+Up 4 seconds (healthy)
 ```
 
 `healthy` betekent: de laatste test lukte. Traefik let erop: een container die nog niet gezond is, krijgt geen bezoekers. Vlak na een nieuwe versie geeft je site daarom twee of drie seconden `404 page not found`, tot de eerste test lukt. In het logboek zie je de test ook, elke dertig seconden een `GET /` van `127.0.0.1`.
 
 <Gelukt>
 
-Direct na `docker compose up -d` staat er `(health: starting)` bij je site, en na een paar seconden:
-
-```text
-NAME                      STATUS
-gastenboek-gastenboek-1   Up 4 seconds (healthy)
-```
+In de kolom `STATUS` van `docker compose ps` staat direct na `docker compose up -d` `(health: starting)` achter `Up`, en na een paar seconden `(healthy)`.
 
 </Gelukt>
 
@@ -74,13 +68,35 @@ Krijg je een traceback met `HTTP Error 500`, kijk dan in `docker compose logs` w
 
 ## Opdrachten
 
-### Opdracht 1: Run - Gezond na een nieuwe versie
+### Opdracht 1: Investigate - Wat Docker bijhoudt
 
-Zet de healthcheck in je `compose.yaml`, verander een tekst op je homepage, commit en push, en zet de nieuwe versie op je server. Kijk direct na `docker compose up` een paar keer met `docker compose ps`.
+Docker onthoudt de laatste uitslagen van de test. Bekijk ze op de server, in de map van je project:
+
+```bash
+cd ~/gastenboek
+docker inspect --format '{{json .State.Health}}' $(docker compose ps -q gastenboek) | python3 -m json.tool
+```
+
+`docker compose ps -q gastenboek` geeft de id van de container, ook als je map anders heet.
+
+Hoeveel tests staan erin, hoeveel tijd zit er tussen twee tests, en wat betekenen `ExitCode` en `FailingStreak`?
 
 <details>
 <summary>Antwoord</summary>
 
-Op je laptop: `git add`, `git commit` en `git push`. Op de server de twee stappen van boven. Eerst staat er `(health: starting)`, na een paar seconden `(healthy)`. Daarna zie je de nieuwe tekst, met de oude berichten eronder.
+```text
+{
+    "Status": "healthy",
+    "FailingStreak": 0,
+    "Log": [
+        {
+            "Start": "2026-12-07T14:00:55.132533986Z",
+            "End": "2026-12-07T14:00:55.437466403Z",
+            "ExitCode": 0,
+            "Output": ""
+        },
+```
+
+Onder `Log` staan hoogstens de laatste vijf tests, dertig seconden na elkaar: dat is `interval`. Vlak na een start test Docker om de twee seconden (`start_interval`), maar alleen tot de eerste test lukt. Dan is de container `healthy`, en komt de volgende pas na dertig seconden. `ExitCode` 0 betekent dat de regel Python zonder fout klaar was. Bij een mislukte test is hij 1, en staat de fout van Python in `Output`. `FailingStreak` telt hoeveel tests na elkaar mislukten. Mislukken er drie na elkaar, dan maakt Docker de container `unhealthy`.
 
 </details>

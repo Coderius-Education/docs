@@ -9,9 +9,23 @@ description: Ubuntu installeert beveiligingsupdates zelf, elke dag. Je kijkt na 
 
 ## Beveiligingsupdates
 
+### Vanzelf, elke dag
+
+Elke week worden er gaten in programma's gevonden en gedicht. Ubuntu kan de beveiligingsupdates zelf installeren, elke dag. Soms is daarna een herstart nodig, bijvoorbeeld na een update van de kern van Linux. Dan staat er een bestand:
+
+```bash
+cat /var/run/reboot-required
+```
+
+```text
+*** System restart required ***
+```
+
+Herstart dan met `sudo reboot`. Docker, dat je in de volgende stap installeert, start daarna vanzelf, en je site ook, door `restart: unless-stopped` uit [les 21](site:fullstack/docs/online/docker/compose). Zegt `cat` `No such file or directory`, dan is het bestand er niet, en is er geen herstart nodig.
+
 ### Staan ze aan?
 
-Elke week worden er gaten in programma's gevonden en gedicht. Ubuntu kan de beveiligingsupdates zelf installeren, elke dag. Op een server staat dat meestal al aan:
+Op een server staan de updates meestal al aan. Kijk het na:
 
 ```bash
 cat /etc/apt/apt.conf.d/20auto-upgrades
@@ -22,30 +36,11 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 ```
 
-Staat er twee keer `"1"`, dan is het goed. Kijk niet naar `systemctl status unattended-upgrades`: die dienst draait altijd, ook als de updates uitstaan. Bestaat het bestand niet, of staat er een `"0"`, kijk dan bij Er gaat iets mis.
-
-### Als een herstart nodig is
-
-Soms is een herstart nodig, bijvoorbeeld na een update van de kern van Linux. Dan staat er een bestand:
-
-```bash
-cat /var/run/reboot-required
-```
-
-```text
-*** System restart required ***
-```
-
-Herstart dan met `sudo reboot`. Docker, dat je in de volgende stap installeert, start daarna vanzelf, en je site ook, door `restart: unless-stopped` uit [les 21](site:fullstack/docs/online/docker/compose).
+Staat er twee keer `"1"`, dan staan ze aan. Kijk niet naar `systemctl status unattended-upgrades`: die dienst draait altijd, ook als de updates uitstaan. Bestaat het bestand niet, of staat er een `"0"`, kijk dan bij Er gaat iets mis.
 
 <Gelukt>
 
-`cat /etc/apt/apt.conf.d/20auto-upgrades` toont twee regels die eindigen op `"1"`:
-
-```text
-APT::Periodic::Update-Package-Lists "1";
-APT::Periodic::Unattended-Upgrade "1";
-```
+`cat /etc/apt/apt.conf.d/20auto-upgrades` toont twee regels die eindigen op `"1"`, zoals hierboven.
 
 </Gelukt>
 
@@ -77,3 +72,5 @@ sudo apt update
 sudo apt install unattended-upgrades
 sudo dpkg-reconfigure -plow unattended-upgrades
 ```
+
+`dpkg-reconfigure` vraagt of Ubuntu de updates vanzelf mag downloaden en installeren. Kies **Yes**.

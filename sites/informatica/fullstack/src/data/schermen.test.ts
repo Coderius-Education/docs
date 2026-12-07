@@ -194,6 +194,23 @@ describe('wat een doorloop als leerling vond', () => {
     expect(fout).toEqual([]);
   });
 
+  it('een scherm eindigt niet met een zin die het volgende scherm inleidt', () => {
+    // "Een goede repository voor een site bevat:" stond onder aan een stap, en
+    // de tabel waar hij naar wees op de stap erna. Op de lange pagina stond
+    // het eronder; in tabbladen klikt de leerling eerst op Volgende. Vijf
+    // schermen eindigden zo, in Online zetten en Veiligheid (doorloop van
+    // december 2026). Zet de zin onder de kop van de stap die hij inleidt.
+    const fout = lessen.flatMap((les) =>
+      les.schermen
+        .filter((s) => {
+          const laatste = s.blokken.filter((b) => b.tekst.trim()).at(-1);
+          return laatste?.soort === 'tekst' && /:\s*$/.test(laatste.tekst);
+        })
+        .map((s) => `${s.les} | ${s.naam}`),
+    );
+    expect(fout).toEqual([]);
+  });
+
   it('een scherm dat een stap van <VerzoekCyclus> noemt, toont het diagram of noemt de titel', () => {
     // "Stap 3 is het hele verschil", "Vergelijk stap 5 en 6": op de lange
     // pagina stond het diagram erboven, in tabbladen een scherm terug. Een
