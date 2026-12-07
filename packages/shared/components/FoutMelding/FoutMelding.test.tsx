@@ -66,10 +66,44 @@ describe('de melding boven een oefenveld', () => {
     ]);
   });
 
+  // In web is de soort de naam van wat de pagina van de leerling gooide. Een
+  // naam die elk object al heeft ("constructor"), gaf een functie als adres.
+  it('een soort die geen sleutel van de lijst is, linkt naar de algemene lijst', () => {
+    for (const soort of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      const { container } = render(
+        <FoutMelding fout={{ tekst: `${soort}: x`, soort, regel: 1 }} uitleg={UITLEG} />,
+      );
+      expect(links(container)).toEqual([
+        ['Fouten die vaak voorkomen', '/hulp#foutmeldingen', '_blank'],
+        ['Zo los je zelf een fout op', '/hulp#zelf-oplossen', '_blank'],
+      ]);
+      cleanup();
+    }
+  });
+
   it('zonder regel zegt hij alleen de fout', () => {
     const fout = { tekst: 'KeyboardInterrupt', soort: 'KeyboardInterrupt', regel: null };
     const { container } = render(<FoutMelding fout={fout} uitleg={UITLEG} />);
     expect(container.textContent).toContain('Er ging iets mis: KeyboardInterrupt');
+  });
+
+  // Het oefenveld van web heeft meer bestanden: regel 3 zegt daar niets
+  // zonder het bestand erbij.
+  it('noemt het bestand bij de regel, in een veld met meer bestanden', () => {
+    const fout = { tekst: 'TypeError: x is not a function', soort: 'TypeError', regel: 3 };
+    const { container, rerender } = render(
+      <FoutMelding fout={{ ...fout, bestand: 'script.js' }} uitleg={UITLEG} />,
+    );
+    expect(container.querySelector('p')?.textContent).toContain(
+      'Fout op regel 3 van script.js: TypeError: x is not a function',
+    );
+    // Alleen het bestand bekend (een accolade vergeten: de browser wijst naar
+    // het eind van het bestand): dan het bestand zonder regel.
+    rerender(<FoutMelding fout={{ ...fout, regel: null, bestand: 'script.js' }} uitleg={UITLEG} />);
+    expect(container.querySelector('p')?.textContent).toContain('Fout in script.js: TypeError');
+    // Zonder bestand zoals in python: alleen de regel.
+    rerender(<FoutMelding fout={fout} uitleg={UITLEG} />);
+    expect(container.querySelector('p')?.textContent).toContain('Fout op regel 3: TypeError');
   });
 
   it('komt in beeld bij een fout, en opnieuw bij een andere fout', () => {

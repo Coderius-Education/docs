@@ -10,6 +10,13 @@
 
 /* Code en voorbeeld naast elkaar; de onderzoeksvragen staan erboven, over de
    volle breedte. */
+/* De melding bij een fout (FoutMelding), boven de code en het voorbeeld. Hij
+   krimpt niet mee met het veld: op Groter is het veld een kolom van vaste
+   hoogte. */
+.fout {
+  flex: none;
+}
+
 .werkvlak {
   display: flex;
   flex-direction: row;

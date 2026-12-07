@@ -64,7 +64,9 @@ export default createConfig({
     },
     footer: {
       style: 'dark',
-      links: [],
+      // De pagina waar de melding bij een fout naar linkt. Niet in de navbar:
+      // met een zevende item breekt die al af vanaf 1240 pixels breed.
+      links: [{ label: 'Er gaat iets mis', to: '/hulp' }],
     },
   },
 });

@@ -1,3 +1,4 @@
+import FoutMelding, { type Fout } from '@coderius/shared/components/FoutMelding';
 import { useInLesTab } from '@coderius/shared/components/LesTabs';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
 import { hulpBreedte, useLesHulp } from '@coderius/shared/components/LesTabs/paneel';
@@ -14,15 +15,17 @@ import React, {
   useMemo,
   useRef,
 } from 'react';
+import { FOUT_UITLEG } from '../../data/foutuitleg';
 import styles from './CodeEditor.module.css';
 import { PreviewPane } from './PreviewPane';
-import { buildDoc } from './buildDoc';
+import { type Plek, bouwDoc, buildDoc } from './buildDoc';
+import { foutVan } from './fout';
 import { heeftJavaScript } from './heeftJs';
 import { VoorbeeldNavigatie } from './navigatie';
 import { type OnderzoekVraag, stukken } from './onderzoek';
 import { type Opdracht, opdrachtBoven } from './opdracht';
 import { type Code, opslag as veldOpslag } from './opslag';
-import { meetRuimte, pasHoogte } from './pasHoogte';
+import { MIN_HOOGTE, meetRuimte, pasHoogte } from './pasHoogte';
 import { useDebounce } from './useDebounce';
 import { kanVolledigScherm, schermStand } from './volledigScherm';
 
@@ -50,6 +53,14 @@ function zetScrollSlot(aan: boolean): void {
   scrollSloten = Math.max(0, scrollSloten - 1);
   if (scrollSloten === 0) document.body.style.overflow = overflowVoorSlot;
 }
+
+/**
+ * Lager wordt een veld met een melding erboven niet: de balk met de
+ * bestanden en een regel of vijf code. Zonder melding is de ondergrens
+ * MIN_HOOGTE; met de melding erbij stond een veld op die ondergrens onder de
+ * rand van het scherm.
+ */
+export const MIN_MET_MELDING = 170;
 
 // Vanaf deze breedte staan code en voorbeeld naast elkaar; smaller staan ze
 // onder elkaar (zie de media query in CodeEditor.module.css).
@@ -117,6 +128,17 @@ function CodeEditorInner({
     livePreview ? buildDoc(initialHtml, initialCss, initialJs, veldId) : '',
   );
   const [consoleLogs, setConsoleLogs] = useState<{ level: string; text: string }[]>([]);
+  // De eerste fout sinds de pagina in het voorbeeld laadde, voor de melding
+  // boven het veld (FoutMelding): de soort, de regel in het bestand van de
+  // leerling en links naar de uitleg. Alleen in een veld met een Run-knop:
+  // daar draait de code als de leerling dat vraagt. In een veld dat meeloopt
+  // met het typen is halve code telkens een fout, en sprong de melding (en de
+  // editor eronder) op en neer; daar staat de fout alleen in de console.
+  const [fout, setFout] = useState<Fout | null>(null);
+  const meldingRef = useRef<HTMLDivElement | null>(null);
+  // Bij een regel van het document in het voorbeeld de regel in een bestand
+  // van de leerling (bouwDoc); hoort bij de srcDoc die Run zette.
+  const plekRef = useRef<(docRegel: number) => Plek | null>(() => null);
   const [previewInhoud, setPreviewInhoud] = useState<number | null>(null);
   // Het oefenveld staat in de contentkolom van Docusaurus, en die is
   // begrensd: op een laptop van 1440px is de editor ~490px en het voorbeeld
@@ -149,6 +171,7 @@ function CodeEditorInner({
   const gestapeld = stacked && !naastElkaar;
   const [passend, setPassend] = useState<number | null>(null);
   const [veldBreedte, setVeldBreedte] = useState<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: bij een andere fout opnieuw meten; het effect leest de melding uit zijn ref
   useLayoutEffect(() => {
     const werkvlak = werkvlakRef.current;
     const paneel = werkvlak?.closest<HTMLElement>('[data-les-tab]');
@@ -158,7 +181,12 @@ function CodeEditorInner({
     const meet = () => {
       if (werkvlak.clientWidth > 0) setVeldBreedte(werkvlak.clientWidth);
       const ruimte = meetRuimte(werkvlak, paneel, Number.parseInt(height, 10));
-      if (ruimte) setPassend(pasHoogte(ruimte));
+      // De melding bij een fout staat boven het werkvlak en gaat zo vanzelf
+      // van de ruimte af. Een veld op zijn ondergrens geeft dan verder mee.
+      const melding = meldingRef.current?.offsetHeight ?? 0;
+      if (ruimte) {
+        setPassend(pasHoogte(ruimte, Math.max(MIN_MET_MELDING, MIN_HOOGTE - melding)));
+      }
     };
     meet();
     // Het paneel verandert van maat als het tabblad opengaat, als een ander
@@ -170,7 +198,9 @@ function CodeEditorInner({
       kijker.disconnect();
       window.removeEventListener('resize', meet);
     };
-  }, [naastElkaar, groot, height]);
+    // Ook bij een andere fout: de melding kan een regel hoger of lager zijn,
+    // en het veld meet dan voordat de browser tekent.
+  }, [naastElkaar, groot, height, fout]);
   const hoogte = naastElkaar && passend !== null ? `${passend}px` : height;
   // Met de tip of het antwoord open krijgt die kolom de breedte die zijn
   // langste regel code nodig heeft, minstens de veertig procent van het
@@ -213,6 +243,8 @@ function CodeEditorInner({
   }, [srcDoc]);
   const herlaadEigenPagina = useCallback(() => {
     setWeg(false);
+    // De pagina begint opnieuw: een fout van de vorige keer geldt niet meer.
+    setFout(null);
     setVersie((n) => n + 1);
   }, []);
 
@@ -245,7 +277,9 @@ function CodeEditorInner({
   const handleRun = useCallback(() => {
     setWeergave('uitvoer');
     setConsoleLogs([]);
-    setSrcDoc(buildDoc(html, css, js, veldId));
+    const gebouwd = bouwDoc(html, css, js, veldId);
+    plekRef.current = gebouwd.plek;
+    setSrcDoc(gebouwd.doc);
     // Ongewijzigde code geeft dezelfde srcDoc, en dan laadde het voorbeeld
     // niet opnieuw: na drie klikken bleef de teller van variabelen na Run op
     // 3 staan, terwijl de les "weer op 0" belooft. Run begint altijd opnieuw.
@@ -364,6 +398,16 @@ function CodeEditorInner({
         // een console.log typt, moet het resultaat niet hoeven zoeken.
         setConsoleOpen(true);
         setConsoleLogs((prev) => [...prev, { level: e.data.level, text: e.data.text }]);
+      } else if (e.data.type === 'fout') {
+        // Alleen van het voorbeeld dat er nu staat. Run vervangt de iframe;
+        // een fout die de vorige pagina nog net verstuurde (een timer die
+        // elke tik vastloopt), kwam anders ná Run boven de nieuwe code te
+        // staan, met zijn regel geteld in het nieuwe document.
+        if (e.source !== iframeRef.current?.contentWindow) return;
+        // De eerste fout blijft staan: een fout bij het laden (een haakje
+        // vergeten) geeft daarna bij elke klik een volgende, en die eerste is
+        // de oorzaak. De console eronder toont ze allemaal.
+        if (!livePreview) setFout((eerste) => eerste ?? foutVan(e.data, plekRef.current));
       } else if (e.data.type === 'height' && typeof e.data.height === 'number') {
         setPreviewInhoud(e.data.height);
       } else if (e.data.type === 'escape') {
@@ -375,7 +419,7 @@ function CodeEditorInner({
     }
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
-  }, [navigatie, veldId]);
+  }, [navigatie, veldId, livePreview]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: consoleLogs triggert bewust een her-scroll bij nieuwe regels; de body zelf leest alleen de ref.
   useEffect(() => {
@@ -428,6 +472,7 @@ function CodeEditorInner({
     >
       {opdracht && <OpdrachtBalk opdracht={opdracht} />}
       {onderzoek && onderzoek.length > 0 && <Onderzoek vragen={onderzoek} />}
+      <FoutMelding fout={fout} uitleg={FOUT_UITLEG} vakRef={meldingRef} className={styles.fout} />
       <div className={styles.werkvlak} ref={werkvlakRef}>
         <div className={styles.editorSide} style={{ height: gestapeld ? 'auto' : hoogte }}>
           <div className={styles.tabBar}>
