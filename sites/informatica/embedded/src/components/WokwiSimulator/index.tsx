@@ -1,4 +1,4 @@
-import { useInLesTab } from '@coderius/shared/components/LesTabs';
+import { useInLesTab } from '@coderius/shared/components/LesTabs/paneel';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import React, { useEffect, useRef, useState } from 'react';
 import { beschrijving } from './beschrijving';
@@ -18,8 +18,15 @@ interface WokwiSimulatorProps {
 // boven de les. Op het scherm met de code bleef er voor de simulator te
 // weinig ruimte over: in Externe LED stond hij na de klik voor de helft
 // onder de rand. De kaart van 250 pixels maakte zeven schermen te lang.
+//
+// Sluiten verbergt het venster; de simulator zelf blijft staan tot de
+// leerling de pagina verlaat, net als buiten een tabblad. Eerst haalde
+// sluiten de iframe weg, en was het circuit dat de leerling in Wokwi had
+// gebouwd bij het opnieuw openen een leeg project. Sluiten moest hij wel:
+// het venster dekt de opdracht en de tip af (WokwiSimulator.test.tsx).
 function WokwiSimulatorInner({ projectUrl, height = 500, title }: WokwiSimulatorProps) {
   const [isLoaded, setIsLoaded] = useState(false);
+  // Of de simulator gestart is: vanaf dan staat de iframe in de pagina.
   const [showSimulator, setShowSimulator] = useState(false);
   const inTab = useInLesTab();
   const venster = useRef<HTMLDialogElement>(null);
@@ -80,12 +87,7 @@ function WokwiSimulatorInner({ projectUrl, height = 500, title }: WokwiSimulator
     return (
       <>
         {kaart}
-        <dialog
-          ref={venster}
-          className={styles.venster}
-          aria-label={naam}
-          onClose={() => setShowSimulator(false)}
-        >
+        <dialog ref={venster} className={styles.venster} aria-label={naam}>
           <div className={styles.header}>
             <span>{naam}</span>
             <button type="button" className={styles.sluit} onClick={() => venster.current?.close()}>

@@ -195,3 +195,8 @@
   font-size: 0.9rem;
   cursor: pointer;
 }
+
+/* Met het venster open scrolt de les erachter niet mee met het wiel. */
+:global(html):has(.venster[open]) {
+  overflow: hidden;
+}
