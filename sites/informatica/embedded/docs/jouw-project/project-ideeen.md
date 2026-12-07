@@ -4,9 +4,9 @@ sidebar_position: 2
 
 # Projectideeën
 
-Hieronder staan vier projecten, van makkelijk naar uitdagend. Bij elk staan stappen en een tip, maar geen volledige oplossing — die bedenk je zelf. Gebruik de [cheatsheet](site:embedded/cheatsheet) als naslag.
+Vier projecten, van makkelijk naar uitdagend: elk tabblad is er een. Bij elk staan stappen en een tip, maar geen volledige oplossing: die bedenk je zelf. Gebruik de [cheatsheet](site:embedded/cheatsheet) als naslag.
 
-## Idee 1: Reactiespel
+## Reactiespel
 
 Een LED gaat na een willekeurige tijd aan. Wie het snelst op de knop drukt, wint. Print de reactietijd in milliseconden.
 
@@ -23,9 +23,9 @@ Gebruik `millis()` om de tijd vast te leggen op het moment dat de LED aangaat en
 
 **Mogelijke uitbreidingen:** meerdere rondes met een gemiddelde, een tweede knop voor twee spelers, een "te vroeg."-melding.
 
-## Idee 2: Thermometer met waarschuwing
+## Thermometer
 
-Lees een temperatuursensor uit en laat een groene LED branden als het goed is, en een rode als het te warm wordt.
+Maak een thermometer met waarschuwing. Lees een temperatuursensor uit en laat een groene LED branden als het goed is, en een rode als het te warm wordt.
 
 1. Lees de sensor uit (analoog of via I2C met een library).
 2. Vergelijk met een grenswaarde in een `if`.
@@ -40,7 +40,7 @@ Begin met een potmeter in plaats van een echte sensor om je `if`-logica te teste
 
 **Mogelijke uitbreidingen:** de temperatuur op de seriële monitor, een zoemer bij alarm, de grenswaarde instelbaar met een knop.
 
-## Idee 3: Parkeersensor (STM32)
+## Parkeersensor op STM32
 
 Bouw de parkeersensor uit [6.2](site:embedded/docs/timing-sensoren/een-sensor-uitlezen) na op de STM32, en gebruik de extra mogelijkheden van het bord.
 
@@ -57,9 +57,9 @@ Houd het meten in je `while`-lus, maar laat het knipperen lopen via een **hardwa
 
 **Mogelijke uitbreidingen:** een zoemer met PWM-toonhoogte, meerdere sensoren, een schermpje via I2C.
 
-## Idee 4: Mini-weerstation (STM32 + interfaces)
+## Weerstation op STM32
 
-Combineer een sensor (I2C) met een schermpje (I2C of SPI) tot een klein weerstation.
+Combineer op de STM32 een sensor (I2C) met een schermpje (I2C of SPI) tot een klein weerstation.
 
 1. Lees de sensor uit via I2C (gebruik de I2C-scanner om het adres te vinden).
 2. Toon de waarde op een OLED-schermpje.

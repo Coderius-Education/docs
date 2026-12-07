@@ -4,11 +4,9 @@ sidebar_position: 1
 
 # 9.1 GPIO als uitgang
 
-**GPIO** staat voor *General Purpose Input/Output*: de gewone in- en uitgangspinnen. Je kent de HAL-blink al; nu sluit je je eigen LED aan en stuur je hem gericht aan.
+**GPIO** (*General Purpose Input/Output*) zijn de gewone in- en uitgangspinnen. Sluit een LED met een weerstand van 220 Ω aan tussen `PB0` en `GND`: op **3,3 V** is dat prima.
 
 ## Een externe LED met HAL
-
-Sluit een LED met weerstand aan tussen `PB0` en `GND`. Onthoud: de STM32 werkt op **3,3 V**, dus een weerstand van 220 Ω is prima.
 
 ```c
 #include "stm32f1xx_hal.h"
@@ -48,7 +46,7 @@ HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
 
 `GPIO_PIN_SET` maakt de pin hoog (3,3 V), `GPIO_PIN_RESET` maakt hem laag. Op een externe LED is `SET` gewoon "aan", zoals je verwacht. Alleen de ingebouwde LED op `PC13` is omgekeerd bedraad.
 
-## Pin-namen kiezen
+#### Pin-namen kiezen
 
 Bijna elke pin kan uitgang zijn. Veelgebruikte vrije pinnen op de Blue Pill zijn `PB0`, `PB1`, `PB5`, `PB6` en de meeste `PA`-pinnen. Een paar pinnen hebben een speciale taak (bijvoorbeeld de SWD-debugpinnen `PA13` en `PA14`); die laat je met rust.
 

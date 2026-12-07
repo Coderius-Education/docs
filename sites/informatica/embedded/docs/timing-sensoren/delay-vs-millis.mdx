@@ -8,7 +8,7 @@ import WokwiSimulator from '@site/src/components/WokwiSimulator';
 
 `delay()` is makkelijk, maar het heeft een groot nadeel: tijdens een `delay()` doet de Arduino **helemaal niets anders**. Hij staat stil te wachten. Wil je twee dingen tegelijk — bijvoorbeeld een LED laten knipperen én een knop blijven uitlezen — dan zit `delay()` je in de weg.
 
-## Het probleem
+## Voorspel eerst
 
 Bekijk deze sketch. De LED knippert, maar wat gebeurt er met de knop?
 
@@ -31,7 +31,7 @@ Tijdens elke `delay(1000)` reageert de Arduino nergens op. Druk je in die second
 
 ## De oplossing: millis
 
-`millis()` geeft het aantal milliseconden sinds het bord aanging. In plaats van te **wachten**, kijk je telkens: "is er al genoeg tijd voorbij?" Zo blijft `loop()` doordraaien.
+In plaats van te **wachten**, kijk je telkens: is er al genoeg tijd voorbij? Probeer het in de simulator:
 
 ```cpp
 unsigned long vorige = 0;
@@ -48,11 +48,17 @@ void loop() {
     ledAan = !ledAan;
     digitalWrite(13, ledAan);
   }
-  // hier kun je nu óók een knop uitlezen, zonder te wachten
 }
 ```
 
+<WokwiSimulator
+  projectUrl="https://wokwi.com/projects/new/arduino-uno"
+  title="Simuleer: knipperen zonder delay"
+/>
+
 ## Hoe werkt dit?
+
+`millis()` geeft het aantal milliseconden sinds het bord aanging. De kern van het programma:
 
 ```cpp
 if (millis() - vorige >= interval) {
@@ -61,18 +67,11 @@ if (millis() - vorige >= interval) {
 }
 ```
 
-`millis() - vorige` is hoeveel tijd er voorbij is sinds de vorige keer. Is dat meer dan `interval` (1000 ms)? Dan is het tijd: we onthouden het nieuwe moment in `vorige` en wisselen de LED. Tussendoor loopt `loop()` gewoon door, zodat je andere dingen kunt blijven doen.
+`millis() - vorige` is hoeveel tijd er voorbij is sinds de vorige keer. Is dat meer dan `interval` (1000 ms)? Dan is het tijd: de code onthoudt het nieuwe moment in `vorige` en wisselt de LED. Tussendoor loopt `loop()` door, dus in elke ronde kun je ook een knop uitlezen, zonder te wachten.
 
 :::note
 `unsigned long` is een getaltype dat heel grote getallen aankan. Dat is nodig, want `millis()` telt door tot in de miljoenen.
 :::
-
-Probeer de code van De oplossing in de simulator:
-
-<WokwiSimulator
-  projectUrl="https://wokwi.com/projects/new/arduino-uno"
-  title="Simuleer: knipperen zonder delay"
-/>
 
 ## Opdracht 6.1.a: Knipperen én tellen
 

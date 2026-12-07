@@ -6,13 +6,13 @@ sidebar_position: 3
 
 Je kunt deze cursus op twee manieren doen: volledig in de **simulator**, of met **echte hardware**. Het mooiste is een combinatie: eerst proberen in de browser, daarna echt bouwen.
 
-## Optie 1: alleen de simulator
+## Alleen de simulator
 
 Je hebt alleen een browser nodig. Bij bijna elke les staat een knop **Start Simulator** waarmee je het circuit en de code direct uitvoert. Je ziet de LED echt knipperen, je kunt op virtuele knoppen klikken en de seriële monitor lezen.
 
 De simulator die we gebruiken heet **Wokwi**. Je hoeft niets te installeren.
 
-## Optie 2: echte hardware
+## Echte hardware
 
 Wil je echt solderen en draadjes prikken? Dan heb je voor het Arduino-deel dit nodig:
 
@@ -27,5 +27,3 @@ Voor het STM32-deel komt daar later een **STM32 "Blue Pill"** bij, en een progra
 :::tip
 Begin gerust met alleen de simulator. Alles wat je daar leert, werkt op echte hardware precies hetzelfde. Je kunt op elk moment overstappen.
 :::
-
-Klaar om te beginnen? Ga naar [2.1 De Arduino IDE installeren](site:embedded/docs/arduino-ide/installeren).

@@ -6,11 +6,13 @@ sidebar_position: 3
 
 Bij de Arduino was uploaden makkelijk: kabel erin, knop indrukken, klaar. Bij de Blue Pill zijn er meerdere manieren, want het bord heeft niet standaard een USB-programmer aan boord. Je kiest er één.
 
+Twijfel je welke? Koop dan een goedkope **ST-Link**. Het scheelt veel frustratie, en je kunt er ook mee **debuggen** (stap voor stap door je code lopen), iets wat de Arduino IDE niet kan.
+
 ## Met een ST-Link
 
 ### Aansluiten
 
-Een **ST-Link** is een klein USB-stickje dat je tussen je computer en de Blue Pill zet. Het is de betrouwbaarste en meest gebruikte manier. Je verbindt vier draadjes tussen de ST-Link en het bord:
+Een ST-Link is een klein USB-stickje dat je tussen je computer en de Blue Pill zet. Het is de betrouwbaarste en meest gebruikte manier. Je verbindt vier draadjes tussen de ST-Link en het bord:
 
 | ST-Link | Blue Pill |
 |:---:|:---:|
@@ -27,11 +29,7 @@ In je `platformio.ini` zet je:
 upload_protocol = stlink
 ```
 
-Daarna werkt **Upload** in PlatformIO precies zoals bij de Arduino.
-
-:::tip
-Twijfel je? Koop een goedkope ST-Link erbij. Het scheelt veel frustratie, en je kunt er ook mee **debuggen** (stap voor stap door je code lopen), iets wat de Arduino IDE niet kan.
-:::
+Daarna werkt **Upload** in PlatformIO precies zoals bij de Arduino. Lukt het uploaden niet, kijk dan bij [Upload mislukt](site:embedded/docs/er-gaat-iets-mis/upload-mislukt).
 
 ## Zonder ST-Link
 
@@ -57,4 +55,4 @@ Sommige Blue Pills kun je rechtstreeks via de USB-poort programmeren met **DFU**
 
 </details>
 
-Lukt het uploaden niet, kijk dan bij [Upload mislukt](site:embedded/docs/er-gaat-iets-mis/upload-mislukt). In de volgende les zet je je eerste echte programma op de Blue Pill.
+Lukt het uploaden niet, kijk dan bij [Upload mislukt](site:embedded/docs/er-gaat-iets-mis/upload-mislukt).

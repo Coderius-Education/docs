@@ -29,7 +29,7 @@ Waarom die stap? Omdat je dan precies ziet en bepaalt wat de chip doet: welke kl
 
 Het is even wennen — HAL is wat uitgebreider dan `digitalWrite()` — maar elke stap is logisch, en je doet het stap voor stap.
 
-## Wat verandert er?
+#### Wat verandert er?
 
 Een paar dingen zijn anders dan bij de Arduino, en daar gaan de volgende hoofdstukken over:
 
@@ -37,5 +37,3 @@ Een paar dingen zijn anders dan bij de Arduino, en daar gaan de volgende hoofdst
 - **Pin-namen.** De STM32 werkt met poorten en pinnen: `GPIOC` met `GPIO_PIN_13` in plaats van `13`.
 - **Spanning.** De STM32 werkt op **3,3 volt**, niet 5 volt. Sluit er geen 5V-signalen zomaar op aan.
 - **Uploaden.** Je hebt meestal een aparte programmer nodig (een ST-Link). Daarover gaat les 8.3.
-
-In de volgende les bekijk je het bord zelf: de Blue Pill.

@@ -6,7 +6,7 @@ import WokwiSimulator from '@site/src/components/WokwiSimulator';
 
 # 4.3 Opdracht: potmeter dimt de LED
 
-### Wat je maakt
+## Wat je maakt
 
 Nu combineer je een analoge **ingang** (de potmeter) met een analoge **uitgang** (PWM). Je draait aan de knop en de LED wordt feller of zwakker.
 
@@ -15,7 +15,7 @@ Nu combineer je een analoge **ingang** (de potmeter) met een analoge **uitgang**
   title="Simuleer: potmeter dimt de LED"
 />
 
-## Het schaalprobleem
+#### Het schaalprobleem
 
 `analogRead()` geeft 0–1023, maar `analogWrite()` wil 0–255. Die getallen passen niet op elkaar. Gelukkig bestaat er een functie die een getal van het ene bereik naar het andere omrekent: **`map()`**.
 

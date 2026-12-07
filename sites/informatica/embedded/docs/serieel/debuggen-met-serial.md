@@ -35,7 +35,7 @@ Zoek je een fout, ga dan stap voor stap te werk:
 Begin altijd met de vraag: "haalt de code deze regel wel?" Heel vaak draait een stuk code helemaal niet, bijvoorbeeld omdat een `if` nooit waar wordt.
 :::
 
-## Veelgemaakte fouten
+#### Veelgemaakte fouten
 
 Twee klassiekers waar bijna iedereen tegenaan loopt:
 

@@ -42,11 +42,11 @@ Zet `pinMode()` in `setup()`, niet in `loop()`. Het hoeft maar één keer, en in
 
 ## Controlevraag
 
+Waarom staat `digitalWrite` in `loop()` en niet in `setup()`?
+
 <details>
-<summary>Waarom staat <code>digitalWrite</code> in <code>loop()</code> en niet in <code>setup()</code>?</summary>
+<summary>Antwoord</summary>
 
 Omdat het zich moet herhalen. Zou je het in `setup()` zetten, dan ging de LED één keer aan en uit en daarna nooit meer — `setup()` draait immers maar één keer.
 
 </details>
-
-Nu je weet hoe de twee blokken werken, ga je de blink zelf aanpassen in [2.4 Blink aanpassen](site:embedded/docs/arduino-ide/blink-aanpassen).

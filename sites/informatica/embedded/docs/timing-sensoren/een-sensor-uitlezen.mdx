@@ -12,7 +12,7 @@ Je kunt nu LED's aansturen, knoppen lezen en analoge waarden meten. Tijd voor ee
 
 De sensor stuurt een korte geluidspuls en meet hoe lang het duurt voor de echo terugkomt. Hoe verder het object, hoe langer de echo onderweg is. Uit die tijd reken je de afstand uit.
 
-De sensor heeft vier pinnen: `VCC` (naar 5V), `GND`, `TRIG` (puls versturen) en `ECHO` (echo ontvangen).
+De sensor heeft vier pinnen: `VCC` (naar 5V), `GND`, `TRIG` (puls versturen) en `ECHO` (echo ontvangen). In de simulator sleep je een **HC-SR04** naar het bord en sluit je `TRIG` op pin 9 en `ECHO` op pin 10 aan. Met een schuifje stel je de afstand in; de gemeten waarde zie je in de monitor.
 
 ## De code
 
@@ -47,8 +47,6 @@ void loop() {
   projectUrl="https://wokwi.com/projects/new/arduino-uno"
   title="Simuleer: afstand meten"
 />
-
-Sleep in de simulator een **HC-SR04** naar het bord en sluit `TRIG` op pin 9 en `ECHO` op pin 10 aan. In de simulator kun je de afstand met een schuifje instellen; je ziet de gemeten waarde in de monitor.
 
 ## Wat gebeurt hier?
 

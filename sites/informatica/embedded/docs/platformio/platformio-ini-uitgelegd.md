@@ -32,7 +32,7 @@ Stel je deelt je project met een klasgenoot. Die opent het, en PlatformIO leest 
 
 En belangrijker voor deze cursus: om naar een **STM32** te wisselen verander je straks alleen deze paar regels. Je code blijft hetzelfde.
 
-## Meerdere borden in één project
+#### Meerdere borden in één project
 
 Je kunt zelfs meerdere omgevingen in één bestand zetten:
 

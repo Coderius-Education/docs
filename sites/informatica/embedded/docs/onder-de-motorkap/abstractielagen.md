@@ -22,7 +22,7 @@ Een **register** is een speciaal stukje geheugen dat de hardware bestuurt. Schri
 
 `HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET)` doet uiteindelijk niets anders dan één bit in één register zetten. HAL zoekt voor jou uit welk register en welke bit dat zijn, en controleert ondertussen van alles. Met registers doe je dat zelf — directer, maar zonder vangnet.
 
-## Waarom zou je dieper gaan?
+#### Waarom zou je dieper gaan?
 
 - **Snelheid.** Direct naar een register schrijven is veel sneller dan een HAL-functie, die er extra controles omheen doet. Voor de meeste projecten maakt dat niet uit, soms wel.
 - **Begrip.** Als je één keer met registers een LED hebt laten knipperen, snap je voor altijd wat HAL en `digitalWrite()` eigenlijk doen.

@@ -72,13 +72,16 @@ describe('de naam van een tabblad of stap zegt wat erin staat', () => {
     );
   });
 
-  it('geen tabblad heet "Stap 1" of "Deel 2"', () => {
+  it('geen tabblad heet "Stap 1", "Deel 2", "Optie 1" of "Idee 3"', () => {
     // Met `stapNaam` heet `## Stap 2: Stoppen gaat voor` in de rij naar wat na
     // de dubbele punt staat; een tabblad zonder naam krijgt er een in de bron.
+    // Zonder `stapNaam` is het label het stuk vóór de dubbele punt: in embedded
+    // stond er "Idee 1 | Idee 2 | Idee 3 | Idee 4" en "Optie 1 | Optie 2", en
+    // "Reactiespel" en "alleen de simulator" stonden nergens in de rij.
     const fout = cursussen.flatMap((c) =>
       c.lessen.flatMap((les) =>
         [...new Set(les.schermen.map((s) => s.opTab))]
-          .filter((op) => /^(Stap|Deel) \d+[a-z]?$/.test(op))
+          .filter((op) => /^(Stap|Deel|Optie|Idee) \d+[a-z]?$/.test(op))
           .map((op) => `${les.naam}: ${op}`),
       ),
     );
