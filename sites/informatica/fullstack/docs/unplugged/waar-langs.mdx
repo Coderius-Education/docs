@@ -27,8 +27,9 @@ bezoeker typte, en een poort.
    80 voor `http`, of de poort die achter de naam staat. Hij vraagt eerst
    aan DNS welk adres bij de naam hoort. Staat er al een adres in plaats
    van een naam, dan slaat hij DNS over. Bij `https` kijkt hij naar het
-   certificaat dat terugkomt: is het niet van Let's Encrypt, dan
-   waarschuwt hij de bezoeker dat de verbinding niet veilig is.
+   certificaat dat terugkomt: is het niet ondertekend door een partij die
+   de browser kent, zoals Let's Encrypt, dan waarschuwt hij de bezoeker dat
+   de verbinding niet veilig is.
 2. DNS kent één regel, het A-record: `gastenboek.voorbeeld.nl` hoort bij
    `203.0.113.10`. Een andere naam kent hij niet.
 3. ufw, de firewall van `203.0.113.10`, laat 22, 80 en 443 door. Elk ander

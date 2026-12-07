@@ -21,14 +21,11 @@ docker compose exec -u root gastenboek chown -R app /app/data
 
 De `/.` achter `data` betekent: de bestanden uit de map, niet de map zelf. Anders komen ze in `/app/data/data`, waar je site niet zoekt. De databases van de server vervangen die van je laptop: wat je in WSL in je gastenboek had gezet, is daarna weg.
 
-## Weer van app
+## Op een server
 
-De laatste regel is nodig, en je ziet pas later dat hij ontbreekt. Wat `docker compose cp` in een container zet, is niet van `app`. Je site draait als `app` ([les 19](site:fullstack/docs/online/docker/niet-als-root)) en mag zulke bestanden lezen, maar niet veranderen. `exec -u root` doet één commando als `root` in de draaiende container, en `chown -R app` geeft de databases terug aan `app`.
+### Terug op de server
 
-<details>
-<summary>Op een server, of op een nieuwe server</summary>
-
-Op een server gaat het net zo. Zet de map eerst terug op de server; typ dit in WSL:
+Op een server zet je de back-up net zo terug als in WSL. Zet de map eerst terug op de server; typ dit in WSL:
 
 ```bash
 scp -r ~/backup-gastenboek sam@203.0.113.10:backup
@@ -45,9 +42,13 @@ docker compose start
 docker compose exec -u root gastenboek chown -R app /app/data
 ```
 
-Op een nieuwe server volg je eerst les 24 tot en met 33, tot je site draait, met twee verschillen. Zet de back-up op de server zodra je project er staat (na les 31). Maak de map `traefik` en `.env` niet opnieuw, maar neem ze uit de back-up: `cp -r ~/backup/traefik ~/` in plaats van de `scp` uit les 32, en `cp ~/backup/.env ~/gastenboek/` in plaats van de `echo` uit les 33. Laat je A-record naar het adres van de nieuwe server wijzen. Zet daarna de databases terug, zoals hierboven, met `chown` als laatste.
+### Op een nieuwe server
 
-</details>
+Op een nieuwe server volg je eerst les 24 tot en met 33, tot je site draait, met twee verschillen. Zet de back-up op de server zodra je project er staat (na les 31). Maak de map `traefik` en `.env` niet opnieuw, maar neem ze uit de back-up: `cp -r ~/backup/traefik ~/` in plaats van de `scp` uit les 32, en `cp ~/backup/.env ~/gastenboek/` in plaats van de `echo` uit les 33. Laat je A-record naar het adres van de nieuwe server wijzen. Zet daarna de databases terug zoals bij Terug op de server, met `chown` als laatste.
+
+## Weer van app
+
+De regel met `chown -R app` aan het eind is nodig, en je ziet pas later dat hij ontbreekt. Wat `docker compose cp` in een container zet, is niet van `app`. Je site draait als `app` ([les 19](site:fullstack/docs/online/docker/niet-als-root)) en mag zulke bestanden lezen, maar niet veranderen. `exec -u root` doet één commando als `root` in de draaiende container, en `chown -R app` geeft de databases terug aan `app`.
 
 <Gelukt>
 

@@ -740,7 +740,9 @@ describe('wat de leerling typt, werkt in een verse Ubuntu', () => {
     for (const id of lessen) {
       for (const blok of hoofdblokken(id, 'bash')) {
         for (const regel of blok.split('\n')) {
-          if (/^(mkdir( -p)? ~\/backup$|scp\b.*~\/backup(\/|\s|$))/.test(regel)) weg = false;
+          // Een scp naar `sam@…:backup` maakt ~/backup op de server opnieuw.
+          if (/^(mkdir( -p)? ~\/backup$|scp\b.*(~\/backup(\/|\s|$)|:backup$))/.test(regel))
+            weg = false;
           else if (/~\/backup(\/|\s|$)/.test(regel) && !/^rm -r ~\/backup$/.test(regel) && weg)
             fout.push(`${id}: ${regel}`);
           if (/^rm -r ~\/backup$/.test(regel)) weg = true;

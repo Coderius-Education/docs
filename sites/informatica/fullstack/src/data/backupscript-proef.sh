@@ -29,7 +29,7 @@ case "$2" in
   cp)
     doel=$4
     if [ "$NEP_CP" = faal ]; then
-      echo "no such service: gastenbok" >&2
+      echo "no container found for service \"gastenbok\"" >&2
       exit 1
     fi
     mkdir -p "$doel"

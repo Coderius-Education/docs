@@ -94,6 +94,6 @@ Hoeveel tests staan erin, hoeveel tijd zit er tussen twee tests, en wat betekene
         },
 ```
 
-Onder `Log` staan hoogstens de laatste vijf tests, dertig seconden na elkaar: dat is `interval`. `ExitCode` 0 betekent dat de regel Python zonder fout klaar was. Bij een mislukte test is hij 1, en staat de fout van Python in `Output`. `FailingStreak` telt hoeveel tests na elkaar mislukten. Mislukken er drie na elkaar, dan maakt Docker de container `unhealthy`.
+Onder `Log` staan hoogstens de laatste vijf tests, dertig seconden na elkaar: dat is `interval`. Kijk je vlak na een start, dan liggen ze twee seconden uit elkaar: dat is `start_interval`, in de eerste dertig seconden. `ExitCode` 0 betekent dat de regel Python zonder fout klaar was. Bij een mislukte test is hij 1, en staat de fout van Python in `Output`. `FailingStreak` telt hoeveel tests na elkaar mislukten. Mislukken er drie na elkaar, dan maakt Docker de container `unhealthy`.
 
 </details>
