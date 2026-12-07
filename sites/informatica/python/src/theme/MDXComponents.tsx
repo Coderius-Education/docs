@@ -11,6 +11,7 @@ import LesTabs, {
   LesVeld,
   LesVoorbeeld,
 } from '@coderius/shared/components/LesTabs';
+import NaslagZoeker from '@coderius/shared/components/NaslagZoeker';
 import Puzzel from '@coderius/shared/components/Puzzel';
 import Schrijflijnen from '@coderius/shared/components/Schrijflijnen';
 import SiteLink from '@coderius/shared/components/SiteLink';
@@ -29,6 +30,8 @@ export default {
   Schrijflijnen,
   SiteLink,
   Voorkennis,
+  // De zoeker boven de cheatsheet (src/pages/cheatsheet.mdx).
+  NaslagZoeker,
   // Een Parsons-puzzel: regels in de goede volgorde zetten (## Puzzel).
   Puzzel,
   Voorspel,
