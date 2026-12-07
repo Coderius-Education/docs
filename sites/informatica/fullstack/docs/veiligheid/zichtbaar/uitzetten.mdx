@@ -34,7 +34,8 @@ Vervang je regel `app = FastAPI()` door deze. De rest van `main.py` blijft.
 
 ## Doe de test
 
-Maak een script `dicht.py` dat de vier adressen afloopt:
+Maak een script `dicht.py` dat de vier adressen afloopt, en draai het met
+`python dicht.py`:
 
 {/* bestand: dicht.py */}
 
@@ -46,7 +47,7 @@ for pad in ["/docs", "/redoc", "/openapi.json", "/sessies"]:
     print(pad, antwoord.status_code)
 ```
 
-Draai het met `python dicht.py`. Het print:
+Uitvoer:
 
 ```
 /docs 404
@@ -59,7 +60,7 @@ De handleiding is weg: een `404`, alsof het adres nooit bestond. Maar
 `/sessies` antwoordt nog. Draai `sessies.py` uit les 3, en je krijgt dezelfde
 sessie-id's als eerst.
 
-#### Verstoppen is geen slot
+### Verstoppen is geen slot
 
 Wie het pad `/sessies` kent, heeft de handleiding niet nodig. Hij heeft het
 bijvoorbeeld eerder gezien, voordat je de handleiding uitzette, of hij probeert

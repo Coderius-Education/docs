@@ -79,7 +79,9 @@ bestand bij hoort.
 
 In een pad betekent `..` de map erboven. Vanuit `static/pages` is `../..` twee
 mappen omhoog: de map van je project, waar `main.py` staat. Een scriptje
-`pagina.py` vraagt om dat bestand:
+`pagina.py` vraagt om dat bestand. Het antwoord is een bestand en geen JSON,
+dus print het `antwoord.text`: het antwoord als tekst. Draai het met
+`python pagina.py`:
 
 {/* bestand: pagina.py */}
 
@@ -92,10 +94,7 @@ print(antwoord.status_code)
 print(antwoord.text)
 ```
 
-Het antwoord is een bestand en geen JSON, dus print het script
-`antwoord.text`: het antwoord als tekst.
-
-Draai het met `python pagina.py`. Het begin:
+Uitvoer, het begin:
 
 ```
 200

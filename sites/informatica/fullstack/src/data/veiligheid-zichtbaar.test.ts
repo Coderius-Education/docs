@@ -179,7 +179,12 @@ function scriptsZonderDraai(tekst: string): string[] {
       rest.indexOf('<Gelukt>'),
     ].filter((i) => i >= 0);
     const stuk = rest.slice(0, einden.length ? Math.min(...einden) : rest.length);
-    if (!stuk.includes(`python ${naam}`)) fout.push(naam);
+    // De zin mag ook in de alinea vlak voor het script staan ("Maak … en
+    // draai het met `python x.py`:"). Dan blijft "Uitvoer:" direct onder de
+    // code, en zet de les code en uitvoer naast elkaar (LesVoorbeeld).
+    const voor = tekst.slice(0, m.index).trimEnd();
+    const alinea = voor.slice(voor.lastIndexOf('\n\n') + 2);
+    if (!`${alinea}\n${stuk}`.includes(`python ${naam}`)) fout.push(naam);
   }
   return fout;
 }

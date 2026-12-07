@@ -90,11 +90,10 @@ http://127.0.0.1:8000/zoek?term=%3Cb%3Evet%3C%2Fb%3E
 <p>Je zocht naar: <b>vet</b></p><ul><li>Sara: &lt;b&gt;vet&lt;/b&gt;</li></ul>
 ```
 
-Met `params=` zet `httpx` de term achter `?term=` in de link, en
-`antwoord.url` is de link die hij echt opvroeg: dat is de eerste regel. De
-haakjes zet `httpx` om in codes als `%3C`, omdat ze in een URL niet los mogen
-staan. FastAPI maakt er weer `<b>vet</b>` van, en de f-string zet dat in de
-pagina.
+Met `params=` zet `httpx` de term in de link; `antwoord.url` is die link, de
+eerste regel. De haakjes zet hij om in codes als `%3C`, want in een URL mogen
+ze niet los staan. FastAPI maakt er weer `<b>vet</b>` van, en de f-string zet
+dat in de pagina.
 
 Hier is niets opgeslagen. De HTML zit in de link, en de server kaatst hem
 terug in de pagina. Dat heet **reflected XSS**. Stuurt iemand je zo'n link naar
