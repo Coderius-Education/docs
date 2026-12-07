@@ -24,7 +24,9 @@ Bovenaan de uitvoer staat:
 
 *Production* is de stand voor echte bezoekers. Bij `fastapi dev` stond daar `development mode`.
 
-De eerste keer opent Windows een venster van de firewall, met de vraag of Python toegang mag hebben tot het netwerk. Klik op **Annuleren**. Je hebt het niet nodig: op je eigen laptop werkt je site toch.
+Misschien opent Windows een venster van de firewall, met de vraag of Python toegang mag hebben tot het netwerk. Klik op **Annuleren**. Je hebt het niet nodig: op je eigen laptop werkt je site toch.
+
+Komt er geen venster, dan heeft Windows het al eerder gevraagd. Deed je [Laat het aan anderen zien](site:fullstack/docs/FastAPI/afronden/laat-het-zien), dan klikte je daar op **Toegang toestaan**, en mag Python het netwerk al op. Wat je daaraan doet, staat bij Er gaat iets mis.
 
 ## Openen
 
@@ -57,7 +59,7 @@ Je gastenboek staat in je browser, op `http://127.0.0.1:8000`, en in de terminal
 
 **Oorzaak:** er draait al een server op poort 8000, vaak je eigen `fastapi dev` in een andere terminal.
 
-**Oplossing:** stop die eerst met Ctrl+C, of kies een andere poort met `--port 8001`.
+**Oplossing:** stop die eerst met Ctrl+C. Of kies een andere poort met `--port 8001`, en open dan `http://127.0.0.1:8001`: op 8000 staat nog je andere server.
 
 ### De pagina op 0.0.0.0 laadt niet
 
@@ -67,8 +69,10 @@ Je klikte op `http://0.0.0.0:8000` in de terminal, en de browser zegt dat het ad
 
 **Oplossing:** open `http://127.0.0.1:8000`.
 
-### Je klikte op Toegang toestaan
+### Er kwam geen venster van de firewall
 
-**Oorzaak:** bij de eerste `fastapi run` vroeg de firewall van Windows of Python het netwerk op mag, en je stond het toe. Nu kan iedereen op hetzelfde wifi bij je site als hij draait met `fastapi run`.
+Bij de eerste `fastapi run` vroeg Windows niets, of je klikte op **Toegang toestaan**.
+
+**Oorzaak:** Python mocht het netwerk al op, bijvoorbeeld sinds [Laat het aan anderen zien](site:fullstack/docs/FastAPI/afronden/laat-het-zien). Windows vraagt het maar één keer. Nu kan iedereen op hetzelfde wifi bij je site als hij draait met `fastapi run`.
 
 **Oplossing:** start je site op je laptop met `--host 127.0.0.1` ([les 3](site:fullstack/docs/online/project/adres)), of met `fastapi dev`. Wil je de toestemming intrekken, zoek dan in het startmenu naar **Een app toestaan via Windows Firewall** en haal de vinkjes bij Python weg.

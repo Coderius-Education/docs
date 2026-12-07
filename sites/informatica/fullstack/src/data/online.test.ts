@@ -277,6 +277,59 @@ describe('vanaf les 7 werk je alleen in Ubuntu', () => {
   });
 });
 
+describe('wat een doorloop als leerling van Op Windows vond (december 2026)', () => {
+  const foutSecties = (id: string) => {
+    const tekst = lees(id);
+    const mis = tekst.indexOf('\n## Er gaat iets mis\n');
+    const eind = tekst.indexOf('\n## ', mis + 1);
+    return tekst
+      .slice(mis, eind === -1 ? undefined : eind)
+      .split('\n### ')
+      .slice(1);
+  };
+
+  it('wie een andere poort aanraadt, zegt ook welk adres je dan opent', () => {
+    // "Start de kopie met --port 8001": de leerling opende daarna 8000, zag
+    // zijn eigen project en dacht dat de proef met de verse map gelukt was.
+    const fout: string[] = [];
+    for (const id of lessen)
+      for (const sectie of foutSecties(id))
+        for (const [, poort] of sectie.matchAll(/--port (\d+)/g))
+          if (poort !== '8000' && !sectie.includes(`127.0.0.1:${poort}`))
+            fout.push(`${id}: ${sectie.split('\n')[0]}`);
+    expect(fout).toEqual([]);
+  });
+
+  it('een fout die pas bij het openen van een pagina komt, zegt wat de browser toont', () => {
+    // Een ontbrekend template laat de server starten; de browser toont
+    // Internal Server Error, en de melding staat alleen in de terminal.
+    const fout = lessen.flatMap((id) =>
+      foutSecties(id)
+        .filter((s) => s.includes('TemplateNotFound') && !s.includes('Internal Server Error'))
+        .map((s) => `${id}: ${s.split('\n')[0]}`),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('les 1 gaat er niet van uit dat de firewall voor het eerst iets vraagt', () => {
+    // Laat het aan anderen zien liet de leerling al op Toegang toestaan
+    // klikken. Dan komt er geen venster, en mag Python het netwerk al op.
+    const tekst = lees('online/project/run');
+    const voor = tekst.slice(0, tekst.indexOf('<Gelukt>'));
+    expect(voor).not.toMatch(/De eerste keer opent Windows/);
+    expect(voor).toContain('site:fullstack/docs/FastAPI/afronden/laat-het-zien');
+    expect(
+      foutSecties('online/project/run').some((s) => s.startsWith('Er kwam geen venster')),
+    ).toBe(true);
+  });
+
+  it('wie met htmx inlogt, ziet een 401 in Netwerk en niet in de pagina', () => {
+    // Les 2 liet de tekst van een fout wachtwoord in de pagina zoeken. Een
+    // formulier met htmx zet een 401 niet in de pagina.
+    expect(lees('online/project/herstarten')).toMatch(/htmx[^\n]*\*\*Netwerk\*\*/);
+  });
+});
+
 describe('de keten van Docker', () => {
   const dockerfile = () => {
     const laatste = blokken('online/docker/niet-als-root', 'dockerfile').find((b) =>

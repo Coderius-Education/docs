@@ -65,9 +65,11 @@ networks:
 | `letsencrypt.acme.httpchallenge.entrypoint=web` | Let's Encrypt controleert via poort 80 of de naam bij jouw server hoort |
 | `letsencrypt.acme.storage=…` | waar de certificaten bewaard worden: in het volume `letsencrypt` |
 
-Zonder dat volume vraagt Traefik bij elke herstart een nieuw certificaat aan, en Let's Encrypt geeft er maar een paar per week voor dezelfde naam. Start Traefik opnieuw:
+Zonder dat volume vraagt Traefik bij elke herstart een nieuw certificaat aan, en Let's Encrypt geeft er maar een paar per week voor dezelfde naam.
 
 ### Traefik opnieuw starten
+
+Start Traefik opnieuw, met de nieuwe regels:
 
 ```bash
 docker compose up -d

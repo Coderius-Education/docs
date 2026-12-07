@@ -17,10 +17,11 @@ toe strenger. De oude hashes in je database blijven werken, want hun
 instellingen staan erin. Maar je wilt ze wel bijwerken.
 
 Dat kan alleen als iemand inlogt: dan heb je het wachtwoord even in handen.
-`ph.check_needs_rehash` zegt of een hash met andere instellingen is gemaakt dan
-je `PasswordHasher` nu gebruikt:
 
 ### Wat check_needs_rehash zegt
+
+`ph.check_needs_rehash` zegt of een hash met andere instellingen is gemaakt dan
+je `PasswordHasher` nu gebruikt:
 
 ```python
 from argon2 import PasswordHasher

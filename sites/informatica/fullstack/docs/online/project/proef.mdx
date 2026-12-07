@@ -66,6 +66,8 @@ ModuleNotFoundError: No module named 'slowapi'
 
 ### TemplateNotFound
 
+De kopie start zonder melding, maar een pagina toont in de browser alleen `Internal Server Error`. In de terminal staat onderaan:
+
 ```text
 jinja2.exceptions.TemplateNotFound: 'gastenboek.html' not found in search path: 'templates'
 ```
@@ -80,7 +82,7 @@ De kopie start niet, met dezelfde melding `[Errno 10048]` als in [les 1](site:fu
 
 **Oorzaak:** je eigen project draait nog op poort 8000.
 
-**Oplossing:** stop die server met Ctrl+C, of start de kopie met `--port 8001`.
+**Oplossing:** stop die server met Ctrl+C. Of start de kopie met `--port 8001`, en open dan `http://127.0.0.1:8001`. Op 8000 zie je nog je eigen project, en dan lijkt de proef gelukt terwijl je de kopie niet hebt gezien.
 
 ## Opdrachten
 
