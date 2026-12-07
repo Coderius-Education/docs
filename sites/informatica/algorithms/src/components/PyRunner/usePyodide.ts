@@ -15,7 +15,10 @@ declare global {
 }
 
 export type PyodideInterface = {
-  runPythonAsync: (code: string, options?: { globals?: unknown }) => Promise<unknown>;
+  runPythonAsync: (
+    code: string,
+    options?: { globals?: unknown; filename?: string },
+  ) => Promise<unknown>;
   setStdout: (opts: { batched: (s: string) => void }) => void;
   setStderr: (opts: { batched: (s: string) => void }) => void;
   loadPackage: (names: string | string[]) => Promise<void>;
@@ -39,7 +42,13 @@ function injectScript(src: string): Promise<void> {
       script.dataset.loaded = 'true';
       resolve();
     };
-    script.onerror = () => reject(new Error(`Kan ${src} niet laden`));
+    script.onerror = () => {
+      // Weg met het script dat niet laadde: een volgende poging vond het
+      // anders terug, wachtte op een load of error die al geweest was, en
+      // het veld bleef op "Python wordt geladen" staan.
+      script.remove();
+      reject(new Error(`Kan ${src} niet laden`));
+    };
     document.head.appendChild(script);
   });
 }

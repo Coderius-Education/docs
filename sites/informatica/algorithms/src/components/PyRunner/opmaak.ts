@@ -16,6 +16,11 @@ import { KLEINSTE_SCHAAL, TEKEN_PX, codeBreedte, codeSchaal } from './breedte';
  * scherm dat met deze ondergrens niet past, splits je in de les.
  */
 export const MIN_REGELS = 6;
+/**
+ * Met een melding boven het veld (een fout) mag de editor lager, maar niet
+ * lager dan dit: de regel met de fout moet nog te vinden zijn.
+ */
+export const MIN_REGELS_MET_MELDING = 3;
 /** Een regel in de editor: 0,9rem met regelhoogte 1,5. */
 export const REGEL_PX = 21.6;
 /** De ruimte boven en onder de code in de editor. */
@@ -75,6 +80,10 @@ export function editorHoogte(regels: number, schaal = 1): number {
  * zolang de hulp open staat.
  * `hulpTekens`: de langste regel code van de hulp die open staat: zo breed
  * wordt de kolom ernaast.
+ * `melding`: de hoogte van de melding boven het veld bij een fout. Die gaat
+ * van de ruimte af, en de editor mag er zoveel lager door worden (tot
+ * MIN_REGELS_MET_MELDING): anders kwam de melding op een krap scherm boven op
+ * de ondergrens van de editor, en was het veld hoger dan het scherm.
  */
 export function veldOpmaak({
   code,
@@ -83,6 +92,7 @@ export function veldOpmaak({
   plaatjes = false,
   hulp = false,
   hulpTekens,
+  melding = 0,
 }: {
   code: string;
   breedte: number | null;
@@ -90,6 +100,7 @@ export function veldOpmaak({
   plaatjes?: boolean;
   hulp?: boolean;
   hulpTekens?: number;
+  melding?: number;
 }): Opmaak {
   if (breedte === null)
     return {
@@ -115,8 +126,12 @@ export function veldOpmaak({
       breedte - hulpBreedte(hulpTekens, breedte, { minDeel: HULP_DEEL, nummers: true }),
     );
   const schaal = codeSchaal(code, naast ?? breedte);
-  const editorMin = editorHoogte(MIN_REGELS, schaal);
+  const editorMin = Math.max(
+    editorHoogte(MIN_REGELS_MET_MELDING, schaal),
+    editorHoogte(MIN_REGELS, schaal) - melding,
+  );
   if (ruimte === null) return { naast, onder, schaal, editorMin, uitvoerOnder: UITVOER_ONDER };
+  ruimte -= melding;
   if (!onder)
     return {
       naast,

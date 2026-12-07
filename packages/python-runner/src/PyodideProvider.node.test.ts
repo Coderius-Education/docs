@@ -342,6 +342,21 @@ describe('runPython als Pyodide zelf omvalt (nagemaakte Pyodide)', () => {
     expect(await runPython(pyodide, 'print(1)')).toBe('Pyodide is kapot');
   });
 
+  // Geen fout van Python: de melding boven het veld, met links naar de
+  // uitleg van foutmeldingen, hoort er dan niet te staan.
+  it('meldt een omgevallen Pyodide niet als fout van de leerling', async () => {
+    const gemeld: unknown[] = [];
+    const { pyodide } = nepPyodide(new Error('Pyodide is kapot'));
+    await runPython(pyodide, 'print(1)', { onFout: (f) => gemeld.push(f) });
+    expect(gemeld).toEqual([]);
+
+    const kapot = nepPyodide(
+      new Error('Traceback (most recent call last):\n  File "<exec>", line 3\nRuntimeError: kapot'),
+    );
+    await runPython(kapot.pyodide, 'x', { onFout: (f) => gemeld.push(f) });
+    expect(gemeld).toEqual([{ tekst: 'RuntimeError: kapot', soort: 'RuntimeError', regel: 3 }]);
+  });
+
   it('haalt ook uit een JS-traceback het regelnummer', async () => {
     const { pyodide } = nepPyodide(
       new Error('Traceback (most recent call last):\n  File "<exec>", line 3\nRuntimeError: kapot'),

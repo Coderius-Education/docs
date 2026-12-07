@@ -1,7 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { KLEINSTE_SCHAAL } from './breedte';
-import { MIN_REGELS, REGEL_PX, UITVOER_ONDER, editorHoogte, rondOm, veldOpmaak } from './opmaak';
+import {
+  MIN_REGELS,
+  MIN_REGELS_MET_MELDING,
+  REGEL_PX,
+  UITVOER_ONDER,
+  editorHoogte,
+  rondOm,
+  veldOpmaak,
+} from './opmaak';
 
 // De opmaak van een PyRunner in een les-tabblad. Een review als leerling vond
 // editors van anderhalve regel, een grafiek in een vak van 100 pixels en een
@@ -41,6 +49,79 @@ describe('de editor laat altijd een paar regels zien', () => {
 
   it('met ruimte genoeg neemt de editor de ruimte', () => {
     expect(veldOpmaak({ code: kort, breedte: VELD, ruimte: 400 }).editorMax).toBe(400);
+  });
+});
+
+// Bij een fout staat er een melding boven het veld (FoutMelding). Zijn hoogte
+// gaat van de editor en de uitvoer af, zodat het veld niet hoger wordt dan op
+// het scherm past.
+describe('de melding boven het veld bij een fout', () => {
+  const MELDING = 53;
+
+  it('gaat van de ruimte van de editor af', () => {
+    const zonder = veldOpmaak({ code: kort, breedte: VELD, ruimte: 400 });
+    const met = veldOpmaak({ code: kort, breedte: VELD, ruimte: 400, melding: MELDING });
+    expect(met.editorMax).toBe((zonder.editorMax ?? 0) - MELDING);
+    expect(met.naast).toBe(zonder.naast);
+    expect(met.schaal).toBe(zonder.schaal);
+  });
+
+  // Op een krap scherm staat de editor al op zijn ondergrens. Bleef die
+  // gelijk, dan kwam de melding er bovenop en was het veld hoger dan het
+  // scherm: de editor mag daarom zoveel lager, tot drie regels.
+  it('op een krap scherm geeft de ondergrens van de editor mee', () => {
+    const krap = editorHoogte(MIN_REGELS);
+    const zonder = veldOpmaak({ code: kort, breedte: VELD, ruimte: krap });
+    const met = veldOpmaak({ code: kort, breedte: VELD, ruimte: krap, melding: MELDING });
+    expect(zonder.editorMax).toBe(krap);
+    expect(met.editorMax).toBe(krap - MELDING);
+    expect(met.editorMin).toBe(krap - MELDING);
+  });
+
+  it('maar nooit onder drie regels', () => {
+    const met = veldOpmaak({ code: kort, breedte: VELD, ruimte: 60, melding: 200 });
+    expect(met.editorMin).toBe(editorHoogte(MIN_REGELS_MET_MELDING));
+    expect(met.editorMax).toBe(editorHoogte(MIN_REGELS_MET_MELDING));
+  });
+
+  it('met de uitvoer onder de code houdt die zijn vaste hoogte', () => {
+    const zonder = veldOpmaak({ code: regel(110), breedte: VELD, ruimte: 500 });
+    const met = veldOpmaak({ code: regel(110), breedte: VELD, ruimte: 500, melding: MELDING });
+    expect(met.onder).toBe(true);
+    expect(met.uitvoerOnder).toBe(zonder.uitvoerOnder);
+    expect(met.editorMax).toBe((zonder.editorMax ?? 0) - MELDING);
+  });
+
+  it('zonder melding verandert er niets', () => {
+    expect(veldOpmaak({ code: kort, breedte: VELD, ruimte: 300, melding: 0 })).toEqual(
+      veldOpmaak({ code: kort, breedte: VELD, ruimte: 300 }),
+    );
+  });
+
+  // In een tabblad staan de code en de uitvoer in een raster en houden ze de
+  // eerste rij vast: zonder deze regels kwam de melding onder het veld.
+  it('staat in het raster boven de code en de uitvoer', () => {
+    const css = readFileSync(new URL('./styles.module.css', import.meta.url), 'utf8');
+    const breed = css.slice(css.indexOf('@media (min-width: 997px)'));
+    expect(breed).toMatch(/\.inTab > \.fout \{\s*grid-row: 1;/);
+    expect(breed).toMatch(
+      /\.inTab\.metFout:not\(\.onder\) > \.codeKolom,\s*\.inTab\.metFout > \.resultaat \{\s*grid-row: 2;/,
+    );
+  });
+
+  // Uit de reviews van play en python: een nieuwe run, Stap voor stap en
+  // Reset halen de melding weg, en een programma dat zichzelf stopt krijgt
+  // er geen.
+  it('het veld zet en wist de melding op de goede momenten', () => {
+    const bron = readFileSync(new URL('./PyRunnerImpl.tsx', import.meta.url), 'utf8');
+    expect(bron.match(/setFout\(null\);/g)?.length).toBe(3);
+    // foutVoorMelding laat een programma dat zichzelf stopt weg, en een fout
+    // die niet van Python komt; `gestart` een fout bij het klaarzetten.
+    expect(bron).toContain('setFout(gestart ? foutVoorMelding(raw) : null);');
+    expect(bron).toContain('<FoutMelding fout={fout} uitleg={FOUT_UITLEG}');
+    expect(bron).toContain('melding: meldingHoogte,');
+    // Geen eigen kopie meer van het lezen van een traceback.
+    expect(bron).not.toMatch(/function filterTraceback/);
   });
 });
 

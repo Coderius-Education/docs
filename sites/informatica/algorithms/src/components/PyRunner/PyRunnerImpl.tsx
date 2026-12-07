@@ -3,8 +3,13 @@ import type {
   Opname,
   PyodideInterface as StapPyodide,
 } from '@coderius/python-runner/PyodideProvider';
-import { tracePython } from '@coderius/python-runner/PyodideProvider';
+import {
+  filterTraceback,
+  foutVoorMelding,
+  tracePython,
+} from '@coderius/python-runner/PyodideProvider';
 import Stapper from '@coderius/python-runner/Stapper';
+import FoutMelding, { type Fout } from '@coderius/shared/components/FoutMelding';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
 import { useInLesTab, useLesDoel, useLesHulp } from '@coderius/shared/components/LesTabs/paneel';
 import { meetRuimte, pasHoogte } from '@coderius/shared/components/LesTabs/pasHoogte';
@@ -12,10 +17,11 @@ import useBaseUrl from '@docusaurus/useBaseUrl';
 import clsx from 'clsx';
 import type React from 'react';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { FOUT_UITLEG } from '../../data/foutuitleg';
 import ParseTree from '../ParseTree';
 import { type Getiteld, leesBomen } from '../ParseTree/boom';
 import { codeSchaal } from './breedte';
-import { draaiInVerseMain } from './draai';
+import { VAN_DE_RUNNER, draaiInVerseMain } from './draai';
 import { heeftMatplotlibNodig } from './matplotlib';
 import { naStappen } from './naStappen';
 import { MIN_REGELS, editorHoogte, rondOm, veldOpmaak } from './opmaak';
@@ -90,38 +96,6 @@ function dedent(code: string): string {
   return lines.map((l) => l.slice(min)).join('\n');
 }
 
-// Squeeze a Python traceback down to the line number and final error line.
-// Example output: "Fout op regel 3\nNameError: name 'x' is not defined"
-function filterTraceback(raw: string): string {
-  const lines = raw.split('\n');
-
-  let lineNumber: string | null = null;
-  for (const line of lines) {
-    const match = line.match(/File "<exec>", line (\d+)/);
-    if (match) lineNumber = match[1];
-  }
-
-  let errorLine = '';
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const trimmed = lines[i].trim();
-    if (trimmed && /^[A-Z]\w*(Error|Exception|Warning)/.test(trimmed)) {
-      errorLine = trimmed;
-      break;
-    }
-  }
-  if (!errorLine) {
-    for (let i = lines.length - 1; i >= 0; i--) {
-      if (lines[i].trim()) {
-        errorLine = lines[i].trim();
-        break;
-      }
-    }
-  }
-  if (!errorLine) return raw;
-
-  return (lineNumber ? `Fout op regel ${lineNumber}\n` : '') + errorLine;
-}
-
 export default function PyRunnerImpl({
   initialCode,
   children,
@@ -141,6 +115,10 @@ export default function PyRunnerImpl({
   const [stdout, setStdout] = useState<string>('');
   const [stderr, setStderr] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string>('');
+  // Waar de fout van de laatste run op neerkomt: voor de melding boven het
+  // veld, met links naar de uitleg (FoutMelding). De tekst van de fout staat
+  // ook in de uitvoer.
+  const [fout, setFout] = useState<Fout | null>(null);
   const [plots, setPlots] = useState<string[]>([]);
   const [bomen, setBomen] = useState<Getiteld[]>([]);
   const [toonBomen, setToonBomen] = useState(false);
@@ -171,6 +149,24 @@ export default function PyRunnerImpl({
   const [veldHoogte, setVeldHoogte] = useState<number | null>(null);
   const [veldBreedte, setVeldBreedte] = useState<number | null>(null);
   const stapt = opname !== null;
+  // De melding bij een fout staat boven de code en de uitvoer. In een
+  // tabblad gaat zijn hoogte van de editor en de uitvoer af (veldOpmaak):
+  // het veld wordt er niet hoger van dan op het scherm past. Gemeten voor
+  // het beeld er staat, anders is het veld een beeld lang te hoog.
+  const meldingRef = useRef<HTMLDivElement>(null);
+  const [meldingHoogte, setMeldingHoogte] = useState(0);
+  const heeftMelding = fout !== null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: de melding komt en gaat met de fout; het effect leest alleen de ref
+  useLayoutEffect(() => {
+    const el = meldingRef.current;
+    if (!el) return setMeldingHoogte(0);
+    const meet = () => setMeldingHoogte(el.offsetHeight);
+    meet();
+    if (typeof ResizeObserver === 'undefined') return;
+    const kijker = new ResizeObserver(meet);
+    kijker.observe(el);
+    return () => kijker.disconnect();
+  }, [heeftMelding]);
   useLayoutEffect(() => {
     const veld = veldRef.current;
     const paneel = veld?.closest<HTMLElement>('[data-les-tab]');
@@ -279,7 +275,7 @@ export default function PyRunnerImpl({
       await py.loadPackage(packageList);
     }
     if (needsMatplotlib && !matplotlibLoadedRef.current) {
-      await py.runPythonAsync(MATPLOTLIB_SETUP);
+      await py.runPythonAsync(MATPLOTLIB_SETUP, { filename: VAN_DE_RUNNER });
       matplotlibLoadedRef.current = true;
     }
     return py;
@@ -289,15 +285,22 @@ export default function PyRunnerImpl({
     setStdout('');
     setStderr('');
     setErrorMsg('');
+    setFout(null);
     setPlots([]);
     setBomen([]);
     setOpname(null);
     setWeergave('uitvoer');
+    // Buiten de try: wat het programma printte voordat het omviel, blijft
+    // staan. Eerst was dat weg, en zag de leerling alleen de fout.
+    let out = '';
+    let err = '';
+    // Pas vanaf hier draait de code van de leerling. Mislukt het klaarzetten
+    // (Pyodide of matplotlib laadt niet), dan is dat geen fout in zijn code:
+    // de fout staat in de uitvoer, zonder melding met uitleg erboven.
+    let gestart = false;
     try {
       const py = await maakKlaar();
 
-      let out = '';
-      let err = '';
       py.setStdout({
         batched: (s) => {
           out += `${s}\n`;
@@ -314,10 +317,13 @@ export default function PyRunnerImpl({
 
       setStatus('running');
       setStatusMsg('Bezig met uitvoeren…');
+      gestart = true;
       const bomenJson = await draaiInVerseMain(py, code, verborgenCode);
 
       if (needsMatplotlib && matplotlibLoadedRef.current) {
-        const result = await py.runPythonAsync('_coderius_collect_plots()');
+        const result = await py.runPythonAsync('_coderius_collect_plots()', {
+          filename: VAN_DE_RUNNER,
+        });
         const arr =
           // @ts-expect-error PyProxy has toJs
           typeof result?.toJs === 'function' ? result.toJs() : (result as string[]);
@@ -332,7 +338,10 @@ export default function PyRunnerImpl({
       setStatusMsg(err ? 'Klaar — met meldingen' : 'Klaar');
     } catch (e: unknown) {
       const raw = e instanceof Error ? e.message : String(e);
+      setStdout(out);
+      setStderr(err);
       setErrorMsg(filterTraceback(raw));
+      setFout(gestart ? foutVoorMelding(raw) : null);
       setStatus('error');
       setStatusMsg('Er ging iets mis');
     }
@@ -347,6 +356,7 @@ export default function PyRunnerImpl({
     setStdout('');
     setStderr('');
     setErrorMsg('');
+    setFout(null);
     setPlots([]);
     setBomen([]);
     setOpname(null);
@@ -368,7 +378,7 @@ export default function PyRunnerImpl({
         // "Voer uit" (ook van een andere runner op de pagina) ze als
         // achtergebleven figuren erbij tonen.
         if (needsMatplotlib && matplotlibLoadedRef.current) {
-          await py.runPythonAsync("_coderius_plt.close('all')");
+          await py.runPythonAsync("_coderius_plt.close('all')", { filename: VAN_DE_RUNNER });
         }
       }
       setStatus('done');
@@ -397,6 +407,8 @@ export default function PyRunnerImpl({
     setStdout('');
     setStderr('');
     setErrorMsg('');
+    // De melding van de vorige run gaat over code die er niet meer staat.
+    setFout(null);
     setPlots([]);
     setBomen([]);
     setToonBomen(false);
@@ -447,6 +459,7 @@ export default function PyRunnerImpl({
     code: source,
     breedte: veldBreedte,
     ruimte: veldHoogte === null ? null : veldHoogte - balk - rondDeEditor() - 2 * RAND,
+    melding: meldingHoogte,
     plaatjes: tekentGrafiek,
     hulp: hulpOpen,
     hulpTekens: weergave === 'tip' ? hulp?.tipTekens : hulp?.tekens,
@@ -557,6 +570,7 @@ export default function PyRunnerImpl({
         inTab && styles.inTab,
         onder && styles.onder,
         stapper !== undefined && styles.staptInTab,
+        heeftMelding && styles.metFout,
       )}
       style={
         {
@@ -566,6 +580,9 @@ export default function PyRunnerImpl({
         } as React.CSSProperties
       }
     >
+      {/* Bij een fout: de regel, de fout en links naar de uitleg, boven de
+          code en de uitvoer. */}
+      <FoutMelding fout={fout} uitleg={FOUT_UITLEG} vakRef={meldingRef} className={styles.fout} />
       <div className={styles.codeKolom}>
         <div className={styles.toolbar} ref={balkRef}>
           {verborgenCode ? (
@@ -663,6 +680,7 @@ export default function PyRunnerImpl({
             const na = naStappen(opname);
             setStdout(na.stdout);
             setErrorMsg(na.errorMsg);
+            setFout(na.fout);
             setStatusMsg(na.statusMsg);
             setStatus(na.errorMsg ? 'error' : 'done');
             setOpname(null);
@@ -681,7 +699,10 @@ export default function PyRunnerImpl({
                 ? undefined
                 : {
                     maxHeight: editorMax + rondDeEditor() + balk + 2 * RAND,
-                    minHeight: kolomMin || undefined,
+                    // Niet hoger dan het maximum: met een melding boven het
+                    // veld is dat lager dan de kolom eerder was.
+                    minHeight:
+                      Math.min(kolomMin, editorMax + rondDeEditor() + balk + 2 * RAND) || undefined,
                   }
           }
         >
