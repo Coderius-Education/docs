@@ -142,7 +142,10 @@ describe('de unplugged hand-outs van fullstack', () => {
           // regels, en de hand-out gaat over wat opdracht 2 laat proberen.
           const bijOpdracht = new RegExp(String.raw`\n### Opdracht \d+: [^\n]*\n\n${tip}`);
           const opdrachten = tekst.slice(tekst.indexOf('\n## Opdrachten\n'));
-          return vooraf.test(tekst) || (tekst.includes('\n## Opdrachten\n') && bijOpdracht.test(opdrachten));
+          return (
+            vooraf.test(tekst) ||
+            (tekst.includes('\n## Opdrachten\n') && bijOpdracht.test(opdrachten))
+          );
         });
         expect(
           metTip.map((p) => relative(DOCS, p)),
