@@ -15,7 +15,8 @@ leest de tekst als HTML.
 
 Onder het formulier komt te staan hoe je bericht eruit gaat zien, terwijl je
 typt. Zet dit in `static/gastenboek.html`: een `id` op het berichtveld, een
-lege `<p>` en een tweede script-tag. Een zoekveld uit les 4 laat je staan.
+lege `<p>` en een tweede script-tag. Had je in les 4 een zoekveld gemaakt, zet
+dat er dan weer boven het formulier.
 
 {/* bestand: static/gastenboek.html */}
 
@@ -64,14 +65,14 @@ if (vooraf) {
 }
 ```
 
-### innerHTML leest HTML
-
-`innerHTML` zet tekst in een element, net als `textContent`, maar leest hem als
-HTML. Het tweede stuk vult het formulier alvast in met een link, bijvoorbeeld om
-iemand een bericht voor te stellen. `location.search` is het stuk van de URL
-vanaf het vraagteken. `URLSearchParams` haalt daar de waarde van `bericht` uit,
-en maakt van codes als `%3C` weer een `<`. Staat er geen `?bericht=`, dan is
-`vooraf` leeg en gebeurt er niets.
+- `innerHTML` zet tekst in een element, net als `textContent`, maar leest hem
+  als HTML.
+- Het stuk vanaf `const vooraf` vult het veld in vanuit een link, bijvoorbeeld
+  om iemand een bericht voor te stellen.
+- `location.search` is het stuk van de URL vanaf het vraagteken.
+  `URLSearchParams` haalt daar de waarde van `bericht` uit, en maakt van codes
+  als `%3C` weer een `<`.
+- Staat er geen `?bericht=`, dan is `vooraf` leeg en gebeurt er niets.
 
 ## Doe het na, op je eigen server
 

@@ -19,7 +19,9 @@ regel in `toon` in `static/js/voorbeeld.js`:
     voorbeeld.textContent = veld.value;
 ```
 
-Sla het bestand op en open de link uit les 7 opnieuw:
+Sla het bestand op en open de link uit les 7 opnieuw. Herlaad de pagina dan
+met **Ctrl+Shift+R**: anders gebruikt je browser misschien nog de oude
+`voorbeeld.js` uit zijn cache.
 
 ```text
 http://127.0.0.1:8000/static/gastenboek.html?bericht=<b>vet</b>
@@ -75,6 +77,21 @@ voorbeeld.textcontent = veld.value;
 // GOED
 voorbeeld.textContent = veld.value;
 ```
+
+### Nog steeds vet na het vervangen
+
+Je hebt `textContent` in `voorbeeld.js` gezet en het bestand opgeslagen, maar
+na het openen van de link is het voorbeeld nog vet. In de terminal van je
+server komt geen regel met `GET /static/js/voorbeeld.js` bij.
+
+**Oorzaak:** je browser vroeg `voorbeeld.js` niet opnieuw aan je server, maar
+gebruikte de kopie uit zijn cache. Daarin staat nog `innerHTML`.
+
+**Oplossing:** herlaad de pagina met **Ctrl+Shift+R**, of zet in het tabblad
+**Netwerk** het vinkje **Cache uitzetten** aan. In de terminal staat dan
+`GET /static/js/voorbeeld.js` met `200`.
+
+Meer uitleg: [De cache](site:fullstack/docs/FastAPI/css-en-afbeeldingen/static_files#als-je-wijziging-niet-doorkomt)
 
 ## Opdrachten
 

@@ -134,3 +134,126 @@ describe('Te veel verzoeken (DoS)', () => {
     expect(tekst).not.toMatch(/dingen moet inladen/);
   });
 });
+
+// De doorloop als leerling van december 2026 vond in DoS en XSS nog: een
+// antwoord voor het eigen project dat alleen werkte met sessies (zonder
+// sessies vraagt POST /gastenboek naam en wachtwoord, en dan gaf het script
+// twaalf keer 422 en nooit 429), controlevragen die de alinea erboven
+// terugvroegen, een stap in Er gaat iets mis die "Gelukt" heette, een lege
+// tussenkop, De wet onder Wat grote sites nog meer doen, en een pentest die
+// een belastingtest zou zijn.
+const REEKSEN = { dos: MAP, xss: join(DOCS, 'veiligheid/xss') };
+const lessen = Object.entries(REEKSEN).flatMap(([reeks, map]) =>
+  readdirSync(map)
+    .filter((n) => n.endsWith('.mdx'))
+    .map((naam) => ({ id: `${reeks}/${naam}`, tekst: readFileSync(join(map, naam), 'utf8') })),
+);
+
+describe('Te veel verzoeken en HTML van een bezoeker: wat een leerling ziet', () => {
+  it('In je eigen project werkt het script ook zonder sessies', () => {
+    const delen = lees('te-veel').split(/^### /m);
+    const eigen = delen.find((d) => /^Opdracht \d+: Make - In je eigen project/.test(d)) ?? '';
+    expect(eigen).toMatch(/[Zz]onder sessies/);
+    const script = blokken(eigen).find((b) => b.includes('range(12)')) ?? '';
+    const lus = script.slice(script.indexOf('for nummer'));
+    expect(lus).toContain('"naam"');
+    expect(lus).toContain('"wachtwoord"');
+    expect(eigen).toContain('`422`');
+  });
+
+  it('elke controlevraag zet eerst een nieuw geval neer, en vraagt dan', () => {
+    // "Waarom kost een verzoek dat slowapi weigert bijna geen werk?" stond één
+    // scherm eerder letterlijk in de tekst. Een vraag met een eigen geval ervoor
+    // laat de leerling het idee toepassen.
+    const fout: string[] = [];
+    for (const { id, tekst } of lessen) {
+      const vraag = tekst.match(/<Voorspel soort="Controlevraag" vraag="([^"]+)"/)?.[1];
+      if (!vraag) continue;
+      const zinnen = vraag.split(/(?<=[.?!])\s+(?=[A-Z])/);
+      if (zinnen.length < 2 || !zinnen.at(-1)?.endsWith('?')) fout.push(`${id}: ${vraag}`);
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('de controlevraag van limiet vraagt niet terug wat er net stond', () => {
+    const tekst = lees('limiet');
+    const vraag = tekst.match(/<Voorspel soort="Controlevraag" vraag="([^"]+)"/)?.[1] ?? '';
+    expect(vraag).not.toMatch(/bijna geen werk/);
+  });
+
+  it('een stap in Er gaat iets mis heet naar de fout, niet "Gelukt", en begint met een zin', () => {
+    // ### Gelukt: 0 van de 20 werd in de rij stappen de knop "Gelukt". En een
+    // stap die met een kaal codeblok begint, zegt niet wat er gebeurde.
+    const fout: string[] = [];
+    for (const { id, tekst } of lessen) {
+      const mis = tekst.split(/^## Er gaat iets mis\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+      for (const deel of mis.split(/^### /m).slice(1)) {
+        const [kop, ...rest] = deel.split('\n');
+        if (/^Gelukt\b/.test(kop)) fout.push(`${id}: ${kop}`);
+        if (rest.join('\n').trimStart().startsWith('```'))
+          fout.push(`${id}: ${kop} begint met code`);
+      }
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('een tussenkop #### heeft tekst onder zich', () => {
+    // #### Starten met alleen een danger-blok sloot een scherm af, en het
+    // starten zelf stond op het volgende; #### Wat jij zelf doet stond leeg
+    // boven een tweede ####.
+    const fout: string[] = [];
+    for (const { id, tekst } of lessen) {
+      for (const m of tekst.matchAll(/^#### (.*)\n+(.*)/gm)) {
+        if (/^(#|:::)/.test(m[2])) fout.push(`${id}: #### ${m[1]}`);
+      }
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('de praktijk: Wat jij zelf doet is een tabblad, en De wet hoort daarbij', () => {
+    for (const [reeks, map] of Object.entries(REEKSEN)) {
+      const tekst = readFileSync(join(map, 'praktijk.mdx'), 'utf8');
+      expect(tekst, reeks).toMatch(/^## Wat jij zelf doet$/m);
+      expect(tekst, reeks).toMatch(/^## Wat grote sites nog meer doen$/m);
+      const groot = sectie(tekst, 'Wat grote sites nog meer doen');
+      expect(groot, reeks).not.toMatch(/^#+ (De wet|Op een site van een ander)/m);
+    }
+    expect(sectie(lees('praktijk'), 'Wat jij zelf doet')).toMatch(/^#+ De wet$/m);
+    // Een pentest zoekt zwakheden; een belastingtest meet hoeveel een site aankan.
+    expect(lees('praktijk')).not.toMatch(/pentest/i);
+  });
+
+  it('een opdracht in de reeks is geen herhaling van een opdracht uit gereedschap', () => {
+    const titels = (tekst: string) =>
+      [...tekst.matchAll(/^### Opdracht \d+: \w+ - (.+)$/gm)].map((m) => m[1].toLowerCase());
+    const gereedschap = new Set(
+      titels(readFileSync(join(DOCS, 'veiligheid/gereedschap.mdx'), 'utf8')),
+    );
+    const fout = lessen.flatMap(({ id, tekst }) =>
+      titels(tekst)
+        .filter((titel) => gereedschap.has(titel))
+        .map((titel) => `${id}: ${titel}`),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('limiet: een script herken je aan tientallen verzoeken, en elk endpoint telt apart', () => {
+    // Het gastenboek uit XSS vraagt met every 5s twaalf keer per minuut de
+    // lijst op. "Meer dan een paar per minuut is een script" klopte dan niet.
+    const tekst = lees('limiet');
+    expect(tekst).not.toMatch(/een paar verzoeken per\s+minuut/);
+    expect(tekst.split(/^## Er gaat iets mis\s*$/m)[0]).toMatch(/endpoint telt\s+apart/);
+  });
+
+  it('een getal dat een script print, staat in de tekst zoals het script het print', () => {
+    // meet.py print 2.3, niet 2,3.
+    const fout = lessen.flatMap(({ id, tekst }) =>
+      tekst
+        .replace(/```[\s\S]*?```/g, '')
+        .split('\n')
+        .filter((r) => /\d,\d/.test(r) && /milliseconden/.test(r))
+        .map((r) => `${id}: ${r}`),
+    );
+    expect(fout).toEqual([]);
+  });
+});

@@ -159,3 +159,98 @@ describe('HTML van een bezoeker (XSS)', () => {
     });
   }
 });
+
+// De doorloop als leerling van december 2026 vond in deze reeks nog:
+// een textContent-fix die door de cache van de browser niets leek te doen,
+// een eigen-projectles die zocht op een vorm die de cursus niet meer schrijft
+// (HTMLResponse(f) terwijl het antwoord tekst = f"…" is) en een Gelukt-blok
+// dat ook zonder wijziging slaagde, controlevragen die de alinea erboven
+// terugvroegen, uitleg van een script op een ander scherm dan het script, en
+// een antwoord dat bij een leeg gastenboek een 500 gaf.
+const sectie = (tekst: string, kop: string) =>
+  tekst.split(new RegExp(`^## ${kop}\\s*$`, 'm'))[1]?.split(/^## /m)[0] ?? '';
+const hoofdtekst = (tekst: string) => tekst.split(/^## Er gaat iets mis\s*$/m)[0];
+const zonderCode = (tekst: string) => tekst.replace(/```[\s\S]*?```/g, '');
+
+describe('HTML van een bezoeker: wat een leerling ziet', () => {
+  it('een les die een bestaand script in static/ verandert, zegt hoe je de cache omzeilt', () => {
+    // StaticFiles stuurt geen Cache-Control mee; Chrome gebruikt dan zijn
+    // eigen cache, en een oude voorbeeld.js bleef na opslaan en F5 vet geven
+    // (nagespeeld in Chromium). Wie dat treft, denkt dat textContent niet helpt.
+    const fout: string[] = [];
+    const gemaakt = new Set<string>();
+    for (const stap of stappen) {
+      const tekst = lees(stap);
+      const veranderd = [...zonderCode(hoofdtekst(tekst)).matchAll(/static\/js\/([\w-]+\.js)/g)]
+        .map((m) => m[1])
+        .filter((naam) => gemaakt.has(naam));
+      if (veranderd.length && blokken(hoofdtekst(tekst), 'js').length) {
+        if (!hoofdtekst(tekst).includes('Ctrl+Shift+R')) fout.push(`${stap}: Ctrl+Shift+R`);
+        if (!sectie(tekst, 'Er gaat iets mis').includes('#als-je-wijziging-niet-doorkomt'))
+          fout.push(`${stap}: Er gaat iets mis linkt niet naar De cache`);
+      }
+      for (const m of tekst.matchAll(/bestand: static\/js\/([\w-]+\.js)/g)) gemaakt.add(m[1]);
+    }
+    expect(stappen).toContain('textcontent');
+    expect(fout).toEqual([]);
+  });
+
+  it('In je eigen project zoekt naar de vorm die de cursus schrijft, en test de naam', () => {
+    // De cursus schrijft het antwoord als tekst = f"Bedankt, {naam}. …" met
+    // return HTMLResponse(tekst). Zoeken op HTMLResponse(f vond die plek niet,
+    // en een <b>vet</b> als bericht komt alleen in templates, die al escapen:
+    // het groene blok slaagde ook zonder één wijziging.
+    const tekst = lees('eigen-project');
+    const hoofd = hoofdtekst(tekst);
+    expect(hoofd).not.toContain('naar `HTMLResponse(f`');
+    expect(hoofd).toContain('tekst = f"Bedankt, {naam}');
+    const gelukt = hoofd.match(/<Gelukt>([\s\S]*?)<\/Gelukt>/)?.[1] ?? '';
+    expect(gelukt).toContain('`<b>Sara</b>`');
+    expect(gelukt).toContain('Bedankt, <b>Sara</b>.');
+    // De opdracht vraagt iets anders dan de les net deed.
+    const opdracht = tekst.split(/^### Opdracht \d+: Make - In je eigen project/m)[1] ?? '';
+    expect(opdracht.split('<details>')[0]).toMatch(/\|safe/);
+    expect(opdracht.split('<details>')[0]).not.toContain('HTMLResponse');
+  });
+
+  it('de uitleg van een stuk code staat op hetzelfde scherm als die code', () => {
+    // browser: de stap na het script legde location.search en URLSearchParams
+    // uit zonder de code erbij. gastenboek: load en every zonder de div.
+    const stapVan = (tekst: string, woord: string) =>
+      tekst.split(/^#{2,3} /m).find((deel) => zonderCode(deel).includes(woord)) ?? '';
+    const browser = stapVan(lees('browser'), '`URLSearchParams`');
+    expect(blokken(browser, 'js').join('')).toContain('URLSearchParams');
+    const gastenboek = stapVan(lees('gastenboek'), 'komt `every 5s` erbij');
+    expect(blokken(gastenboek, 'html').join('')).toContain('hx-trigger="load, every 5s"');
+  });
+
+  it('een zoekveld uit les 4 staat in het bestand van les 7, of de les zegt dat je het terugzet', () => {
+    const tekst = lees('browser');
+    const pagina = blokken(tekst, 'html')[0];
+    if (!pagina.includes('action="/zoek"')) expect(tekst).not.toMatch(/zoekveld[^.]*laat je staan/);
+  });
+
+  it('url legt params= en antwoord.url uit', () => {
+    const proza = zonderCode(hoofdtekst(lees('url')));
+    expect(proza).toContain('`params=`');
+    expect(proza).toContain('`antwoord.url`');
+  });
+
+  it('een antwoord dat het eerste bericht toont, werkt ook bij een leeg gastenboek', () => {
+    // "eerste": alle_berichten[0]["bericht"] gaf met een lege database een
+    // IndexError, en htmx laat die 500 stil weg (nagedraaid).
+    const fout: string[] = [];
+    for (const stap of stappen) {
+      for (const antwoord of lees(stap).split('<summary>Antwoord</summary>').slice(1)) {
+        const deel = antwoord.split('</details>')[0];
+        const code = [...deel.matchAll(/```\w*[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]);
+        const proza = zonderCode(deel);
+        if (/\[0\](\[|\.)/.test(proza)) fout.push(`${stap}: [0] in de tekst`);
+        for (const blok of code) {
+          if (/\[0\]/.test(blok) && !/\bif\b/.test(blok)) fout.push(`${stap}: ${blok.trim()}`);
+        }
+      }
+    }
+    expect(fout).toEqual([]);
+  });
+});

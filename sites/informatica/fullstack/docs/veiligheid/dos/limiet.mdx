@@ -9,8 +9,8 @@ import VerzoekCyclus from '@site/src/components/VerzoekCyclus';
 
 In [les 3](site:fullstack/docs/veiligheid/dos/zelf-meten) beantwoordde je server elk verzoek. Je kunt niet
 voorkomen dat iemand veel verzoeken *stuurt*. Wat je wél kunt, is weigeren om ze
-allemaal te *beantwoorden*. Krijgt één bezoeker meer dan een paar verzoeken per
-minuut, dan is dat geen mens die een pagina leest, maar een script.
+allemaal te *beantwoorden*. Vraagt één bezoeker dezelfde pagina tientallen
+keren per minuut op, dan is dat geen mens die een pagina leest, maar een script.
 
 Een grens op het aantal verzoeken per bezoeker heet een **rate limit**, een
 verzoeklimiet. Hij stopt één computer die te veel vraagt, of die zijn verzoeken
@@ -111,16 +111,19 @@ minuut is nog niet om, en je hebt je vijf al gehad. Sla je `main.py` op, dan
 begint de telling wel opnieuw: `fastapi dev` start de server dan opnieuw, en
 die vergeet wat hij geteld had.
 
+De limiet geldt voor het endpoint waar hij onder staat. Een ander endpoint telt
+apart, en zonder eigen `@limiter.limit` telt het niet.
+
 #### Waar de controle zit
 
 De limiet telt vóór je functie draait. Een geweigerd verzoek kost je server daardoor bijna geen werk.
 
 <VerzoekCyclus variant="dos" />
 
-<Voorspel soort="Controlevraag" vraag="Waarom kost een verzoek dat slowapi weigert je server bijna geen werk?">
-  <Keuze goed uitleg="De limiet staat tussen @app.get en je functie. Bij een 429 draait je functie niet.">slowapi weigert het voordat je functie draait</Keuze>
-  <Keuze uitleg="De limiet zit op de server. Het verzoek komt binnen, en pas daar weigert slowapi het.">De browser verstuurt het verzoek niet meer als de limiet op is</Keuze>
-  <Keuze uitleg="De grootte van het antwoord is het probleem niet. Het gaat om het werk dat je functie doet.">Een antwoord met 429 is korter dan een antwoord met 200</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je zet dezelfde limiet op een endpoint /zoek, dat bij elk verzoek de hele database doorzoekt. Een script vraagt /zoek in een minuut honderd keer op. Hoe vaak doorzoekt je server in die minuut de database?">
+  <Keuze goed uitleg="slowapi telt voordat je functie draait. Bij de 95 verzoeken met een 429 draait zoek niet, dus ook de database blijft dicht.">Vijf keer: bij de andere 95 draait je functie niet</Keuze>
+  <Keuze uitleg="Dan zou de limiet je server geen werk besparen. slowapi weigert al voordat je functie begint.">Honderd keer: slowapi weigert pas als het antwoord klaar is</Keuze>
+  <Keuze uitleg="slowapi ziet niet of er een script of een mens vraagt. Het telt alleen, en de eerste vijf krijgen gewoon antwoord.">Geen enkele keer: slowapi weigert een script meteen helemaal</Keuze>
   <Uitleg>
 
   De limiet is een portier voor de deur: hij telt en weigert, en pas wie erdoor mag, komt bij je functie. Bij een zwaar endpoint scheelt dat veel.

@@ -105,6 +105,8 @@ kost meer tijd per verzoek. Dan ligt de grens lager.
 
 ### Connection refused
 
+Het script stopt meteen, en de foutmelding eindigt met:
+
 ```
 httpx.ConnectError: [Errno 111] Connection refused
 ```
@@ -160,7 +162,7 @@ Draai `meet.py` drie keer achter elkaar. Is de tijd elke keer hetzelfde?
 <details>
 <summary>Antwoord</summary>
 
-Nee, elke keer een beetje anders, bijvoorbeeld 2,3 en 1,8 en 2,1
+Nee, elke keer een beetje anders, bijvoorbeeld `2.3`, `1.8` en `2.1`
 milliseconden. Je computer doet ook andere dingen tegelijk, en dat merk je in
 de laatste cijfers. Sla je tussendoor iets op, dan is de eerste keer daarna
 veel trager; dat staat bij Er gaat iets mis.

@@ -81,10 +81,10 @@ laat zien wat de server stuurt:
 Het welkomstwoord is vet, want de `<b>` bleef HTML. Het bericht van Sara is nog
 steeds tekst, want daar staat geen `|safe` achter.
 
-<Voorspel soort="Controlevraag" vraag="Wat doet |safe met de tekst waar het achter staat?">
-  <Keuze goed uitleg="Jinja escapet die ene waarde niet meer, en de browser leest alles erin als HTML.">Jinja escapet die ene waarde dan niet meer</Keuze>
-  <Keuze uitleg="Jinja controleert niets: met |safe beloof jij dat de tekst veilig is, en Jinja gelooft je.">Het haalt gevaarlijke HTML eruit en laat de rest staan</Keuze>
-  <Keuze uitleg="Zonder |safe escapet Jinja al alles tussen dubbele accolades. |safe doet het tegenovergestelde.">Extra grondig escapen, ook de aanhalingstekens</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je zet {{ welkom|safe }} ook in een tweede template, maar geeft daar als welkom de naam van de laatste bezoeker mee. Dat was Noor, met als naam <i>Noor</i>. Hoe staat haar naam op die pagina?">
+  <Keuze goed uitleg="|safe kijkt niet wie de tekst typte. De browser leest de tags van Noor als HTML.">Schuin, want Jinja escapet welkom niet meer</Keuze>
+  <Keuze uitleg="Jinja weet niet waar een waarde vandaan komt. Met |safe vertrouwt hij elke tekst die je meegeeft.">Met de haakjes, want Jinja ziet dat de naam van een bezoeker komt</Keuze>
+  <Keuze uitleg="|safe laat elke tag door, niet alleen b. Het filtert niets.">Met de haakjes, want |safe laat alleen een b-tag door</Keuze>
   <Uitleg>
 
   `|safe` is geen filter dat iets veilig maakt, maar een belofte van jou aan Jinja. Klopt die belofte niet, omdat de tekst van een bezoeker komt, dan is de bescherming weg.
@@ -154,16 +154,19 @@ tekst, met de haakjes. `lijst.py` geeft:
 ```
 
 `|safe` geldt voor de hele tekst in `welkom`, en die komt nu voor een deel van
-Sara. Dat jij de f-string schreef, maakt haar stuk niet veilig. Zet je eigen
-`<b>` in het template, en geef het bericht apart mee, zonder `|safe`:
+Sara. Dat jij de f-string schreef, maakt haar stuk niet veilig. Geef bij
+`"welkom"` weer je eigen `WELKOM` mee. Zet je eigen `<b>` in het template, en
+laat het template het bericht zelf uit `berichten` halen, zonder `|safe`:
 
 ```html
-<p><b>Eerste bericht:</b> {{ eerste }}</p>
+{% if berichten %}
+<p><b>Eerste bericht:</b> {{ berichten[0].bericht }}</p>
+{% endif %}
 ```
 
-Geef bij `"welkom"` weer je eigen `WELKOM` mee, en zet
-`"eerste": alle_berichten[0]["bericht"]` erbij. Dan staat het bericht ook
-bovenaan als tekst.
+Dan staat het bericht ook bovenaan als tekst. Door `{% if berichten %}` staat
+de regel er alleen als er een bericht is: in een leeg gastenboek is er geen
+eerste bericht, en dan gaf `[0]` een fout.
 
 </details>
 

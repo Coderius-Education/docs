@@ -11,9 +11,9 @@ description: Wat een bezoeker invult, komt met een f-string letterlijk in je HTM
   ]}
 />
 
-Met een [template](site:fullstack/docs/FastAPI/formulieren/post_met_templates)
-blijft tekst van een bezoeker tekst; met een f-string niet. Dat zie je nu zelf,
-met een vet woord in het gastenboek uit [les 1](site:fullstack/docs/veiligheid/xss/gastenboek).
+Wat een bezoeker invult, zet de f-string in het gastenboek uit
+[les 1](site:fullstack/docs/veiligheid/xss/gastenboek) letterlijk in de HTML.
+Wat de browser daarmee doet, zie je nu zelf, met een vet woord.
 
 ## Vul HTML in
 
@@ -73,13 +73,13 @@ de pagina van iedereen die hem daarna opent, en de browser voert het uit. Dat
 heet **XSS**, *cross-site scripting*: code van een bezoeker die draait in de
 browser van een ander.
 
-<Voorspel soort="Controlevraag" vraag="Sara typte een vet woord als HTML, in haar eigen browser. Waarom is het ook vet bij een tweede bezoeker in een ander venster?">
-  <Keuze goed uitleg="Het bericht staat zoals Sara het typte in de database, en de f-string zet het voor elke bezoeker in de lijst.">Het staat in gastenboek.db, en de server zet het in de lijst van iedereen</Keuze>
-  <Keuze uitleg="Twee browservensters praten niet met elkaar. Alles wat het tweede venster ziet, komt van de server.">Sara's browser stuurt de opmaak door naar de andere vensters die openstaan</Keuze>
-  <Keuze uitleg="htmx zet alleen het antwoord van de server in de pagina. Het is de browser die de tag leest, en alleen omdat hij er letterlijk in staat.">htmx maakt van elke tekst tussen haakjes vanzelf opmaak</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je stopt je server en start hem de volgende dag opnieuw. Een nieuwe bezoeker opent het gastenboek, dat het bericht van Sara nog heeft. Hoe ziet hij dat bericht?">
+  <Keuze goed uitleg="Het bericht staat nog in gastenboek.db zoals Sara het typte. De f-string zet het bij elke lijst opnieuw in de HTML.">Vet, want de server bouwt de lijst weer uit gastenboek.db</Keuze>
+  <Keuze uitleg="gastenboek.db is een bestand naast main.py. Een herstart leegt het niet; alleen weggooien doet dat.">Niet: na een herstart begint de lijst leeg</Keuze>
+  <Keuze uitleg="De server weet niet meer hoe het er bij Sara uitzag. Hij stuurt de tekst, en elke browser leest die opnieuw als HTML.">Als tekst: alleen wie toen keek, zag het vet</Keuze>
   <Uitleg>
 
-  De server bewaart het bericht en bouwt de lijst voor iedereen. Eén bezoeker schrijft HTML, en elke bezoeker die daarna de pagina opent, krijgt die HTML in zijn browser.
+  Wat in de database staat, komt in de lijst van iedereen die later komt, ook dagen later. Eén bericht met HTML raakt zo elke volgende bezoeker, zolang het er staat.
 
   </Uitleg>
 </Voorspel>
