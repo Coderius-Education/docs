@@ -149,7 +149,9 @@ describe('elke nieuwe import heeft zijn NameError bij Er gaat iets mis', () => {
 
   it('elke NameError heeft een eigen kop', () => {
     for (const stap of ['hash-opslaan', 'registreren', 'inloggen', 'pogingen']) {
-      expect(erGaatIetsMis(lees(stap)), stap).toMatch(/^### NameError: name '\w+' is not defined$/m);
+      expect(erGaatIetsMis(lees(stap)), stap).toMatch(
+        /^### NameError: name '\w+' is not defined$/m,
+      );
     }
   });
 });
@@ -209,8 +211,10 @@ describe('hetzelfde personage heeft overal hetzelfde wachtwoord', () => {
     // vraag. Een geval om over na te denken begint met "Stel dat".
     const fout = lessen.filter((stap) => {
       const vraag = lees(stap).match(/<Voorspel soort="Controlevraag" vraag="([^"]+)"/)?.[1] ?? '';
-      return /\b[Jj]e (zet|draait|voegt|registreert|maakt)\b|\bdraai je\b/.test(vraag) &&
-        !/^Stel dat\b/.test(vraag);
+      return (
+        /\b[Jj]e (zet|draait|voegt|registreert|maakt)\b|\bdraai je\b/.test(vraag) &&
+        !/^Stel dat\b/.test(vraag)
+      );
     });
     expect(fout).toEqual([]);
   });
@@ -238,20 +242,22 @@ describe('een controlevraag gaat over een nieuw geval', () => {
     expect(Object.keys(NIEUW).sort()).toEqual([...lessen].sort());
   });
 
-  it.each(Object.entries(NIEUW))('%s: de vraag noemt "%s", en de les ervoor niet', (stap, geval) => {
-    const tekst = lees(stap);
-    const i = tekst.indexOf('<Voorspel soort="Controlevraag"');
-    const vraag = tekst.slice(i).match(/vraag="([^"]+)"/)?.[1] ?? '';
-    const ervoor = tekst.slice(0, i).replace(/<Voorspel[\s\S]*?<\/Voorspel>/g, '');
-    expect(vraag.toLowerCase()).toContain(geval.toLowerCase());
-    expect(ervoor.toLowerCase()).not.toContain(geval.toLowerCase());
-  });
+  it.each(Object.entries(NIEUW))(
+    '%s: de vraag noemt "%s", en de les ervoor niet',
+    (stap, geval) => {
+      const tekst = lees(stap);
+      const i = tekst.indexOf('<Voorspel soort="Controlevraag"');
+      const vraag = tekst.slice(i).match(/vraag="([^"]+)"/)?.[1] ?? '';
+      const ervoor = tekst.slice(0, i).replace(/<Voorspel[\s\S]*?<\/Voorspel>/g, '');
+      expect(vraag.toLowerCase()).toContain(geval.toLowerCase());
+      expect(ervoor.toLowerCase()).not.toContain(geval.toLowerCase());
+    },
+  );
 });
 
 const parse = await mdxParser();
 
 describe('elk scherm staat op zichzelf', () => {
-
   it('een stap begint niet met "Draai het" of met code van het scherm ervoor', () => {
     // "Draai het in een tweede terminal" en "`[:31]` toont …" stonden op het
     // scherm na het script: het "het" en de `[:31]` stonden een scherm terug.
