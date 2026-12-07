@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import sidebars from '../../sidebars';
+import { schermenZonderBegin, scriptsZonderDraai } from './veiligheid-helpers';
 
 // De reeks Wat je server laat zien gaat over twee gaten die geen aanval
 // nodig hebben: FastAPI zet uit zichzelf al je endpoints op /docs en
@@ -140,5 +143,186 @@ describe('Wat je server laat zien', () => {
     const opdracht = tekst.slice(tekst.indexOf('### Opdracht 1'), tekst.indexOf('### Opdracht 2'));
     expect(opdracht).toContain('in deze map');
     expect(opdracht).not.toContain('reeks Wachtwoorden');
+  });
+});
+
+// Een leerling-doorloop van december 2026 liep het gereedschap en deze reeks
+// van begin tot eind door, en draaide elk script na. Wat hij vond, staat
+// hieronder vast; de tests voor Invoer controleren staan in
+// veiligheid-invoer.test.ts.
+const VEILIGHEID = join(DOCS, 'veiligheid');
+const require = createRequire(import.meta.url);
+const GEDEELD = '../../../../../packages/shared/plugins';
+const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
+const parse = await mdxParser();
+const LESSEN = [
+  'gereedschap',
+  'client',
+  ...readdirSync(MAP).map((n) => `zichtbaar/${n.slice(0, -4)}`),
+];
+const leesLes = (id: string) => readFileSync(join(VEILIGHEID, `${id}.mdx`), 'utf8');
+const sectie = (tekst: string, kop: string) =>
+  tekst.split(new RegExp(`^${kop}\\s*$`, 'm'))[1]?.split(/^## /m)[0] ?? '';
+
+describe('het gereedschap en Wat je server laat zien, na de doorloop', () => {
+  it.each(LESSEN)('%s: elk script krijgt een zin met python <script>', (id) => {
+    expect(scriptsZonderDraai(leesLes(id))).toEqual([]);
+  });
+
+  it.each(LESSEN)('%s: geen scherm begint met Uitvoer of met het Gelukt-blok', (id) => {
+    expect(schermenZonderBegin(leesLes(id), parse)).toEqual([]);
+  });
+
+  it('de eerste les zegt wat te doen als de oefenserver poort 8000 nog bezet', () => {
+    // De leerling opent voor een reeks een nieuw venster van VS Code, en de
+    // oefenserver draait in het oude door. De nieuwe server start dan niet, en
+    // /berichten geeft {"detail":"Not Found"} van de oefenserver.
+    const mis = sectie(lees('startbestand'), '## Er gaat iets mis');
+    expect(mis).toContain('### Address already in use');
+    expect(mis).toContain('[WinError 10048]');
+    expect(mis).toContain('{"detail":"Not Found"}');
+    expect(mis).toContain('Ctrl+C');
+    expect(mis).toContain('oefenserver');
+    // En de les met de oefenserver zegt dat je hem stopt.
+    expect(leesLes('client')).toMatch(/Stop hem met Ctrl\+C/);
+  });
+
+  it('een nieuwe naam uit FastAPI of httpx wordt uitgelegd waar hij voor het eerst staat', () => {
+    // JSONResponse stond in client en het startbestand zonder dat iets zei
+    // waarom het geen dictionary is, en antwoord.text was nieuw in paden.
+    const NAMEN: [string, RegExp, RegExp][] = [
+      ['JSONResponse', /JSONResponse/, /`JSONResponse`/],
+      ['.text', /\.text\b/, /`(?:antwoord)?\.text`/],
+      ['cookies=', /cookies=/, /`cookies`/],
+      ['base_url', /base_url=/, /`base_url`/],
+    ];
+    type Item = string | { items: Item[] };
+    const plat = (items: Item[]): string[] =>
+      items.flatMap((i) => (typeof i === 'string' ? [i] : plat(i.items)));
+    const route = plat(sidebars.veiligheidSidebar as unknown as Item[]);
+    const fout: string[] = [];
+    for (const [naam, inCode, inTekst] of NAMEN) {
+      const id = route.find((r) =>
+        blokken(readFileSync(join(DOCS, `${r}.mdx`), 'utf8')).some((b) => inCode.test(b)),
+      );
+      if (!id) {
+        fout.push(`${naam}: nergens gebruikt`);
+        continue;
+      }
+      const tekst = readFileSync(join(DOCS, `${id}.mdx`), 'utf8').replace(/```[\s\S]*?```/g, '');
+      if (!inTekst.test(tekst)) fout.push(`${naam}: niet uitgelegd in ${id}`);
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('elke statuscode uit het gereedschap en deze reeks staat in de tabel op de startpagina', () => {
+    // gereedschap belooft dat de andere codes op de startpagina staan; 405
+    // ontbrak.
+    const tabel = sectie(readFileSync(join(VEILIGHEID, 'index.mdx'), 'utf8'), '## Statuscodes');
+    const inTabel = new Set([...tabel.matchAll(/^\| `(\d{3})`/gm)].map((m) => m[1]));
+    const fout = new Set<string>();
+    for (const id of [
+      ...LESSEN,
+      ...readdirSync(join(VEILIGHEID, 'invoer')).map((n) => `invoer/${n.slice(0, -4)}`),
+    ])
+      for (const [, code] of leesLes(id).matchAll(/`([1-5]\d{2})`/g))
+        if (!inTabel.has(code)) fout.add(`${id}: ${code}`);
+    expect([...fout]).toEqual([]);
+  });
+
+  it('een controlelijst voor git ziet ook een database die al vastgelegd is', () => {
+    // git status --short noemt een vastgelegde database niet zolang hij niet
+    // verandert; git ls-files wel.
+    const tekst = lees('gitignore');
+    const make = tekst.slice(tekst.indexOf('### Opdracht 2: Make - In je eigen project'));
+    expect(make).toContain('git ls-files "*.db"');
+    expect(make).not.toContain('`git status --short` noemt geen `.db`-bestand');
+    expect(sectie(tekst, '## Er gaat iets mis')).toContain('git ls-files "*.db"');
+  });
+
+  it('de opdrachten van uitzetten passen bij de stand, en zeggen zelf wat je terugzet', () => {
+    // /sessies is al weg als de opdrachten komen, en wie ze doet, heeft daarna
+    // een FastAPI() met maar één instelling.
+    const tekst = lees('uitzetten');
+    const opdrachten = sectie(tekst, '## Opdrachten').split(/^### /m).slice(1);
+    expect(opdrachten.length).toBeGreaterThanOrEqual(2);
+    for (const opdracht of opdrachten.slice(0, 2)) {
+      const vraag = opdracht.split('<details>')[0];
+      expect(vraag).not.toMatch(/`\/sessies` nog in je `main\.py`/);
+      expect(vraag).toMatch(/[Zz]et de regel daarna terug/);
+    }
+    expect(opdrachten[0]).toContain('/sessies 404');
+  });
+
+  it('wat sessies.py bij jou meer print, staat in het Gelukt-blok', () => {
+    const tekst = lees('vergeten');
+    const gelukt = tekst.slice(tekst.indexOf('<Gelukt>'), tekst.indexOf('</Gelukt>'));
+    expect(gelukt).toContain('opdracht 2 van [les 2]');
+  });
+
+  it('de controlevraag over een gelekt sessie-id vraagt niet terug wat sessies.py deed', () => {
+    // sessies.py stuurde het id van een ander al als cookie naar /ik; de vraag
+    // gaat over een id dat lekte voordat /sessies weg was.
+    const vraag =
+      lees('vergeten').match(/<Voorspel soort="Controlevraag" vraag="([^"]+)"/)?.[1] ?? '';
+    expect(vraag).toMatch(/weg/);
+  });
+
+  it('het startbestand wijst naar een regel met zijn tekst, niet met een nummer van een ander tabblad', () => {
+    const tekst = lees('startbestand');
+    expect(sectie(tekst, '## Opdrachten')).not.toMatch(/regel \d+ en \d+/);
+  });
+});
+
+// De hulpfuncties uit veiligheid-helpers.ts, op een les die alleen de fout
+// heeft. Een code-review vond dat scriptsZonderDraai zonder einde de hele rest
+// van de les meenam, en een naam met een streepje oversloeg; en dat een scherm
+// dat met het diagram opent, als een scherm met het Gelukt-blok telde.
+describe('de hulpfuncties van de tests in Veiligheid', () => {
+  const script = (naam: string) => `{/* bestand: ${naam} */}\n\n\`\`\`python\nprint(1)\n\`\`\`\n`;
+
+  it('een script met een streepje in zijn naam telt mee', () => {
+    expect(scriptsZonderDraai(`${script('mijn-script.py')}\nUitvoer:\n`)).toEqual([
+      'mijn-script.py',
+    ]);
+  });
+
+  it('een zin onder een volgende kop telt niet voor het script ervoor', () => {
+    const les = `${script('x.py')}\n## Er gaat iets mis\n\nDraai \`python x.py\` opnieuw.\n`;
+    expect(scriptsZonderDraai(les)).toEqual(['x.py']);
+  });
+
+  it('python3 telt ook, en een andere naam niet', () => {
+    expect(scriptsZonderDraai(`${script('x.py')}\nDraai \`python3 x.py\`.\n\nUitvoer:\n`)).toEqual(
+      [],
+    );
+    expect(scriptsZonderDraai(`${script('x.py')}\nDraai \`python x.pyc\`.\n\nUitvoer:\n`)).toEqual([
+      'x.py',
+    ]);
+  });
+
+  it('alleen Uitvoer of het Gelukt-blok vooraan is een fout, niet het diagram', () => {
+    const les = [
+      '# Les',
+      '## Eerst',
+      'Tekst.',
+      '## Diagram',
+      '<VerzoekCyclus variant="toegang" />',
+      'Uitleg bij het diagram.',
+      '## Gelukt',
+      '<Gelukt>\n\nHet werkt.\n\n</Gelukt>',
+    ].join('\n\n');
+    expect(schermenZonderBegin(les, parse)).toEqual(['Gelukt']);
+  });
+});
+
+describe('Wat je server laat zien, na de review van december 2026', () => {
+  it('de eerste les zegt in de hoofdtekst dat je de oefenserver stopt', () => {
+    // Dat stond alleen in het uitklapblok met main.py van client, dus in het
+    // tabblad main.py: wie dat niet opende, kreeg Address already in use.
+    const note = lees('startbestand').split(':::note[Waar je werkt]')[1]?.split(':::')[0] ?? '';
+    expect(note).toMatch(/oefenserver/);
+    expect(note).toMatch(/Ctrl\+C/);
+    expect(note).toContain('](site:fullstack/docs/veiligheid/client)');
   });
 });

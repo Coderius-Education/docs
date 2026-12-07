@@ -4,11 +4,9 @@ sidebar_position: 2
 
 # 11.2 GPIO met registers
 
-Je gaat de Blue Pill-LED (`PC13`) laten knipperen zónder één HAL-functie — alleen met registers. Zo zie je precies wat `HAL_GPIO_Init()` en `HAL_GPIO_WritePin()` onder water doen. Je blijft in hetzelfde `stm32cube`-project werken.
+Je laat de LED op `PC13` knipperen zónder één HAL-functie, alleen met registers. Zo zie je wat HAL onder water doet.
 
 ## Voorspel eerst
-
-Bekijk de code. Geen HAL-functies, alleen rechtstreeks naar de chip-registers.
 
 ```c
 #include "stm32f1xx.h"
@@ -39,7 +37,11 @@ Hetzelfde als de HAL-blink: de ingebouwde LED knippert. Alleen gebeurt het nu do
 
 </details>
 
-## Stap 1: De klok aanzetten
+## Stap 1: Klok en pin instellen
+
+#### De klok aanzetten
+
+Je werkt in hetzelfde `stm32cube`-project als bij HAL. Eerst gaat de klok naar poort C aan:
 
 ```c
 RCC->APB2ENR |= RCC_APB2ENR_IOPCEN;
@@ -49,7 +51,7 @@ Dit is dezelfde stap als `__HAL_RCC_GPIOC_CLK_ENABLE()`, maar nu zie je wat die 
 
 Vergeet je dit, dan doet je code helemaal niets — de klassieke valkuil, op elke laag.
 
-## Stap 2: De pin als output instellen
+#### De pin als output instellen
 
 ```c
 GPIOC->CRH &= ~(0xF << ((13 - 8) * 4));
@@ -58,7 +60,7 @@ GPIOC->CRH |=  (0x1 << ((13 - 8) * 4));
 
 Elke pin heeft 4 configuratiebits. Voor pinnen 8–15 zitten die in `CRH`. De eerste regel **wist** de 4 bits van pin 13, de tweede zet ze op de waarde voor "output". Dit is precies wat `HAL_GPIO_Init()` met jouw `GPIO_InitTypeDef` deed — alleen zoek je nu zelf in de datasheet op welke bits het zijn.
 
-## Stap 3: De pin wisselen
+## Stap 2: De pin wisselen
 
 ```c
 GPIOC->ODR ^= (1 << 13);

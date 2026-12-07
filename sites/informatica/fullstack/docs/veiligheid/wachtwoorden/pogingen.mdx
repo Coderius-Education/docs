@@ -11,13 +11,13 @@ de wachtwoorden niet weg. Maar wie de database niet heeft, kan nog iets anders:
 server antwoordt op elke poging, en elk antwoord zegt of het raak was.
 
 Een grens op het aantal pogingen ken je al: de verzoeklimiet met `slowapi` uit
-[Te veel verzoeken: een limiet met slowapi](site:fullstack/docs/veiligheid/dos/limiet). Die zet je nu op de twee
-endpoints die een wachtwoord controleren.
+[Te veel verzoeken: een limiet met slowapi](site:fullstack/docs/veiligheid/dos/limiet). Die zet je nu op elk
+endpoint van je server.
 
 ## `slowapi` in deze map
 
-Elke reeks heeft zijn eigen virtual environment, dus installeer `slowapi` ook
-hier, in de terminal van VS Code:
+Installeer `slowapi` ook in de virtual environment van deze map, in de
+terminal van VS Code:
 
 ```bash
 python -m pip install slowapi
@@ -98,32 +98,42 @@ Hoogstens vijf pogingen per minuut per computer. Een mens die zich vergist, heef
 </CodeUitleg>
 
 `/wijzig` controleert ook een wachtwoord: het oude. Zonder limiet op `/wijzig`
-probeert een script daar wat `/inloggen` nu weigert. Zet dus ook boven `/wijzig` een
-`@limiter.limit("5/minute")`, en `request: Request` vooraan bij zijn
-parameters. Elk endpoint telt apart: vijf foute pogingen op `/inloggen` laten
-`/wijzig` met rust.
+probeert een script daar wat `/inloggen` nu weigert. Zet dus ook in `/wijzig`
+een `@limiter.limit("5/minute")` direct onder `@app.post("/wijzig")`, en
+`request: Request` vooraan bij zijn parameters. Elk endpoint telt apart: vijf
+foute pogingen op `/inloggen` laten `/wijzig` met rust.
+
+Doe hetzelfde bij `/registreer`. Dat controleert geen wachtwoord; waarom het
+toch een limiet krijgt, zoek je uit in opdracht 2.
 
 ## Doe de test
 
 :::danger[Alleen je eigen server]
 Probeer dit **uitsluitend** op je eigen server op `127.0.0.1`, met je eigen
-testaccount. Inlogpogingen doen op een account van een ander is strafbaar, ook
-als het "maar een testje" is.
+testaccount. Inlogpogingen op een account van een ander zijn strafbaar, ook als
+test.
 :::
 
-Start je server opnieuw. Staat Sara nog niet in je database, draai dan eerst
-`registreer.py` uit [les 1](site:fullstack/docs/veiligheid/wachtwoorden/startbestand). Maak daarna `pogingen.py`, dat zes
-keer met hetzelfde foute wachtwoord inlogt:
+Bestaat Sara nog niet, draai dan eerst `registreer.py` uit [les 1](site:fullstack/docs/veiligheid/wachtwoorden/startbestand).
+Maak daarna `pogingen.py`:
 
 {/* bestand: pogingen.py */}
 
 ```python
 import httpx
 
-adres = "http://127.0.0.1:8000/inloggen"
+adres = "http://127.0.0.1:8000"
+
+inloggen = {"naam": "sara", "wachtwoord": "fout"}
 for nummer in range(6):
-    antwoord = httpx.post(adres, data={"naam": "sara", "wachtwoord": "fout"})
+    antwoord = httpx.post(adres + "/inloggen", data=inloggen)
     print(f"Poging {nummer + 1}: {antwoord.status_code} {antwoord.json()}")
+
+wijzig = {"naam": "sara", "oud": "fout", "nieuw": "Nog-Een-Zin-8"}
+codes = []
+for nummer in range(6):
+    codes.append(httpx.post(adres + "/wijzig", data=wijzig).status_code)
+print(f"/wijzig: {codes}")
 ```
 
 <details>
@@ -131,7 +141,7 @@ for nummer in range(6):
 
 De gemarkeerde regels zijn nieuw of veranderd in deze les.
 
-```python {3-6,9,12-13,27-32,48,50}
+```python {3-6,9,12-13,18-23,32-37,53,55}
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -149,7 +159,12 @@ ph = PasswordHasher()
 NEP = ph.hash("niemand")
 
 @app.post("/registreer")
-async def registreer(naam: str = Form(...), wachtwoord: str = Form(...)):
+@limiter.limit("5/minute")
+async def registreer(
+    request: Request,
+    naam: str = Form(...),
+    wachtwoord: str = Form(...),
+):
     with SqliteDict("gebruikers.db") as db:
         if naam in db:
             raise HTTPException(status_code=400, detail="Deze naam is al bezet")
@@ -200,8 +215,8 @@ async def wijzig(
     return {"bericht": "Wachtwoord gewijzigd"}
 ```
 
-Registreren, inloggen en wijzigen met Argon2, en een limiet op elk endpoint dat
-een wachtwoord controleert: de hele reeks in één server.
+Registreren, inloggen en wijzigen met Argon2, en een limiet op elk endpoint: de
+hele reeks in één server.
 
 </details>
 
@@ -209,7 +224,8 @@ een wachtwoord controleert: de hele reeks in één server.
 
 <Gelukt>
 
-`python pogingen.py` krijgt vijf keer een melding, en de zesde keer een `429`:
+`python pogingen.py` krijgt op `/inloggen` vijf keer een melding en de zesde
+keer een `429`, en op `/wijzig` net zo:
 
 {/* draai: pogingen.py */}
 
@@ -220,6 +236,7 @@ Poging 3: 200 {'bericht': 'Naam of wachtwoord klopt niet'}
 Poging 4: 200 {'bericht': 'Naam of wachtwoord klopt niet'}
 Poging 5: 200 {'bericht': 'Naam of wachtwoord klopt niet'}
 Poging 6: 429 {'error': 'Rate limit exceeded: 5 per 1 minute'}
+/wijzig: [200, 200, 200, 200, 200, 429]
 ```
 
 </Gelukt>
@@ -251,8 +268,8 @@ Je server start niet, en in de terminal eindigt de foutmelding met:
 Exception: No "request" or "websocket" argument on function "<function wijzig at 0x…>"
 ```
 
-**Oorzaak:** je zette `@limiter.limit` boven `/wijzig`, maar `request: Request`
-staat niet bij zijn parameters. `slowapi` controleert dat al bij het starten:
+**Oorzaak:** je zette `@limiter.limit` onder `@app.post("/wijzig")`, maar
+`request: Request` staat niet bij zijn parameters. `slowapi` controleert dat al bij het starten:
 zonder `request` weet hij niet van welke computer een verzoek komt. Bij
 `/inloggen` kan hetzelfde gebeuren; dan staat er `inloggen` in de melding. Het
 getal achter `0x` verschilt per keer.
@@ -270,6 +287,34 @@ async def wijzig(
 ):
 ```
 
+Sla `main.py` op. Is `fastapi dev` gestopt, start hem dan opnieuw met
+`fastapi dev main.py`.
+
+### NameError: name 'Request' is not defined
+
+Je server start niet, en in de terminal eindigt de foutmelding met:
+
+```text
+NameError: name 'Request' is not defined
+```
+
+**Oorzaak:** `request: Request` staat in de kop van een functie, en Python
+leest die kop al bij het starten. `Request` staat nog niet in de import uit
+`fastapi`.
+
+**Oplossing:** zet `Request` achter de namen die er al staan:
+
+```python
+from fastapi import FastAPI, Form, HTTPException, Request
+```
+
+Sla `main.py` op. Is `fastapi dev` gestopt, start hem dan opnieuw met
+`fastapi dev main.py`.
+
+Noemt de melding een andere naam, zoals `Limiter`, `RateLimitExceeded`,
+`_rate_limit_exceeded_handler` of `get_remote_address`, dan mist een van de
+drie regels van `slowapi`.
+
 ### Al bij poging 1 een 429
 
 `pogingen.py` geeft zes keer `429`, ook bij `Poging 1`.
@@ -282,7 +327,8 @@ opnieuw, en begint opnieuw te tellen.
 
 ### Zes keer 200
 
-`pogingen.py` geeft zes keer `200`, en nooit een `429`.
+`pogingen.py` geeft bij `/inloggen` of bij `/wijzig` zes keer `200`, en daar
+nooit een `429`.
 
 **Oorzaak:** `@limiter.limit` staat boven `@app.post` in plaats van eronder.
 FastAPI legt dan de functie zonder limiet vast als endpoint, en `slowapi` telt
@@ -302,7 +348,8 @@ niets. Je krijgt geen foutmelding; de limiet werkt stil niet.
 @limiter.limit("5/minute")
 ```
 
-Sla `main.py` op en draai `pogingen.py` opnieuw.
+Bij `/wijzig` en `/registreer` net zo. Sla `main.py` op en draai `pogingen.py`
+opnieuw.
 
 ## Opdrachten
 
@@ -332,10 +379,10 @@ aanvaller, en merkt hij hier niets van.
 
 </details>
 
-### Opdracht 2: Investigate - En `/registreer`?
+### Opdracht 2: Investigate - Waarom ook `/registreer`?
 
-`/registreer` controleert geen wachtwoord, en krijgt in deze les geen limiet.
-Kan een script daar toch iets mee doen wat je niet wilt?
+`/registreer` controleert geen wachtwoord, en kreeg toch een limiet. Wat kan
+een script zonder die limiet met `/registreer` doen wat je niet wilt?
 
 <details>
 <summary>Tip</summary>
@@ -347,7 +394,7 @@ Wat kost `ph.hash`? En wat antwoordt `/registreer` als een naam al bestaat?
 <details>
 <summary>Antwoord</summary>
 
-Ja, twee dingen. Elke registratie rekent een trage `ph.hash` uit. Een script
+Twee dingen. Elke registratie rekent een trage `ph.hash` uit. Een script
 dat duizend accounts aanmaakt, laat je server dus lang rekenen: met de 19
 hashes per seconde uit [les 6](site:fullstack/docs/veiligheid/wachtwoorden/traag) bijna een minuut, en ondertussen wacht
 iedereen. Dat is [wat een verzoek kost](site:fullstack/docs/veiligheid/dos/verzoek).
@@ -356,8 +403,7 @@ En bij een naam die al bestaat, antwoordt `/registreer` met
 `400 Deze naam is al bezet`. Zo zoekt een script uit welke namen een account
 hebben, precies wat `/inloggen` met de nep-hash verborgen houdt.
 
-Een limiet op `/registreer` helpt tegen allebei, ook al raadt daar niemand een
-wachtwoord.
+De limiet helpt tegen allebei, ook al raadt daar niemand een wachtwoord.
 
 </details>
 
@@ -367,8 +413,9 @@ Je gastenboek heeft accounts sinds
 [Registreren: een account opslaan](site:fullstack/docs/FastAPI/accounts/registreren), en bewaart de
 wachtwoorden nog als gewone tekst. Maak ze veilig met wat je in deze reeks
 leerde: Argon2 bij het registreren, `ph.verify` met `NEP` op elke plek die een
-wachtwoord controleert, een oude hash bijwerken na het inloggen, en een limiet
-op elk van die plekken en op `/registreer`.
+wachtwoord controleert, een oude hash bijwerken na het inloggen, een limiet
+op elk van die plekken en op `/registreer`, en op het wachtwoordveld een ruime
+`max_length` zonder `strip()`: een wachtzin mag lang zijn en spaties hebben.
 
 <details>
 <summary>Tip</summary>
@@ -398,6 +445,8 @@ Loop deze lijst af:
 - Ook `/registreer` heeft zo'n limiet, met `request: Request`: elke registratie
   kost een trage `ph.hash`, en de melding over een bezette naam verraadt welke
   namen bestaan (opdracht 2).
+- Het wachtwoordveld heeft een ruime `max_length`, zoals 200 tekens, en je
+  haalt er geen spaties af met `strip()`: een spatie hoort bij het wachtwoord.
 - Er staat nergens een wachtwoord als gewone tekst: niet in de database, niet
   in een print, niet in een cookie. Gooi je oude `gebruikers.db` weg en
   registreer opnieuw: `ph.verify` kan niets met een wachtwoord dat als gewone

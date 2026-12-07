@@ -13,6 +13,10 @@ reeks pas je het geleerde toe op je eigen project.
 
 Maak in die map een virtual environment en installeer de packages; hoe dat gaat
 staat bij [Een map per reeks](site:fullstack/docs/veiligheid/gereedschap#een-map-per-reeks).
+
+Draait de oefenserver uit [Een bezoeker die onthoudt](site:fullstack/docs/veiligheid/client)
+nog, stop hem dan met Ctrl+C in zijn terminal: de server van deze reeks gebruikt
+dezelfde poort `8000`.
 :::
 
 Je zet de server van deze reeks klaar en start hem. In de lessen erna kijk je
@@ -22,9 +26,10 @@ wat hij over zichzelf vertelt, en aan wie.
 
 Zet dit `main.py` in de map. Het is een klein gastenboek met sessies, kleiner
 dan dat uit [Onthouden op de server: sessies](site:fullstack/docs/FastAPI/onthouden/sessies): zonder
-accounts, en je sessie begint bij je eerste bericht. Onderaan staat ook het
-endpoint `GET /sessies` uit opdracht 3 van die les, dat je daar maakte om in je
-sessies te kijken.
+accounts, en je sessie begint bij je eerste bericht. Onderaan staat ook een
+endpoint `GET /sessies` dat alles uit `sessies.db` teruggeeft. Zo'n endpoint
+maak je tijdens het bouwen om in je sessies te kijken, zoals in opdracht 3 van
+die les.
 
 <CodeUitleg>
 
@@ -87,7 +92,7 @@ Een bericht plaatsen. Het bericht gaat in `gastenboek.db`, en in `sessies.db` on
 </Regel>
 
 <Regel n={29} tot={34}>
-De cookie met het sessie-id. In Sessies stond er `max_age` bij; hier staan `httponly` en `samesite`, twee instellingen die de cookie afschermen. Wat ze doen, leer je later in [Cookies afschermen: `httponly`](site:fullstack/docs/veiligheid/cookies/httponly).
+De cookie met het sessie-id, op een `JSONResponse`, zoals de teller in [Een bezoeker die onthoudt](site:fullstack/docs/veiligheid/client). In Sessies stond er `max_age` bij; hier staan `httponly` en `samesite`, twee instellingen die de cookie afschermen. Wat ze doen, leer je later in [Cookies afschermen: `httponly`](site:fullstack/docs/veiligheid/cookies/httponly).
 </Regel>
 
 <Regel n={42} tot={46}>
@@ -95,7 +100,7 @@ De cookie met het sessie-id. In Sessies stond er `max_age` bij; hier staan `http
 </Regel>
 
 <Regel n={48} tot={51}>
-Het endpoint uit opdracht 3 van Sessies. Het geeft alles uit `sessies.db` terug, met de sessie-id's erbij.
+Het endpoint om in je sessies te kijken. Het geeft alles uit `sessies.db` terug, met de sessie-id's erbij.
 </Regel>
 
 </CodeUitleg>
@@ -187,12 +192,31 @@ map heeft zijn eigen virtual environment.
 **Oplossing:** installeer de packages in de terminal van VS Code, zoals bij
 [Een map per reeks](site:fullstack/docs/veiligheid/gereedschap#een-map-per-reeks).
 
+### Address already in use
+
+Op `/berichten` en `/ik` staat `{"detail":"Not Found"}`. In de terminal van je
+nieuwe server eindigt de melding op Windows met:
+
+```text
+[WinError 10048] Elk socketadres (protocol/netwerkadres/poort) kan normaal slechts één keer worden gebruikt
+```
+
+Op macOS en Linux staat er `Address already in use`.
+
+**Oorzaak:** de oefenserver uit
+[Een bezoeker die onthoudt](site:fullstack/docs/veiligheid/client) draait nog op
+poort 8000, in een ander venster van VS Code. Je nieuwe server kon niet starten,
+en je browser vroeg `/berichten` aan de oefenserver, die dat pad niet kent.
+
+**Oplossing:** stop de oefenserver met Ctrl+C in zijn terminal, en start deze
+server opnieuw met `fastapi dev main.py`.
+
 ## Opdrachten
 
 ### Opdracht 1: Investigate - Wanneer komt er een sessie?
 
-Kijk in `bericht_plaatsen`, regel 16 en 17. Wanneer maakt de server een nieuw
-sessie-id, en wanneer niet?
+Kijk in `bericht_plaatsen` naar de regel `if not sessie_id:` en de regel
+eronder. Wanneer maakt de server een nieuw sessie-id, en wanneer niet?
 
 <details>
 <summary>Tip</summary>

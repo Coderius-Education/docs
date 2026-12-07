@@ -12,7 +12,7 @@ De ingebouwde LED op pin 13 is handig om te testen, maar echt leuk wordt het pas
 
 Een LED laat heel veel stroom door als je hem zomaar op 5 volt aansluit — zo veel dat hij doorbrandt. Een **weerstand van 220 Ω** in serie beperkt die stroom tot een veilige waarde. Geen weerstand betekent een kapotte LED (en soms een kapotte pin).
 
-## Het circuit
+#### Het circuit
 
 Sluit het zo aan:
 
@@ -20,6 +20,10 @@ Sluit het zo aan:
 - Korte pootje van de LED (de **min**, de kathode) → `GND`.
 
 Een LED heeft dus een richting. Zit hij verkeerd om, dan brandt hij niet.
+
+:::caution
+Vergeet de weerstand niet. In de simulator gebeurt er zonder weerstand niets ergs, maar in het echt brandt je LED door.
+:::
 
 ## De code
 
@@ -42,10 +46,6 @@ void loop() {
 />
 
 Dit is bijna dezelfde sketch als de blink uit hoofdstuk 2, maar nu op pin 8 — een pin die jij zelf bedraadt. `digitalWrite(8, HIGH)` zet er 5 volt op, de stroom loopt door de weerstand en de LED, en de LED brandt.
-
-:::caution
-Vergeet de weerstand niet. In de simulator gebeurt er zonder weerstand niets ergs, maar in het echt brandt je LED door.
-:::
 
 ## Opdracht 3.1.a: Twee LED's om en om
 

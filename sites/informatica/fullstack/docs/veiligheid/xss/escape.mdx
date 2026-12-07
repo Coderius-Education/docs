@@ -112,10 +112,10 @@ In de lijst staat nu `<b>vet</b>` met de haakjes erbij, en niets is vet.
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Je server escapet nu bij het tonen. Wat staat er in gastenboek.db voor het bericht van Sara?">
-  <Keuze goed uitleg="Regel 4 slaat het bericht op zoals het binnenkomt. escape staat pas in de return en in de lijst.">Het bericht zoals Sara het typte, met de echte haakjes</Keuze>
-  <Keuze uitleg="escape staat niet bij het opslaan, maar op de plekken waar tekst de HTML in gaat.">Het bericht met codes in plaats van haakjes, want het is al ge-escapet</Keuze>
-  <Keuze uitleg="escape haalt niets weg. Het vervangt tekens door codes, en dat alleen in wat de server terugstuurt.">Alleen het woord vet, want escape haalt de tags eruit</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je maakt een pagina /laatste die het laatste bericht toont. Daar zet je bericht['naam'] en bericht['bericht'] zonder escape in de f-string. Hoe ziet een bezoeker daar het bericht van Sara?">
+  <Keuze goed uitleg="In gastenboek.db staan de echte haakjes. Op /laatste zet niets ze om, dus de browser leest ze als HTML.">Vet, want op /laatste staat geen escape</Keuze>
+  <Keuze uitleg="Regel 4 slaat het bericht op zoals het binnenkomt. De codes ontstaan pas waar escape staat.">Met haakjes, want het staat ge-escapet in de database</Keuze>
+  <Keuze uitleg="escape werkt alleen op de waarde waar hij omheen staat, in die ene regel. Een ander endpoint merkt er niets van.">Met haakjes, want berichten_lijst escapet al voor de hele server</Keuze>
   <Uitleg>
 
   De database bewaart wat de bezoeker typte. Pas waar het de HTML in gaat, maakt `escape` er tekst van. Elke plek die het bericht toont, heeft dus zijn eigen `escape` nodig.
@@ -154,17 +154,24 @@ Omdat je zo makkelijk een plek vergeet, doet een template het in
 
 ## Opdrachten
 
-### Opdracht 1: Run - Beide plekken
+### Opdracht 1: Run - Tekens die HTML kent
 
-Zet `escape` op beide plekken. Vul als naam `<i>Noor</i>` in en als bericht
-`<b>vet</b>`. Wat zie je onder het formulier, en wat in de lijst?
+Vul als naam `<i>Noor</i>` in en als bericht `Tom & Jerry`. Wat zie je in de
+lijst, en wat geeft `lijst.py`?
 
 <details>
 <summary>Antwoord</summary>
 
-Onder het formulier: `Bedankt, <i>Noor</i>. Je bericht staat in het gastenboek.`
-In de lijst: `<i>Noor</i>: <b>vet</b>`. Alles staat er als tekst, niets is
-schuin of vet.
+In de lijst staat `<i>Noor</i>: Tom & Jerry`, als tekst en niet schuin.
+`lijst.py` geeft, met het bericht van Sara ervoor:
+
+```
+<ul><li>Sara: &lt;b&gt;vet&lt;/b&gt;</li><li>&lt;i&gt;Noor&lt;/i&gt;: Tom &amp; Jerry</li></ul>
+```
+
+Ook de `&` is een code geworden, `&amp;`. In HTML begint een `&` een code als
+`&lt;`, dus ook die zet `escape` om. De browser toont er weer een gewone `&`
+van.
 
 </details>
 

@@ -136,6 +136,6 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Zonder `set -e` bouwt het script ook als `git pull` faalde. Dat gaat meestal goed, maar dan denk je dat er een nieuwe versie staat terwijl het de oude is. Je kunt er `docker image prune -f` onder zetten: `-f` slaat de vraag over.
+Zonder `set -e` bouwt het script ook als `git pull` faalde. Dat gaat meestal goed, maar dan denk je dat er een nieuwe versie staat terwijl het de oude is. Je kunt er `docker image prune -f` onder zetten: `-f` slaat de vraag over. De build cache ruim je niet bij elke nieuwe versie op, want dan installeert elke `--build` al je packages opnieuw. Dat doe je bij het [bijwerken](site:fullstack/docs/online/server/bijwerken).
 
 </details>

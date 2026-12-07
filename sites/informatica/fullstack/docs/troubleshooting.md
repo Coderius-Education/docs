@@ -1324,9 +1324,9 @@ Meer uitleg: [Online zetten: een voordeur met Traefik](site:fullstack/docs/onlin
 no space left on device
 ```
 
-**Oorzaak:** de schijf is vol, meestal door oude images: bij elke `--build` en elke `pull` blijft het vorige staan.
+**Oorzaak:** de schijf is vol, meestal door oude images en build cache.
 
-**Oplossing:** kijk met `docker system df` waar de ruimte zit, en ruim op met `docker image prune`. Typ nooit `docker volume prune` of `docker system prune --volumes`: die gooien ook volumes weg waar op dat moment geen container aan hangt, en daar staan je databases in.
+**Oplossing:** kijk met `docker system df` waar de ruimte zit, en ruim op met `docker image prune` en `docker builder prune`. Typ nooit `docker volume prune` of `docker system prune --volumes`: die gooien ook volumes weg waar op dat moment geen container aan hangt, en daar staan je databases in.
 
 Meer uitleg: [Online zetten: bijwerken en opruimen](site:fullstack/docs/online/server/bijwerken)
 

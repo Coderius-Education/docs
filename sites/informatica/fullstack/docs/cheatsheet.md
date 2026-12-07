@@ -1046,7 +1046,7 @@ async def root(request: Request, response: Response):
     return {"bericht": "Hallo wereld!"}
 ```
 
-Het endpoint heeft `request: Request` nodig, en `@limiter.limit` staat direct onder `@app.get` of `@app.post`, niet erboven. Met `headers_enabled=True` vertelt elk antwoord hoeveel verzoeken er nog over zijn; een endpoint dat een dictionary teruggeeft, heeft dan ook `response: Response` nodig. Installeer met `python -m pip install slowapi`. Een limiet op `/inloggen` en `/wijzig` staat in [Wachtwoorden: inlogpogingen beperken](site:fullstack/docs/veiligheid/wachtwoorden/pogingen).
+Het endpoint heeft `request: Request` nodig, en `@limiter.limit` staat direct onder `@app.get` of `@app.post`, niet erboven. Met `headers_enabled=True` vertelt elk antwoord hoeveel verzoeken er nog over zijn; een endpoint dat een dictionary teruggeeft, heeft dan ook `response: Response` nodig. Installeer met `python -m pip install slowapi`. Een limiet op `/registreer`, `/inloggen` en `/wijzig` staat in [Wachtwoorden: inlogpogingen beperken](site:fullstack/docs/veiligheid/wachtwoorden/pogingen).
 
 </details>
 
@@ -1199,6 +1199,6 @@ docker compose pull
 docker compose up -d
 ```
 
-Zonder `--pull` bouwt Docker op het Python-image dat al op de server staat. Ruim daarna op met `docker image prune`. Zie [Online zetten: bijwerken en opruimen](site:fullstack/docs/online/server/bijwerken).
+Zonder `--pull` bouwt Docker op het Python-image dat al op de server staat. Ruim daarna op met `docker image prune` en `docker builder prune`. Zie [Online zetten: bijwerken en opruimen](site:fullstack/docs/online/server/bijwerken).
 
 </details>

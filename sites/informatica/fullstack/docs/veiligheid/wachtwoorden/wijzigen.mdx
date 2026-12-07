@@ -157,15 +157,16 @@ het nieuwe wachtwoord nog: Sara heeft nu `Lange-Nieuwe-Zin-7`.
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Waarom vraagt /wijzig om het oude wachtwoord, terwijl de naam toch zegt om wie het gaat?">
-  <Keuze uitleg="ph.hash maakt bij elke hash een nieuw zout. Het oude zout is daarbij niet nodig.">Om de nieuwe hash met hetzelfde zout te maken als de oude</Keuze>
-  <Keuze uitleg="Kijk in het endpoint: wordt oud ergens met nieuw vergeleken?">Om te controleren dat het nieuwe wachtwoord anders is dan het oude</Keuze>
-  <Keuze goed uitleg="Een naam kan iedereen intypen. Alleen wie het oude wachtwoord kent, mag een nieuw kiezen.">Omdat iedereen een naam kan intypen, maar alleen Sara haar wachtwoord kent</Keuze>
+<Voorspel soort="Controlevraag" vraag="Sara wil voortaan sara2 heten. Een nieuw endpoint /hernoem krijgt naam en nieuwe_naam, en zet het account onder die nieuwe naam. Moet /hernoem ook het wachtwoord controleren?">
+  <Keuze uitleg="Het wachtwoord blijft gelijk, maar onder welke naam staat het daarna? Kan Sara nog als sara inloggen?">Nee, want het wachtwoord verandert er niet door</Keuze>
+  <Keuze uitleg="Een bezette naam weigeren is goed, maar wie mag het account van Sara hernoemen?">Alleen als de nieuwe naam al bezet is</Keuze>
+  <Keuze uitleg="Iedereen kent de naam, en juist daarom kan iedereen hem typen. Wat bewijst dan dat jij Sara bent?">Nee, want een naam is geen geheim</Keuze>
+  <Keuze goed uitleg="Zonder controle hernoemt iedereen die sara typt haar account, en vindt Sara het niet meer terug.">Ja, anders hernoemt iedereen het account van Sara</Keuze>
   <Uitleg>
 
-  Zonder die controle verandert iedereen die `sara` in het formulier typt, het
-  wachtwoord van Sara, en sluit hij haar buiten. Daarom begint `/wijzig` precies
-  zoals `/inloggen`.
+  Elk endpoint dat iets aan een account verandert, moet eerst weten dat de
+  eigenaar het vraagt. Zonder sessie is het wachtwoord het enige bewijs, dus
+  begint ook `/hernoem` met `ph.verify`.
 
   </Uitleg>
 </Voorspel>

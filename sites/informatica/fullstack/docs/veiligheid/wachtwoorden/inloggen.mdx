@@ -76,7 +76,7 @@ rekenwerk, en duren beide antwoorden even lang.
 
 ## Waar de controle zit
 
-Registreren en inloggen naast elkaar: de server maakt en controleert de hash, de browser ziet hem nooit.
+Registreren en inloggen naast elkaar: de server maakt en controleert de hash, de bezoeker ziet hem nooit.
 
 <VerzoekCyclus variant="wachtwoorden" />
 
@@ -144,15 +144,16 @@ wachtwoord.
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Bob heeft geen account. Waarom rekent de server bij zijn poging toch een Argon2-hash uit, tegen NEP?">
-  <Keuze uitleg="Na de controle op NEP stuurt de server alleen een melding terug. Wat slaat hij op?">Zodat Bob na zijn poging meteen een account met dat wachtwoord krijgt</Keuze>
-  <Keuze goed uitleg="Een trage verify kost tijd. Doet de server die bij elke naam, dan duurt elk antwoord even lang, en verraadt de tijd niets.">Zodat het antwoord voor Bob even lang duurt als bij een bestaande naam</Keuze>
-  <Keuze uitleg="Die melding kun je ook zonder hash sturen, met één return. Wat maakt de nep-hash gelijk dat een return niet gelijk maakt?">Om Bob dezelfde melding te geven als bij een fout wachtwoord</Keuze>
+<Voorspel soort="Controlevraag" vraag="Een klasgenoot maakt de nep-hash niet bij het starten, maar pas als een naam niet bestaat: dan doet zijn server eerst ph.hash en daarna ph.verify. Wat verraadt de tijd van een antwoord nu?">
+  <Keuze uitleg="Hij gebruikt nog Argon2, maar tel per naam hoeveel trage berekeningen er gebeuren.">Niets, want er komt nog steeds een Argon2-hash aan te pas</Keuze>
+  <Keuze uitleg="Een bestaande naam kost één verify. Hoeveel trage berekeningen kost een onbekende naam?">Dat een naam bestaat, want die antwoordt nu trager</Keuze>
+  <Keuze uitleg="De melding is gelijk, maar de vraag gaat over de tijd. Duren beide antwoorden even lang?">Niets, want de melding is voor iedereen dezelfde</Keuze>
+  <Keuze goed uitleg="Een onbekende naam kost nu een hash én een verify, een bestaande alleen een verify. Het verschil is te meten.">Welke naam niet bestaat: die kost twee trage berekeningen</Keuze>
   <Uitleg>
 
-  De melding is voor een onbekende naam en een fout wachtwoord gelijk. Met de
-  nep-hash is ook de tijd gelijk, zodat niemand aan de snelheid van je server
-  afleest welke namen een account hebben.
+  De nep-hash werkt alleen als een onbekende naam precies hetzelfde rekenwerk
+  kost als een bestaande. Daarom reken je hem één keer uit, als de server
+  start, en doet elk verzoek daarna alleen nog `ph.verify`.
 
   </Uitleg>
 </Voorspel>
@@ -187,6 +188,29 @@ hash. Twee hashes van hetzelfde wachtwoord zijn nooit gelijk.
 **Oplossing:** vergelijk nooit zelf. `ph.verify` haalt het zout uit de
 opgeslagen hash en rekent daarmee.
 
+### NameError: name 'VerifyMismatchError' is not defined
+
+Sara met `welkom123` komt binnen, maar bij Sara met `welkom124` stopt
+`inloggen.py` met een lange foutmelding die eindigt met
+`json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`. In
+de terminal van je server staat bij die poging een 500, en de laatste regel
+van de foutmelding is:
+
+```text
+NameError: name 'VerifyMismatchError' is not defined
+```
+
+**Oorzaak:** de import van `VerifyMismatchError` ontbreekt. Python zoekt de
+naam pas op als `ph.verify` een fout gooit, dus bij het goede wachtwoord merk
+je niets.
+
+**Oplossing:** zet de import bij je andere imports, sla op en draai
+`inloggen.py` opnieuw:
+
+```python
+from argon2.exceptions import VerifyMismatchError
+```
+
 ### Een oude hash in de database
 
 Je draait `inloggen.py`, en het script stopt met een lange foutmelding die zo
@@ -198,7 +222,9 @@ json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
 
 In de terminal van je server staat bij dezelfde poging
 `"POST /inloggen HTTP/1.1" 500`, en daaronder een
-foutmelding die eindigt met `argon2.exceptions.InvalidHashError`.
+foutmelding die eindigt met `argon2.exceptions.InvalidHashError`. Kijk naar
+die laatste regel: staat er een `NameError`, dan mist de import van
+`VerifyMismatchError`.
 
 **Oorzaak:** in de database staat nog een `sha256`-hash of een wachtwoord als
 gewone tekst, uit de lessen hiervoor. `ph.verify` herkent die code niet als

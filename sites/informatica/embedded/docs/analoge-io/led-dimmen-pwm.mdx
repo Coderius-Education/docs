@@ -14,6 +14,10 @@ PWM staat voor *Pulse Width Modulation*. De pin gaat heel snel aan en uit — ho
 
 Niet elke pin kan dit. Op de Uno kan het alleen op de pinnen met een `~`: **3, 5, 6, 9, 10 en 11**.
 
+:::caution
+`analogWrite()`, dat je zo leert, werkt alleen op de `~`-pinnen. Gebruik je een gewone pin, dan gedraagt de LED zich als gewoon aan of uit.
+:::
+
 ## analogWrite
 
 Met `analogWrite()` stel je in hoe fel de pin "gemiddeld" aan is, met een getal van **0 (uit) tot 255 (vol aan)**:
@@ -65,7 +69,3 @@ void loop() {
 />
 
 De eerste lus telt `h` op van 0 naar 255 (steeds feller), de tweede telt weer af. Dit "ademen" van een LED heet een **fade**.
-
-:::caution
-`analogWrite()` werkt alleen op de `~`-pinnen. Gebruik je een gewone pin, dan gedraagt de LED zich als gewoon aan of uit.
-:::

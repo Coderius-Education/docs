@@ -44,8 +44,12 @@ async def bezoek(teller: int = Cookie(default=0)):
 Een POST-endpoint met een formulierveld, zoals in [Een formulier versturen (POST)](site:fullstack/docs/FastAPI/formulieren/forms).
 </Regel>
 
-<Regel n={14} tot={19}>
-De teller staat in een cookie, zoals in [Onthouden met een cookie](site:fullstack/docs/FastAPI/onthouden/cookies). Elk bezoek leest hem, telt er één bij op, en zet hem terug. Een cookie is altijd tekst, daarom `str(teller)`.
+<Regel n={14} tot={16}>
+De teller staat in een cookie, zoals in [Onthouden met een cookie](site:fullstack/docs/FastAPI/onthouden/cookies). Elk bezoek leest hem en telt er één bij op.
+</Regel>
+
+<Regel n={17} tot={19}>
+`JSONResponse` is het antwoord zelf, met de dictionary erin als JSON. Een kale dictionary is genoeg voor gegevens, maar `set_cookie` zet je op een antwoord, net als op de `RedirectResponse` in Onthouden met een cookie. Een cookie is altijd tekst, daarom `str(teller)`.
 </Regel>
 
 </CodeUitleg>
@@ -236,7 +240,8 @@ async def bezoek(teller: int = Cookie(default=0)):
     return antwoord
 ```
 
-Deze oefenserver heb je na deze les niet meer nodig; elke reeks begint met zijn
-eigen server.
+Deze oefenserver heb je na deze les niet meer nodig. Stop hem met Ctrl+C in
+de terminal waarin `fastapi dev` draait. Elke reeks begint met een eigen server
+op dezelfde poort `8000`, en die start niet zolang deze nog draait.
 
 </details>

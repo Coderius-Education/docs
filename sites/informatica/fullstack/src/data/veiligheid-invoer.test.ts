@@ -1,8 +1,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import sidebars from '../../sidebars';
+import { schermenZonderBegin, scriptsZonderDraai } from './veiligheid-helpers';
 
 // Een endpoint dat een bezoeker met ?naam= een bestand laat kiezen, stuurt met
 // FileResponse(f"static/pages/{naam}") ook ../../main.py terug: nagedraaid
@@ -260,5 +262,83 @@ describe('een nieuwe import in Invoer controleren', () => {
       vorige = namen(nu);
     }
     expect(fout).toEqual([]);
+  });
+});
+
+describe('Invoer controleren, na de doorloop van december 2026', () => {
+  // Een leerling-doorloop draaide elk script van de reeks na. Wat hij vond,
+  // staat hieronder vast. De regels voor scripts en schermen zijn dezelfde als
+  // in veiligheid-zichtbaar.test.ts.
+  const MAP = join(DOCS, 'veiligheid/invoer');
+  const lees = (stap: string) => readFileSync(join(MAP, `${stap}.mdx`), 'utf8');
+  const STAPPEN = readdirSync(MAP).map((n) => n.slice(0, -4));
+  const sectie = (tekst: string, kop: string) =>
+    tekst.split(new RegExp(`^${kop}\\s*$`, 'm'))[1]?.split(/^## /m)[0] ?? '';
+  const require = createRequire(import.meta.url);
+  const GEDEELD = '../../../../../packages/shared/plugins';
+  const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
+
+  it.each(STAPPEN)('%s: elk script krijgt een zin met python <script>', (stap) => {
+    expect(scriptsZonderDraai(lees(stap))).toEqual([]);
+  });
+
+  it.each(STAPPEN)('%s: geen scherm begint met Uitvoer of met het Gelukt-blok', async (stap) => {
+    expect(schermenZonderBegin(lees(stap), await mdxParser())).toEqual([]);
+  });
+
+  it('de eerste les zegt wat te doen als een oude server poort 8000 nog bezet', () => {
+    // De server van Wat je server laat zien draait in het oude venster door;
+    // de nieuwe start niet, en het formulier geeft {"detail":"Not Found"}.
+    const mis = sectie(lees('startbestand'), '## Er gaat iets mis');
+    expect(mis).toContain('### Address already in use');
+    expect(mis).toContain('[WinError 10048]');
+    expect(mis).toContain('{"detail":"Not Found"}');
+    expect(mis).toContain('Ctrl+C');
+  });
+
+  it('de controlevraag van maxlength vraagt iets anders dan opdracht 1', () => {
+    // Beide gingen over 300 tekens zonder de grens uit de HTML.
+    const tekst = lees('maxlength');
+    const vraag = tekst.match(/<Voorspel soort="Controlevraag" vraag="([^"]+)"/)?.[1] ?? '';
+    expect(tekst).toContain('### Opdracht 1: Predict - 300 tekens');
+    expect(vraag).not.toMatch(/\b300\b/);
+  });
+
+  it('les 3 zegt niet dat de controle uit les 5 er al is', () => {
+    expect(lees('grenzen')).not.toMatch(/komt nu langs twee controles/);
+  });
+
+  it('de praktijk heeft Wat grote sites nog meer doen als eigen tabblad', () => {
+    // Als #### stond het in de stap Een 422 zegt genoeg, en vond een test met
+    // toContain de kop toch.
+    const tekst = lees('praktijk');
+    expect(tekst).toMatch(/^## Wat jij zelf doet$/m);
+    expect(tekst).toMatch(/^## Wat grote sites nog meer doen$/m);
+  });
+
+  it('een vraag van de praktijk mag het antwoord van deze pagina halen, en zegt dat', () => {
+    // De upload van 2 GB staat alleen in een uitklapblok op deze pagina.
+    const opdracht = sectie(lees('praktijk'), '## Opdracht: welke aanpak past\\?');
+    expect(opdracht.split('<details>')[0]).toMatch(/van deze pagina/);
+  });
+
+  it('alleen letters en cijfers is ook in Python alleen a tot en met z en 0 tot en met 9', () => {
+    // isalnum() laat ook José, ² en een Cyrillische Ѕаrа door.
+    const tekst = lees('praktijk');
+    expect(tekst).toContain('naam.isascii() and naam.isalnum()');
+    expect(tekst).not.toContain('laat precies dat door');
+  });
+});
+
+describe('Invoer controleren, na de review van december 2026', () => {
+  it('de praktijk zegt dat isascii en isalnum ook hoofdletters doorlaten', () => {
+    // "samen blijven a tot en met z en de cijfers over": 'Sara'.isascii() and
+    // 'Sara'.isalnum() is True, en een leerling dacht dat Sara geweigerd werd.
+    const tekst = readFileSync(join(DOCS, 'veiligheid/invoer/praktijk.mdx'), 'utf8').replace(
+      /\s+/g,
+      ' ',
+    );
+    const zin = tekst.split(/(?<=\.) /).find((z) => z.includes('`isascii()` laat')) ?? '';
+    expect(zin).toMatch(/hoofdletter/);
   });
 });

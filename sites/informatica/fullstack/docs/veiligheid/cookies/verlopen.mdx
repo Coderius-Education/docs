@@ -258,22 +258,31 @@ inlogt, krijgt een sessie met een `tot`.
 
 </details>
 
-### Opdracht 2: Investigate - Ziet de server hoe oud de cookie is?
+### Opdracht 2: Investigate - Wat blijft er in sessies.db?
 
-Open het tabblad **Netwerk**. Maak met het formulier een account, want je
-gooide `gebruikers.db` weg, log in en verstuur een bericht.
-Klik op het verzoek `bericht` en zoek onder **Verzoekheaders** de regel
-`Cookie`. Staat daar hoe lang de cookie nog geldt? Wat betekent dat voor
-`max_age`?
+Maak in je map `veiligheid-cookies` een script `tel.py`, dat telt hoeveel
+sessies er in `sessies.db` staan:
+
+```python
+from sqlitedict import SqliteDict
+
+with SqliteDict("sessies.db") as sessies:
+    print("Sessies:", len(sessies))
+```
+
+Draai het direct na `verlopen.py`. Hoeveel sessies staan er nog? En wat
+gebeurt er met de sessie van iemand die inlogt en daarna nooit meer terugkomt?
 
 <details>
 <summary>Antwoord</summary>
 
-Nee. Er staan alleen namen en waarden, zoals `sessie_id=…`. `Max-Age` gaat mee in
-de `set-cookie` van de server naar de browser, maar niet terug: de browser
-houdt die tijd voor zichzelf. Je server kan aan een verzoek dus niet zien hoe
-oud een cookie is, en een script stuurt elk sessie-id mee dat het kent. Daarom
-staat de tijd die telt in `sessies.db`.
+`Sessies: 0`. Toen Sara met haar verlopen sessie haar bericht wilde
+verwijderen, gooide `sessie_ophalen` die sessie weg. Dat gebeurt alleen als er
+een verzoek met dat sessie-id binnenkomt. Komt iemand nooit meer terug, dan
+blijft zijn sessie in `sessies.db` staan, ook na 30 dagen. Een gat is dat niet:
+met dat id komt niemand meer binnen, want `sessie_ophalen` kijkt eerst naar
+`tot`. Wel groeit het bestand, en daarom ruimen grote sites verlopen sessies af
+en toe in één keer op.
 
 </details>
 

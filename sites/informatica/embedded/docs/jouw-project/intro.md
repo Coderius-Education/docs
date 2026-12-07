@@ -16,8 +16,6 @@ Een eigen project maken is anders dan een opdracht volgen. Je bedenkt zelf wat h
 4. **Gebruik de seriële monitor.** Print wat je niet ziet (zie [5.2 Debuggen met serieel](site:embedded/docs/serieel/debuggen-met-serial)).
 5. **Leg werkende versies vast.** Je project is een gewone map in VS Code, dus git werkt er meteen op. Maak van elke versie die doet wat je wilt een commit; durf daarna alles aan te passen. Hoe dat werkt staat in [Git in VS Code](site:editor/git/vscode).
 
-## Eerst simuleren, dan bouwen
+#### Eerst simuleren, dan bouwen
 
 Heb je nog geen hardware? Bouw je idee eerst in de simulator. Werkt het daar, dan weet je dat je code klopt voordat je gaat solderen.
-
-In de volgende pagina staan een paar projectideeën, met stappen en tips — maar zonder kant-en-klare oplossing. Dat is de bedoeling: dit is jouw project.

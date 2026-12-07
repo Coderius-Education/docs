@@ -41,8 +41,8 @@ with SqliteDict("gebruikers.db") as db:
 
 ### Het script draaien
 
-Draai het in je tweede terminal. Het script praat niet met je server: het opent
-het bestand zelf.
+Draai `lees_database.py` in je tweede terminal. Het script praat niet met je
+server: het opent het bestand zelf.
 
 <Gelukt>
 
@@ -63,10 +63,10 @@ Alles staat er, leesbaar. Er is geen inbraak in je server voor nodig: wie het
 bestand heeft, heeft de wachtwoorden. Dat is de zwakheid waar de volgende
 lessen iets aan doen.
 
-<Voorspel soort="Controlevraag" vraag="Wat heeft iemand nodig om de wachtwoorden uit jouw gebruikers.db te lezen?">
-  <Keuze goed uitleg="Het script opent het bestand zelf. Wie een kopie heeft, uit een back-up of een gestolen laptop, leest alles.">Alleen een kopie van het bestand gebruikers.db</Keuze>
-  <Keuze uitleg="lees_database.py stuurde geen enkel verzoek naar je server. Moest die aanstaan?">Je draaiende server en een account om mee in te loggen</Keuze>
-  <Keuze uitleg="Er valt niets te raden: kijk naar wat het script printte.">Een script dat de wachtwoorden een voor een raadt</Keuze>
+<Voorspel soort="Controlevraag" vraag="Stel dat je server alleen ingelogde bezoekers toelaat, en een limiet op inloggen heeft. Iemand vindt op een usb-stick een oude back-up van jouw gebruikers.db. Welke van die twee maatregelen houdt hem tegen?">
+  <Keuze uitleg="De limiet telt verzoeken aan je server. Stuurt hij er een om de back-up te lezen?">De limiet, want hij mag maar vijf keer per minuut proberen</Keuze>
+  <Keuze uitleg="Inloggen is een controle in je server. Gaat hij voor de back-up langs je server?">De controle op inloggen, want zonder account komt hij er niet in</Keuze>
+  <Keuze goed uitleg="Beide maatregelen zitten in je server. Hij opent de kopie op zijn eigen computer, en je server merkt er niets van.">Geen van beide: hij leest de kopie zonder je server</Keuze>
   <Uitleg>
 
   Je server controleert wie er mag inloggen, maar het bestand zelf beschermt
@@ -96,7 +96,7 @@ de terminal in die map, en gooi de lege `gebruikers.db` in de andere map weg.
 
 ### Opdracht 1: Predict - Wie heeft wat?
 
-Een vierde gebruiker, Tim, registreert met het wachtwoord `geheim`.
+Een vierde gebruiker, Tim, registreert met het wachtwoord `zolder-regen-7`.
 
 **Vraag:** welke regel komt er bij in de uitvoer van `lees_database.py`?
 
@@ -104,7 +104,7 @@ Een vierde gebruiker, Tim, registreert met het wachtwoord `geheim`.
 <summary>Antwoord</summary>
 
 ```text
-tim: geheim
+tim: zolder-regen-7
 ```
 
 De server bewaart wat Tim intypt, dus dat is ook wat je terugziet.
@@ -127,8 +127,9 @@ Denk aan mensen die voor meer sites hetzelfde wachtwoord gebruiken.
 <summary>Antwoord</summary>
 
 Bijvoorbeeld: met de naam en het wachtwoord van Sara inloggen op andere sites
-waar zij hetzelfde wachtwoord gebruikt, zoals haar mail of een game. En zien
-dat Sara en Noor hetzelfde wachtwoord hebben, en dat dus ook bij Noor proberen.
+waar zij hetzelfde wachtwoord gebruikt, zoals haar mail of een game. En de
+lijst met namen en wachtwoorden verkopen of online zetten, zodat anderen het
+ook overal proberen.
 Daarom bewaart een site een wachtwoord nooit als gewone tekst.
 
 </details>

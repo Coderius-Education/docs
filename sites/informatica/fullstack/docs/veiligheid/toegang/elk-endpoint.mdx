@@ -140,26 +140,6 @@ FastAPI `405`.
 **Oplossing:** zet `alles_wissen` in `main.py` en sla op. `fastapi dev` start de
 server dan vanzelf opnieuw.
 
-### KeyError: 'naam'
-
-Een verzoek zonder sessie, zoals het script in opdracht 1, stopt met
-`json.decoder.JSONDecodeError`, zodra er berichten in het gastenboek staan. In de terminal van je server eindigt de
-foutmelding met:
-
-```text
-KeyError: 'naam'
-```
-
-**Oorzaak:** je schreef `mijn["naam"]`, zoals in `bericht_plaatsen`. Daar
-staat eerst de `401` als er geen sessie is; in `alles_wissen` niet. Zonder
-sessie is `mijn` een lege dictionary, en die heeft geen sleutel `naam`. Bij
-het eerste bericht in de for-lus antwoordt je server met een `500`, en die
-tekst is geen JSON.
-
-**Oplossing:** schrijf `mijn.get("naam")`, zoals bij Alles wissen, maar
-alleen van jou, of zet eerst de
-`401` erin, zoals in opdracht 1.
-
 ## Opdrachten
 
 ### Opdracht 1: Modify - Eerst inloggen

@@ -48,8 +48,15 @@ De pagina zelf is een los bestand `static/gastenboek.html`:
 
 ### Wat load en every doen
 
+De lijst staat in de laatste `<div>` van de pagina:
+
+```html
+<div id="lijst" hx-get="/berichten/lijst" hx-trigger="load, every 5s"></div>
+```
+
 Door `load` haalt htmx de lijst meteen op als de pagina geladen is, en na de
-komma komt `every 5s` erbij: daarna elke vijf seconden opnieuw.
+komma komt `every 5s` erbij: daarna elke vijf seconden opnieuw. Wat htmx
+terugkrijgt, zet het in die `<div>`.
 
 ### De server
 
@@ -128,10 +135,10 @@ de lijst die zich ververst.
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Wie maakt de HTML van de lijst, met een regel per bericht?">
-  <Keuze goed uitleg="htmx vraagt /berichten/lijst op en krijgt kant-en-klare HTML terug, die de f-string in je functie heeft gebouwd.">Je server, met de f-string in /berichten/lijst</Keuze>
-  <Keuze uitleg="htmx bouwt niets: het zet alleen een antwoord dat het krijgt in de div. Wat geeft berichten_lijst terug?">htmx, uit de berichten die het van de server krijgt</Keuze>
-  <Keuze uitleg="In gastenboek.html staat alleen een lege div. De berichten staan in gastenboek.db, en dat bestand leest alleen de server.">De browser, uit wat er in gastenboek.html staat</Keuze>
+<Voorspel soort="Controlevraag" vraag="Noor opent http://127.0.0.1:8000/berichten/lijst los in haar browser, zonder gastenboek.html. In het gastenboek staat alleen het bericht hoi van Sara. Wat ziet Noor?">
+  <Keuze goed uitleg="De server bouwt de HTML van de lijst zelf en stuurt hem met HTMLResponse. De browser toont die HTML, ook zonder htmx.">Een lijstje met één punt: Sara: hoi</Keuze>
+  <Keuze uitleg="htmx bouwt de lijst niet: het zet alleen het antwoord van de server in de div. Dat antwoord krijgt Noor nu zelf.">Een lege pagina, want zonder htmx is er geen lijst</Keuze>
+  <Keuze uitleg="HTMLResponse zegt de browser dat het antwoord HTML is. Dan leest hij de tags, en toont hij ze niet als tekst.">De tekst met de tags erbij, ul en li zichtbaar</Keuze>
   <Uitleg>
 
   Je server bouwt de lijst met een f-string en stuurt HTML terug; htmx zet die in `<div id="lijst">`. Wat een bezoeker typt, komt dus via die f-string in de pagina van iedereen.

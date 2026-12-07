@@ -111,7 +111,7 @@ write /home/sam/backups/2026-11-03/data/gastenboek.db: no space left on device
 
 **Oorzaak:** de schijf van je server is vol. `docker compose start` draait daarna toch, dus je site start weer, maar er komt geen back-up, en er verdwijnt ook geen oude.
 
-**Oplossing:** kijk met `df -h` hoeveel ruimte er nog is, en met `docker system df` hoeveel Docker gebruikt. Ruim oude images op zoals in [les 39](site:fullstack/docs/online/server/bijwerken), en draai het script opnieuw.
+**Oplossing:** kijk met `df -h` hoeveel ruimte er nog is, en met `docker system df` hoeveel Docker gebruikt. Ruim oude images en build cache op zoals in [les 39](site:fullstack/docs/online/server/bijwerken), en draai het script opnieuw.
 
 ### cannot access bij `*.tar.gz`
 

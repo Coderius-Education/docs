@@ -15,29 +15,36 @@ Werk in je eigen project, niet in de map `veiligheid-xss`. Test daarna met je
 eigen server op `127.0.0.1`.
 :::
 
-## Zoeken en testen
+## De naam na het versturen
 
-Zoek in je `main.py` naar `HTMLResponse(f`, in je templates naar `|safe`, en in
-je JavaScript naar `innerHTML`. Een `{{ }}` in een `.html`-template is al
-veilig. Wat je vindt, maak je veilig zoals in de lessen hiervoor: `escape()` in
-een f-string, `|safe` weg, en `textContent` in plaats van `innerHTML`.
+De plek die het vaakst misgaat, is een f-string met HTML in `main.py`. Zoek in
+je `main.py` naar `HTMLResponse`, en kijk bij elke plek waar de tekst vandaan
+komt. Vaak staat hij een regel eerder in een f-string, zoals
+`tekst = f"Bedankt, {naam}. …"` met daarna `return HTMLResponse(tekst)`.
 
-Start daarna je eigen server, en schrijf in je eigen gastenboek een bericht
-`<b>vet</b>`.
+Zet `escape()` om elke waarde van een bezoeker in zo'n f-string:
+`{escape(naam)}`. Na Sessies komt de naam uit de sessie: dan is het
+`{escape(mijn["naam"])}`.
+
+#### Testen met een naam
+
+Start je eigen server, registreer een account met de naam `<b>Sara</b>`, en
+schrijf daarmee een bericht.
 
 <Gelukt>
 
 {/* gelukt-met-de-hand: dit is je eigen project, dat de runner niet heeft */}
 
-In je lijst en op de detailpagina van dat bericht staat `<b>vet</b>` met de
-haakjes erbij, en niets is vetgedrukt.
+In je lijst staat `<b>Sara</b>` met de haakjes erbij, en niets is vetgedrukt.
+Gebruik je het htmx-formulier, dan staat er ook onder het formulier
+`Bedankt, <b>Sara</b>.` als tekst.
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="In je eigen lijst staat het vette woord met de haakjes erbij. Is je hele project daarmee veilig voor HTML van een bezoeker?">
-  <Keuze goed uitleg="Je test laat alleen de plekken zien waar dat bericht staat. Een zoekterm uit de URL of een voorbeeld met innerHTML test je apart.">Nee, alleen de plekken waar je bericht nu verschijnt</Keuze>
+<Voorspel soort="Controlevraag" vraag="Na je bericht staat de naam overal met de haakjes erbij. Is je hele project daarmee veilig voor HTML van een bezoeker?">
+  <Keuze goed uitleg="Je test laat alleen de plekken zien waar die naam staat. Een zoekterm uit de URL of een voorbeeld met innerHTML test je apart.">Nee, alleen de plekken waar die naam nu verschijnt</Keuze>
   <Keuze uitleg="Een link met HTML achter ?term= raakt wie hem opent, ook als de lijst goed escapet.">Ja, want de lijst is de enige plek die alle bezoekers zien</Keuze>
-  <Keuze uitleg="De database bewaart het bericht zoals het getypt is. Escapen gebeurt pas bij het tonen, op elke plek apart.">Ja, want het bericht staat nu veilig in de database</Keuze>
+  <Keuze uitleg="De database bewaart de naam zoals hij getypt is. Escapen gebeurt pas bij het tonen, op elke plek apart.">Ja, want de naam staat nu veilig in de database</Keuze>
   <Uitleg>
 
   Eén vergeten plek is genoeg. Elke plek waar tekst van een bezoeker in HTML komt, heeft zijn eigen bescherming nodig, en zijn eigen test.
@@ -80,15 +87,15 @@ Meer uitleg: [Templates escapen vanzelf](site:fullstack/docs/veiligheid/xss/temp
 
 ### Opdracht 1: Make - In je eigen project
 
-Zoek in je eigen project elke plek waar tekst van een bezoeker in HTML komt, en
-zorg dat die overal tekst blijft.
+Loop de rest van je project langs: je templates op `|safe` en op een andere
+extensie dan `.html`, je JavaScript op `innerHTML`, en elk endpoint dat iets uit
+de URL in HTML zet. Zorg dat tekst van een bezoeker overal tekst blijft.
 
 <details>
 <summary>Tip</summary>
 
-Na de basis en de uitbreidingen staat er meestal maar één f-string met HTML in
-je `main.py`: de `return` van je `POST /gastenboek` als je het htmx-formulier
-gebruikt. Begin daar.
+Zoek over je hele map met **Ctrl+Shift+F** in VS Code. Dan vind je ook een
+template of script in een map dieper.
 
 </details>
 
@@ -107,25 +114,12 @@ Loop deze lijst af:
   `textContent` en niet `innerHTML`. De tekenteller uit
   [JavaScript erbij](site:fullstack/docs/FastAPI/in-de-browser/javascript) doet dat al goed.
 - Heb je het recept Een formulier versturen uit het
-  [htmx-overzicht](site:fullstack/docs/FastAPI/zonder-herladen/htmx-overzicht) overgenomen, kijk dan of daar
-  `escape(naam)` staat; dat is later aan het recept toegevoegd. Na Sessies
-  komt de naam uit de sessie: dan is het `escape(mijn["naam"])`.
+  [htmx-overzicht](site:fullstack/docs/FastAPI/zonder-herladen/htmx-overzicht) overgenomen: daar is
+  `escape(naam)` later aan toegevoegd. Die plek zette je al goed bij
+  [De naam na het versturen](#de-naam-na-het-versturen).
 - Ook een naam bij `/registreer` komt van een bezoeker. Wie zich registreert
   als `<b>Sara</b>`, staat zo in je lijst en op je detailpagina; in een
   `.html`-template blijft dat tekst.
-
-Gebruik je in je gastenboek het htmx-formulier, dan is dat de `return` van je
-`POST /gastenboek`. Zet `from html import escape` bij je imports, en laat de
-`return` zo eindigen:
-
-{/* niet-compileren: alleen de laatste regel van je POST /gastenboek */}
-
-```python
-    tekst = f"Bedankt, {escape(mijn['naam'])}. Je bericht staat in het gastenboek."
-    return HTMLResponse(tekst)
-```
-
-Heb je de sessies niet gebouwd, dan staat er `escape(naam)`.
 
 Stuurt je `POST /gastenboek` nog door met een `RedirectResponse`, dan zet hij
 geen tekst in HTML, en hoeft er niets bij. Je lijst, je detailpagina en

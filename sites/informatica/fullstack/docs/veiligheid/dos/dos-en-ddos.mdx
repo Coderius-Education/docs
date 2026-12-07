@@ -120,17 +120,27 @@ Pas samen zijn ze te veel.
 
 </details>
 
-### Opdracht 2: Investigate - Waarom is DDoS lastiger?
+### Opdracht 2: Investigate - Een grens per computer
 
-Een DoS van één computer kun je tegenhouden door die ene computer te weigeren.
-Waarom werkt dat bij een DDoS niet?
+Je server weigert elke computer die meer dan tien verzoeken per seconde
+stuurt. Wie houd je daarmee tegen: je script met `range(500)`, dat er tientallen
+per seconde stuurt, of het botnet uit opdracht 1? Kan je server het daarna
+bijhouden?
+
+<details>
+<summary>Tip</summary>
+
+Kijk per computer, niet naar het totaal.
+
+</details>
 
 <details>
 <summary>Antwoord</summary>
 
-Omdat er geen ene computer is. Elke camera uit het botnet stuurt zo weinig
-verzoeken dat hij eruitziet als een gewone bezoeker. Weiger je ze allemaal, dan
-weiger je ook je echte bezoekers, want je kunt ze niet uit elkaar houden. In
-[les 7](site:fullstack/docs/veiligheid/dos/praktijk) zie je wat grote sites daar wel tegen doen.
+Je script houd je tegen: het stuurt meer dan tien per seconde. Het botnet niet:
+elke camera stuurt er één, en blijft dus ver onder de grens. Samen zijn het nog
+steeds 2000 verzoeken per seconde, en die kan je server niet bijhouden. In
+[les 7](site:fullstack/docs/veiligheid/dos/praktijk) zie je wat grote sites
+daartegen doen.
 
 </details>

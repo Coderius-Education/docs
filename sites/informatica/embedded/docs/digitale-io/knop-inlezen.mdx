@@ -53,9 +53,11 @@ if (digitalRead(2) == LOW) {
 
 ## Controlevraag
 
-<details>
-<summary>Waarom gebruiken we <code>== LOW</code> en niet <code>== HIGH</code> om "ingedrukt" te herkennen?</summary>
+Je maakt van `if (digitalRead(2) == LOW)` de regel `if (digitalRead(2) == HIGH)`. De knop staat nog steeds op `INPUT_PULLUP`. Wat doet de LED als je de knop niet aanraakt, en wat als je hem indrukt?
 
-Omdat we `INPUT_PULLUP` gebruiken. De interne pull-up houdt de pin in rust op `HIGH`; de knop verbindt de pin met `GND`, dus indrukken maakt hem `LOW`.
+<details>
+<summary>Antwoord</summary>
+
+Nu is het precies omgekeerd: de LED brandt als je de knop niet aanraakt, en gaat uit zolang je hem indrukt. De pull-up houdt de pin in rust op `HIGH`, dus in rust is de `if` waar.
 
 </details>

@@ -31,7 +31,7 @@ async def root():
     return {"bericht": "Hallo wereld!"}
 ```
 
-#### Starten
+### De server starten
 
 :::danger[Alleen je eigen server]
 Stuur de verzoeken in deze reeks **uitsluitend** naar je eigen server op
@@ -39,8 +39,6 @@ Stuur de verzoeken in deze reeks **uitsluitend** naar je eigen server op
 netwerk niet. Een ander zijn server bestoken met verzoeken is een aanval, en
 strafbaar, ook als het "maar een testje" is.
 :::
-
-### De server starten
 
 Start je server met `fastapi dev main.py`, en open `http://127.0.0.1:8000/` in
 je browser.
@@ -101,7 +99,7 @@ melding op Windows met:
 [WinError 10048] Elk socketadres (protocol/netwerkadres/poort) kan normaal slechts één keer worden gebruikt
 ```
 
-In een Engelse Windows staat er `only one usage of each socket address`. Op
+In een Engelse Windows staat er `Only one usage of each socket address`. Op
 macOS staat er `[Errno 48] Address already in use`, op Linux
 `[Errno 98] Address already in use`.
 
@@ -114,16 +112,27 @@ opnieuw.
 
 ## Opdrachten
 
-### Opdracht 1: Run - Een pad dat niet bestaat
+### Opdracht 1: Run - Twee vensters
 
-Open `http://127.0.0.1:8000/hallo`. Wat zie je, en wat staat er in de terminal
-van je server?
+Open `http://127.0.0.1:8000/` ook in een privévenster, als een tweede bezoeker.
+In elke regel in de terminal van je server staat vóór `GET` een adres. Hoe zie
+je daaraan van welk venster een verzoek kwam?
+
+<details>
+<summary>Tip</summary>
+
+Een regel ziet er zo uit: `127.0.0.1:52814 - "GET / HTTP/1.1" 200`. Kijk
+naar het stuk vóór de dubbele punt.
+
+</details>
 
 <details>
 <summary>Antwoord</summary>
 
-In je browser staat `{"detail":"Not Found"}`, en in de terminal een regel met
-`GET /hallo` en `404 Not Found`. Ook een verzoek naar een pad dat niet bestaat,
-moet je server beantwoorden.
+Dat zie je niet. Beide vensters staan op je eigen computer, dus in elke regel
+staat `127.0.0.1`. Het getal na de dubbele punt kan per venster
+verschillen, maar je server telt een bezoeker aan zijn adres. Voor hem zijn
+beide vensters dezelfde computer. Dat is van belang voor de limiet die je in
+[les 5](site:fullstack/docs/veiligheid/dos/limiet) bouwt: die telt per adres.
 
 </details>

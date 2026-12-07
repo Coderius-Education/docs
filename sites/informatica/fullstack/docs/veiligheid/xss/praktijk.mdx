@@ -20,9 +20,9 @@ geen reden om te twijfelen.
 Daarom staat XSS al twintig jaar in elke lijst van de meest gevonden zwakheden
 in webapplicaties.
 
-#### Wat jij zelf doet
+## Wat jij zelf doet
 
-#### Escapen bij de uitvoer, niet filteren bij de invoer
+### Escapen bij de uitvoer, niet filteren bij de invoer
 
 Veel mensen willen bij het opslaan alle `<script>` uit de tekst halen. Dat
 werkt niet goed. HTML kent veel meer manieren om code te laten draaien dan
@@ -33,6 +33,13 @@ normaal is.
 Escapen werkt andersom. Je laat de tekst zoals hij is, en zorgt op de plek waar
 hij in de HTML komt dat hij tekst blijft. Dan maakt het niet uit wat erin
 staat.
+
+#### Op een site van een ander
+
+Of een site van een ander escapet, test je niet door er HTML in te vullen. Dat
+is een aanval op die site en op de bezoekers ervan. Zie je per ongeluk dat
+tekst als HTML verschijnt, meld het dan bij de eigenaar. Hoe dat gaat, lees je later in
+[Wie mag wat: in de praktijk](site:fullstack/docs/veiligheid/toegang/praktijk).
 
 ## Wat grote sites nog meer doen
 
@@ -95,13 +102,6 @@ sessie-cookie daarbuiten. Dat doe je later, in de reeks
 [Cookies afschermen](site:fullstack/docs/veiligheid/cookies/formulier).
 
 </details>
-
-#### Op een site van een ander
-
-Of een site van een ander escapet, test je niet door er HTML in te vullen. Dat
-is een aanval op die site en op de bezoekers ervan. Zie je per ongeluk dat
-tekst als HTML verschijnt, meld het dan bij de eigenaar. Hoe dat gaat, lees je later in
-[Wie mag wat: in de praktijk](site:fullstack/docs/veiligheid/toegang/praktijk).
 
 ## Opdracht: waar moet de bescherming?
 

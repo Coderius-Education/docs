@@ -210,6 +210,27 @@ Je browser toont:
 **Oplossing:** maak de map `static` in `veiligheid-cookies`, zet
 `formulier.html` erin, en start de server opnieuw.
 
+### Address already in use
+
+Op `http://127.0.0.1:8000/static/formulier.html` staat `{"detail":"Not Found"}`,
+terwijl het bestand wel in de map `static` staat. In de terminal van je nieuwe
+server eindigt de melding op Windows met:
+
+```text
+[WinError 10048] Elk socketadres (protocol/netwerkadres/poort) kan normaal slechts één keer worden gebruikt
+```
+
+In een Engelse Windows staat er `Only one usage of each socket address`. Op
+macOS staat er `[Errno 48] Address already in use`, op Linux
+`[Errno 98] Address already in use`.
+
+**Oorzaak:** de server van Wie mag wat draait nog op poort 8000, in een ander
+venster van VS Code. Je nieuwe server kon niet starten, en je browser kreeg
+antwoord van de oude. Die heeft geen map `static`.
+
+**Oplossing:** stop de oude server met Ctrl+C in zijn terminal, en start deze
+opnieuw.
+
 ### Not Found
 
 Op `http://127.0.0.1:8000/static/formulier.html` staat `{"detail":"Not Found"}`.

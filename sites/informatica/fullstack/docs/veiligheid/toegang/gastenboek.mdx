@@ -143,7 +143,7 @@ Een lege dictionary, als JSON: het gastenboek draait, en er staat nog niets in.
 <Voorspel soort="Controlevraag" vraag="Alex is ingelogd. Zijn script stuurt POST /bericht met twee velden: bericht en naam, met als naam Sara. Wat gebeurt er?">
   <Keuze uitleg="bericht_plaatsen heeft geen parameter naam. Wat doet FastAPI met een formulierveld waar geen parameter voor is?">Het bericht komt op naam van Sara</Keuze>
   <Keuze goed uitleg="Het veld naam leest het endpoint niet. De naam bij het bericht komt uit de sessie van Alex.">Het bericht komt op naam van Alex</Keuze>
-  <Keuze uitleg="Een 422 krijg je als een veld ontbreekt. Hier is er een veld te veel, en dat slaat FastAPI over.">Een 422, want naam is geen veld</Keuze>
+  <Keuze uitleg="bericht_plaatsen vergelijkt geen namen. Het kijkt alleen of er een sessie is. Welke naam zet het dan bij het bericht?">Een 403, want de naam is niet de zijne</Keuze>
   <Uitleg>
 
   De naam bij een bericht zet de server er zelf bij, uit de sessie. Die sessie maakte `inloggen`, pas nadat het wachtwoord klopte. Een bezoeker kan dus geen bericht op naam van een ander plaatsen. Of hij een bericht van een ander kan verwijderen, zie je in de volgende stap.
@@ -165,13 +165,23 @@ de packages zoals bij [Een map per reeks](site:fullstack/docs/veiligheid/gereeds
 
 ### Address already in use
 
-`fastapi dev` start niet, en de terminal meldt dat het adres al in gebruik is:
-`Address already in use`, of op Windows een melding met het nummer `10048`.
+`/berichten` geeft iets anders dan `{}`, bijvoorbeeld `{"detail":"Not Found"}`.
+In de terminal van je nieuwe server eindigt de melding op Windows met:
 
-**Oorzaak:** er draait al een server op poort 8000, vaak die van een vorige reeks
-in een andere terminal.
+```text
+[WinError 10048] Elk socketadres (protocol/netwerkadres/poort) kan normaal slechts één keer worden gebruikt
+```
 
-**Oplossing:** stop die server met Ctrl+C, en start deze opnieuw.
+In een Engelse Windows staat er `Only one usage of each socket address`. Op
+macOS staat er `[Errno 48] Address already in use`, op Linux
+`[Errno 98] Address already in use`.
+
+**Oorzaak:** de server van een vorige reeks draait nog op poort 8000, in een
+ander venster van VS Code. Je nieuwe server kon niet starten, en je browser
+kreeg antwoord van de oude.
+
+**Oplossing:** stop de oude server met Ctrl+C in zijn terminal, en start deze
+opnieuw.
 
 ### Er staan al berichten in
 

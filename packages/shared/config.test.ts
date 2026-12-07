@@ -300,6 +300,7 @@ describe('createConfig — les-tabbladen', () => {
       'algorithms',
       'fullstack',
       'robotica',
+      'embedded',
       'godot',
       'ctf',
       'linux',

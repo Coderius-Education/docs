@@ -310,14 +310,20 @@ async def gastenboek_opslaan(
     ...
 ```
 
+Heb je de sessies niet gebouwd, dan vraagt je `POST /gastenboek` de naam en het
+wachtwoord in het formulier. Ook dan komt `request: Request` vooraan, met
+`naam`, `wachtwoord` en `bericht` erachter zoals ze waren.
+
 Op de plek van `...` blijft je functie zoals hij was. Die geeft een
 `RedirectResponse` terug, of met het htmx-formulier een `HTMLResponse`. Allebei
 zijn het antwoorden en geen dictionary, dus `response: Response` is hier niet
 nodig: `slowapi` zet de headers op dat antwoord zelf.
 
-Het script `twaalf.py`, naast je `main.py`. Het logt eerst in, want zonder
-sessie krijgt elk bericht een `401`; gebruik de naam en het wachtwoord van een
-account dat je in je gastenboek hebt gemaakt:
+Het script `twaalf.py`, naast je `main.py`, werkt met en zonder sessies.
+Gebruik de naam en het wachtwoord van een account dat je in je gastenboek hebt
+gemaakt. Met sessies logt het eerst in, want zonder sessie krijgt elk bericht
+een `401`. Zonder sessies bestaat `/inloggen` niet, en stuurt het de naam en het
+wachtwoord met elk bericht mee:
 
 ```python
 import httpx
@@ -326,7 +332,12 @@ sara = httpx.Client(base_url="http://127.0.0.1:8000")
 sara.post("/inloggen", data={"naam": "sara", "wachtwoord": "welkom123"})
 
 for nummer in range(12):
-    antwoord = sara.post("/gastenboek", data={"bericht": f"Bericht {nummer + 1}"})
+    gegevens = {
+        "naam": "sara",
+        "wachtwoord": "welkom123",
+        "bericht": f"Bericht {nummer + 1}",
+    }
+    antwoord = sara.post("/gastenboek", data=gegevens)
     print(f"Verzoek {nummer + 1}: status {antwoord.status_code}")
 ```
 
@@ -351,6 +362,9 @@ Verzoek 12: status 429
 htmx-formulier, dan geeft je endpoint een `HTMLResponse` met "Bedankt", en staat
 er bij verzoek 1 tot en met 10 `status 200` in plaats van `303`. Verzoek 11 en
 12 krijgen ook dan een `429`.
+
+Krijg je twaalf keer `422` en nooit een `429`, dan mist het script een veld dat
+je endpoint vraagt. FastAPI weigert zo'n verzoek al voordat `slowapi` telt.
 
 Een bezoeker die één bericht schrijft, merkt niets van de limiet. In je
 gastenboek staan nu wel tien testberichten.

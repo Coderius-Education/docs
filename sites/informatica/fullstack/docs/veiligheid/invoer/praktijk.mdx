@@ -17,19 +17,22 @@ veiliger.
 
 Neem een gebruikersnaam. Weren wat niet mag ("geen `<`, geen spaties, geen
 `;`…") laat altijd iets door dat je niet bedacht had. Toestaan wat mag ("alleen
-letters en cijfers, 3 tot 20 tekens") laat precies dat door en de rest niet.
-In FastAPI is dat een grens in `Form` en één `if` in je functie:
+letters en cijfers, 3 tot 20 tekens") laat alleen door wat je noemde. In
+FastAPI is dat een grens in `Form` en één `if` in je functie:
 
 ```python
 @app.post("/profiel")
 async def profiel_opslaan(naam: str = Form(..., min_length=3, max_length=20)):
-    if not naam.isalnum():
+    if not (naam.isascii() and naam.isalnum()):
         raise HTTPException(status_code=400, detail="Alleen letters en cijfers")
 ```
 
 `min_length` is de ondergrens, net als `max_length` de bovengrens. `isalnum()`
 is waar als een tekst alleen uit letters en cijfers bestaat, zonder spaties.
-Wat je vergeet te noemen, is dan geweigerd in plaats van toegestaan. Dat is
+Voor Python is ook `é` een letter, net als een `а` uit het Russische alfabet die
+eruitziet als de `a` van Sara. `isascii()` laat alleen de tekens van een
+Engels toetsenbord door, dus samen blijven de letters `a` tot en met `z`, met
+of zonder hoofdletter, en de cijfers over. Wat je vergeet te noemen, is dan geweigerd in plaats van toegestaan. Dat is
 hetzelfde idee als de lijst met stemmingen uit [les 7](site:fullstack/docs/veiligheid/invoer/keuzes) en de
 pagina's uit [les 8](site:fullstack/docs/veiligheid/invoer/paden). Je komt het later weer tegen in
 [Wie mag wat: in de praktijk](site:fullstack/docs/veiligheid/toegang/praktijk), als *deny by default*.
@@ -41,7 +44,7 @@ het was en waarom. Dat is genoeg: de afzender weet wat hij moet aanpassen, en je
 verraadt niets gevoeligs. Bouw zelf geen uitgebreide foutmeldingen die
 bijvoorbeeld tonen wat er wél in de database staat.
 
-#### Wat grote sites nog meer doen
+## Wat grote sites nog meer doen
 
 Dit hoef je voor je eigen project niet te bouwen. Klap open wat je wilt lezen.
 
@@ -67,7 +70,7 @@ Alles groter dan een megabyte weigert nginx dan, voordat het je server bereikt.
 
 ## Opdracht: welke aanpak past?
 
-Kies bij elke situatie de aanpak uit deze reeks die past.
+Kies bij elke situatie de aanpak die past: uit deze reeks, of van deze pagina.
 
 1. Een veld voor een leeftijd krijgt de tekst `honderd` binnen.
 2. Iemand uploadt een bestand van 2 gigabyte naar je server.
@@ -80,9 +83,10 @@ Kies bij elke situatie de aanpak uit deze reeks die past.
 1. Type in de parameter: `leeftijd: int = Form(...)`. FastAPI weigert `honderd`
    dan met een `422`, net als het cijfer in [les 6](site:fullstack/docs/veiligheid/invoer/getallen). Met `ge` en
    `le` zet je er ook een onder- en bovengrens op.
-2. Een grens op de grootte van het verzoek, in de server vóór FastAPI.
+2. Een grens op de grootte van het verzoek, in de server vóór FastAPI. Dat staat
+   bij Wat grote sites nog meer doen.
 3. Toestaan wat mag: `min_length` en `max_length` in `Form`, en een `400` als
-   `isalnum()` niet waar is.
+   `isascii()` en `isalnum()` niet allebei waar zijn.
 4. Een lijst met de pagina's die mogen, zoals in [les 8](site:fullstack/docs/veiligheid/invoer/paden). Een naam
    die er niet in staat, krijgt een `404` voordat `FileResponse` iets opent.
 

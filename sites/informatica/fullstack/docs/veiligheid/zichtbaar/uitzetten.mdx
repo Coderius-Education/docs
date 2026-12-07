@@ -34,7 +34,8 @@ Vervang je regel `app = FastAPI()` door deze. De rest van `main.py` blijft.
 
 ## Doe de test
 
-Maak een script `dicht.py` dat de vier adressen afloopt:
+Maak een script `dicht.py` dat de vier adressen afloopt, en draai het met
+`python dicht.py`:
 
 {/* bestand: dicht.py */}
 
@@ -59,7 +60,7 @@ De handleiding is weg: een `404`, alsof het adres nooit bestond. Maar
 `/sessies` antwoordt nog. Draai `sessies.py` uit les 3, en je krijgt dezelfde
 sessie-id's als eerst.
 
-#### Verstoppen is geen slot
+### Verstoppen is geen slot
 
 Wie het pad `/sessies` kent, heeft de handleiding niet nodig. Hij heeft het
 bijvoorbeeld eerder gezien, voordat je de handleiding uitzette, of hij probeert
@@ -68,9 +69,11 @@ te vinden, maar het gat blijft. Iets beveiligen door het te verstoppen heet
 *security through obscurity*, en het houdt niemand tegen die het toch vindt.
 
 Haal daarom het endpoint zelf weg. Verwijder `alle_sessies` met zijn
-`@app.get("/sessies")` uit `main.py`, en draai `dicht.py` opnieuw.
+`@app.get("/sessies")` uit `main.py`, en sla op.
 
 ### Kijk het na
+
+Draai `dicht.py` opnieuw, nu `/sessies` uit `main.py` is.
 
 <Gelukt>
 
@@ -142,10 +145,11 @@ browser wat er echt op `/docs` staat: een `404` met
 
 ### Opdracht 1: Predict - Alleen `docs_url`
 
-Je zet alleen `app = FastAPI(docs_url=None)` en draait `dicht.py`, met
-`/sessies` nog in je `main.py`.
+Je vervangt de regel waar je app begint door `app = FastAPI(docs_url=None)`, en
+draait `dicht.py`. `/sessies` heb je al weggehaald.
 
-**Vraag:** welke vier statuscodes print het script?
+**Vraag:** welke vier statuscodes print het script? Zet de regel daarna terug
+op alle drie de instellingen.
 
 <details>
 <summary>Tip</summary>
@@ -161,10 +165,10 @@ Elke instelling zet één adres uit.
 /docs 404
 /redoc 200
 /openapi.json 200
-/sessies 200
+/sessies 404
 ```
 
-Alleen `/docs` is weg. Op `/redoc` staat dezelfde lijst in een andere opmaak, en
+Alleen `/docs` is weg, en `/sessies` bestaat niet meer. Op `/redoc` staat dezelfde lijst in een andere opmaak, en
 `/openapi.json` is de lijst zelf. Daarom zet je ze alle drie op `None`.
 
 </details>
@@ -172,7 +176,8 @@ Alleen `/docs` is weg. Op `/redoc` staat dezelfde lijst in een andere opmaak, en
 ### Opdracht 2: Investigate - Alleen `openapi_url`
 
 Probeer nu `app = FastAPI(openapi_url=None)`, zonder de andere twee. Wat geeft
-`dicht.py` voor `/docs` en `/redoc`, en waarom?
+`dicht.py` voor `/docs` en `/redoc`, en waarom? Zet de regel daarna terug op
+alle drie de instellingen, zoals op het tabblad `main.py`.
 
 <details>
 <summary>Antwoord</summary>
