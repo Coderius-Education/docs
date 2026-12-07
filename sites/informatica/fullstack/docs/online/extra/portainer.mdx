@@ -85,7 +85,7 @@ Bij een container vind je de knop **Logs**, met hetzelfde als `docker compose lo
 
 Portainer kan ook containers stoppen, starten en veranderen. Doe dat zo weinig mogelijk. Je `compose.yaml` in git is de beschrijving van je server; een verandering die je in Portainer klikt, staat daar niet in, en is weg bij de volgende `docker compose up`. Gebruik Portainer om te kijken, en verander wat er draait met je bestanden en `docker compose`.
 
-De map `~/portainer` staat net als `~/traefik` alleen op de server, en hoort dus in je back-up. Het back-upscript van [les 41](site:fullstack/docs/online/extra/script) neemt hem mee.
+Net als `~/traefik` staat `~/portainer` alleen op de server: hij hoort in je back-up. Het script van [les 41](site:fullstack/docs/online/extra/script) neemt hem mee. Met de hand ([les 37](site:fullstack/docs/online/server/backup)) typ je na `cp -r ~/traefik ~/backup/` ook `cp -r ~/portainer ~/backup/`.
 
 <Gelukt>
 

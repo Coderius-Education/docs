@@ -391,6 +391,52 @@ describe('wat een doorloop als leerling van de andere hoofdstukken vond (decembe
   });
 });
 
+describe('wat de review van de doorloop vond (december 2026)', () => {
+  it('een commando met een container noemt hem via Compose, niet bij zijn vaste naam', () => {
+    // Heet je repository anders, dan heet je map anders, en daarmee de
+    // container: gastenboek-gastenboek-1 gaf dan "No such object".
+    const fout = lessen.filter((id) =>
+      blokken(id, 'bash').some((b) => b.includes('gastenboek-gastenboek-1')),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('start_interval geldt tot de eerste test lukt', () => {
+    // Daarna is de container healthy en test Docker om de dertig seconden.
+    const zinnen = lees('online/server/healthcheck')
+      .split(/(?<=\.)\s/)
+      .filter((z) => z.includes('`start_interval`'));
+    expect(zinnen.length).toBeGreaterThan(0);
+    for (const zin of zinnen) expect(zin).toMatch(/eerste test lukt/);
+  });
+
+  it('een opdracht vraagt geen meting van vóór een stap die de les al deed', () => {
+    // Bij Opdrachten zijn de images al bijgewerkt: voor en na is dan gelijk.
+    const opdrachten = lees('online/server/bijwerken').split('\n## Opdrachten')[1];
+    expect(opdrachten).not.toMatch(/vóór het bijwerken|Werk daarna je images bij/);
+  });
+
+  it('les 38: chown staat bij de code, en het terugzetten op een server zegt wanneer', () => {
+    const tekst = lees('online/server/terugzetten');
+    const server = tekst.indexOf('\n## Op een server\n');
+    // De uitleg van chown en het Gelukt-blok staan op het scherm van de
+    // commando's in WSL, niet op een eigen tabblad zonder code.
+    const terug = tekst.slice(tekst.indexOf('\n## Terug in het volume\n'), server);
+    // Een eigen stap: hij noemt het hele commando, zodat hij zonder de
+    // stap ervoor te lezen is.
+    expect(terug).toMatch(
+      /### Weer van app\n\nDe laatste regel, `docker compose exec -u root gastenboek chown -R app \/app\/data`/,
+    );
+    expect(tekst.indexOf('<Gelukt>')).toBeLessThan(server);
+    expect(tekst).not.toMatch(/\n## Weer van app\n/);
+    // Op een werkende server overschrijft het terugzetten wat er sinds de
+    // back-up bij kwam.
+    expect(tekst.slice(server, tekst.indexOf('\n## Er gaat iets mis\n'))).toMatch(
+      /alleen als je server zijn databases kwijt is/,
+    );
+  });
+});
+
 describe('de keten van Docker', () => {
   const dockerfile = () => {
     const laatste = blokken('online/docker/niet-als-root', 'dockerfile').find((b) =>
@@ -540,7 +586,12 @@ describe('de server', () => {
     // ~/backup/` typen, maar les 37 had ~/backup al weggegooid: dan werd
     // ~/backup een kopie van portainer, en stopte de volgende back-up.
     expect(script).toContain('[ -d ~/portainer ] && cp -r ~/portainer "$MAP"');
-    expect(lees('online/extra/portainer')).not.toContain('~/backup/');
+    // Les 40 typt niets in ~/backup; wie met de hand een back-up maakt,
+    // zet de regel in de volgorde van les 37, na die van ~/traefik.
+    expect(blokken('online/extra/portainer', 'bash').join('\n')).not.toContain('~/backup');
+    expect(lees('online/extra/portainer')).toMatch(
+      /na `cp -r ~\/traefik ~\/backup\/` ook `cp -r ~\/portainer ~\/backup\/`/,
+    );
     expect(lees('online/extra/ophalen')).toMatch(/<Gelukt>[\s\S]*portainer[\s\S]*<\/Gelukt>/);
   });
 

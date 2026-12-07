@@ -86,7 +86,7 @@ Na het bijwerken staat je site bij `docker compose ps` op `(healthy)` en Traefik
 
 ### Opdracht 1: Investigate - Welke versie draait er?
 
-Kijk vóór het bijwerken welke versie van Python en van Traefik er draait:
+Kijk welke versie van Python en van Traefik er nu draait:
 
 ```bash
 cd ~/gastenboek
@@ -95,12 +95,12 @@ cd ~/traefik
 docker compose exec traefik traefik version
 ```
 
-Werk daarna je images bij, en kijk opnieuw. Wat veranderde er, en wat bleef gelijk?
+Schrijf ze op. Welk deel van elk versienummer kan omhoog gaan als je de volgende keer bijwerkt, en welk deel blijft gelijk?
 
 <details>
 <summary>Antwoord</summary>
 
-Python zegt bijvoorbeeld eerst `Python 3.13.17` en daarna `Python 3.13.18`: alleen het laatste getal gaat omhoog, met reparaties. `python:3.13-slim` blijft 3.13. Bij Traefik staat de versie op de eerste regel, zoals `Version: 3.8.0`. `traefik:v3` is elke versie die met 3 begint, dus daar kan ook het middelste getal omhoog. Was er op Docker Hub niets nieuws, dan veranderde er niets.
+Python zegt bijvoorbeeld `Python 3.13.17`. Bij een volgende keer bijwerken kan dat `Python 3.13.18` worden: alleen het laatste getal gaat omhoog, met reparaties, want `python:3.13-slim` blijft 3.13. Bij Traefik staat de versie op de eerste regel, zoals `Version: 3.8.0`. `traefik:v3` is elke versie die met 3 begint, dus daar kan ook het middelste getal omhoog. Is er op Docker Hub niets nieuws, dan verandert er niets.
 
 </details>
 
