@@ -42,12 +42,7 @@ Bij `Images` en bij `Build Cache` staat onder `RECLAIMABLE` wat er weg kan. Gooi
 docker image prune
 ```
 
-```text
-WARNING! This will remove all dangling images.
-Are you sure you want to continue? [y/N]
-```
-
-Typ `y`. *Dangling* betekent: een image zonder naam, waar geen container meer van draait. Ruim daarna de oude build cache op, en typ weer `y`:
+Docker vraagt of je alle *dangling images* wilt weggooien: images zonder naam, waar geen container meer van draait. Typ `y`. Ruim daarna de oude build cache op, en typ weer `y`:
 
 ```bash
 docker builder prune
