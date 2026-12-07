@@ -121,7 +121,9 @@ describe('buildDoc — script', () => {
     const html = pagina(tag, '<p id="x"></p>');
     const result = buildDoc(html, '', JS);
     expect(result).not.toContain('src=');
-    expect(result).toContain(`<script data-script-js>\n{\n${JS}\n}\n</script>`);
+    expect(result).toContain(
+      `<script data-script-js>\n{document.currentScript.setAttribute('data-loopt', '');\n${JS}\n}\n</script>`,
+    );
     expect(result.indexOf(JS)).toBeGreaterThan(result.indexOf('<p id="x"></p>'));
     expect(result).toContain('</script>\n</body>');
   });
@@ -151,12 +153,25 @@ describe('buildDoc — script', () => {
   it('een fout bij het laden van script.js staat in de console én rood in de pagina', () => {
     const result = buildDoc(pagina('', ''), '', JS);
     const interceptor = result.slice(0, result.indexOf('</script>'));
-    expect(interceptor).toContain("script.hasAttribute('data-script-js')");
     expect(interceptor).toContain('pre.textContent = melding;');
     expect(interceptor).toContain('document.body.prepend(pre);');
-    // Niet bij een schrijffout: dan draaide er niets, en stond er ook eerst
-    // niets in de pagina.
-    expect(interceptor).toContain("f.name === 'SyntaxError') return;");
+  });
+
+  // Het rode vak komt alleen als het script liep. Kon de browser het niet
+  // lezen (een haakje vergeten), dan draaide er niets, en stond er ook eerst
+  // niets in de pagina. Aan de soort is dat niet te zien: JSON.parse en
+  // new RegExp gooien bij het draaien ook een SyntaxError, en die kreeg met
+  // de try wel het vak.
+  it('het script zegt met zijn eerste opdracht dat het loopt', () => {
+    const result = buildDoc(pagina('', ''), '', JS);
+    const interceptor = result.slice(0, result.indexOf('</script>'));
+    expect(interceptor).toContain("!script.hasAttribute('data-loopt')");
+    expect(interceptor).not.toContain("=== 'SyntaxError'");
+    // Op de regel van de accolade: de code van de leerling begint op de
+    // regel erna, en de browser telt zijn regels vanaf daar.
+    const blok = result.split('<script data-script-js>\n')[1];
+    expect(blok.split('\n')[0]).toBe("{document.currentScript.setAttribute('data-loopt', '');");
+    expect(blok.split('\n')[1]).toBe(JS);
   });
 
   it('een fout heet in de console in elke browser hetzelfde: met Uncaught en de soort', () => {
@@ -185,8 +200,19 @@ describe('buildDoc — script', () => {
     const result = buildDoc(pagina('', ''), '', JS, 'veld-3');
     const interceptor = result.slice(0, result.indexOf('</script>'));
     expect(interceptor).toContain("type: 'fout',");
-    expect(interceptor).toContain('meldFout(f === null ? m : f, e.lineno);');
-    expect(interceptor).toContain('meldFout(r, null);');
+    // Met het bestand van het event erbij: de regel telt alleen als hij
+    // over dit document gaat (fout.ts).
+    expect(interceptor).toContain('meldFout(f === null ? m : f, e.lineno, e.filename);');
+    expect(interceptor).toContain('meldFout(r, null, null);');
+  });
+
+  // Bij een afgewezen promise stond de soort niet in de console, terwijl de
+  // les zegt dat die er altijd staat en de melding boven het veld hem toont.
+  it('een afgewezen promise heet in de console zoals in de browser: met de soort', () => {
+    const result = buildDoc(pagina('', ''), '', '');
+    const interceptor = result.slice(0, result.indexOf('</script>'));
+    expect(interceptor).toContain("'JavaScript fout: Uncaught (in promise) ' + soort +");
+    expect(interceptor).toContain("r.name ? r.name + ': ' : ''");
   });
 
   it('plakt het script achteraan als er geen </body> is', () => {

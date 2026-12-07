@@ -399,6 +399,11 @@ function CodeEditorInner({
         setConsoleOpen(true);
         setConsoleLogs((prev) => [...prev, { level: e.data.level, text: e.data.text }]);
       } else if (e.data.type === 'fout') {
+        // Alleen van het voorbeeld dat er nu staat. Run vervangt de iframe;
+        // een fout die de vorige pagina nog net verstuurde (een timer die
+        // elke tik vastloopt), kwam anders ná Run boven de nieuwe code te
+        // staan, met zijn regel geteld in het nieuwe document.
+        if (e.source !== iframeRef.current?.contentWindow) return;
         // De eerste fout blijft staan: een fout bij het laden (een haakje
         // vergeten) geeft daarna bij elke klik een volgende, en die eerste is
         // de oorzaak. De console eronder toont ze allemaal.

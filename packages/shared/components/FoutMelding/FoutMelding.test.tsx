@@ -66,6 +66,21 @@ describe('de melding boven een oefenveld', () => {
     ]);
   });
 
+  // In web is de soort de naam van wat de pagina van de leerling gooide. Een
+  // naam die elk object al heeft ("constructor"), gaf een functie als adres.
+  it('een soort die geen sleutel van de lijst is, linkt naar de algemene lijst', () => {
+    for (const soort of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      const { container } = render(
+        <FoutMelding fout={{ tekst: `${soort}: x`, soort, regel: 1 }} uitleg={UITLEG} />,
+      );
+      expect(links(container)).toEqual([
+        ['Fouten die vaak voorkomen', '/hulp#foutmeldingen', '_blank'],
+        ['Zo los je zelf een fout op', '/hulp#zelf-oplossen', '_blank'],
+      ]);
+      cleanup();
+    }
+  });
+
   it('zonder regel zegt hij alleen de fout', () => {
     const fout = { tekst: 'KeyboardInterrupt', soort: 'KeyboardInterrupt', regel: null };
     const { container } = render(<FoutMelding fout={fout} uitleg={UITLEG} />);

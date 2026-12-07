@@ -3,20 +3,36 @@ import type { Plek } from './buildDoc';
 
 /**
  * Wat het voorbeeld bij een fout stuurt (buildDoc.ts): de soort en de tekst
- * van de fout, de regel in het document als de browser die gaf, en anders de
- * stapel, waar hij in staat.
+ * van de fout, de stapel, en de regel en het bestand uit het event voor als
+ * de stapel de regel niet heeft.
  */
 export interface FoutBericht {
   naam?: unknown;
   tekst?: unknown;
   regel?: unknown;
+  /** Het bestand waar `regel` over gaat (`e.filename`). */
+  bron?: unknown;
   stapel?: unknown;
 }
 
-// Het voorbeeld is een srcdoc-iframe: zo heet zijn document in een stapel,
-// in Chromium ("at klik (about:srcdoc:16:5)") en in Firefox en Safari
-// ("klik@about:srcdoc:16:5"). De eerste is de plek waar het misging.
-const IN_STAPEL = /about:srcdoc:(\d+):\d+/;
+/** Zo heet het document van het voorbeeld, een srcdoc-iframe. */
+const DOCUMENT = 'about:srcdoc';
+
+// Een regel van de stapel die naar het document wijst: in Chromium
+// "at klik (about:srcdoc:16:5)", in Firefox en Safari "klik@about:srcdoc:16:5".
+// Aan het eind van de regel: een regel over eval noemt het document ook
+// ("at eval (eval at klik (about:srcdoc:3:3), <anonymous>:2:1)"), maar eindigt
+// op de plek binnen die eval.
+const IN_DOCUMENT = /about:srcdoc:(\d+):\d+\)?\s*$/;
+
+/** De regel in het document van de bovenste regel van de stapel die erin staat. */
+function regelUitStapel(stapel: string): number | null {
+  for (const regel of stapel.split('\n')) {
+    const gevonden = IN_DOCUMENT.exec(regel);
+    if (gevonden) return Number(gevonden[1]);
+  }
+  return null;
+}
 
 // Een fout zonder object erbij (een script van een andere site) komt als
 // tekst: "Uncaught TypeError: …" in Chromium, zonder "Uncaught" in Firefox.
@@ -43,12 +59,25 @@ export function foutVan(bericht: FoutBericht, plek: (docRegel: number) => Plek |
     }
   }
 
+  // Eerst de stapel: de bovenste regel die naar het document wijst, is de
+  // regel van de leerling. Het event gaat niet altijd over het document. Bij
+  // een fout in eval, in een setTimeout met tekst of in een script van een
+  // andere site noemt het een regel van díé code, en bij JSON.parse en bij
+  // een schrijffout in eval of new Function een regel in de tekst die daar
+  // gelezen werd, met de naam van het document erbij: dan stond er "regel 1
+  // van index.html" bij een fout op regel 2 van script.js.
+  // Zonder stapel (een haakje vergeten: de browser kon het script niet lezen;
+  // `throw 'kapot'`) is er alleen het event, en dat telt als het over het
+  // document gaat.
   let docRegel: number | null = null;
-  if (typeof bericht.regel === 'number' && bericht.regel > 0) {
+  if (typeof bericht.stapel === 'string') docRegel = regelUitStapel(bericht.stapel);
+  if (
+    docRegel === null &&
+    typeof bericht.regel === 'number' &&
+    bericht.regel > 0 &&
+    bericht.bron === DOCUMENT
+  ) {
     docRegel = bericht.regel;
-  } else if (typeof bericht.stapel === 'string') {
-    const inStapel = IN_STAPEL.exec(bericht.stapel);
-    if (inStapel) docRegel = Number(inStapel[1]);
   }
   const waar = docRegel === null ? null : plek(docRegel);
   // CSS loopt niet vast: een regel daar is geen plek om te zoeken.

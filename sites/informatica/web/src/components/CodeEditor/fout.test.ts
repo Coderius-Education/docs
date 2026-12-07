@@ -7,7 +7,7 @@ import { foutVan } from './fout';
 // Bij een fout zet het oefenveld een melding boven de code: de soort, de
 // regel in het bestand van de leerling en links naar de uitleg. De browser
 // noemt de regel in het document van het voorbeeld; daar staan de scripts
-// van het veld boven de HTML en een `try` om de JavaScript. De meldingen
+// van het veld boven de HTML en een blok om de JavaScript. De meldingen
 // hieronder zijn die van Chromium, nagespeeld in een srcdoc-iframe.
 
 const HTML = [
@@ -132,6 +132,7 @@ describe('de fout voor de melding', () => {
           naam: 'TypeError',
           tekst: "Cannot set properties of null (setting 'textContent')",
           regel: regel3,
+          bron: 'about:srcdoc',
           stapel: `TypeError: Cannot set properties of null\n    at zegHoi (about:srcdoc:${regel3}:17)\n    at HTMLButtonElement.onclick (about:srcdoc:${knop}:34)`,
         },
         plek,
@@ -146,7 +147,15 @@ describe('de fout voor de melding', () => {
 
   it('een fout in een onclick: de regel in index.html', () => {
     expect(
-      foutVan({ naam: 'ReferenceError', tekst: 'zegHoi is not defined', regel: knop }, plek),
+      foutVan(
+        {
+          naam: 'ReferenceError',
+          tekst: 'zegHoi is not defined',
+          regel: knop,
+          bron: 'about:srcdoc',
+        },
+        plek,
+      ),
     ).toEqual({
       tekst: 'ReferenceError: zegHoi is not defined',
       soort: 'ReferenceError',
@@ -157,9 +166,13 @@ describe('de fout voor de melding', () => {
 
   it('een accolade vergeten in script.js: het bestand, zonder regel', () => {
     const slot = docRegel(doc, "p.textContent = 'Hoi';") + 2;
-    expect(
-      foutVan({ naam: 'SyntaxError', tekst: 'Unexpected end of input', regel: slot }, plek),
-    ).toEqual({
+    const bericht = {
+      naam: 'SyntaxError',
+      tekst: 'Unexpected end of input',
+      regel: slot,
+      bron: 'about:srcdoc',
+    };
+    expect(foutVan(bericht, plek)).toEqual({
       tekst: 'SyntaxError: Unexpected end of input',
       soort: 'SyntaxError',
       regel: null,
@@ -194,7 +207,9 @@ describe('de fout voor de melding', () => {
   });
 
   it('iets anders dan een fout gegooid (throw "kapot"): geen soort', () => {
-    expect(foutVan({ naam: null, tekst: 'Uncaught kapot', regel: regel3 }, plek)).toEqual({
+    expect(
+      foutVan({ naam: null, tekst: 'Uncaught kapot', regel: regel3, bron: 'about:srcdoc' }, plek),
+    ).toEqual({
       tekst: 'kapot',
       soort: null,
       regel: 3,
@@ -210,11 +225,124 @@ describe('de fout voor de melding', () => {
     const veld = docRegel(doc, "type: 'eigen'");
     const css = docRegel(doc, 'color: red;');
     for (const regel of [veld, css, 0, -1, 99999]) {
-      expect(foutVan({ naam: 'TypeError', tekst: 'x', regel }, plek)).toMatchObject({
+      expect(
+        foutVan({ naam: 'TypeError', tekst: 'x', regel, bron: 'about:srcdoc' }, plek),
+      ).toMatchObject({ regel: null, bestand: null });
+    }
+  });
+
+  // De regel van het event is niet altijd een regel van het document. In
+  // Chromium nagespeeld: bij eval, new Function en een setTimeout met tekst
+  // is het bestand van het event leeg en de regel die binnen die code. Het
+  // veld zei dan "regel 2 van index.html" bij een fout die daar niet zat.
+  describe('een regel die niet over het document gaat', () => {
+    const aanroep = docRegel(doc, "const p = document.getElementById('Bericht');");
+
+    it('een fout in eval: de regel van de leerling die eval aanriep', () => {
+      const bericht = {
+        naam: 'ReferenceError',
+        tekst: 'onbekendInEval is not defined',
+        regel: 2,
+        bron: '',
+        stapel: [
+          'ReferenceError: onbekendInEval is not defined',
+          '    at eval (eval at zegHoi (about:srcdoc:3:3), <anonymous>:2:1)',
+          `    at zegHoi (about:srcdoc:${aanroep}:3)`,
+          `    at HTMLButtonElement.onclick (about:srcdoc:${knop}:37)`,
+        ].join('\n'),
+      };
+      expect(foutVan(bericht, plek)).toMatchObject({ regel: 2, bestand: 'script.js' });
+    });
+
+    it('eval in Firefox: de regel over eval telt niet', () => {
+      const stapel = [
+        `@about:srcdoc line ${aanroep} > eval:2:1`,
+        `zegHoi@about:srcdoc:${aanroep}:3`,
+        `onclick@about:srcdoc:${knop}:1`,
+      ].join('\n');
+      expect(
+        foutVan({ naam: 'ReferenceError', tekst: 'x', regel: 2, bron: '', stapel }, plek),
+      ).toMatchObject({ regel: 2, bestand: 'script.js' });
+    });
+
+    it('een setTimeout met tekst: geen regel van de leerling te vinden', () => {
+      const bericht = {
+        naam: 'ReferenceError',
+        tekst: 'onbekendInTimer is not defined',
+        regel: 1,
+        bron: '',
+        stapel: 'ReferenceError: onbekendInTimer is not defined\n    at <anonymous>:1:1',
+      };
+      expect(foutVan(bericht, plek)).toEqual({
+        tekst: 'ReferenceError: onbekendInTimer is not defined',
+        soort: 'ReferenceError',
         regel: null,
         bestand: null,
       });
-    }
+    });
+
+    it('een script van een andere site: zijn regel is geen regel van index.html', () => {
+      const bericht = {
+        naam: 'TypeError',
+        tekst: 'x is undefined',
+        regel: 7,
+        bron: 'https://cdn.voorbeeld.test/lib.js',
+        stapel: `TypeError: x is undefined\n    at lib (https://cdn.voorbeeld.test/lib.js:7:3)\n    at zegHoi (about:srcdoc:${aanroep}:3)`,
+      };
+      // De stapel wijst nog naar de regel van de leerling die de bibliotheek aanriep.
+      expect(foutVan(bericht, plek)).toMatchObject({ regel: 2, bestand: 'script.js' });
+      expect(foutVan({ ...bericht, stapel: null }, plek)).toMatchObject({
+        regel: null,
+        bestand: null,
+      });
+    });
+
+    // In Chromium nagespeeld: bij JSON.parse, en bij een schrijffout in eval
+    // of new Function, noemt het event het document wél, met een regel in de
+    // tekst die daar gelezen werd. De melding zei "regel 1 van index.html"
+    // bij een JSON.parse op regel 2 van script.js.
+    it('JSON.parse: de stapel gaat voor de regel van het event', () => {
+      const bericht = {
+        naam: 'SyntaxError',
+        tekst: "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+        regel: 1,
+        bron: 'about:srcdoc',
+        stapel: [
+          "SyntaxError: Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+          '    at JSON.parse (<anonymous>)',
+          `    at about:srcdoc:${aanroep}:16`,
+        ].join('\n'),
+      };
+      expect(foutVan(bericht, plek)).toMatchObject({ regel: 2, bestand: 'script.js' });
+    });
+
+    it('een schrijffout in eval: de regel van de leerling die eval aanriep', () => {
+      const bericht = {
+        naam: 'SyntaxError',
+        tekst: 'Unexpected end of input',
+        regel: 1,
+        bron: 'about:srcdoc',
+        stapel: `SyntaxError: Unexpected end of input\n    at zegHoi (about:srcdoc:${aanroep}:3)`,
+      };
+      expect(foutVan(bericht, plek)).toMatchObject({ regel: 2, bestand: 'script.js' });
+    });
+
+    it('een schrijffout in het script zelf heeft geen stapel: dan telt het event', () => {
+      const bericht = {
+        naam: 'SyntaxError',
+        tekst: 'missing ) after argument list',
+        regel: regel3,
+        bron: 'about:srcdoc',
+        stapel: 'SyntaxError: missing ) after argument list',
+      };
+      expect(foutVan(bericht, plek)).toMatchObject({ regel: 3, bestand: 'script.js' });
+    });
+
+    it('zonder bestand bij het event telt de regel niet', () => {
+      expect(foutVan({ naam: 'TypeError', tekst: 'x', regel: regel3 }, plek)).toMatchObject({
+        regel: null,
+      });
+    });
   });
 });
 
@@ -230,6 +358,19 @@ describe('het veld zet en wist de melding op de goede momenten', () => {
     expect(bron).toContain(
       'if (!livePreview) setFout((eerste) => eerste ?? foutVan(e.data, plekRef.current));',
     );
+  });
+
+  // Run vervangt de iframe. Een fout die de vorige pagina nog net verstuurde
+  // (een timer die elke tik vastloopt), kwam anders na Run boven de nieuwe
+  // code te staan, en bleef daar als "eerste fout" staan.
+  it('alleen een fout van het voorbeeld dat er nu staat', () => {
+    const fout = bron.slice(
+      bron.indexOf("e.data.type === 'fout'"),
+      bron.indexOf("e.data.type === 'height'"),
+    );
+    const bewaker = fout.indexOf('if (e.source !== iframeRef.current?.contentWindow) return;');
+    expect(bewaker).toBeGreaterThan(0);
+    expect(bewaker).toBeLessThan(fout.indexOf('setFout('));
   });
 
   it('een pagina die opnieuw laadt, begint zonder melding: Run, Reset en Terug', () => {

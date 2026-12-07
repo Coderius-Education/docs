@@ -71,7 +71,13 @@ export default function FoutMelding({
   }, [tekst, regel, bestand]);
 
   if (!fout) return null;
-  const vanSoort = fout.soort ? uitleg.soorten[fout.soort] : undefined;
+  // Alleen een soort die de cursus zelf in zijn lijst zette. In web is de
+  // soort de naam van wat de pagina van de leerling gooide: bij een naam als
+  // "constructor" gaf de lijst anders een functie terug in plaats van een adres.
+  const vanSoort =
+    fout.soort && Object.prototype.hasOwnProperty.call(uitleg.soorten, fout.soort)
+      ? uitleg.soorten[fout.soort]
+      : undefined;
   return (
     <div
       ref={(el) => {

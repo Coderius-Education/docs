@@ -2131,7 +2131,7 @@ beloofde, haalde hij niet overal:
 - **Een fout in de les heet zoals het oefenveld hem toont.** Een fout bij het
   laden van een script heette in web `JavaScript fout: Cannot read …`,
   zonder de soort, terwijl de les "Uncaught TypeError" citeert
-  (`GEVANGEN_MELDING` in `buildDoc.ts`).
+  (`FOUT_MELDING` in `buildDoc.ts`).
 
 ## Code in MDX-expressies
 

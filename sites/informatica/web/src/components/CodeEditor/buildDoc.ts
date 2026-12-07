@@ -18,6 +18,9 @@ export const FOUT_MELDING =
 /** Het attribuut op het script met de JavaScript van de leerling. */
 const VAN_SCRIPT_JS = 'data-script-js';
 
+/** Het attribuut dat dat script zichzelf geeft zodra het loopt. */
+const LOOPT = 'data-loopt';
+
 const CONSOLE_INTERCEPTOR = (veld: string) => `<script>
 (function(){
   var veld = ${JSON.stringify(veld)};
@@ -65,9 +68,13 @@ const CONSOLE_INTERCEPTOR = (veld: string) => `<script>
   // Naast de regel in de console gaat een fout ook als eigen bericht naar
   // het veld: de soort, de tekst en de regel in dit document. Het veld zet
   // daar een melding van boven de code, met de regel in het bestand van de
-  // leerling en een link naar de uitleg (fout.ts). De regel staat in het
-  // event; bij een afgewezen promise in de stapel van de fout.
-  var meldFout = function(fout, regel) {
+  // leerling en een link naar de uitleg (fout.ts).
+  // Het veld zoekt de regel eerst in de stapel. De regel van het event telt
+  // alleen zonder stapel, en alleen als het event over dit document gaat
+  // (bron): bij een fout in eval of in een script van een andere site is het
+  // een regel van die code, en stond er "regel 2 van index.html" bij een fout
+  // die daar niet zat.
+  var meldFout = function(fout, regel, bron) {
     var ding = fout !== null && typeof fout === 'object';
     window.parent.postMessage({
       source: 'code-editor',
@@ -76,6 +83,7 @@ const CONSOLE_INTERCEPTOR = (veld: string) => `<script>
       naam: ding && fout.name ? String(fout.name) : null,
       tekst: ding && fout.message !== undefined ? String(fout.message) : String(fout),
       regel: typeof regel === 'number' && regel > 0 ? regel : null,
+      bron: typeof bron === 'string' ? bron : null,
       stapel: ding && fout.stack ? String(fout.stack) : null
     }, '*');
   };
@@ -84,23 +92,26 @@ const CONSOLE_INTERCEPTOR = (veld: string) => `<script>
     var m = e.message;
     var melding = ${FOUT_MELDING};
     send('error', [melding]);
-    meldFout(f === null ? m : f, e.lineno);
+    meldFout(f === null ? m : f, e.lineno, e.filename);
     // Loopt script.js bij het laden vast, dan staat de fout ook rood
     // bovenaan de pagina van de leerling: in een veld zonder Run-knop is er
-    // geen melding boven de code. Niet bij een schrijffout: dan draaide er
-    // niets, en dat was al zo.
+    // geen melding boven de code. Niet als de browser het script niet kon
+    // lezen (een haakje vergeten): dan draaide er niets, en dat was al zo.
+    // Het script zegt zelf dat het loopt, met zijn eerste opdracht; aan de
+    // soort is het niet te zien, want JSON.parse gooit ook een SyntaxError.
     var script = document.currentScript;
-    if (!script || !script.hasAttribute('${VAN_SCRIPT_JS}') || !document.body) return;
-    if (f !== null && typeof f === 'object' && f.name === 'SyntaxError') return;
+    if (!script || !script.hasAttribute('${LOOPT}') || !document.body) return;
     var pre = document.createElement('pre');
     pre.style.cssText = 'color:red;background:#fff3f3;padding:8px;border:1px solid red;border-radius:4px;margin:0';
     pre.textContent = melding;
     document.body.prepend(pre);
   });
   window.addEventListener('unhandledrejection', function(e) {
+    // Zoals de browser het zegt: met de soort, net als bij een gewone fout.
     var r = e.reason;
-    send('error', ['JavaScript fout: ' + (r && r.message ? r.message : String(r))]);
-    meldFout(r, null);
+    var soort = r !== null && typeof r === 'object' && r.name ? r.name + ': ' : '';
+    send('error', ['JavaScript fout: Uncaught (in promise) ' + soort + (r && r.message ? r.message : String(r))]);
+    meldFout(r, null, null);
   });
   // Het voorbeeld is een gesandboxte iframe met een eigen origin: een toets
   // hierbinnen bereikt het window van de les nooit. Klikt de leerling in zijn
@@ -140,6 +151,8 @@ const HEIGHT_REPORTER = (veld: string) => `<script>
  * Wat er vóór de JavaScript van de leerling staat: drie regels. Het blok
  * houdt zijn `let` en `const` bij het script, zoals de `try` die er eerst
  * stond; een functie is ook buiten het blok te gebruiken (in een onclick).
+ * Op de regel van de accolade zegt het script dat het loopt: zo weet het
+ * veld bij een fout of de browser het script kon lezen.
  *
  * Eerst was dit `try { … } catch`. Vergat een leerling een accolade, dan
  * sloot die van het veld zijn functie af en zei de browser "Unexpected token
@@ -149,7 +162,7 @@ const HEIGHT_REPORTER = (veld: string) => `<script>
  * een fout bij het laden vangt nu niemand: hij komt in het error-event, en
  * dat geeft de regel erbij.
  */
-const JS_VOOR = `\n<script ${VAN_SCRIPT_JS}>\n{\n`;
+const JS_VOOR = `\n<script ${VAN_SCRIPT_JS}>\n{document.currentScript.setAttribute('${LOOPT}', '');\n`;
 
 /** Wat erna staat: de accolade van het blok. */
 const JS_NA = '\n}\n</script>';
