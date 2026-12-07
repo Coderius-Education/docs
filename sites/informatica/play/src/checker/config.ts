@@ -18,16 +18,17 @@ import leerdoelenJson from '../leerdoelen.json';
 //
 // De groepen heten naar de hoofdstukken (1 Vormen tot en met 10 Pygame-ce),
 // de Python-concepten naar hun onderwerp. Op niveau 1 zijn de hoofdstukken 1
-// tot en met 4 basis (distance_to en de fysica-instellingen gevorderd,
-// clone() expert), tijd, opslaan en een startmenu met iets van UI (één rij)
-// gevorderd, en levels expert; het bestand database.json en pygame-ce tellen
-// daar niet mee. Op niveau 2 is alles uit 1 tot en met
+// tot en met 4 basis (distance_to en de fysica-instellingen gevorderd), tijd,
+// opslaan en een startmenu met iets van UI (één rij) gevorderd, en levels
+// expert; het bestand database.json en pygame-ce tellen daar niet mee. Op
+// niveau 2 is alles uit 1 tot en met
 // 6 basis; het startmenu, levels, een tweede module en een simpel spel in
 // pygame-ce zijn gevorderd, en pymunk is expert. Gevorderd vraagt daar een
 // gevorderd concept in twee van de hoofdstukken 7, 9 en 10
 // (gevorderdInGroepen), niet in één zoals op niveau 1. Geluid en video
-// (hoofdstuk 8) tellen op geen van beide niveaus mee. De precieze indeling
-// staat in src/leerdoelen.json.
+// (hoofdstuk 8) tellen op geen van beide niveaus mee, en clone() ook niet
+// (december 2026: de docent haalde de rij uit de leerdoelen; les 3.4 leert
+// het nog wel). De precieze indeling staat in src/leerdoelen.json.
 
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp']);
 const AUDIO_EXT = new Set(['.mp3', '.wav', '.ogg']);
@@ -90,7 +91,6 @@ const DETECTIE: Record<string, ConceptDetect> = {
   'play-physics': py(/\.start_physics\s*\(/g),
   'play-physics-type': py(/\b(can_move|obeys_gravity|stable)\s*=/g),
   'play-physics-eigenschap': py(/\b(bounciness|mass|sensor)\s*=/g),
-  'play-clone': py(/\.clone\s*\(/g),
   'play-hide-show': py(/\.(hide|show)\s*\(/g),
   'play-random': py(/\bplay\.random_\w+\s*\(/g),
   'play-distance': py(/\.distance_to\s*\(/g),
