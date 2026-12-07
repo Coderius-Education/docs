@@ -28,19 +28,21 @@ kaartjes uit, en leg ze in het vak waar ze horen:
 | Container | D, E |
 | Volume | F |
 
-Kaartje G hoort bij geen enkel vak: het staat op de server zelf, naast
+Kaartje G hoort bij geen enkel vak: het is je projectmap op je laptop, naast
 Docker. Leg het naast de vellen.
 
 Een kaartje dat weggaat, leg je omgekeerd opzij. Een kaartje dat opnieuw
-gemaakt wordt, draai je om en schrijf je er "nieuw" op. Begin elke ronde met
-de tafel zoals hij na de vorige ronde is.
+gemaakt wordt, draai je om en schrijf je er "nieuw" op. Verander je zelf iets
+in een kaartje, dan blijft het liggen. Begin elke ronde met de tafel zoals hij
+na de vorige ronde is.
 
 ## De rondes
 
-1. `docker compose stop`, en daarna `docker compose start`.
-2. Je verandert een tekst in `main.py` op je laptop, pusht, en typt op de
-   server `git pull` en `docker compose up -d --build`.
-3. `docker image prune`.
+1. `docker compose stop`, en daarna `docker compose start`: wat
+   `docker stop` en `docker start` uit les 17 doen, voor het hele project.
+2. Je verandert een tekst in `main.py`, en typt
+   `docker compose up -d --build`.
+3. Je verandert niets, en typt nog een keer `docker compose up -d --build`.
 4. `docker compose down`, en daarna `docker compose up -d`.
 5. `docker compose down -v`, en daarna `docker compose up -d`.
 
@@ -73,9 +75,10 @@ Gok eerst, voor ronde 5: en nu? ______
    `data/` schrijft?
 2. Bij ronde 2 ging de container weg, en toch stond het bericht er nog. Hoe
    kan dat?
-3. Welke ronde typ je nooit op een server? En welke kaartjes zou je dan
-   alleen nog uit een back-up kunnen halen?
-4. Kaartje G ging nooit weg. Waarom hoort het toch in je back-up?
+3. Welke ronde typ je nooit op een server? Welk kaartje krijg je dan niet
+   meer terug, en waarom kan Docker de andere wel opnieuw maken?
+4. Kaartje G ging nooit weg, kaartje C wel. Wat is het verschil tussen die
+   twee?
 
 </div>
 
@@ -85,15 +88,15 @@ Gok eerst, voor ronde 5: en nu? ______
 |:---:|---|---|---|
 | 1 | niets | niets | alles: de container stopt en start, maar blijft bestaan, met E erin |
 | 2 | D, E | C, D | A, B, F, G; het oude image blijft ook, zonder naam |
-| 3 | het oude image, zonder naam | niets | alles wat op tafel ligt |
+| 3 | niets | niets | alles: het image is gelijk, dus de container ook |
 | 4 | D | D | A, B, C, F, G |
 | 5 | D, F | D, en een leeg volume | A, B, C, G |
 
 In ronde 2 bouwt Docker een nieuw image. A en B haalt hij uit zijn geheugen
 (`CACHED`), want `requirements.txt` veranderde niet; C is nieuw. Omdat het
 image anders is, gooit `up` de oude container weg en maakt hij een nieuwe, en
-die koppelt hetzelfde volume. Zonder verandering in je code was het image
-gelijk gebleven, en de container ook.
+die koppelt hetzelfde volume. In ronde 3 is elke stap `CACHED`: het image is
+precies hetzelfde, en dan laat `up` de container staan, met alles erin.
 
 Zo kun je het zelf nagaan, op je laptop:
 
@@ -114,9 +117,13 @@ een nieuwe container begint met wat er in het image staat.
 is weg bij elke nieuwe versie. Daarom staat elke database in `data/`, en
 `data/` in het volume. Vraag 2: het bericht stond in F, en het volume hoort
 niet bij één container: de nieuwe koppelt hetzelfde volume. Vraag 3: ronde 5,
-`down -v`. Dan is F weg, en die staat alleen in je back-up. Vraag 4: G staat
-alleen op deze server. Is de server weg, dan is G ook weg, en dan heb je je
-domeinnaam en de voordeur niet meer.
+`down -v`. Dan is F weg: de berichten en accounts van je bezoekers staan
+nergens anders. A haalt Docker opnieuw van Docker Hub, B en C bouwt hij uit
+G, en D maakt hij van het image. Op de server maak je daarom later een
+back-up van het volume. Vraag 4: G is je eigen map, en geen commando van
+Docker gooit hem weg. C is een kopie van je code in G, gemaakt bij het
+bouwen. Verander je `main.py`, dan is C pas na `up --build` nieuw (ronde 2),
+en zonder verandering blijft C hetzelfde (ronde 3).
 
 </Antwoordblad>
 
@@ -124,10 +131,10 @@ domeinnaam en de voordeur niet meer.
 
 ## Verder op de site
 
-- In de les: [Online zetten: je berichten bewaren](site:fullstack/docs/online/docker/volume),
-  [Online zetten: alles in één bestand](site:fullstack/docs/online/docker/compose) en
-  [Online zetten: bijwerken en opruimen](site:fullstack/docs/online/server/bijwerken).
-- Hoe je F en G veilig stelt, staat in [Online zetten: een back-up](site:fullstack/docs/online/server/backup).
+- In de les: [Online zetten: je berichten bewaren](site:fullstack/docs/online/docker/volume)
+  en [Online zetten: alles in één bestand](site:fullstack/docs/online/docker/compose).
+- Hoe je F op de server veilig stelt, komt later in
+  [Online zetten: een back-up](site:fullstack/docs/online/server/backup).
 
 </div>
 
@@ -143,7 +150,7 @@ domeinnaam en de voordeur niet meer.
 | D de container `gastenboek-gastenboek-1` |
 | E een bestand dat je site in `/tmp` schreef |
 | F `gebruikers.db` en je andere databases in `/app/data` |
-| G `.env` en de map `~/traefik` op de server |
+| G je projectmap `~/gastenboek`: `Dockerfile`, `compose.yaml` en je code |
 
 </div>
 

@@ -58,7 +58,7 @@ Draait er een ander programma dan Docker op die poort, dan eindigt de regel met 
 
 **Oorzaak:** poort 8000 van deze computer is al bezet, door een andere container of een ander programma. Bijvoorbeeld je site uit les 11, als die nog draait met `fastapi run`.
 
-**Oplossing:** stop dat programma met Ctrl+C in zijn terminal, of kies een andere poort voor de computer: `-p 8001:8000`. Docker maakt de container wel aan voordat het misgaat; zulke containers ruim je op in [les 21](site:fullstack/docs/online/docker/compose).
+**Oplossing:** stop dat programma met Ctrl+C in zijn terminal, of kies een andere poort voor de computer: `-p 8001:8000`. Docker maakt de container wel aan voordat het misgaat. Die blijft gestopt staan, en hoe je zo'n container weggooit, zie je in [les 17](site:fullstack/docs/online/docker/achtergrond).
 
 ### De browser krijgt geen antwoord
 

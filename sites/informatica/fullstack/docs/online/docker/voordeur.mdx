@@ -37,6 +37,8 @@ cd ~/traefik
 nano compose.yaml
 ```
 
+Spring in nano in met de spatiebalk, nooit met Tab: die zet een tab, en een tab weigert YAML. Plak je het bestand met een rechtermuisklik, dan staan er al spaties.
+
 ```yaml
 services:
   traefik:
@@ -111,6 +113,22 @@ Error response from daemon: client version 1.24 is too old. Minimum supported AP
 **Oorzaak:** een oude versie van Traefik, zoals `traefik:v3.5`, praat met Docker op een manier die Docker 29 niet meer kent.
 
 **Oplossing:** gebruik `image: traefik:v3`, en haal de nieuwste op met `docker compose pull` en `docker compose up -d`.
+
+### found a tab character
+
+```text
+yaml: line 7: found a tab character that violates indentation
+```
+
+Of, als de tab vooraan een regel met `-` staat:
+
+```text
+yaml: line 6: found character that cannot start any token
+```
+
+**Oorzaak:** je sprong in nano in met Tab. Er staat dan een tab in plaats van spaties, op de regel die de melding noemt of de regel erna.
+
+**Oplossing:** open het bestand op de regel uit de melding, zoals `nano +7 compose.yaml` voor regel 7. Haal de inspringing weg met Backspace, spring opnieuw in met spaties, zoveel als de regel erboven of eronder, en start opnieuw met `docker compose up -d`.
 
 ### network web declared as external, but could not be found
 

@@ -8,7 +8,8 @@ import sidebars from '../../sidebars';
 // algoritmes-cursus: wat je nodig hebt, de werkvorm met een gok vooraf,
 // Bespreek na, een antwoordblad dat op het scherm dicht staat, en links de
 // site op die niet op papier komen. Elke hand-out hoort bij een les, en die
-// les wijst ernaar met een tip "Eerst op papier" bovenaan de opdrachten.
+// les wijst ernaar met een tip "Eerst op papier" bovenaan de opdrachten, of
+// bovenaan de opdracht waar de hand-out bij hoort.
 
 const SITE = fileURLToPath(new URL('../../', import.meta.url));
 const DOCS = join(SITE, 'docs');
@@ -127,17 +128,25 @@ describe('de unplugged hand-outs van fullstack', () => {
           .filter((p) => !p.startsWith(UNPLUGGED))
           .filter((p) => readFileSync(p, 'utf8').includes(link));
         expect(wijzers.length, `geen les met een link naar ${slug}`).toBeGreaterThan(0);
-        const metTip = wijzers.filter((p) =>
-          new RegExp(
-            // De eerste stap van het tabblad Opdrachten (Vooraf): vóór de kop
-            // stond de tip op het scherm van de controlevraag, en paste dat
-            // scherm niet meer.
-            String.raw`## Opdrachten\n\n(?::::tip\[Controleer je server\]\n[^\n]*\n:::\n\n)?:::tip\[Eerst op papier\]\n[^\n]*${link.replace(/[()]/g, '\\$&')}[^\n]*\n:::`,
-          ).test(readFileSync(p, 'utf8')),
-        );
+        const tip = String.raw`:::tip\[Eerst op papier\]\n[^\n]*${link.replace(/[()]/g, '\\$&')}[^\n]*\n:::`;
+        const metTip = wijzers.filter((p) => {
+          const tekst = readFileSync(p, 'utf8');
+          // De eerste stap van het tabblad Opdrachten (Vooraf): vóór de kop
+          // stond de tip op het scherm van de controlevraag, en paste dat
+          // scherm niet meer.
+          const vooraf = new RegExp(
+            String.raw`## Opdrachten\n\n(?::::tip\[Controleer je server\]\n[^\n]*\n:::\n\n)?${tip}`,
+          );
+          // Of direct onder de kop van de opdracht waar de hand-out bij hoort:
+          // in Alles in één bestand was de stap Vooraf een scherm met twee
+          // regels, en de hand-out gaat over wat opdracht 2 laat proberen.
+          const bijOpdracht = new RegExp(String.raw`\n### Opdracht \d+: [^\n]*\n\n${tip}`);
+          const opdrachten = tekst.slice(tekst.indexOf('\n## Opdrachten\n'));
+          return vooraf.test(tekst) || (tekst.includes('\n## Opdrachten\n') && bijOpdracht.test(opdrachten));
+        });
         expect(
           metTip.map((p) => relative(DOCS, p)),
-          'een tip Eerst op papier direct onder ## Opdrachten',
+          'een tip Eerst op papier direct onder ## Opdrachten of onder de kop van een opdracht',
         ).not.toEqual([]);
       });
     });
