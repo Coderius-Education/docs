@@ -9,6 +9,7 @@ import LesTabs, {
   LesVeld,
   LesVoorbeeld,
 } from '@coderius/shared/components/LesTabs';
+import NaslagZoeker from '@coderius/shared/components/NaslagZoeker';
 import Puzzel from '@coderius/shared/components/Puzzel';
 import SiteLink from '@coderius/shared/components/SiteLink';
 import Voorkennis from '@coderius/shared/components/Voorkennis';
@@ -22,6 +23,8 @@ export default {
   SiteLink,
   Voorkennis,
   JsLessen,
+  // De zoeker boven de cheatsheet (src/pages/cheatsheet.mdx).
+  NaslagZoeker,
   // Een Parsons-puzzel: de regels van werkende code in de goede volgorde
   // zetten, in het tabblad Puzzel van een les.
   Puzzel,

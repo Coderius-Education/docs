@@ -1,19 +1,24 @@
 ---
 title: Cheatsheet HTML, CSS & JavaScript
+description: Alles uit de lessen HTML, CSS en JavaScript op één pagina, met een zoeker die ook in de code zoekt.
+# De knoppen per hoofdstuk van de zoeker doen al wat de inhoudsopgave deed.
+hide_table_of_contents: true
 ---
 
 import CodeEditor from '@site/src/components/CodeEditor';
 
 # Cheatsheet HTML, CSS & JavaScript
 
-Snelle naslag voor de meest gebruikte HTML-tags en CSS-eigenschappen.
+Alles uit de lessen op één pagina. Zoek met het veld hieronder: het zoekt ook in de code. Of kies een onderwerp en klik een vraag aan.
+
+<NaslagZoeker soort="cheatsheet" voorbeeld="Zoek, bijvoorbeeld flex of addEventListener" />
 
 ## HTML
 
 ### Paginastructuur
 
 <details>
-<summary>Basisstructuur van een HTML-pagina</summary>
+<summary>Hoe begint een HTML-pagina? (html, head, body)</summary>
 
 Elke HTML-pagina begint met dezelfde basisstructuur:
 
@@ -44,7 +49,7 @@ Elke HTML-pagina begint met dezelfde basisstructuur:
 ### Tekst
 
 <details>
-<summary>Koppen — <code>h1</code> t/m <code>h6</code></summary>
+<summary>Hoe maak ik een kop? (h1 t/m h6)</summary>
 
 Koppen geven structuur aan een pagina. `<h1>` is de hoofdkop — gebruik die maar één keer per pagina. `<h2>` en `<h3>` zijn tussenkoppen voor secties en subsecties. Gebruik koppen altijd op volgorde: sla geen nummers over.
 
@@ -65,7 +70,7 @@ Koppen geven structuur aan een pagina. `<h1>` is de hoofdkop — gebruik die maa
 </details>
 
 <details>
-<summary>Paragraaf — <code>p</code></summary>
+<summary>Hoe maak ik een alinea? (p)</summary>
 
 Een `<p>` tag maakt een alinea. De browser voegt automatisch ruimte toe boven en onder elke paragraaf, zodat alinea's duidelijk van elkaar gescheiden zijn.
 
@@ -84,7 +89,7 @@ Een `<p>` tag maakt een alinea. De browser voegt automatisch ruimte toe boven en
 </details>
 
 <details>
-<summary>Vetgedrukt en cursief — <code>b</code>, <code>i</code></summary>
+<summary>Hoe maak ik tekst vet of cursief? (b, i)</summary>
 
 Met `<b>` maak je tekst **vetgedrukt** en met `<i>` maak je tekst *cursief*. Je kunt ze ook combineren door de ene tag binnen de andere te zetten.
 
@@ -105,7 +110,7 @@ Met `<b>` maak je tekst **vetgedrukt** en met `<i>` maak je tekst *cursief*. Je 
 ### Lijsten
 
 <details>
-<summary>Ongenummerde lijst — <code>ul</code></summary>
+<summary>Hoe maak ik een lijst met bolletjes? (ul)</summary>
 
 Een `<ul>` (unordered list) maakt een lijst met bolletjes. Elk item staat in een `<li>` tag. Gebruik een ongenummerde lijst als de volgorde niet uitmaakt, bijvoorbeeld een boodschappenlijst.
 
@@ -127,7 +132,7 @@ Een `<ul>` (unordered list) maakt een lijst met bolletjes. Elk item staat in een
 </details>
 
 <details>
-<summary>Genummerde lijst — <code>ol</code></summary>
+<summary>Hoe maak ik een genummerde lijst? (ol)</summary>
 
 Een `<ol>` (ordered list) maakt een genummerde lijst. De browser nummert de items automatisch. Gebruik een genummerde lijst als de volgorde wél uitmaakt, bijvoorbeeld stappen in een recept.
 
@@ -151,7 +156,7 @@ Een `<ol>` (ordered list) maakt een genummerde lijst. De browser nummert de item
 ### Afbeeldingen en links
 
 <details>
-<summary>Afbeelding — <code>img</code></summary>
+<summary>Hoe zet ik een afbeelding op de pagina? (img)</summary>
 
 Met `<img>` voeg je een afbeelding in. Het is een zelfsluitende tag — hij heeft geen sluitingstag. De drie belangrijkste attributen:
 
@@ -177,7 +182,7 @@ Met `<img>` voeg je een afbeelding in. Het is een zelfsluitende tag — hij heef
 </details>
 
 <details>
-<summary>Link — <code>a</code></summary>
+<summary>Hoe maak ik een link? (a)</summary>
 
 Met `<a>` maak je een klikbare link. Het `href` attribuut bevat de URL waar de link naartoe gaat. Met `target="_blank"` opent de link in een nieuw tabblad in plaats van het huidige.
 
@@ -199,7 +204,7 @@ Met `<a>` maak je een klikbare link. Het `href` attribuut bevat de URL waar de l
 ### Semantische HTML
 
 <details>
-<summary>Pagina-structuur — <code>header</code>, <code>nav</code>, <code>main</code>, <code>section</code>, <code>article</code>, <code>footer</code></summary>
+<summary>Hoe deel ik een pagina in? (header, nav, main, section, article, footer)</summary>
 
 Semantische tags vertellen *wat* een blok is, niet alleen hoe het eruitziet. Ze werken net als `<div>`, maar zijn beter voor screenreaders en zoekmachines.
 
@@ -242,7 +247,7 @@ main { padding: 16px; }`}
 ### Formulieren
 
 <details>
-<summary>Invoervelden — <code>form</code>, <code>input</code>, <code>label</code></summary>
+<summary>Hoe maak ik een invoerveld? (form, input, label)</summary>
 
 Een formulier bestaat uit `<input>`-velden met `<label>` ervoor. Het `for`-attribuut van het label moet overeenkomen met het `id` van de input. Veelgebruikte `type`-waarden: `text`, `number`, `email`, `password`, `checkbox`, `radio`.
 
@@ -278,7 +283,7 @@ button { margin-top: 8px; padding: 6px 12px; }`}
 </details>
 
 <details>
-<summary>Tekstvak en dropdown — <code>textarea</code>, <code>select</code></summary>
+<summary>Hoe maak ik een tekstvak of keuzelijst? (textarea, select)</summary>
 
 Voor langere teksten gebruik je `<textarea>`. Voor een keuzelijst (dropdown) gebruik je `<select>` met `<option>`-elementen.
 
@@ -327,7 +332,7 @@ select, textarea { padding: 6px; font-family: inherit; }`}
 ### Groeperingen
 
 <details>
-<summary>Inline-element — <code>span</code></summary>
+<summary>Hoe geef ik een stukje tekst een eigen stijl? (span)</summary>
 
 `<span>` is het inline-tegendeel van `<div>`. Gebruik hem om een **klein stukje tekst** binnen een paragraaf te stijlen zonder een nieuwe regel te beginnen.
 
@@ -366,7 +371,7 @@ Vuistregel: `<div>` voor blokken (rondom elementen), `<span>` voor tekst-stukjes
 </details>
 
 <details>
-<summary>Display-types — <code>block</code>, <code>inline</code>, <code>inline-block</code></summary>
+<summary>Wat is het verschil tussen block en inline? (display)</summary>
 
 Elk HTML-element heeft een standaard display-type:
 
@@ -412,7 +417,7 @@ Je verandert het met de CSS-eigenschap `display`:
 </details>
 
 <details>
-<summary>Blok-element — <code>div</code></summary>
+<summary>Hoe groepeer ik elementen in een blok? (div)</summary>
 
 Een `<div>` is een onzichtbaar blok dat je gebruikt om elementen te groeperen. Op zichzelf heeft een `<div>` geen opmaak — je stijlt hem via CSS. Het is handig om meerdere elementen samen te stijlen of te positioneren.
 
@@ -449,7 +454,7 @@ Een `<div>` is een onzichtbaar blok dat je gebruikt om elementen te groeperen. O
 ### Tekst opmaken
 
 <details>
-<summary>Kleur, lettergrootte en lettertype — <code>color</code>, <code>font-size</code>, <code>font-family</code></summary>
+<summary>Hoe verander ik de kleur, grootte en letter van tekst? (color, font-size, font-family)</summary>
 
 Met `color` verander je de tekstkleur. Kleuren kun je opgeven als naam (`red`), hex-code (`#e63946`) of RGB-waarde (`rgb(230,57,70)`).
 
@@ -487,7 +492,7 @@ p {
 ### Eenheden
 
 <details>
-<summary>CSS-eenheden — <code>px</code>, <code>rem</code>, <code>em</code>, <code>%</code></summary>
+<summary>Welke eenheden kan ik gebruiken? (px, rem, em, %)</summary>
 
 | Eenheid | Wat | Wanneer |
 |---|---|---|
@@ -510,7 +515,7 @@ Vuistregel: `rem` voor tekst en spacing (toegankelijk), `px` voor borders, `%` v
 ### Box-model
 
 <details>
-<summary>Achtergrond, padding, margin en border</summary>
+<summary>Hoe geef ik een element achtergrond, ruimte en een rand? (background, padding, margin, border)</summary>
 
 Het box-model beschrijft hoe ruimte rondom een element werkt:
 
@@ -547,7 +552,7 @@ Het box-model beschrijft hoe ruimte rondom een element werkt:
 </details>
 
 <details>
-<summary>Box-sizing — <code>border-box</code></summary>
+<summary>Hoe tellen padding en rand mee in de breedte? (box-sizing)</summary>
 
 Standaard telt `width` alleen voor de inhoud — `padding` en `border` komen er bovenop. Met `box-sizing: border-box` worden padding en border meegerekend in de breedte:
 
@@ -562,7 +567,7 @@ Zet bovenaan je CSS-bestand. Dan is `width: 300px` écht 300px, ook met padding 
 </details>
 
 <details>
-<summary>Breedte en hoogte — <code>width</code>, <code>height</code></summary>
+<summary>Hoe maak ik een element breder of hoger? (width, height)</summary>
 
 Met `width` en `height` stel je de afmetingen van een element in pixels in. Als je alleen `width` instelt bij een afbeelding, past de hoogte automatisch mee. Bij een `<div>` moet je beide instellen als je een vaste grootte wilt.
 
@@ -590,7 +595,7 @@ Met `width` en `height` stel je de afmetingen van een element in pixels in. Als 
 ### Selectoren
 
 <details>
-<summary>Klasse-selector — <code>.naam</code></summary>
+<summary>Hoe geef ik een groep elementen dezelfde stijl? (.klasse)</summary>
 
 Met een klasse geef je één specifiek element een eigen stijl, zonder alle elementen van dat type te veranderen. Je voegt een klasse toe via het `class` attribuut in HTML. In CSS selecteer je een klasse met een punt voor de naam (`.uitgelicht`). Een element kan meerdere klassen tegelijk hebben, gescheiden door een spatie.
 
@@ -624,7 +629,7 @@ Met een klasse geef je één specifiek element een eigen stijl, zonder alle elem
 </details>
 
 <details>
-<summary>Id-selector — <code>#naam</code></summary>
+<summary>Hoe geef ik één element een stijl? (#id)</summary>
 
 Een `id` is een **unieke** naam voor één element (mag maar één keer per pagina voorkomen). In CSS selecteer je een id met een hekje (`#`):
 
@@ -664,7 +669,7 @@ Gebruik `class` voor stijlen die je hergebruikt, `id` voor één specifiek eleme
 </details>
 
 <details>
-<summary>Tag en klasse combineren — <code>tag.klasse</code></summary>
+<summary>Hoe kies ik een tag met een klasse? (tag.klasse)</summary>
 
 Wil je dat een klasse alleen geldt op een specifiek HTML-element? Schrijf de klasse direct achter de tagnaam, **zonder spatie**:
 
@@ -696,7 +701,7 @@ Wil je dat een klasse alleen geldt op een specifiek HTML-element? Schrijf de kla
 </details>
 
 <details>
-<summary>Selectors groeperen — <code>selector, selector</code></summary>
+<summary>Hoe geef ik meer selectors dezelfde regels? (a, b)</summary>
 
 Hebben meerdere elementen dezelfde opmaak nodig? Zet een **komma** tussen de selectors om herhaling in je CSS te voorkomen:
 
@@ -732,7 +737,7 @@ h1, h2, h3 {
 </details>
 
 <details>
-<summary>Geneste selectoren — <code>ouder kind</code> en <code>ouder &gt; kind</code></summary>
+<summary>Hoe kies ik een element binnen een ander element? (ouder kind, ouder > kind)</summary>
 
 Met geneste selectoren selecteer je elementen op basis van hun plek binnen andere elementen:
 
@@ -777,7 +782,7 @@ Met geneste selectoren selecteer je elementen op basis van hun plek binnen ander
 </details>
 
 <details>
-<summary>Prioriteit en specificiteit — welke regel wint?</summary>
+<summary>Welke CSS-regel wint? (specificiteit)</summary>
 
 Wanneer meerdere CSS-regels hetzelfde element stijlen, bepaalt de **specificiteit** welke regel wint:
 
@@ -829,7 +834,7 @@ p {
 </details>
 
 <details>
-<summary>Pseudo-klassen — <code>:hover</code>, <code>:first-child</code>, <code>:last-child</code>, <code>:nth-child</code></summary>
+<summary>Hoe geef ik een element een stijl bij hover of op zijn plek? (:hover, :nth-child)</summary>
 
 Pseudo-klassen stijlen een element op basis van zijn **toestand** of **positie**, zonder dat je een klasse in de HTML hoeft toe te voegen:
 
@@ -880,7 +885,7 @@ li:nth-child(2) {
 ### Flexbox
 
 <details>
-<summary>Flexbox — <code>display: flex</code>, <code>justify-content</code>, <code>align-items</code>, <code>gap</code></summary>
+<summary>Hoe zet ik elementen naast elkaar? (display: flex)</summary>
 
 Flexbox zet elementen naast elkaar en laat je ze eenvoudig uitlijnen. Je zet `display: flex` op de **container** (het omhullende element), niet op de items zelf.
 
@@ -928,7 +933,7 @@ Flexbox zet elementen naast elkaar en laat je ze eenvoudig uitlijnen. Je zet `di
 ### Position
 
 <details>
-<summary>Positioneren — <code>position</code>, <code>top</code>/<code>right</code>/<code>bottom</code>/<code>left</code></summary>
+<summary>Hoe zet ik een element op een vaste plek? (position)</summary>
 
 Met `position` haal je een element uit de gewone tekstvolgorde en bepaal je waar het komt te staan:
 
@@ -960,7 +965,7 @@ Met `position` haal je een element uit de gewone tekstvolgorde en bepaal je waar
 ### Grid
 
 <details>
-<summary>2D-layout — <code>display: grid</code></summary>
+<summary>Hoe maak ik een raster van rijen en kolommen? (display: grid)</summary>
 
 `display: grid` op een container maakt een **rooster** met rijen en kolommen. De `fr`-eenheid verdeelt beschikbare ruimte in delen.
 
@@ -987,7 +992,7 @@ Gebruik Grid voor 2D-layouts (foto-galerij, dashboard); Flexbox voor 1D (rij of 
 ### Media queries
 
 <details>
-<summary>Responsief design — <code>@media (max-width: ...)</code></summary>
+<summary>Hoe pas ik de opmaak aan op een klein scherm? (@media)</summary>
 
 Een media query past CSS alleen toe als de schermbreedte aan een voorwaarde voldoet:
 
@@ -1022,7 +1027,7 @@ Zonder deze meta-tag in `<head>` rendert de browser de pagina alsof het scherm 9
 ### DOM manipulatie
 
 <details>
-<summary>Tekst veranderen — <code>getElementById</code> en <code>textContent</code></summary>
+<summary>Hoe verander ik de tekst van een element? (getElementById, textContent)</summary>
 
 Met `document.getElementById('id')` selecteer je een HTML-element op basis van zijn `id`-attribuut. Via `.textContent` verander je de tekst van dat element.
 
@@ -1058,7 +1063,7 @@ button { padding: 8px 16px; font-size: 1rem; cursor: pointer; }`}
 </details>
 
 <details>
-<summary>Stijl veranderen — <code>.style</code> en camelCase</summary>
+<summary>Hoe verander ik de stijl van een element? (.style)</summary>
 
 Met `.style` pas je de CSS-stijl van een element aan vanuit JavaScript. CSS-eigenschappen met een koppelteken schrijf je als **camelCase** — zonder koppelteken, tweede woord met hoofdletter:
 
@@ -1099,7 +1104,7 @@ button { padding: 8px 16px; font-size: 1rem; cursor: pointer; margin-right: 8px;
 ### Functies en scripts
 
 <details>
-<summary>Functie in een <code>&lt;script&gt;</code> tag</summary>
+<summary>Hoe schrijf ik JavaScript in een pagina? (script)</summary>
 
 Als je meerdere dingen tegelijk wilt doen bij een klik, zet je de code in een **functie** in een `<script>` tag. De `<script>` tag staat **onderaan** de `<body>`, zodat de HTML-elementen al geladen zijn.
 
@@ -1143,7 +1148,7 @@ button { padding: 8px 16px; font-size: 1rem; cursor: pointer; }`}
 </details>
 
 <details>
-<summary>Extern script — <code>script.js</code> en <code>defer</code></summary>
+<summary>Hoe zet ik JavaScript in een eigen bestand? (script.js, defer)</summary>
 
 Bij een groter project zet je de JavaScript-code in een apart bestand `script.js`. Je koppelt dat in de `<head>` met het `defer`-attribuut — dan wacht de browser met uitvoeren tot de HTML volledig geladen is.
 
@@ -1190,7 +1195,7 @@ button { padding: 8px 16px; font-size: 1rem; cursor: pointer; }`}
 ### Waarden en operatoren
 
 <details>
-<summary>Datatypes — <code>number</code>, <code>string</code>, <code>boolean</code></summary>
+<summary>Welke soorten waarden zijn er? (number, string, boolean)</summary>
 
 JavaScript kent drie basis-datatypes:
 
@@ -1216,7 +1221,7 @@ console.log(typeof naam);      // 'string'
 </details>
 
 <details>
-<summary>Reken-operatoren — <code>+ - * /</code></summary>
+<summary>Hoe reken ik in JavaScript? (+ - * /)</summary>
 
 ```js
 10 + 5   // 15
@@ -1237,7 +1242,7 @@ Let op: `'5' + 1` is `'51'` (plakken), niet `6`. Gebruik `Number('5') + 1` om om
 </details>
 
 <details>
-<summary>Template literals — backticks en placeholders</summary>
+<summary>Hoe zet ik een waarde in een tekst? (template literal)</summary>
 
 Met backticks (`` ` ``) kun je variabelen direct in tekst plaatsen via placeholders met dollar-accolades:
 
@@ -1262,7 +1267,7 @@ Let op: het is een **backtick** (linksboven op het toetsenbord), geen apostrof.
 </details>
 
 <details>
-<summary>Vergelijk-operatoren — <code>===</code>, <code>!==</code>, <code>&gt;</code>, <code>&lt;</code></summary>
+<summary>Hoe vergelijk ik twee waarden? (===, !==, >, &lt;)</summary>
 
 Vergelijken levert altijd `true` of `false` op:
 
@@ -1288,7 +1293,7 @@ Gebruik altijd `===` (strikt), niet `==`. `==` doet automatische type-conversie 
 ### Variabelen
 
 <details>
-<summary>Variabele aanmaken en aanpassen — <code>let</code> en <code>const</code></summary>
+<summary>Hoe maak en verander ik een variabele? (let, const)</summary>
 
 Met `let` maak je een variabele aan die **kan veranderen**. Met `const` maak je een constante — de waarde blijft hetzelfde.
 
@@ -1342,7 +1347,7 @@ document.getElementById('knop').addEventListener('click', function() {
 ### Beslissingen
 
 <details>
-<summary>If / else — verschillende acties op basis van een voorwaarde</summary>
+<summary>Hoe kies ik tussen twee mogelijkheden? (if, else)</summary>
 
 Met `if` voer je code alleen uit als een voorwaarde `true` is. Met `else` geef je een alternatief op voor als de voorwaarde `false` is.
 
@@ -1400,7 +1405,7 @@ button { padding: 8px 16px; font-size: 1rem; cursor: pointer; }`}
 </details>
 
 <details>
-<summary>Logische operatoren — <code>&amp;&amp;</code>, <code>||</code>, <code>!</code></summary>
+<summary>Hoe combineer ik voorwaarden? (&&, ||, !)</summary>
 
 Combineer meerdere voorwaarden met:
 
@@ -1429,7 +1434,7 @@ if (!isJarig) {
 ### Events
 
 <details>
-<summary>Events met <code>addEventListener</code></summary>
+<summary>Hoe reageer ik op een klik? (addEventListener)</summary>
 
 Met `addEventListener` koppel je een functie aan een event op een element — zonder dat je de HTML hoeft aan te passen. Je kunt meerdere listeners aan hetzelfde element koppelen.
 
@@ -1483,7 +1488,7 @@ document.getElementById('knop').addEventListener('click', function() {
 ### Formulier-data ophalen
 
 <details>
-<summary>Invoer uitlezen met <code>.value</code></summary>
+<summary>Hoe lees ik uit wat iemand invulde? (.value)</summary>
 
 Met `.value` lees je uit wat de gebruiker in een formulierveld heeft getypt of gekozen. Werkt voor `<input>`, `<textarea>` en `<select>`.
 
@@ -1527,7 +1532,7 @@ button { padding: 6px 12px; cursor: pointer; }
 ### prompt & alert
 
 <details>
-<summary>Snelle input/output — <code>prompt()</code> en <code>alert()</code></summary>
+<summary>Hoe vraag ik snel iets en laat ik iets zien? (prompt, alert)</summary>
 
 Ingebouwde browser-functies voor snelle demo's:
 
@@ -1550,7 +1555,7 @@ Voor een echte website is `prompt`/`alert` te storend. Gebruik [`<input>` + `.va
 ### Loops
 
 <details>
-<summary>Herhaling — <code>for</code>-loop</summary>
+<summary>Hoe herhaal ik iets een aantal keer? (for)</summary>
 
 Een `for`-loop herhaalt een blok code een vast aantal keer:
 
@@ -1570,7 +1575,7 @@ Resultaat: `Ronde 0`, `Ronde 1`, ..., `Ronde 4`.
 </details>
 
 <details>
-<summary>Herhaling met voorwaarde — <code>while</code></summary>
+<summary>Hoe herhaal ik iets zolang een voorwaarde waar is? (while)</summary>
 
 `while` draait zolang een voorwaarde `true` is:
 
@@ -1589,7 +1594,7 @@ Vergeet binnenin de loop niet de variabele aan te passen — anders bevriest de 
 ### Arrays
 
 <details>
-<summary>Lijsten — <code>[]</code>, index, <code>.length</code>, <code>.push()</code></summary>
+<summary>Hoe maak ik een lijst met waarden? (array, length, push)</summary>
 
 Een array is een geordende lijst tussen vierkante haken:
 
@@ -1617,7 +1622,7 @@ for (let i = 0; i < namen.length; i++) {
 ### Modern DOM
 
 <details>
-<summary>Selecteren met CSS-syntax — <code>querySelector</code></summary>
+<summary>Hoe kies ik een element met een CSS-selector? (querySelector)</summary>
 
 `document.querySelector(...)` selecteert met een **CSS-selector** — krachtiger dan `getElementById`:
 
@@ -1642,7 +1647,7 @@ Geeft `null` terug als er geen match is — check op `null` voordat je iets doet
 </details>
 
 <details>
-<summary>CSS-klassen toevoegen/verwijderen — <code>classList</code></summary>
+<summary>Hoe voeg ik een klasse toe of haal ik hem weg? (classList)</summary>
 
 In plaats van `.style.xxx = '...'` definieer je je stijl in CSS, en zet/verwijder je een klasse:
 

@@ -2,8 +2,9 @@ import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { normaal, past, splitsLabel } from './logica';
 import styles from './styles.module.css';
 
-// Gedeeld: de cheatsheet en Er gaat iets mis van fullstack, en de cheatsheet
-// van linux. De compacte rijen staan in packages/shared/css/custom.css.
+// Gedeeld: de cheatsheet en Er gaat iets mis van fullstack, de cheatsheets
+// van linux en play, en die van python en web. De compacte rijen staan in
+// packages/shared/css/custom.css.
 //
 // Een zoekbalk boven een naslagpagina die uit <details>-blokken onder
 // ##-koppen bestaat (Cheatsheet, Er gaat iets mis). Hij filtert de blokken
@@ -15,6 +16,12 @@ interface Onderwerp {
   tekst: string;
 }
 
+/** Een ###-kop binnen een hoofdstuk (web: Tekst, Lijsten onder HTML) met zijn blokken. */
+interface Groep {
+  kop: HTMLHeadingElement | null;
+  onderwerpen: Onderwerp[];
+}
+
 interface Hoofdstuk {
   kop: HTMLHeadingElement;
   id: string;
@@ -22,6 +29,17 @@ interface Hoofdstuk {
   /** Alles tussen deze kop en de volgende: weg als er niets in past. */
   inhoud: HTMLElement[];
   onderwerpen: Onderwerp[];
+  /** De blokken per ###-kop; zonder ### één groep zonder kop. */
+  groepen: Groep[];
+}
+
+/**
+ * Waar de naslag staat: de markdown van een docs-pagina, of het artikel van
+ * een losse pagina in src/pages (de cheatsheets van python en web), waar de
+ * zoeker direct in staat.
+ */
+export function naslagVan(zoeker: HTMLElement): Element | null {
+  return zoeker.closest('.theme-doc-markdown') ?? zoeker.closest('article');
 }
 
 const SOORTEN = {
@@ -56,7 +74,7 @@ export default function NaslagZoeker({
 
   // De pagina eenmaal lezen: de koppen en de blokken eronder.
   useEffect(() => {
-    const artikel = wortel.current?.closest('.theme-doc-markdown');
+    const artikel = wortel.current ? naslagVan(wortel.current) : null;
     if (!artikel) return;
     const lijst: Hoofdstuk[] = [];
     for (const kind of Array.from(artikel.children) as HTMLElement[]) {
@@ -67,18 +85,25 @@ export default function NaslagZoeker({
           titel: (kind.textContent ?? '').replace(/#$/, '').replace(/​/g, '').trim(),
           inhoud: [],
           onderwerpen: [],
+          groepen: [{ kop: null, onderwerpen: [] }],
         });
         continue;
       }
       const huidig = lijst.at(-1);
       if (!huidig) continue;
       huidig.inhoud.push(kind);
+      if (kind.tagName === 'H3') {
+        huidig.groepen.push({ kop: kind as HTMLHeadingElement, onderwerpen: [] });
+        continue;
+      }
       const blokken =
         kind.tagName === 'DETAILS'
           ? [kind as HTMLDetailsElement]
           : Array.from(kind.querySelectorAll('details'));
       for (const details of blokken) {
-        huidig.onderwerpen.push({ details, tekst: normaal(details.textContent ?? '') });
+        const onderwerp = { details, tekst: normaal(details.textContent ?? '') };
+        huidig.onderwerpen.push(onderwerp);
+        huidig.groepen.at(-1)?.onderwerpen.push(onderwerp);
       }
     }
     // Op de cheatsheet komt de code achter de vraag als label: "Hoe geef ik
@@ -125,7 +150,6 @@ export default function NaslagZoeker({
     const raak: HTMLDetailsElement[] = [];
     for (const h of hoofdstukken) {
       let inDit = 0;
-      const zichtbaarHier: HTMLDetailsElement[] = [];
       for (const o of h.onderwerpen) {
         totaal++;
         const ja = past(o.tekst, zoek);
@@ -133,22 +157,30 @@ export default function NaslagZoeker({
         if (ja) {
           inDit++;
           raak.push(o.details);
-          zichtbaarHier.push(o.details);
         }
       }
-      // De eerste en de laatste zichtbare rij krijgen de ronde hoeken: met
-      // verborgen rijen ertussen ziet CSS niet welke dat zijn.
-      for (const d of h.onderwerpen) delete d.details.dataset.rand;
-      zichtbaarHier.forEach((d, i) => {
-        const rand = [i === 0 && 'eerste', i === zichtbaarHier.length - 1 && 'laatste'].filter(
-          Boolean,
-        );
-        if (rand.length) d.dataset.rand = rand.join(' ');
-      });
       zichtbaar += inDit;
       const weg = zoek.trim() !== '' && inDit === 0;
       h.kop.style.display = weg ? 'none' : '';
-      for (const el of h.inhoud) if (el.tagName !== 'DETAILS') el.style.display = weg ? 'none' : '';
+      for (const el of h.inhoud)
+        if (el.tagName !== 'DETAILS' && el.tagName !== 'H3') el.style.display = weg ? 'none' : '';
+      // Per groep: de eerste en de laatste zichtbare rij krijgen de ronde
+      // hoeken (met verborgen rijen ertussen ziet CSS niet welke dat zijn), en
+      // een ###-kop zonder zichtbare rij gaat weg.
+      for (const g of h.groepen) {
+        const zichtbaarHier = g.onderwerpen
+          .map((o) => o.details)
+          .filter((d) => d.style.display !== 'none');
+        for (const o of g.onderwerpen) delete o.details.dataset.rand;
+        zichtbaarHier.forEach((d, i) => {
+          const rand = [i === 0 && 'eerste', i === zichtbaarHier.length - 1 && 'laatste'].filter(
+            Boolean,
+          );
+          if (rand.length) d.dataset.rand = rand.join(' ');
+        });
+        if (g.kop && g.onderwerpen.length > 0)
+          g.kop.style.display = zichtbaarHier.length === 0 ? 'none' : '';
+      }
     }
     setTelling({ zichtbaar, totaal, raak });
   }, [hoofdstukken, zoek]);
