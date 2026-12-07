@@ -157,10 +157,9 @@ describe('play-nakijker', () => {
     expect(niveau('pymunk')).toEqual({ '1': null, '2': 'expert' });
     // Niveau 1 zoals de docent het in november 2026 indeelde: botsingen, een
     // muur en repeat_forever zijn basis; UI gevorderd; geluid, video en het
-    // databasebestand tellen niet mee. De drie rijen van Levels en clone()
-    // zijn op niveau 1 expert: eerst expert, een tijd gevorderd, en later
-    // die maand weer expert. Gemeten zoals de nakijker telt: met inTrack en
-    // levelVoor.
+    // databasebestand tellen niet mee. De drie rijen van Levels zijn op
+    // niveau 1 expert: eerst expert, een tijd gevorderd, en later die maand
+    // weer expert. Gemeten zoals de nakijker telt: met inTrack en levelVoor.
     const concept = (id: string) => {
       const c = playConfig.concepts.find((x) => x.id === id);
       if (!c) throw new Error(`concept '${id}' bestaat niet in playConfig`);
@@ -175,27 +174,32 @@ describe('play-nakijker', () => {
       expect(opNiveau1(id), id).toBe('expert');
       expect(levelVoor(concept(id), '2'), id).toBe('gevorderd');
     }
-    // clone() is op niveau 1 expert en op niveau 2 basis.
-    expect(niveau('play-clone')).toEqual({ '1': 'expert', '2': 'basis' });
     // UI: op beide niveaus één rij, een startmenu met iets van UI, welk
     // element ook (november 2026; eerst telde op niveau 2 elk element apart).
     expect(niveau('play-menu-ui')).toEqual({ '1': 'gevorderd', '2': 'gevorderd' });
     // Geluid en video tellen op geen van beide niveaus mee, en hebben dus
-    // geen rij meer; het databasebestand telt alleen op niveau 2.
+    // geen rij meer; het databasebestand telt alleen op niveau 2. clone()
+    // heeft sinds december 2026 ook geen rij meer (eerst expert op niveau 1
+    // en basis op niveau 2).
     const ids = playConfig.concepts.map((c) => c.id);
-    for (const id of ['play-sound', 'play-sound-bestand', 'play-video', 'play-button']) {
+    for (const id of [
+      'play-sound',
+      'play-sound-bestand',
+      'play-video',
+      'play-button',
+      'play-clone',
+    ]) {
       expect(ids, id).not.toContain(id);
     }
     expect(opNiveau1('play-database-bestand')).toBeNull();
     expect(inTrack(concept('play-database-bestand'), '2')).toBe(true);
     // Een tweede module is op beide niveaus gevorderd.
     expect(niveau('py-import-extra')).toEqual({ '1': 'gevorderd', '2': 'gevorderd' });
-    // Expert op niveau 1 is precies dit: clone() en de drie rijen van Levels.
+    // Expert op niveau 1 is precies dit: de drie rijen van Levels.
     const expertOpNiveau1 = playConfig.concepts
       .filter((c) => inTrack(c, '1') && levelVoor(c, '1') === 'expert')
       .map((c) => c.id);
     expect(expertOpNiveau1.sort()).toEqual([
-      'play-clone',
       'play-level-bouwen',
       'play-level-instellingen',
       'play-level-opruimen',
@@ -299,15 +303,18 @@ describe('play-nakijker', () => {
     // gevorderd, en levels zijn er expert.
     expect(voorstel([...basis, knop].join('\n'), '1')).toBe('gevorderd');
     expect(voorstel([...basis, ...level].join('\n'), '1')).toBe('expert');
-    // Ook één regel clone() geeft op niveau 1 expert: clone() is daar
-    // expert, en een expertconcept telt ook voor gevorderd. Dat volgt uit de
-    // indeling van de docent; het cijfer is hetzelfde als bij gevorderd.
-    // Zonder gevorderd concept bij Python blijft het basis.
+    // clone() telt niet meer mee. Eerst gaf één regel clone() op niveau 1
+    // het voorstel expert, en zat hij op niveau 2 bij de basis; nu staat hij
+    // niet in het rapport en verandert hij het voorstel niet.
     const kloon = 'kopie = cirkel.clone()';
-    expect(voorstel([...basis, kloon].join('\n'), '1')).toBe('expert');
-    expect(
-      voorstel(['import play', 'c = play.new_circle()', 'k = c.clone()'].join('\n'), '1'),
-    ).toBe('basis');
+    for (const niveau of ['1', '2']) {
+      expect(voorstel([...basis, kloon].join('\n'), niveau), niveau).toBe(
+        voorstel(basis.join('\n'), niveau),
+      );
+    }
+    expect(voorstel([...basis, kloon].join('\n'), '1')).toBe('basis');
+    const metKloon = analyze(bestanden({ 'main.py': [...basis, kloon].join('\n') }), playConfig);
+    expect(JSON.stringify(metKloon.concepts)).not.toContain('clone');
     expect(leerdoelenJson.gevorderdInGroepen).toEqual({ '2': { play: 2 } });
   });
 
