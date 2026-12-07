@@ -485,7 +485,7 @@ const WACHTWOORDEN_STAPPEN: Stap[] = [
   {
     kant: 'browser',
     titel: 'Je registreert',
-    tekst: 'Naam en wachtwoord gaan via het formulier naar de server.',
+    tekst: 'Een script stuurt naam en wachtwoord naar /registreer.',
   },
   {
     kant: 'server',
@@ -498,7 +498,7 @@ const WACHTWOORDEN_STAPPEN: Stap[] = [
   {
     kant: 'browser',
     titel: 'Je logt in',
-    tekst: 'Weer naam en wachtwoord via het formulier.',
+    tekst: 'Weer naam en wachtwoord, nu naar /inloggen.',
   },
   {
     kant: 'server',
@@ -539,7 +539,7 @@ const DOS_STAPPEN: Stap[] = [
   {
     kant: 'browser',
     titel: 'Over de grens: een 429',
-    tekst: 'Je functie draait niet. Met headers_enabled staat erbij wanneer het weer mag.',
+    tekst: 'Je functie draait niet. Het antwoord zegt dat er te veel verzoeken waren.',
     to: '/docs/veiligheid/dos/te-veel',
     les: 'Wat de 429 vertelt',
   },

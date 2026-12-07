@@ -743,3 +743,40 @@ describe('verwijzingen in en naar Veiligheid', () => {
     expect(fout).toEqual([]);
   });
 });
+
+// Uit de doorloop als leerling van december 2026: het diagram en de naslag
+// zeiden iets anders dan de lessen waar ze bij staan.
+describe('het diagram en de naslag passen bij de lessen van Veiligheid', () => {
+  const diagram = readFileSync(
+    fileURLToPath(new URL('../components/VerzoekCyclus/index.tsx', import.meta.url)),
+    'utf8',
+  );
+  const stappen = (naam: string) => diagram.split(`const ${naam}: Stap[] = [`)[1].split('];')[0];
+
+  it('de reeks Wachtwoorden registreert met een script, niet met een formulier', () => {
+    expect(lees('wachtwoorden', 'registreren')).toContain('registreer.py');
+    expect(stappen('WACHTWOORDEN_STAPPEN')).not.toMatch(/formulier/);
+  });
+
+  it('het diagram van DoS staat in de les vóór headers_enabled en noemt het dus niet', () => {
+    expect(lees('dos', 'limiet')).toContain('<VerzoekCyclus variant="dos" />');
+    expect(lees('dos', 'limiet')).not.toContain('headers_enabled');
+    expect(stappen('DOS_STAPPEN')).not.toContain('headers_enabled');
+  });
+
+  it('de naslag noemt de limiet op /registreer, zoals de les', () => {
+    const cheatsheet = readFileSync(
+      fileURLToPath(new URL('../../docs/cheatsheet.md', import.meta.url)),
+      'utf8',
+    );
+    expect(lees('wachtwoorden', 'pogingen')).toMatch(/\/registreer/);
+    expect(cheatsheet).toContain('Een limiet op `/registreer`, `/inloggen` en `/wijzig`');
+  });
+
+  it('de woordenlijst noemt een rainbow table een ingedikte lijst, zoals de les', () => {
+    expect(lees('wachtwoorden', 'zout')).toMatch(/ingedikte/);
+    expect(readFileSync(join(VEILIGHEID, 'index.mdx'), 'utf8')).toMatch(
+      /\*rainbow tables\* \| een ingedikte vorm/,
+    );
+  });
+});
