@@ -115,7 +115,7 @@ bob, welkom123: Naam of wachtwoord klopt niet
 
 </Gelukt>
 
-De wachtwoorden zijn niet meer te lezen. Maar kijk naar Sara en Noor: dezelfde
+Je leest de wachtwoorden niet meer af. Maar kijk naar Sara en Noor: dezelfde
 code. Daar gaat [les 5](site:fullstack/docs/veiligheid/wachtwoorden/zout) over.
 
 <Voorspel soort="Controlevraag" vraag="Iemand heeft een kopie van jouw gebruikers.db. Hij logt in met de naam sara, en typt als wachtwoord de code die daar bij Sara staat: 2a5c5f26… Komt hij binnen?">
@@ -147,30 +147,50 @@ bestaan al.
 **Oplossing:** gooi `gebruikers.db` weg en draai `registreer.py` opnieuw.
 `lees_database.py` laat daarna codes zien.
 
+### NameError: name 'hashlib' is not defined
+
+`registreer.py` stopt al bij Sara met een lange foutmelding die eindigt met
+`json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`. In
+de terminal van je server staat `"POST /registreer HTTP/1.1" 500`, en daaronder
+een foutmelding die eindigt met:
+
+```text
+NameError: name 'hashlib' is not defined
+```
+
+**Oorzaak:** `import hashlib` staat niet bovenaan `main.py`. De server start
+wel, want hij gebruikt `hashlib` pas in de functie. Bij het eerste verzoek
+loopt `/registreer` vast, en stuurt de server een 500 met de platte tekst
+`Internal Server Error`. Daar zit geen JSON in, dus `antwoord.json()` in je
+script loopt vast.
+
+**Oplossing:** zet `import hashlib` bovenaan `main.py`, sla op en draai
+`registreer.py` opnieuw.
+
 ## Opdrachten
 
-### Opdracht 1: Predict - Eén hoofdletter
+### Opdracht 1: Predict - Een code opzoeken
 
-Een vierde gebruiker, Tim, registreert met het wachtwoord `Welkom123`, met een
-hoofdletter.
+In een gelekte database van een andere site staat bij Lisa deze code:
+`7bca025eff4fb877bea86faac56c909b65c97adfba23b7c1fb6b9772d34b420e`.
 
-**Vraag:** lijkt de code bij Tim in de database op die van Sara? En zie je aan
-de database dat Tim en Sara bijna hetzelfde kozen?
+**Vraag:** kun je zien welk wachtwoord Lisa koos, terwijl je een hash niet
+kunt terugrekenen?
 
 <details>
 <summary>Tip</summary>
 
-Kijk naar de derde eigenschap in [les 3](site:fullstack/docs/veiligheid/wachtwoorden/hash).
+Kijk naar de tabel met drie wachtwoorden in
+[les 3](site:fullstack/docs/veiligheid/wachtwoorden/hash). Herken je het begin van de code?
 
 </details>
 
 <details>
 <summary>Antwoord</summary>
 
-Nee. Bij Tim staat
-`7bca025eff4fb877bea86faac56c909b65c97adfba23b7c1fb6b9772d34b420e`, een heel
-andere code dan de `2a5c5f26…` van Sara. Eén letter anders is een compleet
-andere hash, dus aan de database zie je niet dat hun wachtwoorden op elkaar
-lijken.
+Ja: `Welkom123`. Terugrekenen kan niet, maar die code stond al in de tabel van
+les 3, en dezelfde invoer geeft altijd dezelfde hash. Wie de hashes van veel
+bekende wachtwoorden heeft uitgerekend, zoekt een gelekte code daarin op. Hoe
+je dat tegenhoudt, zie je in [les 5](site:fullstack/docs/veiligheid/wachtwoorden/zout).
 
 </details>

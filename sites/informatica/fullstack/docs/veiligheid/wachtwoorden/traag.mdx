@@ -93,14 +93,16 @@ Een trage hash beschermt niet tegen alles. Een wachtwoord als `welkom123` staat
 in elke lijst met veelgebruikte wachtwoorden en blijft zwak, hoe traag de hash
 ook is. Hoe sites daarmee omgaan, zie je in [les 12](site:fullstack/docs/veiligheid/wachtwoorden/praktijk).
 
-<Voorspel soort="Controlevraag" vraag="Je server gebruikt straks Argon2. Merkt een gebruiker dat als hij inlogt?">
-  <Keuze uitleg="Eén Argon2-hash kost een fractie van een seconde. Hoeveel hashes rekent je server uit als iemand één keer inlogt?">Ja, inloggen duurt dan een paar minuten</Keuze>
-  <Keuze goed uitleg="Eén hash per keer inloggen is een fractie van een seconde. Pas wie duizenden wachtwoorden probeert, merkt dat het traag is.">Nee, want bij één keer inloggen rekent je server maar één hash uit</Keuze>
-  <Keuze uitleg="Een hash bewaren helpt niet: bij elke poging moet de server de hash van wat er nu ingetypt wordt opnieuw uitrekenen.">Nee, want de server bewaart de hash van de vorige keer dat hij inlogde</Keuze>
+<Voorspel soort="Controlevraag" vraag="Iemand heeft je database met Argon2-hashes gestolen, en probeert bij Sara alleen de tien meestgebruikte wachtwoorden. Hoe lang kost dat met de getallen van de testcomputer?">
+  <Keuze uitleg="Vier minuten is de tijd voor 5000 wachtwoorden. Hoeveel probeert hij er hier?">Ruim vier minuten, net als bij elke gebruiker</Keuze>
+  <Keuze uitleg="Zo snel gaat het met sha256. Hoeveel Argon2-hashes lukten er per seconde?">Een paar duizendste seconde, want het zijn er maar tien</Keuze>
+  <Keuze uitleg="Argon2 maakt elke poging trager, niet onmogelijk. Hij rekent tien hashes uit, net als je server.">Het lukt niet, want Argon2 kun je niet proberen</Keuze>
+  <Keuze goed uitleg="Tien gedeeld door 19 per seconde is ongeveer een halve seconde. Tegen een heel korte lijst helpt traag weinig.">Ongeveer een halve seconde</Keuze>
   <Uitleg>
 
-  Traag is goed omdat het verschil zit in het aantal pogingen. Een gebruiker
-  doet er één, iemand met een gestolen database miljoenen.
+  Een trage hash maakt elke poging duur, maar staat het wachtwoord van Sara
+  bovenaan zo'n lijst, dan is het binnen een seconde gevonden. Traag helpt tegen
+  miljoenen pogingen, niet tegen een zwak wachtwoord.
 
   </Uitleg>
 </Voorspel>

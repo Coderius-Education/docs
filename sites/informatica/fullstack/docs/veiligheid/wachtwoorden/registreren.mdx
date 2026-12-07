@@ -133,14 +133,16 @@ Het zout staat er dus in, zoals [les 5](site:fullstack/docs/veiligheid/wachtwoor
 geheim te zijn. En omdat ook de instellingen erin staan, heb je later bij het
 inloggen aan de opgeslagen code genoeg.
 
-<Voorspel soort="Controlevraag" vraag="In les 5 stond het zout naast de hash. Waar laat Argon2 het zout?">
-  <Keuze uitleg="Kijk naar de tabel: welk stuk tussen twee $-tekens is het zout?">Argon2 heeft geen zout nodig, omdat hij al traag genoeg is</Keuze>
-  <Keuze uitleg="Je server bewaart alleen wat ph.hash teruggeeft, onder de naam. Er komt geen tweede bestand bij.">In een apart bestand dat alleen je server kan lezen</Keuze>
-  <Keuze goed uitleg="Het zout is het vierde stuk van de code. Wat ph.hash teruggeeft, is algoritme, instellingen, zout en hash in één.">In de hash zelf, als een van de stukken tussen de $-tekens</Keuze>
+<Voorspel soort="Controlevraag" vraag="Een klasgenoot wil ruimte sparen, en bewaart van elke Argon2-hash alleen het laatste stuk: de hash zelf. Wat gaat er straks mis bij het inloggen?">
+  <Keuze uitleg="Het laatste stuk is wel de uitkomst. Maar waarmee reken je de hash van het ingetypte wachtwoord opnieuw uit?">Niets, want het laatste stuk is de echte hash</Keuze>
+  <Keuze uitleg="Zonder zout kun je de hash niet opnieuw uitrekenen. Wordt een controle die niet kan dan goedgekeurd?">Iedereen komt binnen, want zonder zout valt er niets te controleren</Keuze>
+  <Keuze uitleg="De instellingen zeggen hoeveel rekenwerk het kost. Zonder die getallen weet de server niet hoe hij moet rekenen.">Inloggen gaat sneller, omdat de instellingen weg zijn</Keuze>
+  <Keuze goed uitleg="Om te controleren rekent de server opnieuw met hetzelfde zout en dezelfde instellingen. Die zijn dan weg.">Niemand komt meer binnen: zout en instellingen ontbreken</Keuze>
   <Uitleg>
 
   Een Argon2-hash is alles in één regel: welk algoritme, welke instellingen,
-  het zout en de uitkomst. Daarom bewaar je per gebruiker maar één ding.
+  het zout en de uitkomst. Alleen met die hele regel kan je server later een
+  wachtwoord controleren, dus die bewaar je heel.
 
   </Uitleg>
 </Voorspel>
@@ -156,6 +158,26 @@ inloggen aan de opgeslagen code genoeg.
 dus je nieuwe `/registreer` weigert ze voordat hij een Argon2-hash maakt.
 
 **Oplossing:** gooi `gebruikers.db` weg en draai `registreer.py` opnieuw.
+
+### NameError: name 'PasswordHasher' is not defined
+
+Je server start niet, en in de terminal eindigt de foutmelding met:
+
+```text
+NameError: name 'PasswordHasher' is not defined
+```
+
+**Oorzaak:** de regel `from argon2 import PasswordHasher` ontbreekt bovenaan
+`main.py`. `ph = PasswordHasher()` staat buiten een functie, dus Python voert
+hem al uit bij het starten.
+
+**Oplossing:** zet de import bij je andere imports:
+
+```python
+from argon2 import PasswordHasher
+```
+
+Sla `main.py` op; `fastapi dev` start de server dan opnieuw.
 
 ## Opdrachten
 
@@ -196,17 +218,17 @@ Hoe je dan controleert of een wachtwoord klopt, zie je in les 8.
 
 ### Opdracht 2: Run - Een lange wachtzin
 
-Registreer een vierde gebruiker, Tim, met de wachtzin
-`zonnebloem fiets regen zolder`. Voorspel eerst: wordt de code van Tim in
+Registreer een vierde gebruiker, Mila, met de wachtzin
+`zonnebloem fiets regen zolder`. Voorspel eerst: wordt de code van Mila in
 `lees_database.py` langer dan die van Sara, die `welkom123` heeft?
 
 <details>
 <summary>Tip</summary>
 
 Maak een kopie van `registreer.py` met in de lijst alleen
-`("tim", "zonnebloem fiets regen zolder")`. Denk bij het voorspellen aan
-[les 3](site:fullstack/docs/veiligheid/wachtwoorden/hash): was de `sha256` van een lange naam langer dan die van een
-korte?
+`("mila", "zonnebloem fiets regen zolder")`. Denk bij het voorspellen aan de
+codes in [les 4](site:fullstack/docs/veiligheid/wachtwoorden/hash-opslaan): het wachtwoord van Alex is
+ruim twee keer zo lang als dat van Sara. Was zijn code ook langer?
 
 </details>
 
@@ -216,7 +238,7 @@ korte?
 Nee. In `lees_database.py` staat er een regel bij zoals deze:
 
 ```
-tim: $argon2id$v=19$m=65536,t=3,p=4$UJPkc6G27VAZQnKN6K2xkQ$NGys+yqqtBo/7xbmkDKX8H7M8mGYMsLO+0ciV1pZ6qU
+mila: $argon2id$v=19$m=65536,t=3,p=4$UJPkc6G27VAZQnKN6K2xkQ$NGys+yqqtBo/7xbmkDKX8H7M8mGYMsLO+0ciV1pZ6qU
 ```
 
 Die code is even lang als die van Sara. De hash zelf, het laatste stuk, heeft

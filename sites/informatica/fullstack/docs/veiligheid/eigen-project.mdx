@@ -86,8 +86,11 @@ ze erin bouwde.
 - [ ] `/registreer` weigert een naam die al bestaat, anders overschrijft een
   tweede registratie het wachtwoord van de eerste.
   ([Een server met accounts](site:fullstack/docs/veiligheid/wachtwoorden/startbestand))
-- [ ] Je bewaart `ph.hash(wachtwoord)`, nooit het wachtwoord zelf.
-  ([Registreren met Argon2](site:fullstack/docs/veiligheid/wachtwoorden/registreren))
+- [ ] Je bewaart `ph.hash(wachtwoord)`, nooit het wachtwoord zelf. Het
+  wachtwoordveld heeft een ruime `max_length`, zoals 200 tekens, en geen
+  `strip()`: een spatie hoort bij het wachtwoord.
+  ([Registreren met Argon2](site:fullstack/docs/veiligheid/wachtwoorden/registreren),
+  [Wachtwoorden in de praktijk](site:fullstack/docs/veiligheid/wachtwoorden/praktijk))
 - [ ] Inloggen gebruikt `ph.verify`, met dezelfde melding bij een onbekende naam
   en een fout wachtwoord, en ook bij een onbekende naam een `verify` tegen een
   nep-hash. ([Inloggen met verify](site:fullstack/docs/veiligheid/wachtwoorden/inloggen))
@@ -108,10 +111,13 @@ ze erin bouwde.
 Een lijst aflopen is niet hetzelfde als testen. Draai voor elk punt dat een
 statuscode geeft een klein script uit [Een script als bezoeker](site:fullstack/docs/veiligheid/gereedschap)
 tegen je eigen server op `127.0.0.1`, en kijk of je de statuscode krijgt die je
-verwacht: een `404` op
-`/docs`, een `422` bij
-een te lang veld, een `429` na te veel verzoeken, een `403` bij het bericht van
-een ander.
+verwacht: een `422` bij een te lang veld, een `429` na te veel verzoeken, een
+`403` bij het bericht van een ander, en als je je server openzet een `404` op
+`/docs`.
+
+Kijk ook in je database. Draai `lees_database.py` uit les 2 van Wachtwoorden in
+de map van je project: na elke naam staat een code die begint met
+`$argon2id$`, en nergens een wachtwoord.
 
 :::danger[Alleen je eigen server]
 Test alleen je eigen project, op je eigen computer. Wil je weten of de site van

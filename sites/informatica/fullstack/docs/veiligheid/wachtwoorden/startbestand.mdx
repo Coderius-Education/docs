@@ -32,7 +32,7 @@ en maakt het stap voor stap veilig.
 
 ## Het startbestand
 
-Je werkt met dezelfde twee stappen, als een kleine server die JSON teruggeeft,
+Je werkt met dezelfde twee endpoints, als een kleine server die JSON teruggeeft,
 zodat een script elk antwoord kan lezen: `/registreer` uit de basis, en
 `/inloggen` met de controle uit je gastenboek, als eigen endpoint zoals in
 [Sessies](site:fullstack/docs/FastAPI/onthouden/sessies), maar nog zonder sessie. Een fout wachtwoord
@@ -124,7 +124,7 @@ Drie gebruikers, elk een tuple van naam en wachtwoord. Sara en Noor kozen hetzel
 
 ### Het script draaien
 
-Draai het in een tweede terminal, in dezelfde map.
+Draai `registreer.py` in een tweede terminal, in dezelfde map.
 
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
@@ -172,7 +172,7 @@ Naast `main.py` staat nu een bestand `gebruikers.db`.
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Je zet in de lijst van registreer.py een vierde gebruiker achter de drie: tim, met het wachtwoord geheim. Daarna draai je het script nog een keer. Wat print het?">
+<Voorspel soort="Controlevraag" vraag="Stel dat je in de lijst van registreer.py een vierde gebruiker achter de drie zet: tim, met het wachtwoord zolder-regen-7, en het script nog een keer draait. Wat print het dan?">
   <Keuze uitleg="Het script begint wel opnieuw, maar gebruikers.db niet. Wat staat er al in dat bestand?">Vier welkomstberichten, want het script begint opnieuw</Keuze>
   <Keuze uitleg="De server kijkt per naam of hij al bestaat. Staat tim er al in?">Vier keer de melding dat de naam al bezet is</Keuze>
   <Keuze goed uitleg="sara, alex en noor staan al in gebruikers.db en krijgen een 400. tim is nieuw en krijgt een account.">Drie keer bezet, en daarna een welkom voor tim</Keuze>
@@ -206,6 +206,26 @@ Je draait `registreer.py` een tweede keer, en krijgt:
 dan `gebruikers.db` weg en draai het script opnieuw. Je server mag blijven
 draaien: hij opent het bestand alleen tijdens een verzoek, en maakt bij het
 eerste verzoek een nieuw, leeg bestand.
+
+### Address already in use
+
+`registreer.py` print al de eerste keer `{'detail': 'Not Found'}` of bij
+`sara` `{'detail': 'Deze naam is al bezet'}`. Of het print drie
+welkomstberichten, terwijl er naast `main.py` geen `gebruikers.db` staat. In de terminal van je
+nieuwe server eindigt de melding op Windows met:
+
+```text
+[WinError 10048] Elk socketadres (protocol/netwerkadres/poort) kan normaal slechts één keer worden gebruikt
+```
+
+Op macOS en Linux staat er `Address already in use`.
+
+**Oorzaak:** de server van de vorige reeks draait nog op poort 8000, in een
+ander venster van VS Code. Je nieuwe server kon niet starten, en je script
+registreerde de accounts in de database van de oude.
+
+**Oplossing:** stop de oude server met Ctrl+C in zijn terminal, start deze
+opnieuw en draai `registreer.py` nog een keer.
 
 ## Opdrachten
 

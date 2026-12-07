@@ -87,8 +87,8 @@ hoeft te veranderen.
 ## Zie het bijwerken gebeuren
 
 Dit scriptje, `tim.py`, zet voor Tim een hash met oude instellingen in de
-database, logt in als Tim, en laat de hash ervoor en erna zien. Maakte je Tim
-al in opdracht 2 van les 7, dan vervangt het script zijn hash.
+database, logt in als Tim, en laat de hash ervoor en erna zien. Staat Tim al
+in je database, dan vervangt het script zijn hash.
 
 {/* bestand: tim.py */}
 
@@ -112,8 +112,8 @@ with SqliteDict("gebruikers.db") as db:
 
 ### De uitkomst
 
-`[:31]` toont alleen het begin van een hash: het algoritme en de instellingen,
-zonder het zout.
+In `tim.py` toont `[:31]` alleen het begin van een hash: het algoritme en de
+instellingen, zonder het zout.
 
 <Gelukt>
 
@@ -198,15 +198,15 @@ er een limiet op het aantal pogingen bij.
 
 </details>
 
-<Voorspel soort="Controlevraag" vraag="Tim heeft nog een hash met t=1, en je server gebruikt t=3. Kan Tim inloggen voordat zijn hash is bijgewerkt?">
-  <Keuze uitleg="Het bijwerken komt pas na ph.verify. Hoe zou het ooit gebeuren als hij eerst niet binnenkwam?">Nee, eerst moet check_needs_rehash zijn hash bijwerken</Keuze>
-  <Keuze goed uitleg="De instellingen staan in de hash zelf. ph.verify rekent met t=1 als dat in de opgeslagen hash staat.">Ja, want ph.verify leest de instellingen uit zijn hash</Keuze>
-  <Keuze uitleg="Je server hoeft de oude instellingen niet te kennen: ze staan al in Tims opgeslagen code.">Alleen als je PasswordHasher(time_cost=1) in je server zet</Keuze>
+<Voorspel soort="Controlevraag" vraag="Over een paar jaar zet je PasswordHasher(time_cost=4) in je server. Alex logt de dag erna in, Sara een jaar lang niet. Wat staat er een week later in de database?">
+  <Keuze uitleg="De server leest de database niet als hij start. Wanneer maakt hij een nieuwe hash?">Bij iedereen t=4, want de server werkt alles bij als hij start</Keuze>
+  <Keuze uitleg="Wijzigen maakt ook een nieuwe hash, maar wat doet /inloggen na een geslaagde verify?">Bij iedereen nog t=3, want alleen wijzigen maakt een nieuwe hash</Keuze>
+  <Keuze uitleg="ph.verify leest de instellingen uit de opgeslagen hash. Een hash met t=3 blijft dus werken.">Niemand kan nog inloggen, want hun hashes hebben t=3</Keuze>
+  <Keuze goed uitleg="Alex logde in, dus zijn hash is bijgewerkt. Die van Sara wacht tot zij weer inlogt.">Bij Alex t=4, bij Sara nog t=3</Keuze>
   <Uitleg>
 
-  Een oude hash blijft werken, want alles wat `ph.verify` nodig heeft, staat
-  erin. Pas als het wachtwoord klopt, maakt je server er een nieuwe van, met de
-  instellingen van nu.
+  Je server werkt een hash bij op het enige moment dat hij het wachtwoord in
+  handen heeft: als iemand inlogt. Wie wegblijft, houdt zijn oude hash.
 
   </Uitleg>
 </Voorspel>

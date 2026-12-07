@@ -52,9 +52,9 @@ hash in de database. Dat is geen probleem: het zout hoeft niet geheim te zijn,
 alleen per gebruiker anders.
 
 Wel maakt het zout vooraf uitgerekende lijsten onbruikbaar. Er
-bestaan grote lijsten met de `sha256` van miljoenen bekende wachtwoorden, die
-**rainbow tables** heten. Zonder zout zoek je een hash daarin op, zoals je een
-woord opzoekt in een woordenboek. Met een zout per gebruiker moet je zo'n lijst
+bestaan grote lijsten met de `sha256` van miljoenen bekende wachtwoorden. Een
+slim ingedikte vorm van zo'n opzoeklijst heet een **rainbow table**. Zonder zout
+zoek je een hash daarin op, zoals je een woord opzoekt in een woordenboek. Met een zout per gebruiker moet je zo'n lijst
 voor elk zout opnieuw maken, en dat is niet te doen.
 
 ## Een echt zout
