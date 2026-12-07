@@ -38,9 +38,13 @@ volumes:
   data:
 ```
 
+- `lts` is de versie die het langst bijgehouden wordt.
+- Poort 9443 is een eigen website met HTTPS, alleen op `127.0.0.1`. Zonder `127.0.0.1:` stond hij op internet, langs de firewall heen ([les 32](site:fullstack/docs/online/server/voordeur)).
+- Er zijn geen labels voor Traefik: Portainer hoort niet achter de voordeur.
+
 ### Starten en een beheerder maken
 
-`lts` is de versie die het langst bijgehouden wordt. Portainer heeft een eigen website met HTTPS op poort 9443, alleen op `127.0.0.1`. Zonder `127.0.0.1:` stond hij op internet, langs de firewall heen ([les 32](site:fullstack/docs/online/server/voordeur)). Er zijn geen labels voor Traefik: Portainer hoort niet achter de voordeur.
+Sla op, en start Portainer:
 
 ```bash
 docker compose up -d
@@ -81,7 +85,7 @@ Bij een container vind je de knop **Logs**, met hetzelfde als `docker compose lo
 
 Portainer kan ook containers stoppen, starten en veranderen. Doe dat zo weinig mogelijk. Je `compose.yaml` in git is de beschrijving van je server; een verandering die je in Portainer klikt, staat daar niet in, en is weg bij de volgende `docker compose up`. Gebruik Portainer om te kijken, en verander wat er draait met je bestanden en `docker compose`.
 
-De map `~/portainer` staat net als `~/traefik` alleen op de server. Neem hem mee in je back-up uit [les 37](site:fullstack/docs/online/server/backup), met `cp -r ~/portainer ~/backup/` naast de regel voor `~/traefik`.
+De map `~/portainer` staat net als `~/traefik` alleen op de server, en hoort dus in je back-up. Het back-upscript van [les 41](site:fullstack/docs/online/extra/script) neemt hem mee.
 
 <Gelukt>
 
@@ -112,7 +116,11 @@ the Portainer instance timed out for security purposes, to re-enable your Portai
 
 **Oorzaak:** je maakte de beheerder niet binnen vijf minuten na het starten.
 
-**Oplossing:** start Portainer opnieuw met `docker compose restart` in `~/portainer`, en maak de beheerder meteen. Er staat dan een nieuwe setup token in het logboek.
+**Oplossing:** start Portainer opnieuw met `docker compose restart` in `~/portainer`, en maak de beheerder meteen. Er staat dan een nieuwe setup token in het logboek, onder de oude. De oude werkt niet meer: Portainer zegt dan `Invalid or missing setup token`. Neem de laatste:
+
+```bash
+docker compose logs | grep setup_token | tail -n 1
+```
 
 ### Password does not meet the requirements
 
@@ -133,19 +141,14 @@ Could not request local forwarding.
 
 ## Opdrachten
 
-### Opdracht 1: Run - Portainer via een tunnel
+### Opdracht 1: Investigate - Waar blijft je beheerder?
 
-Start Portainer op je server, open hem via een tunnel, en maak een beheerder. Zoek in Portainer het logboek van je gastenboek, en het volume met je databases.
+Typ op de server `docker volume ls`. Welk volume is van Portainer, en waar komt die naam vandaan? Typ daarna in `~/portainer` `docker compose down` en `docker compose up -d`, en open Portainer opnieuw via de tunnel. Vraagt hij weer om een setup token?
 
 <details>
 <summary>Antwoord</summary>
 
-```bash
-cd ~/portainer
-docker compose up -d
-```
-
-Daarna in WSL `ssh -L 9443:127.0.0.1:9443 sam@gastenboek.voorbeeld.nl`, en in de browser `https://localhost:9443`, met de setup token uit `docker compose logs`. Het logboek staat bij de container `gastenboek-gastenboek-1` onder **Logs**. Het volume `gastenboek_data` vind je onder **Volumes**.
+Het volume heet `portainer_data`: de naam van de map `~/portainer`, met `data` uit de regel `data:/data` van je `compose.yaml`. Daarin bewaart Portainer zijn instellingen, ook je beheerder. `docker compose down` gooit de container weg, maar het volume niet. Na `up -d` vindt Portainer zijn beheerder terug: hij vraagt geen setup token, alleen je gebruikersnaam en wachtwoord, en er staat ook geen nieuwe in het logboek.
 
 </details>
 
@@ -157,7 +160,7 @@ Probeer in WSL, zonder tunnel, Portainer op het adres van je server te openen:
 curl -k -m 5 https://gastenboek.voorbeeld.nl:9443
 ```
 
-Wat gebeurt er? Welke twee dingen houden het tegen?
+`-k` laat `curl` doorgaan met een certificaat dat niemand ondertekende, zoals jij in de browser via **Geavanceerd** deed: kan `curl` bij Portainer, dan krijg je zijn pagina. `-m 5` geeft het na vijf seconden op. Wat gebeurt er? Welke twee dingen houden het tegen?
 
 <details>
 <summary>Antwoord</summary>

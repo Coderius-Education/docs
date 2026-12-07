@@ -84,25 +84,23 @@ Na het bijwerken staat je site bij `docker compose ps` op `(healthy)` en Traefik
 
 ## Opdrachten
 
-### Opdracht 1: Run - Bijwerken
+### Opdracht 1: Investigate - Welke versie draait er?
 
-Werk je images bij, en kijk met `docker compose ps` in `~/gastenboek` en `~/traefik` of alles weer draait.
+Kijk vóór het bijwerken welke versie van Python en van Traefik er draait:
 
-<details>
-<summary>Antwoord</summary>
+```bash
+cd ~/gastenboek
+docker compose exec gastenboek python --version
+cd ~/traefik
+docker compose exec traefik traefik version
+```
 
-Je site staat op `(healthy)` en Traefik op `Up`. Kwam er een nieuw image, dan is de container net opnieuw gemaakt: bij `STATUS` staat een paar seconden.
-
-</details>
-
-### Opdracht 2: Run - Opruimen
-
-Kijk met `docker system df` hoeveel ruimte de images gebruiken, ruim op met `docker image prune`, en kijk opnieuw. Hoeveel ruimte kwam er vrij?
+Werk daarna je images bij, en kijk opnieuw. Wat veranderde er, en wat bleef gelijk?
 
 <details>
 <summary>Antwoord</summary>
 
-`docker image prune` eindigt met `Total reclaimed space:` en een getal. Was er nog niets nieuws op Docker Hub en zette je weinig nieuwe versies op de server, dan is dat getal klein of `0B`: er waren geen oude images.
+Python zegt bijvoorbeeld eerst `Python 3.13.17` en daarna `Python 3.13.18`: alleen het laatste getal gaat omhoog, met reparaties. `python:3.13-slim` blijft 3.13. Bij Traefik staat de versie op de eerste regel, zoals `Version: 3.8.0`. `traefik:v3` is elke versie die met 3 begint, dus daar kan ook het middelste getal omhoog. Was er op Docker Hub niets nieuws, dan veranderde er niets.
 
 </details>
 

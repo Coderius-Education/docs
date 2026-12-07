@@ -18,7 +18,7 @@ adduser sam
 usermod -aG sudo sam
 ```
 
-`adduser` vraagt een wachtwoord; dat heb je straks nodig voor `sudo`. `usermod -aG sudo` zet `sam` in de groep `sudo`.
+`sam` is een voorbeeld: kies je eigen gebruikersnaam, en zet die steeds op die plek, net als je eigen IP-adres. `adduser` vraagt een wachtwoord; dat heb je straks nodig voor `sudo`. `usermod -aG sudo` zet `sam` in de groep `sudo`.
 
 ## Dezelfde sleutel
 
@@ -55,13 +55,13 @@ Vanaf nu log je zo in.
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="Je bent ingelogd als sam en typt sudo whoami. sudo vraagt een wachtwoord. Welk wachtwoord is dat?">
-  <Keuze uitleg="De passphrase hoort bij de sleutel op je laptop. Daar weet sudo op de server niets van.">De passphrase van je ssh-sleutel</Keuze>
-  <Keuze goed uitleg="sudo vraagt het wachtwoord van wie het typt: van sam, dat je koos toen je de gebruiker maakte.">Het wachtwoord van sam</Keuze>
-  <Keuze uitleg="root heeft op de meeste servers geen wachtwoord: je logde in met een sleutel.">Het wachtwoord van root</Keuze>
+<Voorspel soort="Controlevraag" vraag="Je hebt thuis een tweede computer, met een eigen sleutelpaar. Ook daarmee wil je als sam inloggen. Wat doe je op de server?">
+  <Keuze uitleg="Dan kan thuis wel binnen, maar je laptop niet meer: zijn sleutel is uit de lijst.">Vervang authorized_keys door de publieke sleutel van thuis</Keuze>
+  <Keuze goed uitleg="authorized_keys is een lijst: elke publieke sleutel op een eigen regel mag binnen.">Zet de publieke sleutel van thuis als extra regel in authorized_keys</Keuze>
+  <Keuze uitleg="Een privésleutel blijft op zijn eigen computer. De server kent alleen publieke sleutels.">Zet de privésleutel van thuis in /home/sam/.ssh/</Keuze>
   <Uitleg>
 
-  Inloggen gaat met je sleutel, `sudo` met het wachtwoord van `sam`. Zo heeft iemand die je laptop steelt nog niet genoeg om beheerder te worden op de server.
+  In `/home/sam/.ssh/authorized_keys` staat per regel een publieke sleutel die als `sam` binnen mag. Een computer erbij is een regel erbij. Raak je een laptop kwijt, dan gooi je zijn regel weg, en de andere sleutels blijven werken.
 
   </Uitleg>
 </Voorspel>

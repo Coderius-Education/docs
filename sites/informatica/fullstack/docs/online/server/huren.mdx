@@ -33,22 +33,22 @@ Open Ubuntu in WSL en log in als `root`, de enige gebruiker die er nu is:
 ssh root@203.0.113.10
 ```
 
-ssh vraagt of je de vingerafdruk vertrouwt; typ `yes`. Bijna elk hostingbedrijf toont die vingerafdruk ook in zijn beheerpagina, zodat je kunt nakijken dat je echt met je eigen server praat. Werk eerst alles bij:
+ssh vraagt of je de vingerafdruk vertrouwt; typ `yes`. Bijna elk hostingbedrijf toont die vingerafdruk ook in zijn beheerpagina, zodat je kunt nakijken dat je echt met je eigen server praat. Gaf je je sleutel in de Linux-cursus een passphrase, dan vraagt ssh om die passphrase. Om een wachtwoord van de server vraagt hij niet: je logt in met je sleutel.
+
+### Alles bijwerken
+
+Je prompt begint nu met `root@`. Als `root` heb je geen `sudo` nodig: je bent het al. Werk eerst alles bij:
 
 ```bash
 apt update
 apt upgrade
 ```
 
-### Je bent root
-
-Als `root` heb je geen `sudo` nodig: je bent het al.
-
 Bij sommige hostingbedrijven log je niet in als `root` maar als `ubuntu`, een gebruiker die al `sudo` mag. Zet dan `sudo` voor de commando's in de volgende stappen, en kopieer in [les 25](site:fullstack/docs/online/server/gebruiker) de sleutel uit `/home/ubuntu/.ssh/authorized_keys` in plaats van die van `root`.
 
 <Gelukt>
 
-Na `ssh root@203.0.113.10` staat er een prompt die met `root@` begint, zonder dat ssh om een wachtwoord vroeg. `apt upgrade` eindigt zonder regel met `E:` erin.
+De prompt in je terminal begint met `root@`, en ssh vroeg hooguit om de passphrase van je sleutel, niet om een wachtwoord van de server. `apt upgrade` eindigt zonder regel met `E:` erin.
 
 </Gelukt>
 

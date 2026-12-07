@@ -13,7 +13,7 @@ Een server draait Linux. Daarom haal je je project nu naar Ubuntu in WSL, en laa
 
 ### Je naam en adres
 
-Open Ubuntu, en vertel git je naam en het e-mailadres van je GitHub-account:
+Open Ubuntu, en vertel git je naam en je e-mailadres:
 
 ```bash
 git config --global user.name "Sam de Vries"
@@ -21,7 +21,7 @@ git config --global user.email "sam@voorbeeld.nl"
 git config --global pull.rebase false
 ```
 
-Gebruik je eigen naam en je eigen adres. `--global` betekent: voor elk project van deze gebruiker in Ubuntu. Op Windows deed je dit ooit ook al, maar dat was de git van Windows.
+Gebruik je eigen naam, en hetzelfde e-mailadres als op Windows: ook als dat het adres van GitHub is dat eindigt op `@users.noreply.github.com`. `--global` betekent: voor elk project van deze gebruiker in Ubuntu. Op Windows deed je dit ooit ook al, maar dat was de git van Windows.
 
 De derde regel is voor `git pull`: staat er op GitHub een commit die jij nog niet hebt, terwijl jij er ook een maakte, dan voegt git ze samen in plaats van te stoppen met een foutmelding.
 
@@ -68,7 +68,7 @@ Author identity unknown
 
 **Oorzaak:** git in Ubuntu weet nog niet wie je bent. Dit zie je pas bij je eerste commit, in [les 12](site:fullstack/docs/online/linux/pushen).
 
-**Oplossing:** doe de twee regels met `git config --global` uit Wie ben je?, en commit opnieuw.
+**Oplossing:** typ de drie regels met `git config --global` uit Wie ben je?, en commit opnieuw.
 
 ### git: command not found
 

@@ -1,6 +1,6 @@
 ---
 sidebar_label: '41. Een back-upscript (extra)'
-description: De back-up uit les 37 als script, dat de laatste zeven back-ups bewaart, nooit een half bestand achterlaat en je site ook start als het kopiëren misgaat.
+description: De back-up uit les 37 als script, dat de laatste zeven back-ups bewaart, alleen een back-up maakt als het kopiëren lukte, en je site altijd weer start.
 ---
 
 # Online zetten: een back-upscript
@@ -24,37 +24,50 @@ MAP=~/backups/$(date +%F)
 mkdir -p "$MAP"
 cd ~/gastenboek
 docker compose stop
-docker compose cp gastenboek:/app/data "$MAP/data"
+docker compose cp gastenboek:/app/data "$MAP/data" && KOPIE=gelukt
 docker compose start
 
-cp ~/gastenboek/.env "$MAP"
-cp -r ~/traefik "$MAP"
-tar -czf "$MAP.tar.gz.tmp" -C ~/backups "$(basename "$MAP")" && mv "$MAP.tar.gz.tmp" "$MAP.tar.gz"
+if [ "$KOPIE" = gelukt ]; then
+  cp ~/gastenboek/.env "$MAP"
+  cp -r ~/traefik "$MAP"
+  [ -d ~/portainer ] && cp -r ~/portainer "$MAP"
+  tar -czf "$MAP.tar.gz.tmp" -C ~/backups "$(basename "$MAP")" && mv "$MAP.tar.gz.tmp" "$MAP.tar.gz"
+  ls -1t ~/backups/*.tar.gz | tail -n +8 | xargs -r rm
+fi
 rm -rf "$MAP" "$MAP.tar.gz.tmp"
-
-ls -1t ~/backups/*.tar.gz | tail -n +8 | xargs -r rm
 ```
 
-### Wat eromheen staat
+### Kopiëren, als het lukt
 
-Het middelste stuk ken je uit les 37. Nieuw is wat eromheen staat:
+Tussen `docker compose stop` en `docker compose start` staat de kopie uit les 37. Nieuw is:
 
 | Regel | Wat hij doet |
 |:---|:---|
-| `MAP=~/backups/$(date +%F)` | `$(…)` zet de uitvoer van een commando op die plek; `date +%F` geeft de datum, dus `MAP` wordt een map per dag, zoals `~/backups/2026-11-03` |
+| `MAP=~/backups/$(date +%F)` | `$(…)` zet de uitvoer van een commando op die plek. `date +%F` geeft de datum, dus `MAP` wordt een map per dag, zoals `~/backups/2026-11-03` |
 | `"$MAP"` | de waarde van `MAP`, bij elkaar gehouden door de aanhalingstekens |
-| `tar -czf "$MAP.tar.gz.tmp" …` | pakt de map in tot één bestand, eerst met een tijdelijke naam |
-| `&& mv …` | hernoemt het naar `2026-11-03.tar.gz`, maar alleen als `tar` lukte |
-| `rm -rf …` | gooit de map weg, en wat er van een mislukte `tar` over is; `-f` zwijgt als iets er niet is |
+| `… && KOPIE=gelukt` | `&&` doet wat erachter staat alleen als het commando ervoor lukte |
+| `if [ "$KOPIE" = gelukt ]; then` | de regels tot `fi` draaien alleen als het kopiëren lukte |
+| `[ -d ~/portainer ] && cp …` | `[ -d … ]` kijkt of de map er is; `~/portainer` gaat dus alleen mee als je [les 40](site:fullstack/docs/online/extra/portainer) deed |
+
+### Inpakken en opruimen
+
+Na de kopie pakt het script alles in tot één bestand, en ruimt het op:
+
+| Regel | Wat hij doet |
+|:---|:---|
+| `tar -czf "$MAP.tar.gz.tmp"` | pakt in tot één bestand: `-c` maakt een archief, `-z` maakt het kleiner, `-f` noemt het bestand, eerst met een tijdelijke naam |
+| `-C ~/backups "$(basename "$MAP")"` | `-C` gaat eerst naar `~/backups`, en `basename` houdt van het pad alleen `2026-11-03` over; in het archief staat dan de map `2026-11-03` |
+| `&& mv …` | hernoemt het naar `2026-11-03.tar.gz`, alleen als `tar` lukte |
 | `ls -1t … \| tail -n +8 \| xargs -r rm` | zet de back-ups op een rij, nieuwste eerst, slaat er zeven over, en gooit de rest weg |
+| `rm -rf "$MAP" …` | gooit de map weg, en wat er van een mislukte `tar` over is; `-f` zwijgt als iets er niet is |
 
-## Nooit een half bestand
+## Een mislukte nacht
 
-`tar` schrijft het ingepakte bestand stukje voor stukje. Raakt de schijf halverwege vol, dan blijft er een half bestand staan dat je niet kunt uitpakken. Had het meteen de echte naam, dan telde het mee als een van de zeven, en gooide de laatste regel er een goede voor weg. Daarom krijgt het pas zijn echte naam als `tar` klaar is en het gelukt is.
+Mislukt het kopiëren, dan maakt het script geen archief en gooit het geen oude weg. Raakt de schijf vol terwijl `tar` inpakt, dan blijft er een half bestand over dat je niet kunt uitpakken. Met de echte naam telde het mee als een van de zeven, en verdween er een goede voor. Het krijgt die naam pas als `tar` klaar is.
 
 #### Geen set -e
 
-Na een fout gaat bash door met de volgende regel. Met `set -e` bovenaan stopt een script bij het eerste commando dat misgaat. In dit script wil je dat juist niet: na `docker compose stop` moet `docker compose start` altijd komen, ook als het kopiëren misging. Een gemiste back-up is erg, een site die tot de ochtend uit staat erger.
+Met `set -e` bovenaan stopt een script bij het eerste commando dat misgaat. Hier wil je dat niet: na `docker compose stop` moet `docker compose start` altijd komen, ook als het kopiëren misging. Een gemiste back-up is erg, een site die tot de ochtend uit staat erger.
 
 ## Met de hand proberen
 
@@ -77,13 +90,13 @@ En `docker compose ps` in `~/gastenboek` toont je site weer met `Up`.
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="In ~/backups staan zeven goede back-ups. Op een nacht raakt de schijf vol terwijl tar inpakt. Wat staat er daarna in ~/backups?">
-  <Keuze uitleg="Het halve bestand heette nog .tmp. Wat doet de regel met rm -rf daarmee?">De zeven oude, en een half bestand van vannacht</Keuze>
-  <Keuze goed uitleg="tar mislukte, dus mv deed niets, en rm -rf gooide het halve .tmp-bestand weg. Er is geen nieuwe back-up, en de zeven oude staan er nog.">De zeven oude, en niets van vannacht</Keuze>
-  <Keuze uitleg="De laatste regel telt alleen bestanden die op .tar.gz eindigen. Kwam er vannacht een bij?">Zes oude: de oudste is weggegooid voor die van vannacht</Keuze>
+<Voorspel soort="Controlevraag" vraag="In ~/backups staan zeven back-ups, de nieuwste van vannacht. Je draait het script vanmiddag nog een keer met de hand, en het lukt. Wat staat er daarna in ~/backups?">
+  <Keuze uitleg="Hoe heet het bestand van vanmiddag? Bestaat die naam al?">Twee van vandaag en vijf oudere, want de oudste is weggegooid</Keuze>
+  <Keuze goed uitleg="Het archief heet naar de datum, net als dat van vannacht. mv zet het nieuwe op die plek, en de zes oudere blijven staan.">Zeven, met die van vannacht vervangen door die van vanmiddag</Keuze>
+  <Keuze uitleg="Kijkt een regel in het script of er al een back-up van vandaag is?">Zeven, met die van vannacht ongewijzigd, want vandaag had er al een</Keuze>
   <Uitleg>
 
-  Met de tijdelijke naam telt alleen een back-up die af is. Een mislukte nacht kost je één back-up, maar nooit een goede van eerder.
+  Er is één back-up per dag, want het bestand heet naar de datum. Draai je het script vaker op een dag, dan houd je alleen de laatste van die dag.
 
   </Uitleg>
 </Voorspel>
@@ -96,7 +109,7 @@ En `docker compose ps` in `~/gastenboek` toont je site weer met `Up`.
 write /home/sam/backups/2026-11-03/data/gastenboek.db: no space left on device
 ```
 
-**Oorzaak:** de schijf van je server is vol. `docker compose start` draait daarna toch, dus je site start weer, maar er komt geen back-up.
+**Oorzaak:** de schijf van je server is vol. `docker compose start` draait daarna toch, dus je site start weer, maar er komt geen back-up, en er verdwijnt ook geen oude.
 
 **Oplossing:** kijk met `df -h` hoeveel ruimte er nog is, en met `docker system df` hoeveel Docker gebruikt. Ruim oude images op zoals in [les 39](site:fullstack/docs/online/server/bijwerken), en draai het script opnieuw.
 
@@ -106,24 +119,20 @@ write /home/sam/backups/2026-11-03/data/gastenboek.db: no space left on device
 ls: cannot access '/home/sam/backups/*.tar.gz': No such file or directory
 ```
 
-**Oorzaak:** er staat nog geen enkele back-up in `~/backups`: `tar` mislukte, en de shell vond niets bij `*.tar.gz`.
+**Oorzaak:** er staat nog geen enkele back-up in `~/backups`: het kopiëren lukte, maar `tar` mislukte, en de shell vond niets bij `*.tar.gz`.
 
-**Oplossing:** lees de melding erboven; daar staat waarom `tar` of het kopiëren misging. Bij `no space left on device` helpt de oplossing van die fout.
+**Oplossing:** lees de melding erboven; daar staat waarom `tar` misging. Bij `no space left on device` helpt de oplossing van die fout.
 
 ## Opdrachten
 
-### Opdracht 1: Modify - Portainer erbij
+### Opdracht 1: Investigate - Een kopie die mislukt
 
-Heb je Portainer uit [les 40](site:fullstack/docs/online/extra/portainer), dan hoort `~/portainer` ook in de back-up. Pas het script aan.
+Doe na wat er gebeurt als het kopiëren misgaat. Verander in `~/backup.sh` de regel met `docker compose cp`: maak van `gastenboek:/app/data` `gastenbok:/app/data`, met een tikfout. Draai het script met `bash ~/backup.sh`. Wat zegt `docker compose`? Draait je site daarna? Wat veranderde er in `~/backups`? Zet de naam daarna terug.
 
 <details>
 <summary>Antwoord</summary>
 
-Zet onder de regel voor `~/traefik`:
-
-```bash
-cp -r ~/portainer "$MAP"
-```
+Na `Stopped` zegt `docker compose` dat hij geen container vindt voor de service `gastenbok`. Daarna volgen `Starting` en `Started`: je site draait weer, want het script heeft geen `set -e`. In `~/backups` veranderde niets. `KOPIE` werd niet `gelukt`, dus het script maakte geen archief en gooide geen oude back-up weg.
 
 </details>
 

@@ -21,6 +21,8 @@ cd gastenboek
 
 `cd ~` brengt je naar je Linux-thuismap. Daar hoort je project, en niet onder `/mnt/c`: in Linux zelf is het sneller, en straks ziet Docker het goed.
 
+`git clone` maakt een map die heet zoals je repository, hier `gastenboek`. De lessen typen vanaf nu `~/gastenboek`. Heet jouw repository anders, typ dan die naam.
+
 ## Openen in VS Code
 
 ```bash
@@ -35,13 +37,13 @@ VS Code opent je project, en linksonder staat **WSL: Ubuntu-24.04**. In de verke
 
 </Gelukt>
 
-<Voorspel soort="Controlevraag" vraag="In je projectmap op Windows staan je databases, met je berichten. Staan die berichten nu ook in Ubuntu?">
-  <Keuze uitleg="De databases staan in .gitignore. Gaat git clone ze ophalen?">Ja, want git clone haalt het hele project op</Keuze>
-  <Keuze goed uitleg="git clone haalt alleen op wat in de repository staat, en de databases staan er bewust niet in.">Nee, want de databases staan niet in je repository</Keuze>
-  <Keuze uitleg="WSL kan bij de bestanden van Windows, maar git clone haalt alles van GitHub, niet uit je map op Windows.">Ja, want Ubuntu kan bij de bestanden van Windows</Keuze>
+<Voorspel soort="Controlevraag" vraag="Kim noemde haar repository berichten. Ze staat in de map ~/school, en typt git clone git@github.com:kim/berichten.git. Waar staat daarna haar main.py?">
+  <Keuze uitleg="git clone werkt in de map waar je bent. Waar was Kim?">`~/berichten/main.py`</Keuze>
+  <Keuze goed uitleg="git clone maakt in de map waar je bent een nieuwe map, met de naam van de repository.">`~/school/berichten/main.py`</Keuze>
+  <Keuze uitleg="git clone zet de bestanden niet los in de map waar je bent. Wat maakt hij eerst?">`~/school/main.py`</Keuze>
   <Uitleg>
 
-  Je code reist mee, je gegevens niet, net als in [les 6](site:fullstack/docs/online/project/proef). In Ubuntu begint je gastenboek dus leeg. Vanaf nu werk je in deze map. Je projectmap op Windows en de kopie uit les 6 gebruik je niet meer.
+  De les begint daarom met `cd ~`: dan komt je project in je thuismap, waar de volgende lessen het zoeken. Kim kan beter in haar thuismap opnieuw klonen, en typt dan `cd ~/berichten` waar de lessen `cd ~/gastenboek` typen.
 
   </Uitleg>
 </Voorspel>
@@ -68,7 +70,14 @@ fatal: destination path 'gastenboek' already exists and is not an empty director
 
 **Oorzaak:** er staat al een map `gastenboek` in je thuismap, van een eerdere poging.
 
-**Oplossing:** werk in die map verder met `cd gastenboek`, of gooi hem weg met `rm -r gastenboek` als er niets in staat wat je nog nodig hebt, en kloon opnieuw.
+**Oplossing:** werk in die map verder met `cd gastenboek`. Wil je opnieuw klonen, kijk dan eerst met `ls gastenboek` of het echt die map is, en of er niets in staat wat je nog nodig hebt. Gooi hem daarna weg, en kloon opnieuw:
+
+```bash
+cd ~
+rm -rf gastenboek
+```
+
+`rm -rf` gooit de map met alles erin weg, zonder iets te vragen, en er is geen prullenbak. Met alleen `-r` vraagt `rm` bij elk bestand van git dat alleen-lezen is of je het weg wilt gooien.
 
 ### Command 'code' not found
 

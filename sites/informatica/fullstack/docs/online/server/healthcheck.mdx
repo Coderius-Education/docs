@@ -25,23 +25,17 @@ Na een nieuwe versie zegt `docker compose ps` `Up`. Nu laat je Docker ook nakijk
 
 ### De nieuwe versie op de server
 
-Commit en push, en zet de nieuwe versie op de server met de twee stappen. Nu staat er meer bij de status:
+Commit en push, en zet de nieuwe versie op de server met de twee stappen. Kijk dan met `docker compose ps` in de kolom `STATUS`, tussen `CREATED` en `PORTS`. Daar staat nu meer:
 
 ```text
-NAME                      STATUS
-gastenboek-gastenboek-1   Up 4 seconds (healthy)
+Up 4 seconds (healthy)
 ```
 
 `healthy` betekent: de laatste test lukte. Traefik let erop: een container die nog niet gezond is, krijgt geen bezoekers. Vlak na een nieuwe versie geeft je site daarom twee of drie seconden `404 page not found`, tot de eerste test lukt. In het logboek zie je de test ook, elke dertig seconden een `GET /` van `127.0.0.1`.
 
 <Gelukt>
 
-Direct na `docker compose up -d` staat er `(health: starting)` bij je site, en na een paar seconden:
-
-```text
-NAME                      STATUS
-gastenboek-gastenboek-1   Up 4 seconds (healthy)
-```
+In de kolom `STATUS` van `docker compose ps` staat direct na `docker compose up -d` `(health: starting)` achter `Up`, en na een paar seconden `(healthy)`.
 
 </Gelukt>
 
@@ -74,13 +68,32 @@ Krijg je een traceback met `HTTP Error 500`, kijk dan in `docker compose logs` w
 
 ## Opdrachten
 
-### Opdracht 1: Run - Gezond na een nieuwe versie
+### Opdracht 1: Investigate - Wat Docker bijhoudt
 
-Zet de healthcheck in je `compose.yaml`, verander een tekst op je homepage, commit en push, en zet de nieuwe versie op je server. Kijk direct na `docker compose up` een paar keer met `docker compose ps`.
+Docker onthoudt de laatste uitslagen van de test. Bekijk ze op de server:
+
+```bash
+docker inspect --format '{{json .State.Health}}' gastenboek-gastenboek-1 | python3 -m json.tool
+```
+
+Hoeveel tests staan erin, hoeveel tijd zit er tussen twee tests, en wat betekenen `ExitCode` en `FailingStreak`?
 
 <details>
 <summary>Antwoord</summary>
 
-Op je laptop: `git add`, `git commit` en `git push`. Op de server de twee stappen van boven. Eerst staat er `(health: starting)`, na een paar seconden `(healthy)`. Daarna zie je de nieuwe tekst, met de oude berichten eronder.
+```text
+{
+    "Status": "healthy",
+    "FailingStreak": 0,
+    "Log": [
+        {
+            "Start": "2026-12-07T14:00:55.132533986Z",
+            "End": "2026-12-07T14:00:55.437466403Z",
+            "ExitCode": 0,
+            "Output": ""
+        },
+```
+
+Onder `Log` staan hoogstens de laatste vijf tests, dertig seconden na elkaar: dat is `interval`. `ExitCode` 0 betekent dat de regel Python zonder fout klaar was. Bij een mislukte test is hij 1, en staat de fout van Python in `Output`. `FailingStreak` telt hoeveel tests na elkaar mislukten. Mislukken er drie na elkaar, dan maakt Docker de container `unhealthy`.
 
 </details>

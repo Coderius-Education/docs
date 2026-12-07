@@ -30,9 +30,15 @@ sudo ufw enable
 Command may disrupt existing ssh connections. Proceed with operation (y|n)?
 ```
 
+Je liet ssh al door, dus typ `y`. Er staat dan:
+
+```text
+Firewall is active and enabled on system startup
+```
+
 ### Kijken wat er openstaat
 
-Typ `y`. Er staat dan `Firewall is active and enabled on system startup`. Kijk wat er openstaat:
+Met `ufw status` zie je welke deuren openstaan:
 
 ```bash
 sudo ufw status
@@ -82,7 +88,7 @@ ssh: connect to host 203.0.113.10 port 22: Connection timed out
 
 **Oorzaak:** de firewall staat aan, maar ssh mag er niet door.
 
-**Oplossing:** bijna elk hostingbedrijf heeft in zijn beheerpagina een **console**: een terminal in je browser, die niet via ssh gaat. Log daar in en zet ssh open:
+**Oplossing:** bijna elk hostingbedrijf heeft in zijn beheerpagina een **console**: een terminal in je browser, die niet via ssh gaat. Log daar in als `sam`, met het wachtwoord dat je bij `adduser` koos: `root` heeft meestal geen wachtwoord, en wachtwoorden uitzetten gold alleen voor ssh. Zet daarna ssh open:
 
 ```bash
 sudo ufw allow OpenSSH

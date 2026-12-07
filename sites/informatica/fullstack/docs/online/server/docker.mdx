@@ -30,6 +30,8 @@ Docker bewaart alles wat een container print, en je site print een regel voor el
 sudo nano /etc/docker/daemon.json
 ```
 
+Zet er deze drie regels in. Let op de aanhalingstekens en de komma's: met een fout in dit bestand start Docker niet meer (zie Er gaat iets mis).
+
 ```json
 {
   "log-driver": "local"
@@ -38,7 +40,7 @@ sudo nano /etc/docker/daemon.json
 
 ### Docker opnieuw starten
 
-Let op de aanhalingstekens en de komma's: met een fout in dit bestand start Docker niet meer (zie Er gaat iets mis). Start Docker daarna opnieuw, en kijk of hij de instelling kent:
+Sla het bestand op, start Docker opnieuw, en kijk of hij de instelling kent:
 
 ```bash
 sudo systemctl restart docker

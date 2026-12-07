@@ -31,7 +31,7 @@ cd ~
 git clone git@github.com:sam/gastenboek.git
 ```
 
-De eerste keer vraagt ssh of je de vingerafdruk van GitHub vertrouwt; typ `yes`. Wordt je server ooit gekraakt, dan kan deze sleutel alleen dit ene project lezen, en niets veranderen.
+Zet op de plek van `sam/gastenboek.git` het adres van jouw repository: jouw naam op GitHub en de naam van je repository. Op GitHub vind je het onder **Code**, bij **SSH**. De eerste keer vraagt ssh of je de vingerafdruk van GitHub vertrouwt; typ `yes`. Wordt je server ooit gekraakt, dan kan deze sleutel alleen dit ene project lezen, en niets veranderen.
 
 <Gelukt>
 
@@ -45,7 +45,7 @@ Dockerfile  README.md  compose.yaml  main.py  requirements.txt  static  template
 
 <Voorspel soort="Controlevraag" vraag="Je hebt nog een privé repository, quiz. Op de server, met alleen de deploy key van gastenboek, typ je git clone git@github.com:sam/quiz.git. Wat gebeurt er?">
   <Keuze uitleg="GitHub kent de sleutel wel, maar bij welke repository hoort hij?">De server kloont quiz, want GitHub kent zijn sleutel</Keuze>
-  <Keuze goed uitleg="Een deploy key hoort bij één repository. Voor quiz kent GitHub deze sleutel niet, dus de server komt er niet in.">GitHub weigert, want de sleutel hoort alleen bij gastenboek</Keuze>
+  <Keuze goed uitleg="Een deploy key hoort bij één repository. Voor quiz geeft GitHub deze sleutel geen toegang.">GitHub weigert, want de sleutel hoort alleen bij gastenboek</Keuze>
   <Keuze uitleg="Over ssh vraagt GitHub nooit een wachtwoord: het gaat met een sleutel, of niet.">ssh vraagt het wachtwoord van je GitHub-account</Keuze>
   <Uitleg>
 
@@ -63,6 +63,17 @@ git@github.com: Permission denied (publickey).
 fatal: Could not read from remote repository.
 ```
 
-**Oorzaak:** GitHub kent de sleutel van de server niet. De deploy key staat er niet, of bij een andere repository.
+**Oorzaak:** GitHub kent de sleutel van de server niet. De deploy key staat nergens op GitHub, of je plakte een andere sleutel.
 
 **Oplossing:** kijk op GitHub onder **Settings**, **Deploy keys** van deze repository of de sleutel er staat, en of het dezelfde is als `cat ~/.ssh/id_ed25519.pub` laat zien.
+
+### `Repository not found` bij git clone
+
+```text
+ERROR: Repository not found.
+fatal: Could not read from remote repository.
+```
+
+**Oorzaak:** GitHub kent de sleutel wel, maar hij hoort bij een andere repository. Of er zit een tikfout in het adres, of de repository heet anders.
+
+**Oplossing:** vergelijk het adres met dat op GitHub, onder Code, bij SSH. Klopt het, kijk dan bij **Settings**, **Deploy keys** van déze repository of de sleutel daar staat. Staat hij bij een andere, haal hem daar weg en zet hem hier.

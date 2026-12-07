@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -330,6 +331,66 @@ describe('wat een doorloop als leerling van Op Windows vond (december 2026)', ()
   });
 });
 
+describe('wat een doorloop als leerling van de andere hoofdstukken vond (december 2026)', () => {
+  const hoofdtekst = (id: string) => {
+    const tekst = lees(id);
+    return tekst
+      .slice(0, tekst.indexOf('\n## Er gaat iets mis\n'))
+      .replace(/<details>[\s\S]*?<\/details>/g, '')
+      .replace(/<Voorspel[\s\S]*?<\/Voorspel>/g, '');
+  };
+  const gelukt = (id: string) => lees(id).match(/<Gelukt>([\s\S]*?)<\/Gelukt>/)?.[1] ?? '';
+  const MAAKT_ACCOUNT =
+    /(maak|maakt|maken)\b[^.\n]*\baccount|\baccount\b[^.\n]*\bmaken|registreer/i;
+  const SCHRIJFT_BERICHT =
+    /(schrijf|schrijft|schrijven)\b[^.\n]*\bbericht|\bbericht\b[^.\n]*\b(schrijf|schrijft|schrijven)\b/i;
+  const LEUNT_OP_ACCOUNT = /\b(je|het) account\b/i;
+  const LEUNT_OP_BERICHT = /\b(je|het) (eerste )?bericht\b|\bberichten van\b/i;
+
+  it.each(['In een container', 'Op een echte server'])(
+    '%s: een groen blok rekent alleen op een account of bericht uit de hoofdtekst',
+    (deel) => {
+      // Het enige account op de server kwam uit een opdracht van les 33, en
+      // het bericht van les 23 uit een opdracht van les 21. Opdrachten mogen
+      // en hoeven niet: wie ze oversloeg, haalde het groene blok niet.
+      const items = delen.find((d) => d.label === deel)?.items ?? [];
+      expect(items.length).toBeGreaterThan(5);
+      const fout: string[] = [];
+      items.forEach((id, i) => {
+        const eerder = items
+          .slice(0, i + 1)
+          .map(hoofdtekst)
+          .join('\n');
+        const blok = gelukt(id);
+        if (LEUNT_OP_ACCOUNT.test(blok) && !MAAKT_ACCOUNT.test(eerder)) fout.push(`${id}: account`);
+        if (LEUNT_OP_BERICHT.test(blok) && !SCHRIJFT_BERICHT.test(eerder))
+          fout.push(`${id}: bericht`);
+      });
+      expect(fout).toEqual([]);
+    },
+  );
+
+  it('na les 25 ben je sam, dus chown voor .ssh gaat met sudo', () => {
+    // Les 26 liet in de terminal van sam chown -R sam:sam typen "zoals in
+    // les 25", waar je root was: Operation not permitted.
+    const na = lessen.slice(lessen.indexOf('online/server/gebruiker') + 1);
+    const fout = na.flatMap((id) =>
+      [...lees(id).matchAll(/(\S+ )?chown -R sam/g)].filter((m) => m[1] !== 'sudo ').map(() => id),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('het diagram van les 34 noemt de healthcheck niet, die komt pas in les 36', () => {
+    const diagram = readFileSync(
+      fileURLToPath(new URL('../components/VerzoekCyclus/index.tsx', import.meta.url)),
+      'utf8',
+    );
+    const online = diagram.slice(diagram.indexOf('const ONLINE_STAPPEN'));
+    expect(online.indexOf('\n];')).toBeGreaterThan(0);
+    expect(online.slice(0, online.indexOf('\n];'))).not.toMatch(/healthy/i);
+  });
+});
+
 describe('de keten van Docker', () => {
   const dockerfile = () => {
     const laatste = blokken('online/docker/niet-als-root', 'dockerfile').find((b) =>
@@ -471,11 +532,34 @@ describe('de server', () => {
     const backup = blokken('online/server/backup', 'bash').join('\n');
     expect(backup).toContain('cp ~/gastenboek/.env ~/backup/');
     expect(backup).toContain('cp -r ~/traefik ~/backup/');
-    expect(lees('online/extra/portainer')).toContain('cp -r ~/portainer ~/backup/');
     const script = blokken('online/extra/script', 'bash').join('\n');
     expect(script).toContain('cp ~/gastenboek/.env "$MAP"');
     expect(script).toContain('cp -r ~/traefik "$MAP"');
+    // ~/portainer (les 40) gaat mee met het script van les 41, ook als je
+    // Portainer niet installeerde. Les 40 liet eerst `cp -r ~/portainer
+    // ~/backup/` typen, maar les 37 had ~/backup al weggegooid: dan werd
+    // ~/backup een kopie van portainer, en stopte de volgende back-up.
+    expect(script).toContain('[ -d ~/portainer ] && cp -r ~/portainer "$MAP"');
+    expect(lees('online/extra/portainer')).not.toContain('~/backup/');
+    expect(lees('online/extra/ophalen')).toMatch(/<Gelukt>[\s\S]*portainer[\s\S]*<\/Gelukt>/);
   });
+
+  it.runIf(process.platform === 'linux')(
+    'een nacht waarin het kopiëren mislukt, gooit geen goede back-up weg',
+    () => {
+      // Les 41 beloofde "nooit een goede back-up van eerder", maar het script
+      // keek alleen of tar lukte. Faalde docker compose cp, dan pakte tar een
+      // map zonder databases in, telde die mee als een van de zeven, en ging
+      // de oudste goede weg. Het proefscript draait het script uit de les met
+      // een nep-docker die faalt en een die slaagt (GNU tar en touch).
+      const proef = fileURLToPath(new URL('./backupscript-proef.sh', import.meta.url));
+      const uit = spawnSync('bash', [proef, join(DOCS, 'online/extra/script.mdx')], {
+        encoding: 'utf8',
+      });
+      expect(uit.stdout.split('\n').filter((r) => r.startsWith('FOUT'))).toEqual([]);
+      expect(uit.status).toBe(0);
+    },
+  );
 
   it('wie een back-up terugzet, geeft de databases terug aan app', () => {
     // docker compose cp zet bestanden in een container met de uid van wie
