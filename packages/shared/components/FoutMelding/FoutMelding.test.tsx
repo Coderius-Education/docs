@@ -72,6 +72,25 @@ describe('de melding boven een oefenveld', () => {
     expect(container.textContent).toContain('Er ging iets mis: KeyboardInterrupt');
   });
 
+  // Het oefenveld van web heeft meer bestanden: regel 3 zegt daar niets
+  // zonder het bestand erbij.
+  it('noemt het bestand bij de regel, in een veld met meer bestanden', () => {
+    const fout = { tekst: 'TypeError: x is not a function', soort: 'TypeError', regel: 3 };
+    const { container, rerender } = render(
+      <FoutMelding fout={{ ...fout, bestand: 'script.js' }} uitleg={UITLEG} />,
+    );
+    expect(container.querySelector('p')?.textContent).toContain(
+      'Fout op regel 3 van script.js: TypeError: x is not a function',
+    );
+    // Alleen het bestand bekend (een accolade vergeten: de browser wijst naar
+    // het eind van het bestand): dan het bestand zonder regel.
+    rerender(<FoutMelding fout={{ ...fout, regel: null, bestand: 'script.js' }} uitleg={UITLEG} />);
+    expect(container.querySelector('p')?.textContent).toContain('Fout in script.js: TypeError');
+    // Zonder bestand zoals in python: alleen de regel.
+    rerender(<FoutMelding fout={fout} uitleg={UITLEG} />);
+    expect(container.querySelector('p')?.textContent).toContain('Fout op regel 3: TypeError');
+  });
+
   it('komt in beeld bij een fout, en opnieuw bij een andere fout', () => {
     const een = { tekst: 'NameError: a', soort: 'NameError', regel: 1 };
     const { rerender } = render(<FoutMelding fout={een} uitleg={UITLEG} />);

@@ -2231,6 +2231,16 @@ soort een adres, en twee algemene links). Wat vastligt:
   voordat het omviel, blijft in algoritmes boven de fout staan: eerst was dat
   weg.
 
+- **Web heeft de melding in zijn velden met een Run-knop** (de lessen over
+  JavaScript), met het bestand erbij: "Fout op regel 3 van script.js". Het
+  veld heeft meer bestanden, dus `Fout` heeft een `bestand`; is alleen het
+  bestand bekend (een accolade vergeten), dan staat er "Fout in script.js".
+  De regel is die in het bestand van de leerling, niet die in het document
+  van het voorbeeld, en de eerste fout sinds Run blijft staan. In een veld
+  dat meeloopt met het typen staat de fout alleen in de console: halve code
+  is daar telkens een fout. De uitleg staat op `/hulp` van web. Zie
+  `sites/informatica/web/CLAUDE.md`.
+
 In Chromium nagespeeld op de gebouwde python-site (een NameError, een
 vergeten haakje, delen door nul, een ValueError (toen nog zonder eigen
 uitleg) en een programma van 25

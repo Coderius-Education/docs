@@ -11,6 +11,12 @@ export interface Fout {
   soort: string | null;
   /** De regel in de code van de leerling, of null als die er niet bij staat. */
   regel: number | null;
+  /**
+   * Het bestand waar die regel in staat, voor een veld met meer bestanden
+   * (het oefenveld van web: index.html en script.js). Is alleen het bestand
+   * bekend, dan zegt de melding "Fout in script.js".
+   */
+  bestand?: string | null;
 }
 
 /**
@@ -55,13 +61,14 @@ export default function FoutMelding({
   const eigen = useRef<HTMLDivElement | null>(null);
   const tekst = fout?.tekst;
   const regel = fout?.regel;
+  const bestand = fout?.bestand;
   // Een nieuwe fout komt in beeld. Op een telefoon staat de uitvoer of het
   // spel onder de code en vult die het scherm: de melding stond dan erboven,
   // buiten beeld. Staat hij al in beeld, dan schuift er niets.
   // biome-ignore lint/correctness/useExhaustiveDependencies: bij een andere fout opnieuw; het effect leest alleen de ref
   useEffect(() => {
     if (tekst) eigen.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [tekst, regel]);
+  }, [tekst, regel, bestand]);
 
   if (!fout) return null;
   const vanSoort = fout.soort ? uitleg.soorten[fout.soort] : undefined;
@@ -78,7 +85,11 @@ export default function FoutMelding({
     >
       <p className={styles.kop}>
         <span aria-hidden="true">&#x26A0; </span>
-        {fout.regel ? `Fout op regel ${fout.regel}: ` : 'Er ging iets mis: '}
+        {fout.regel
+          ? `Fout op regel ${fout.regel}${fout.bestand ? ` van ${fout.bestand}` : ''}: `
+          : fout.bestand
+            ? `Fout in ${fout.bestand}: `
+            : 'Er ging iets mis: '}
         <code>{fout.tekst}</code>
       </p>
       <p className={styles.links}>

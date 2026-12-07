@@ -1,0 +1,320 @@
+---
+title: Er gaat iets mis
+description: Zo lees je een foutmelding van JavaScript en spoor je zelf een fout op, met de fouten die het vaakst voorkomen.
+---
+
+# Er gaat iets mis
+
+Je klikt op Run en er gebeurt niets, of er staat een rode melding boven je code. Dat hoort erbij: wie programmeert, maakt fouten. Hieronder staat eerst hoe je een melding leest en hoe je zelf een fout opspoort, en daarna de fouten die het vaakst voorkomen.
+
+{/* De meldingen op deze pagina draait src/data/hulp.test.ts na: van elk blok
+    met een melding moet de FOUT-helft van het blok eronder precies die
+    melding geven, en de GOED-helft moet zonder fout draaien. Onder Geen
+    melding draaien beide helften zonder fout. De koppen met een vast id zijn
+    de adressen waar de melding boven het oefenveld naar linkt
+    (src/data/foutuitleg.ts). */}
+
+---
+
+## Zo lees je een foutmelding \{#een-foutmelding-lezen}
+
+Loopt je JavaScript vast in een les, dan staat er een melding boven het oefenveld:
+
+```
+Fout op regel 3 van script.js: TypeError: Cannot set properties of null (setting 'textContent')
+```
+
+Die melding heeft drie delen.
+
+- **De plek:** `regel 3 van script.js`. Daar liep de code vast. De oorzaak staat op die regel, of een paar regels erboven.
+- **De soort:** `TypeError`. Aan de soort zie je waar je moet zoeken.
+- **De tekst:** wat de browser niet kon. Die is in het Engels; verderop staat wat de meldingen betekenen die je het vaakst ziet.
+
+| Soort | Wat de browser bedoelt | Waar je kijkt |
+|:---:|:---:|:---:|
+| `SyntaxError` | Ik kan je code niet lezen. | Haakjes, accolades, aanhalingstekens |
+| `ReferenceError` | Deze naam ken ik niet. | Spelling, aanhalingstekens rond tekst |
+| `TypeError` | Dit ding kan dat niet. | Heb je wel iets gevonden? `null` betekent: niets. |
+
+Dezelfde fout staat ook in het rood in de console, onder het voorbeeld. Daar begint hij met `JavaScript fout: Uncaught`. Staan er meer fouten in de console, begin dan bij de bovenste: die is vaak de oorzaak van de rest.
+
+---
+
+## Hoe los je zelf een fout op? \{#hoe-los-je-zelf-een-fout-op}
+
+:::tip[1. Lees de soort en de regel]
+De melding zegt in welk bestand en op welke regel de code vastliep. Ga naar die regel en lees hem teken voor teken. Klopt hij, kijk dan een paar regels hoger: een haakje of accolade die daar open ging, merkt de browser pas later.
+:::
+
+:::tip[2. Kijk wat er in je variabelen staat]
+Zet een `console.log()` vlak voor de regel waar het misgaat. In de console zie je dan wat er op dat moment in je variabele staat.
+
+```js
+const titel = document.getElementById('titel');
+console.log(titel);
+titel.textContent = 'Hoi';
+```
+
+Staat er `null`, dan heeft `getElementById` niets gevonden.
+:::
+
+:::tip[3. Leg je code uit aan iemand anders]
+Lees je code regel voor regel hardop voor en vertel wat elke regel zou moeten doen, aan een klasgenoot of desnoods aan een badeendje. Vaak hoor je zelf al waar het niet klopt.
+:::
+
+:::tip[4. Maak het probleem klein]
+Haal regels weg tot de fout verdwijnt, of zet `//` voor een regel om hem uit te zetten. De regel die je als laatste weghaalde, is de plek waar je moet zijn.
+:::
+
+---
+
+## Foutmeldingen \{#foutmeldingen}
+
+De voorbeelden gaan uit van deze pagina:
+
+```html
+<h1 id="titel">Welkom</h1>
+<p id="bericht">Nog niet geklikt.</p>
+<button id="knop">Klik mij</button>
+```
+
+### SyntaxError \{#syntaxerror}
+
+:::danger[SyntaxError]
+De browser kan je code niet lezen: er ontbreekt een teken, of er staat er een te veel. Bij een `SyntaxError` draait er niets van het script, ook de regels die wel kloppen niet. Een knop die een functie uit dat script aanroept, geeft daarna een `ReferenceError`.
+
+Een haakje dat open ging, gaat niet meer dicht:
+
+```
+SyntaxError: missing ) after argument list
+```
+
+```js
+// FOUT
+console.log('Hallo';
+
+// GOED
+console.log('Hallo');
+```
+
+Een aanhalingsteken ontbreekt, dus de tekst houdt niet op:
+
+```
+SyntaxError: Invalid or unexpected token
+```
+
+```js
+// FOUT
+const naam = 'Sam;
+
+// GOED
+const naam = 'Sam';
+```
+
+Een accolade ontbreekt. Het bestand is afgelopen terwijl de functie nog open staat, en de melding noemt daarom geen regel. Tel je accolades: bij elke `{` hoort een `}`.
+
+```
+SyntaxError: Unexpected end of input
+```
+
+```js
+// FOUT
+function zegHoi() {
+  console.log('Hoi');
+
+// GOED
+function zegHoi() {
+  console.log('Hoi');
+}
+```
+
+Twee woorden staan los naast elkaar. Er ontbreekt een punt, een komma of een `=`:
+
+```
+SyntaxError: Unexpected identifier 'textContent'
+```
+
+```js
+// FOUT
+const titel = document.getElementById('titel');
+titel textContent = 'Hoi';
+
+// GOED
+const titel = document.getElementById('titel');
+titel.textContent = 'Hoi';
+```
+:::
+
+### ReferenceError \{#referenceerror}
+
+:::danger[ReferenceError]
+Je gebruikt een naam die de browser niet kent. Meestal is het een tikfout, of ontbreken de aanhalingstekens rond een tekst.
+
+Tekst zonder aanhalingstekens leest de browser als de naam van een variabele:
+
+```
+ReferenceError: Hallo is not defined
+```
+
+```js
+// FOUT
+const bericht = document.getElementById('bericht');
+bericht.textContent = Hallo;
+
+// GOED
+const bericht = document.getElementById('bericht');
+bericht.textContent = 'Hallo';
+```
+
+De functie heet anders dan de naam waarmee je hem aanroept. Let ook op hoofdletters: `zegHoi` en `zeghoi` zijn twee verschillende namen.
+
+```
+ReferenceError: zegHoi is not defined
+```
+
+```js
+// FOUT
+function zegHallo() {
+  console.log('Hallo');
+}
+zegHoi();
+
+// GOED
+function zegHallo() {
+  console.log('Hallo');
+}
+zegHallo();
+```
+
+Je gebruikt een variabele op een regel boven de regel waar je hem maakt:
+
+```
+ReferenceError: Cannot access 'score' before initialization
+```
+
+```js
+// FOUT
+console.log(score);
+let score = 0;
+
+// GOED
+let score = 0;
+console.log(score);
+```
+:::
+
+### TypeError \{#typeerror}
+
+:::danger[TypeError]
+De naam bestaat, maar wat erin zit kan niet wat je vraagt. Meestal zit er `null` in: niets.
+
+`getElementById` vond geen element met dat id en gaf `null` terug. Van niets kun je de tekst niet veranderen. Het id in je JavaScript moet precies zo gespeld zijn als in je HTML, met dezelfde hoofdletters en zonder `#`. Begint de tekst met `Cannot read properties of null`, dan is de oorzaak dezelfde.
+
+```
+TypeError: Cannot set properties of null (setting 'textContent')
+```
+
+```js
+// FOUT
+const titel = document.getElementById('Titel');
+titel.textContent = 'Hoi';
+
+// GOED
+const titel = document.getElementById('titel');
+titel.textContent = 'Hoi';
+```
+
+Je roept iets aan dat geen functie is. Vaak is de naam net verkeerd gespeld: de functie heet `getElementById`, met een kleine `d` aan het eind.
+
+```
+TypeError: document.getElementByID is not a function
+```
+
+```js
+// FOUT
+const titel = document.getElementByID('titel');
+
+// GOED
+const titel = document.getElementById('titel');
+```
+
+Je geeft een `const` een nieuwe waarde. Een waarde die verandert, maak je met `let`.
+
+```
+TypeError: Assignment to constant variable.
+```
+
+```js
+// FOUT
+const score = 0;
+score = score + 1;
+
+// GOED
+let score = 0;
+score = score + 1;
+```
+:::
+
+---
+
+## Geen melding, en toch werkt het niet \{#geen-melding}
+
+Een lege console betekent niet dat je code klopt. Deze fouten geven geen melding.
+
+### Je klikte niet op Run
+
+Je veranderde je code, maar het voorbeeld toont nog de vorige versie. In een les over JavaScript draait je code pas na een klik op **Run**.
+
+### Een hoofdletter verkeerd
+
+:::warning[Een hoofdletter verkeerd]
+JavaScript maakt zonder te klagen een nieuwe eigenschap `textcontent` aan, die niemand gebruikt. De tekst op de pagina verandert niet. De eigenschap heet `textContent`, met een hoofdletter C.
+
+```js
+// FOUT: er verandert niets, zonder melding
+const titel = document.getElementById('titel');
+titel.textcontent = 'Hoi';
+
+// GOED
+const titel = document.getElementById('titel');
+titel.textContent = 'Hoi';
+```
+:::
+
+### De functie wordt niet aangeroepen
+
+:::warning[De functie wordt niet aangeroepen]
+Een functie doet pas iets als je hem aanroept: zijn naam met `()` erachter. Zonder haakjes noem je alleen zijn naam.
+
+```js
+// FOUT: er gebeurt niets, zonder melding
+function zegHoi() {
+  console.log('Hoi');
+}
+zegHoi;
+
+// GOED
+function zegHoi() {
+  console.log('Hoi');
+}
+zegHoi();
+```
+:::
+
+### Vergelijken in plaats van een waarde geven
+
+:::warning[Vergelijken in plaats van een waarde geven]
+Met één `=` geef je een waarde. Met `==` of `===` vergelijk je twee waarden, en met de uitkomst gebeurt hier niets.
+
+```js
+// FOUT: er verandert niets, zonder melding
+const bericht = document.getElementById('bericht');
+bericht.textContent === 'Geklikt';
+
+// GOED
+const bericht = document.getElementById('bericht');
+bericht.textContent = 'Geklikt';
+```
+:::
+
+Staat jouw fout er niet bij? In de lessen staat bij **Er gaat iets mis** welke fouten bij dat onderwerp horen, en de [cheatsheet](site:web/cheatsheet) zet alle code op een rij.
