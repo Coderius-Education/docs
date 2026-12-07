@@ -1199,6 +1199,6 @@ docker compose pull
 docker compose up -d
 ```
 
-Zonder `--pull` bouwt Docker op het Python-image dat al op de server staat. Ruim daarna op met `docker image prune`. Zie [Online zetten: bijwerken en opruimen](site:fullstack/docs/online/server/bijwerken).
+Zonder `--pull` bouwt Docker op het Python-image dat al op de server staat. Ruim daarna op met `docker image prune` en `docker builder prune`. Zie [Online zetten: bijwerken en opruimen](site:fullstack/docs/online/server/bijwerken).
 
 </details>

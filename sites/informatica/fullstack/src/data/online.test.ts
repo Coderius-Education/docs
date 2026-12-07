@@ -902,3 +902,28 @@ describe('naslag en diagram van Online zetten', () => {
     expect(andere).toEqual([]);
   });
 });
+
+describe('opruimen met de containerd-opslag van Docker 29 (december 2026)', () => {
+  // Nagespeeld met Docker 29.9 en de containerd-opslag (de standaard bij een
+  // verse installatie): na `docker compose up -d --build` bleef er geen image
+  // zonder naam staan, en ruimde `docker image prune` 0B op; de ruimte stond
+  // bij Build Cache, en `docker builder prune` maakte die vrij. Een tag die
+  // verschuift (een `pull` van Traefik) laat wel een image zonder naam achter.
+  // Les 39 beloofde eerst dat `image prune` na elke build iets opruimde.
+  it('les 39 ruimt images en build cache op, en belooft geen getal boven nul', () => {
+    const tekst = lees('online/server/bijwerken');
+    const bash = blokken('online/server/bijwerken', 'bash').join('\n');
+    expect(bash).toContain('docker image prune');
+    expect(bash).toContain('docker builder prune');
+    expect(tekst).toMatch(/Build Cache/);
+    expect(tekst).not.toMatch(/Bij elke `--build` en elke `pull` blijft het vorige image staan/);
+    expect(tekst).toMatch(/<Gelukt>[\s\S]*`0B`[\s\S]*<\/Gelukt>/);
+  });
+
+  it('wie de schijf vol heeft, ruimt overal ook de build cache op', () => {
+    for (const id of ['online/server/bijwerken', 'online/server/nieuwe-versie']) {
+      const tekst = lees(id);
+      if (tekst.includes('image prune')) expect(tekst, id).toContain('builder prune');
+    }
+  });
+});

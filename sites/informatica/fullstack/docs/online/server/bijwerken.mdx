@@ -28,7 +28,7 @@ Je blijft wel op Python 3.13 en op Traefik 3. Een nieuwe hoofdversie kies je zel
 
 ## Oude images opruimen
 
-Bij elke `--build` en elke `pull` blijft het vorige image staan, zonder naam. Na een paar maanden staan er tientallen, van elk honderden megabytes. Kijk hoeveel ruimte Docker gebruikt:
+Bij elke `pull` blijft het vorige image van Traefik staan, zonder naam. Bij elke `--build` blijven de tussenstappen van je vorige build staan, de *build cache*. Na een paar maanden is dat samen gigabytes. Kijk hoeveel ruimte Docker gebruikt:
 
 ```bash
 docker system df
@@ -36,7 +36,7 @@ docker system df
 
 ### Opruimen
 
-Bij `Images` staat onder `RECLAIMABLE` wat er weg kan. Gooi de images zonder naam weg:
+Bij `Images` en bij `Build Cache` staat onder `RECLAIMABLE` wat er weg kan. Gooi eerst de images zonder naam weg:
 
 ```bash
 docker image prune
@@ -47,11 +47,17 @@ WARNING! This will remove all dangling images.
 Are you sure you want to continue? [y/N]
 ```
 
-Typ `y`. *Dangling* betekent: een image zonder naam, waar geen container meer van draait. Je site en Traefik blijven staan.
+Typ `y`. *Dangling* betekent: een image zonder naam, waar geen container meer van draait. Ruim daarna de oude build cache op, en typ weer `y`:
+
+```bash
+docker builder prune
+```
+
+Je site, Traefik en de cache van je huidige image blijven staan.
 
 <Gelukt>
 
-Na het bijwerken staat je site bij `docker compose ps` op `(healthy)` en Traefik op `Up`, en `docker image prune` eindigt met `Total reclaimed space:` en een getal.
+Na het bijwerken staat je site bij `docker compose ps` op `(healthy)` en Traefik op `Up`. `docker image prune` en `docker builder prune` eindigen allebei met een regel `Total` en een getal; `0B` betekent dat er niets weg kon.
 
 </Gelukt>
 
@@ -70,9 +76,9 @@ Na het bijwerken staat je site bij `docker compose ps` op `(healthy)` en Traefik
 
 ### no space left on device
 
-**Oorzaak:** de schijf van je server is vol, meestal door oude images.
+**Oorzaak:** de schijf van je server is vol, meestal door oude images en build cache.
 
-**Oplossing:** kijk met `docker system df` waar de ruimte zit, en ruim op met `docker image prune`. Typ nooit `docker volume prune` of `docker system prune --volumes` op een server: die gooien ook volumes weg waar op dat moment geen container aan hangt.
+**Oplossing:** kijk met `docker system df` waar de ruimte zit, en ruim op met `docker image prune` en `docker builder prune`. Typ nooit `docker volume prune` of `docker system prune --volumes` op een server: die gooien ook volumes weg waar op dat moment geen container aan hangt.
 
 ### De site start niet meer na het bijwerken
 
