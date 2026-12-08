@@ -464,9 +464,13 @@ export default function ProjectEditorImpl({
 
   // ---- uitvoeren ----
 
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   const handleRun = useCallback(() => {
     const current = projectRef.current;
     if (!current) return;
+    // De sneltoets tijdens een run die zich niet opnieuw laat starten.
+    if (sessionRef.current.running && sessionRef.current.runner?.eenRunTegelijk) return;
     session.clear();
     setGedraaid(current.files);
     void session.run(current.files, current.entry);

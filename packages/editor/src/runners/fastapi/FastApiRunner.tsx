@@ -17,9 +17,10 @@ import {
   EXTRA_MAP,
   INSTALLEER,
   INSTALLEER_EXTRA,
+  OPRUIMEN,
   PAKKETTEN,
-  START,
   STOP,
+  startCode,
   verzoekCode,
 } from './server';
 import {
@@ -96,22 +97,29 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
     return taak;
   };
 
-  /** Uitvoer van Python naar de console van de editor, zolang `werk` loopt. */
-  const metUitvoer = async <T,>(doel: Lopend, werk: () => Promise<T>): Promise<T> => {
+  /**
+   * Uitvoer van Python naar de console van de editor. Die blijft staan zolang
+   * de app draait, niet alleen tijdens een verzoek: wat een taak van de app
+   * tussen twee verzoeken print (asyncio.create_task, een BackgroundTask),
+   * raakte anders zoek of stond onder het volgende verzoek.
+   */
+  const zetUitvoer = (doel: Lopend) => {
     pyodide.setStdout({ batched: (t: string) => doel.emit({ kind: 'stdout', text: `${t}\n` }) });
     pyodide.setStderr({ batched: (t: string) => doel.emit({ kind: 'stderr', text: `${t}\n` }) });
-    try {
-      return await werk();
-    } finally {
-      pyodide.setStdout();
-      pyodide.setStderr();
-    }
+  };
+  const metUitvoer = <T,>(doel: Lopend, werk: () => Promise<T>): Promise<T> => {
+    zetUitvoer(doel);
+    return werk();
   };
 
-  const stuur = (verzoek: Verzoek): Promise<Antwoord | null> =>
-    naElkaar(async () => {
+  const stuur = (verzoek: Verzoek): Promise<Antwoord | null> => {
+    // De app van nu. Een verzoek dat achter een run in de rij staat, was voor
+    // de vorige app bedoeld: een POST kwam anders bij de nieuwe app uit,
+    // terwijl het paneel zijn antwoord weggooide.
+    const voor = lopend;
+    return naElkaar(async () => {
       const doel = lopend;
-      if (!pyodide || !doel) return null;
+      if (!pyodide || !doel || doel !== voor) return null;
       try {
         const ruw = await metUitvoer(doel, () =>
           pyodide.runPythonAsync(verzoekCode(JSON.stringify(verzoek))),
@@ -137,6 +145,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         return null;
       }
     });
+  };
 
   /** Stopt de app die draait, en geeft de echte __main__ terug. */
   const stopApp = async (doel: Lopend | null): Promise<void> => {
@@ -150,8 +159,15 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         doel.emit({ kind: 'stderr', text: `Bij het stoppen: ${foutTekst(fout, doel.entry)}` });
       }
     } finally {
+      pyodide.setStdout();
+      pyodide.setStderr();
       if (ruimte) sluitVerseMain(pyodide, ruimte);
       ruimte = null;
+      try {
+        pyodide.runPython(OPRUIMEN);
+      } catch {
+        // Opruimen is een gunst, geen voorwaarde voor de volgende run.
+      }
     }
   };
 
@@ -173,6 +189,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
     label: 'Python met FastAPI',
     previewLabel: 'API',
     previewAandeel: 2,
+    eenRunTegelijk: true,
     languages: {
       py: 'python',
       html: 'html',
@@ -222,6 +239,9 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
     run(ctx: RunContext) {
       return naElkaar(async () => {
         if (!klaar) throw new Error('Runner is niet geïnitialiseerd');
+        // Afgebroken voordat hij aan de beurt was: de leerling opende een
+        // ander project, of een nieuwere run staat al achter deze in de rij.
+        if (ctx.signal?.aborted) return;
         const doel: Lopend = { emit: ctx.emit, setData: ctx.setData, entry: ctx.entry };
         lopend = doel;
         const zet = (stand: Omit<Stand, 'versie'>) => {
@@ -261,7 +281,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
 
           const gestart = JSON.parse(
             (await metUitvoer(doel, () =>
-              pyodide.runPythonAsync(START, { globals: namespace }),
+              pyodide.runPythonAsync(startCode(ctx.entry), { globals: namespace }),
             )) as string,
           ) as {
             fout?: string;
@@ -269,6 +289,8 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             naam?: string;
             schema?: unknown;
             websockets?: string[];
+            ruim?: Record<string, string[]>;
+            fout_schema?: string;
           };
 
           if (gestart.fout === 'geen-app') {
@@ -288,7 +310,17 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             return;
           }
 
-          const endpoints = endpointsUit(gestart.schema);
+          const endpoints = endpointsUit(gestart.schema, gestart.ruim);
+          // De lijst met endpoints komt uit het schema van de app. Lukt dat
+          // schema niet (een model met een eigen klasse als veld), dan draait
+          // de app wel: zonder deze melding zei de editor "nog geen
+          // endpoints" over een app die gewoon antwoordt.
+          if (gestart.fout_schema) {
+            ctx.emit({
+              kind: 'stderr',
+              text: `De lijst met endpoints kon niet gemaakt worden: ${gestart.fout_schema}\n`,
+            });
+          }
           if (gestart.websockets?.length) {
             ctx.emit({
               kind: 'system',
@@ -298,11 +330,18 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           ctx.emit({
             kind: 'system',
             text:
-              endpoints.length > 0
+              endpoints.length > 0 || gestart.fout_schema
                 ? 'Je app draait. Stuur een verzoek in het paneel API.\n'
                 : 'Je app draait, maar heeft nog geen endpoints.\n',
           });
-          zet({ api: { naam: gestart.naam ?? 'app', endpoints }, melding: null });
+          zet({
+            api: {
+              naam: gestart.naam ?? 'app',
+              endpoints,
+              ...(gestart.fout_schema ? { zonderSchema: true } : {}),
+            },
+            melding: null,
+          });
           draait = true;
         } finally {
           // Zonder app heeft niemand de globals meer nodig.

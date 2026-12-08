@@ -83,6 +83,11 @@ export interface Runner {
   // evenveel. In het paneel API van FastAPI werkt de leerling, en de console
   // toont alleen een regel per verzoek.
   readonly previewAandeel?: number;
+  // Een run die loopt, laat zich niet opnieuw starten: Ctrl+Enter doet dan
+  // niets, zoals de knop Uitvoeren. Bij FastAPI liepen twee runs anders na
+  // elkaar, met de uitvoer van main.py twee keer. Play start met Ctrl+Enter
+  // juist opnieuw.
+  readonly eenRunTegelijk?: boolean;
   ControlsComponent?: React.ComponentType<RunnerHostProps>;
   // Optionele invoerregel onder de console (bijv. REPL-commando's typen).
   InputComponent?: React.ComponentType<RunnerHostProps>;

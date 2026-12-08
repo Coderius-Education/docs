@@ -79,6 +79,11 @@ export interface Api {
   /** De naam van de variabele met de app (meestal app). */
   naam: string;
   endpoints: Endpoint[];
+  /**
+   * De app draait, maar zijn schema lukte niet: de lijst met endpoints is
+   * dan leeg zonder dat de app er geen heeft.
+   */
+  zonderSchema?: boolean;
 }
 
 type Schema = Record<string, unknown>;

@@ -108,6 +108,25 @@ describe('bouwPagina', () => {
     expect(dom.querySelector('link[href="/static/stijl.css"]')).toBeNull();
   });
 
+  it('een stylesheet voor de printer blijft voor de printer', () => {
+    // <link media="print"> werd een <style> zonder media, en gold op het scherm.
+    const html = '<link rel="stylesheet" href="/static/stijl.css" media="print"><p>x</p>';
+    const uit = new DOMParser().parseFromString(bouwPagina(html, '/', bronnen, 'tok'), 'text/html');
+    expect(uit.querySelector('style')?.getAttribute('media')).toBe('print');
+  });
+
+  it('geeft de pagina de cookies die een script mag zien, veilig in het script', () => {
+    const uit = bouwPagina('<p>x</p>', '/', {}, 'tok', 'naam=Sam; x=</script><b>');
+    expect(uit).toContain('var koekjes = "naam=Sam; x=\\u003c/script>\\u003cb>";');
+    // Het script van de editor is nog één script.
+    expect(uit.match(/<script>/g)?.length).toBe(1);
+  });
+
+  it('een cookie die de pagina zet, is een bericht aan de editor', () => {
+    const data = { source: BRON, token: 'tok', type: 'cookie', tekst: 'thema=donker' };
+    expect(leesBericht(data, 'tok')).toEqual(data);
+  });
+
   it('laat staan wat van buiten komt', () => {
     expect(dom.querySelector('link[href="https://cdn.example.com/extern.css"]')).not.toBeNull();
     expect(dom.querySelector('script[src="https://unpkg.com/htmx.org"]')).not.toBeNull();

@@ -558,6 +558,50 @@ describe('het paneel API', () => {
     });
   });
 
+  it('een cookie die de app zet, gaat bij het volgende verzoek mee', async () => {
+    // Inloggen uit de cursus: POST /inloggen zet een cookie en stuurt door
+    // naar /, en / leest de cookie. De cookie kwam nooit terug bij de app:
+    // na het inloggen stond er "niet ingelogd".
+    const verzoeken: Verzoek[] = [];
+    const stuur = vi.fn(async (v: Verzoek) => {
+      verzoeken.push(v);
+      if (v.methode === 'POST') {
+        return {
+          status: 303,
+          headers: [
+            ['location', '/'],
+            ['set-cookie', 'naam=Sam; Max-Age=2592000; Path=/'],
+          ] as [string, string][],
+          ms: 1,
+          bytes: 0,
+          tekst: '',
+        };
+      }
+      return json(200, {
+        ingelogd: v.headers?.some(([n, w]) => n === 'cookie' && w === 'naam=Sam') ?? false,
+      });
+    });
+    const inloggen: Api = {
+      naam: 'app',
+      endpoints: [API.endpoints[0], { ...API.endpoints[3], pad: '/inloggen', body: 'naam=Sam' }],
+    };
+    render(<Paneel stand={stand(1, inloggen)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText(/"ingelogd": false/)).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/inloggen/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(screen.getByText('303 See Other')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Ga erheen' }));
+    await waitFor(() => expect(screen.getByText(/"ingelogd": true/)).toBeTruthy());
+    expect(verzoeken.at(-1)?.headers).toEqual([['cookie', 'naam=Sam']]);
+  });
+
+  it('een schema dat niet lukte, is geen app zonder endpoints', () => {
+    const zonder: Api = { naam: 'app', endpoints: [], zonderSchema: true };
+    render(<Paneel stand={stand(1, zonder)} stuur={vi.fn()} meld={vi.fn()} />);
+    expect(screen.getByText(/de lijst met endpoints kon niet gemaakt worden/)).toBeTruthy();
+    expect(screen.queryByText(/heeft nog geen endpoints/)).toBeNull();
+  });
+
   it('een schermlezer hoort de status, niet de hele body', async () => {
     const { stuur } = app({ 'GET /': json(200, { bericht: 'Hallo' }) });
     render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);

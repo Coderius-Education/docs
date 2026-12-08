@@ -454,4 +454,255 @@ async def home():
     expect(stand.api?.endpoints).toHaveLength(1);
     expect(tekst()).toContain('[system] WebSockets werken niet in de online editor: /ws');
   });
+
+  // ---- de tweede review ----
+
+  const GRENS = 'import sys\nsys.modules["_coderius_fastapi"].TIJDGRENS = 0.4\n';
+  const GEWOON = 'import sys\nsys.modules["_coderius_fastapi"].TIJDGRENS = 10\n';
+  const OK =
+    'from fastapi import FastAPI\napp = FastAPI()\n\n@app.get("/ok")\ndef ok():\n    return "ok"\n';
+
+  it('een startup die niet eindigt, houdt Uitvoeren niet voorgoed vast', async () => {
+    // Een while True vóór de yield (de leerling wilde een achtergrondtaak):
+    // de run kwam nooit terug, en elke volgende run wachtte erachter, ook met
+    // verbeterde code. Alleen herladen hielp.
+    const stand = await voerUit({
+      'main.py': `${GRENS}import asyncio
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+
+@asynccontextmanager
+async def lifespan(app):
+    while True:
+        await asyncio.sleep(0.05)
+    yield
+
+app = FastAPI(lifespan=lifespan)
+`,
+    });
+    expect(stand.api).toBeNull();
+    expect(tekst()).toMatch(/Het opstarten van je app .* was na 0\.4 seconden niet klaar/);
+    // De volgende run, met goede code, start gewoon.
+    expect((await voerUit({ 'main.py': GEWOON + OK })).api).not.toBeNull();
+    expect((await runner.stuur({ methode: 'GET', pad: '/ok' }))?.status).toBe(200);
+  }, 20_000);
+
+  it('een stream uit een gewone generator valt ook onder de tijdgrens', async () => {
+    // De vorm uit de documentatie van FastAPI: def, met time.sleep. Zonder
+    // threads kwam de lus daar nooit meer aan de beurt en ging de grens niet af.
+    await voerUit({
+      'main.py': `${GRENS}import time
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+app = FastAPI()
+
+@app.get("/stroom")
+def stroom():
+    def tikken():
+        while True:
+            yield "tik\\n"
+            time.sleep(0.02)
+    return StreamingResponse(tikken(), media_type="text/plain")
+`,
+    });
+    const stroom = await runner.stuur({ methode: 'GET', pad: '/stroom' });
+    expect(stroom).toMatchObject({ status: 200, afgebroken: 0.4 });
+    expect(stroom?.tekst).toMatch(/^(tik\n){2,}/);
+    await voerUit({ 'main.py': GEWOON + OK });
+  }, 20_000);
+
+  it('een endpoint dat zijn annulering inslikt, houdt de rest niet tegen', async () => {
+    await voerUit({
+      'main.py': `${GRENS}import asyncio
+from fastapi import FastAPI
+app = FastAPI()
+
+@app.get("/wacht")
+async def wacht():
+    while True:
+        try:
+            await asyncio.sleep(0.05)
+        except BaseException:
+            pass
+
+@app.get("/ok")
+def ok():
+    return "ok"
+`,
+    });
+    expect(await runner.stuur({ methode: 'GET', pad: '/wacht' })).toMatchObject({ status: 504 });
+    expect((await runner.stuur({ methode: 'GET', pad: '/ok' }))?.status).toBe(200);
+    // En Uitvoeren komt terug.
+    expect((await voerUit({ 'main.py': GEWOON + OK })).api).not.toBeNull();
+  }, 20_000);
+
+  it('een achtergrondtaak loopt na het antwoord, en zijn uitvoer en fout komen aan', async () => {
+    // Het antwoord wachtte op de taak, en een taak die langer liep dan de
+    // grens werd afgebroken terwijl het antwoord er al was.
+    await voerUit({
+      'main.py': `import asyncio
+from fastapi import BackgroundTasks, FastAPI
+app = FastAPI()
+klaar = []
+
+async def later(naam: str):
+    await asyncio.sleep(0.3)
+    klaar.append(naam)
+    print("verstuurd aan", naam)
+
+async def kapot():
+    await asyncio.sleep(0.05)
+    1 / 0
+
+@app.post("/mail")
+async def mail(taken: BackgroundTasks):
+    taken.add_task(later, "Sam")
+    return {"ok": True}
+
+@app.post("/stuk")
+async def stuk(taken: BackgroundTasks):
+    taken.add_task(kapot)
+    return {"ok": True}
+
+@app.get("/klaar")
+def lijst():
+    return klaar
+`,
+    });
+    const begin = Date.now();
+    const mail = await runner.stuur({ methode: 'POST', pad: '/mail' });
+    expect(mail).toMatchObject({ status: 200, tekst: '{"ok":true}' });
+    expect(mail?.afgebroken).toBeUndefined();
+    expect(Date.now() - begin).toBeLessThan(250);
+    expect((await runner.stuur({ methode: 'GET', pad: '/klaar' }))?.tekst).toBe('[]');
+    await new Promise((los) => setTimeout(los, 450));
+    expect((await runner.stuur({ methode: 'GET', pad: '/klaar' }))?.tekst).toBe('["Sam"]');
+    // De print van de taak kwam tussen twee verzoeken: die staat er ook.
+    expect(tekst()).toContain('[stdout] verstuurd aan Sam\n');
+
+    expect((await runner.stuur({ methode: 'POST', pad: '/stuk' }))?.status).toBe(200);
+    await new Promise((los) => setTimeout(los, 200));
+    expect(tekst()).toMatch(/\[stderr\] Fout in een achtergrondtaak op regel 13 van main\.py\n/);
+    expect(tekst()).toContain('ZeroDivisionError');
+  }, 20_000);
+
+  it('een database die bovenaan main.py open staat, houdt na Uitvoeren geen slot', async () => {
+    // db = SqliteDict(...) zonder autocommit en een endpoint zonder commit:
+    // de oude verbinding leefde door tot de garbage collector langskwam, en
+    // het eerste verzoek na Uitvoeren wachtte vijf seconden op "database is
+    // locked".
+    const APP = `from fastapi import FastAPI
+from sqlitedict import SqliteDict
+app = FastAPI()
+db = SqliteDict("slot.sqlite")
+
+@app.post("/zet")
+def zet():
+    db["n"] = db.get("n", 0) + 1
+    return {"n": db["n"]}
+`;
+    await voerUit({ 'main.py': APP });
+    expect((await runner.stuur({ methode: 'POST', pad: '/zet' }))?.status).toBe(200);
+    await voerUit({ 'main.py': APP });
+    const begin = Date.now();
+    const weer = await runner.stuur({ methode: 'POST', pad: '/zet' });
+    expect(weer).toMatchObject({ status: 200 });
+    expect(Date.now() - begin).toBeLessThan(2000);
+  }, 30_000);
+
+  it('kiest de app zoals fastapi dev: app, dan api, dan de eerste', async () => {
+    const stand = await voerUit({
+      'main.py':
+        'from fastapi import FastAPI\nadmin = FastAPI()\napi = FastAPI()\napi.mount("/admin", admin)\n\n@api.get("/")\ndef home():\n    return 1\n\n@admin.get("/geheim")\ndef geheim():\n    return 2\n',
+    });
+    expect(stand.api?.naam).toBe('api');
+    expect((await runner.stuur({ methode: 'GET', pad: '/' }))?.status).toBe(200);
+    expect((await runner.stuur({ methode: 'GET', pad: '/admin/geheim' }))?.status).toBe(200);
+  });
+
+  it('een verzoek heeft de headers die elke browser meestuurt', async () => {
+    await voerUit({
+      'main.py':
+        'from fastapi import FastAPI, Header, Request\napp = FastAPI()\n\n@app.get("/wie")\ndef wie(request: Request, user_agent: str = Header()):\n    return [request.headers["accept"], user_agent]\n',
+    });
+    const wie = await runner.stuur({ methode: 'GET', pad: '/wie' });
+    expect(wie?.status).toBe(200);
+    expect(JSON.parse(wie?.tekst ?? '[]')[0]).toBe('*/*');
+    // Wat de pagina zelf meegeeft, gaat voor.
+    const eigen = await runner.stuur({
+      methode: 'GET',
+      pad: '/wie',
+      headers: [['Accept', 'application/json']],
+    });
+    expect(JSON.parse(eigen?.tekst ?? '[]')[0]).toBe('application/json');
+  });
+
+  it('een antwoord zonder content-type dat tekst is, komt als tekst', async () => {
+    await voerUit({
+      'main.py':
+        'from fastapi import FastAPI, Response\napp = FastAPI()\n\n@app.get("/kaal")\ndef kaal():\n    return Response("hoi")\n\n@app.get("/bytes")\ndef ruw():\n    return Response(bytes([255, 254, 0]))\n',
+    });
+    expect((await runner.stuur({ methode: 'GET', pad: '/kaal' }))?.tekst).toBe('hoi');
+    const ruw = await runner.stuur({ methode: 'GET', pad: '/bytes' });
+    expect(ruw?.tekst).toBeUndefined();
+    expect(ruw?.base64).toBe('//4A');
+  });
+
+  it('weet welk vak in het pad schuine strepen slikt', async () => {
+    const stand = await voerUit({
+      'main.py':
+        'from fastapi import FastAPI\napp = FastAPI()\n\n@app.get("/bestanden/{pad:path}")\ndef bestand(pad: str):\n    return pad\n\n@app.get("/boeken/{nummer}")\ndef boek(nummer: int):\n    return nummer\n',
+    });
+    const [bestanden, boeken] = stand.api?.endpoints ?? [];
+    expect(bestanden).toMatchObject({ pad: '/bestanden/{pad}', ruim: ['pad'] });
+    expect(boeken.ruim).toBeUndefined();
+    expect((await runner.stuur({ methode: 'GET', pad: '/bestanden/a/b.txt' }))?.tekst).toBe(
+      '"a/b.txt"',
+    );
+  });
+
+  it('een schema dat niet lukt, is geen app zonder endpoints', async () => {
+    // In het echt: een model waar pydantic geen schema van kan maken. Hier
+    // valt het schema zelf om, zodat de test niet aan een versie van pydantic
+    // hangt.
+    const stand = await voerUit({
+      'main.py':
+        'from fastapi import FastAPI\napp = FastAPI()\n\n@app.get("/")\ndef home():\n    return "hoi"\n\ndef kapot():\n    raise RuntimeError("schema stuk")\n\napp.openapi = kapot\n',
+    });
+    expect(stand.api).toMatchObject({ zonderSchema: true, endpoints: [] });
+    expect(tekst()).toContain('[stderr] De lijst met endpoints kon niet gemaakt worden: ');
+    expect(tekst()).not.toContain('nog geen endpoints');
+    expect((await runner.stuur({ methode: 'GET', pad: '/' }))?.status).toBe(200);
+  });
+
+  it('een verzoek dat achter een run in de rij staat, gaat niet naar de nieuwe app', async () => {
+    // Verstuur terwijl Uitvoeren loopt: de POST kwam bij de nieuwe app uit
+    // (zijn teller stond op 1), terwijl het paneel het antwoord weggooide.
+    const APP =
+      'from fastapi import FastAPI\napp = FastAPI()\nn = 0\n\n@app.post("/tel")\ndef tel():\n    global n\n    n += 1\n    return n\n\n@app.get("/n")\ndef stand():\n    return n\n';
+    await voerUit({ 'main.py': APP });
+    const run = voerUit({ 'main.py': APP });
+    const tussendoor = runner.stuur({ methode: 'POST', pad: '/tel' });
+    await run;
+    expect(await tussendoor).toBeNull();
+    expect((await runner.stuur({ methode: 'GET', pad: '/n' }))?.tekst).toBe('0');
+  });
+
+  it('sys.exit() in de startup is een fout van de start, geen losse fout', async () => {
+    const los: unknown[] = [];
+    const vang = (reden: unknown) => los.push(reden);
+    process.on('unhandledRejection', vang);
+    try {
+      const stand = await voerUit({
+        'main.py':
+          'import sys\nfrom fastapi import FastAPI\napp = FastAPI()\n\n@app.on_event("startup")\nasync def begin():\n    sys.exit()\n',
+      });
+      expect(stand.api).toBeNull();
+      expect(tekst()).toContain('SystemExit');
+      await new Promise((r) => setTimeout(r, 50));
+      expect(los).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', vang);
+    }
+  });
 });

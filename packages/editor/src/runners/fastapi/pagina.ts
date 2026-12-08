@@ -88,11 +88,29 @@ function metCssBronnen(
 
 // Het script in de pagina. Het staat vóór alles van de leerling, zodat ook
 // een fetch in zijn eerste script al bij de app uitkomt.
-function tussenpersoon(token: string): string {
+function tussenpersoon(token: string, cookies: string): string {
   return `<script>
 (function(){
   var S = ${JSON.stringify(BRON)}, T = ${JSON.stringify(token)};
   var stuur = function(b) { b.source = S; b.token = T; window.parent.postMessage(b, '*'); };
+  // document.cookie gooit in een zandbak een SecurityError. Hier leest een
+  // script de cookies van de app (zonder HttpOnly), en wat het zet, gaat naar
+  // de editor, die het bij het volgende verzoek meestuurt.
+  var koekjes = ${JSON.stringify(cookies).replace(/</g, '\\u003c')};
+  try {
+    Object.defineProperty(document, 'cookie', {
+      configurable: true,
+      get: function() { return koekjes; },
+      set: function(tekst) {
+        tekst = String(tekst);
+        var paar = tekst.split(';')[0], naam = paar.split('=')[0].trim();
+        var rest = koekjes.split('; ').filter(function(k) { return k && k.split('=')[0] !== naam; });
+        if (!/max-age\\s*=\\s*(0|-)|expires\\s*=\\s*thu, 01 jan 1970/i.test(tekst)) rest.push(paar.trim());
+        koekjes = rest.join('; ');
+        stuur({ type: 'cookie', tekst: tekst });
+      }
+    });
+  } catch (e) {}
   var tekst = function(args) {
     return Array.prototype.slice.call(args).map(function(a) {
       if (a === null) return 'null';
@@ -136,9 +154,12 @@ function tussenpersoon(token: string): string {
     var van = function(naam, eigen) {
       return (knop && knop.getAttribute(eigen)) || f.getAttribute(naam) || '';
     };
+    // Een formulier kent alleen get en post: method="delete" is voor een
+    // browser een GET, en de app antwoordt dan 405. Hier ging er een echte
+    // DELETE, en werkte iets wat thuis niet werkt.
     stuur({
       type: 'formulier',
-      methode: (van('method', 'formmethod') || 'get').toUpperCase(),
+      methode: van('method', 'formmethod').toLowerCase() === 'post' ? 'POST' : 'GET',
       href: van('action', 'formaction'),
       data: new URLSearchParams(knop ? new FormData(f, knop) : new FormData(f)).toString()
     });
@@ -176,6 +197,10 @@ function tussenpersoon(token: string): string {
     var body = init.body;
     var klaar = Promise.resolve(null);
     if (typeof body === 'string') {
+      // Een browser zet er zelf text/plain bij. Zonder content-type las
+      // FastAPI de body als JSON: JSON.stringify zonder de header werkte
+      // hier, en gaf thuis 422.
+      if (!headers.has('content-type')) headers.set('content-type', 'text/plain;charset=UTF-8');
       klaar = Promise.resolve(body);
     } else if (body instanceof URLSearchParams || body instanceof FormData) {
       // Zoals een browser: de velden van het formulier, gecodeerd.
@@ -183,17 +208,53 @@ function tussenpersoon(token: string): string {
       klaar = Promise.resolve(new URLSearchParams(body).toString());
     } else if (body == null && verzoek && methode !== 'GET' && methode !== 'HEAD') {
       klaar = verzoek.clone().text();
+    } else if (body != null) {
+      // Een Blob of een buffer: als tekst. Zonder dit viel de body stil weg.
+      if (body instanceof Blob && body.type && !headers.has('content-type')) headers.set('content-type', body.type);
+      klaar = new Response(body).text();
     }
+    var sein = init.signal || (verzoek ? verzoek.signal : null);
+    var gestopt = function() { return new DOMException('The user aborted a request.', 'AbortError'); };
+    if (sein && sein.aborted) return Promise.reject(gestopt());
     return klaar.then(function(tekstBody) {
       var lijst = [];
       headers.forEach(function(w, k) { lijst.push([k, w]); });
       var id = ++teller;
-      return new Promise(function(antwoord) {
-        wacht[id] = antwoord;
+      return new Promise(function(goed, fout) {
+        wacht[id] = { goed: goed, fout: fout };
+        // Een AbortController: het antwoord dat nog komt, telt niet meer.
+        if (sein) sein.addEventListener('abort', function() {
+          if (wacht[id]) { delete wacht[id]; fout(gestopt()); }
+        });
         stuur({ type: 'fetch', id: id, href: href, headers: lijst, methode: methode, body: tekstBody });
       });
     });
   };
+  // Een plaatje dat een script later in de pagina zet (innerHTML na een
+  // fetch): de editor haalde alleen op wat bij het laden in de HTML stond, en
+  // het adres van de pagina is niet echt. Zo'n plaatje gaat alsnog via de
+  // editor naar de app.
+  var haalBeeld = function(img) {
+    var src = img.getAttribute('src');
+    if (!src || /^(data|blob|about|javascript):/i.test(src) || extern(src) || img.__gehaald === src) return;
+    img.__gehaald = src;
+    window.fetch(src).then(function(r) { return r.ok ? r.blob() : null; }).then(function(blob) {
+      if (!blob || img.getAttribute('src') !== src) return;
+      var lezer = new FileReader();
+      lezer.onload = function() { img.__gehaald = lezer.result; img.setAttribute('src', lezer.result); };
+      lezer.readAsDataURL(blob);
+    }).catch(function() {});
+  };
+  new MutationObserver(function(lijst) {
+    lijst.forEach(function(m) {
+      if (m.type === 'attributes') { if (m.target.tagName === 'IMG') haalBeeld(m.target); return; }
+      Array.prototype.forEach.call(m.addedNodes, function(n) {
+        if (n.nodeType !== 1) return;
+        if (n.tagName === 'IMG') haalBeeld(n);
+        if (n.querySelectorAll) Array.prototype.forEach.call(n.querySelectorAll('img[src]'), haalBeeld);
+      });
+    });
+  }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
   window.addEventListener('message', function(e) {
     var d = e.data;
     if (!d || d.source !== S || d.token !== T || d.type !== 'antwoord' || !wacht[d.id]) return;
@@ -209,7 +270,13 @@ function tussenpersoon(token: string): string {
         for (var i = 0; i < ruw.length; i++) body[i] = ruw.charCodeAt(i);
       }
     }
-    klaar(new Response(body, { status: d.status, headers: d.headers }));
+    try {
+      klaar.goed(new Response(body, { status: d.status, headers: d.headers }));
+    } catch (e) {
+      // Een status die een browser niet kent (onder de 200, boven de 599):
+      // de fetch mislukt, in plaats van nooit terug te komen.
+      klaar.fout(new TypeError('Failed to fetch'));
+    }
   });
 })();
 </script>`;
@@ -227,6 +294,7 @@ export function bouwPagina(
   pagina: string,
   bronnen: Readonly<Record<string, Antwoord>>,
   token: string,
+  cookies = '',
 ): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   for (const el of Array.from(doc.querySelectorAll(HULPBRONNEN))) {
@@ -239,6 +307,9 @@ export function bouwPagina(
         /<\/style/gi,
         '<\\/style',
       );
+      // Een stylesheet voor de printer blijft voor de printer.
+      const media = el.getAttribute('media');
+      if (media) stijl.setAttribute('media', media);
       el.replaceWith(stijl);
     } else if (el.tagName === 'SCRIPT' || el.tagName === 'IMG') {
       // Een script blijft een script met een src: defer, async en
@@ -261,7 +332,7 @@ export function bouwPagina(
     basis.setAttribute('href', SERVER + (pagina.startsWith('/') ? pagina : `/${pagina}`));
     doc.head.prepend(basis);
   }
-  return `<!DOCTYPE html>${tussenpersoon(token)}${doc.documentElement.outerHTML}`;
+  return `<!DOCTYPE html>${tussenpersoon(token, cookies)}${doc.documentElement.outerHTML}`;
 }
 
 /** Een bericht van de pagina aan de editor. */
@@ -269,6 +340,7 @@ export type Bericht =
   | { type: 'console'; level: string; text: string }
   | { type: 'ga'; href: string }
   | { type: 'extern'; href: string }
+  | { type: 'cookie'; tekst: string }
   | { type: 'formulier'; methode: string; href: string; data: string }
   | {
       type: 'fetch';
@@ -284,7 +356,7 @@ export function leesBericht(data: unknown, token: string): Bericht | null {
   if (typeof data !== 'object' || data === null) return null;
   const d = data as Record<string, unknown>;
   if (d.source !== BRON || d.token !== token || typeof d.type !== 'string') return null;
-  if (!['console', 'ga', 'extern', 'formulier', 'fetch'].includes(d.type)) return null;
+  if (!['console', 'ga', 'extern', 'formulier', 'fetch', 'cookie'].includes(d.type)) return null;
   return d as unknown as Bericht;
 }
 

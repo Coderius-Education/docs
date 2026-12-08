@@ -2,6 +2,7 @@ import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import clsx from 'clsx';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import type { OutputEvent } from '../types';
+import { type Pot, bewaarCookies, cookieHeader, metCookies } from './cookies';
 import {
   BRON,
   bouwPagina,
@@ -113,19 +114,32 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
 
   const api = stand?.api ?? null;
 
-  /** Stuurt een verzoek en volgt redirects, zoals een browser. */
-  const metVolgen = useCallback(async (eerste: Verzoek): Promise<Getoond | null> => {
-    let verzoek = eerste;
-    for (let stap = 0; ; stap++) {
-      const antwoord = await nu.current.stuur(verzoek);
-      if (!antwoord) return null;
-      const verder = stap < MAX_VOLGEN ? volgAdres(antwoord, verzoek.pad) : null;
-      if (!verder) return { verzoek, antwoord };
-      // 307 en 308 houden de methode en de body, de rest wordt een GET.
-      const zelfde = antwoord.status === 307 || antwoord.status === 308;
-      verzoek = zelfde ? { ...verzoek, pad: verder } : { methode: 'GET', pad: verder };
-    }
+  // De cookies van de app, zoals een browser ze bewaart: wat een antwoord
+  // zet, gaat bij elk volgend verzoek mee (uit het paneel, een klik, een
+  // formulier, een fetch). Ze overleven Uitvoeren, zoals in een browser.
+  const pot = useRef<Pot>(new Map());
+  const zend = useCallback(async (verzoek: Verzoek): Promise<Antwoord | null> => {
+    const antwoord = await nu.current.stuur(metCookies(verzoek, pot.current));
+    if (antwoord) bewaarCookies(pot.current, antwoord.headers);
+    return antwoord;
   }, []);
+
+  /** Stuurt een verzoek en volgt redirects, zoals een browser. */
+  const metVolgen = useCallback(
+    async (eerste: Verzoek): Promise<Getoond | null> => {
+      let verzoek = eerste;
+      for (let stap = 0; ; stap++) {
+        const antwoord = await zend(verzoek);
+        if (!antwoord) return null;
+        const verder = stap < MAX_VOLGEN ? volgAdres(antwoord, verzoek.pad) : null;
+        if (!verder) return { verzoek, antwoord };
+        // 307 en 308 houden de methode en de body, de rest wordt een GET.
+        const zelfde = antwoord.status === 307 || antwoord.status === 308;
+        verzoek = zelfde ? { ...verzoek, pad: verder } : { methode: 'GET', pad: verder };
+      }
+    },
+    [zend],
+  );
 
   /** Bouwt van een HTML-antwoord de pagina voor het iframe. */
   const bouw = useCallback(
@@ -149,7 +163,8 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
         for (const dieper of cssVerwijzingen(stijl, g.verzoek.pad)) await haal(dieper);
       }
       const nieuw = Math.random().toString(36).slice(2);
-      return { doc: bouwPagina(html, g.verzoek.pad, bronnen, nieuw), token: nieuw };
+      const zichtbaar = cookieHeader(pot.current, true) ?? '';
+      return { doc: bouwPagina(html, g.verzoek.pad, bronnen, nieuw, zichtbaar), token: nieuw };
     },
     [metVolgen],
   );
@@ -166,7 +181,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       try {
         const g = volg
           ? await metVolgen(verzoek)
-          : await nu.current.stuur(verzoek).then((a) => (a ? { verzoek, antwoord: a } : null));
+          : await zend(verzoek).then((a) => (a ? { verzoek, antwoord: a } : null));
         if (mijn !== beurt.current) return;
         if (!g) {
           setGetoond(null);
@@ -192,7 +207,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
         if (mijn === beurt.current) setBezig(false);
       }
     },
-    [bouw, metVolgen],
+    [bouw, metVolgen, zend],
   );
 
   const kies = (e: Endpoint) => {
@@ -238,6 +253,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     gezien.current = undefined;
     aangeraakt.current = false;
     token.current = '';
+    pot.current = new Map();
     setMethode('GET');
     setAdres('/');
     setBody('');
@@ -300,6 +316,13 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       if (bericht.type === 'console') {
         const erg = bericht.level === 'error' || bericht.level === 'warn';
         nu.current.meld({ kind: erg ? 'stderr' : 'stdout', text: `${bericht.text}\n` });
+        return;
+      }
+      if (bericht.type === 'cookie') {
+        // document.cookie = "..." in een script van de pagina.
+        if (typeof bericht.tekst === 'string') {
+          bewaarCookies(pot.current, [['set-cookie', bericht.tekst]]);
+        }
         return;
       }
       if (bericht.type === 'extern') {
@@ -438,7 +461,12 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           <code>"{zonderStreep.pad}"</code>.
         </p>
       )}
-      {api.endpoints.length === 0 ? (
+      {api.zonderSchema ? (
+        <p className={styles.hint}>
+          Je app draait, maar de lijst met endpoints kon niet gemaakt worden; de fout staat in de
+          uitvoer. Typ zelf een adres en druk op Verstuur.
+        </p>
+      ) : api.endpoints.length === 0 ? (
         <p className={styles.hint}>
           Je app heeft nog geen endpoints. Maak er een met <code>@{api.naam}.get("/")</code> boven
           een functie.

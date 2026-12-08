@@ -61,6 +61,11 @@ from urllib.parse import quote, unquote
 import anyio.to_thread
 
 async def _direct(func, *args, **kwargs):
+    # Eerst de beurt aan de lus. Een StreamingResponse met een gewone
+    # generator (def, met time.sleep erin) kwam hier anders nooit meer uit:
+    # de tijdgrens van een verzoek kan alleen afgaan als de lus aan de beurt
+    # komt.
+    await asyncio.sleep(0)
     return func(*args)
 
 anyio.to_thread.run_sync = _direct
@@ -134,6 +139,7 @@ if _sqlitedict is not None:
     _sqlitedict.SqliteMultithread = _Direct
 
 _app = None
+_startbestand = 'main.py'
 _state = {}
 _loop = None  # (taak, postvak in, postvak uit) van de lifespan die loopt
 # Wat er al liep toen de vorige app stopte: alles wat er daarna bij kwam
@@ -159,7 +165,9 @@ async def _stop_lifespan():
             pass
     taak.cancel()
     try:
-        await taak
+        gestopt = await taak
+        if gestopt is not None:
+            fout = _fout_van(gestopt)
     except asyncio.CancelledError:
         pass
     except BaseException as e:
@@ -167,23 +175,77 @@ async def _stop_lifespan():
     return fout
 
 
+async def _roep(app, scope, receive, send):
+    """
+    De app als taak. sys.exit() in de code van de leerling komt hier terug als
+    waarde: een SystemExit in een taak gooit asyncio door naar de lus, en dan
+    was het een losse fout in de browser in plaats van de fout van dit verzoek.
+    """
+    try:
+        await app(scope, receive, send)
+    except SystemExit as e:
+        return e
+    return None
+
+
+def _stil(taak):
+    """Leest de afloop van een taak waar niemand meer op wacht."""
+    if not taak.cancelled():
+        taak.exception()
+
+
+async def _breek_af(taak):
+    """
+    Annuleert een taak en wacht er kort op. Een taak die zijn annulering
+    inslikt (except: pass om een await), mag de rest niet tegenhouden: daarna
+    loopt hij los verder, tot de app stopt.
+    """
+    taak.cancel()
+    await asyncio.wait({taak}, timeout=0.5)
+    if taak.done():
+        _stil(taak)
+    else:
+        taak.add_done_callback(_stil)
+
+
+def _na_antwoord(taak):
+    """Een achtergrondtaak die na het antwoord omviel: de fout hoort in de uitvoer."""
+    if taak.cancelled():
+        return
+    e = taak.exception() or taak.result()
+    if e is None:
+        return
+    fout = _fout_van(e)
+    waar = '' if fout['regel'] is None else ' op regel %s van %s' % (fout['regel'], fout['bestand'] or _startbestand)
+    print('Fout in een achtergrondtaak%s\\n%s' % (waar, fout['tekst']), file=sys.stderr)
+
+
 async def _start_lifespan(app):
     """Startup van de app (lifespan, on_event). Geeft de fout, of None."""
     global _loop
     inbox, uit = asyncio.Queue(), asyncio.Queue()
     scope = {'type': 'lifespan', 'asgi': {'version': '3.0', 'spec_version': '2.0'}, 'state': _state}
-    taak = asyncio.ensure_future(app(scope, inbox.get, uit.put))
+    taak = asyncio.ensure_future(_roep(app, scope, inbox.get, uit.put))
     await inbox.put({'type': 'lifespan.startup'})
     eerste = asyncio.ensure_future(uit.get())
-    # De app zegt dat hij gestart is, of valt om voordat hij iets zegt.
-    await asyncio.wait({taak, eerste}, return_when=asyncio.FIRST_COMPLETED)
+    # De app zegt dat hij gestart is, of valt om voordat hij iets zegt. Met een
+    # grens: een startup die niet eindigt (een while True vóór de yield, voor
+    # een taak die had moeten blijven lopen) hield anders deze run en elke
+    # volgende tegen, tot de pagina herladen werd.
+    klaar, _ = await asyncio.wait({taak, eerste}, timeout=TIJDGRENS, return_when=asyncio.FIRST_COMPLETED)
+    if not klaar:
+        eerste.cancel()
+        await _breek_af(taak)
+        return {'tekst': 'Het opstarten van je app (startup of lifespan) was na %g seconden niet klaar. Wat moet blijven lopen, start je met asyncio.create_task(...).' % TIJDGRENS, 'bestand': None, 'regel': None, 'functie': None}
     if eerste.done() and eerste.result()['type'] == 'lifespan.startup.complete':
         _loop = (taak, inbox, uit)
         return None
     eerste.cancel()
     try:
         # Starlette meldt de fout en gooit hem daarna: zo komt de regel mee.
-        await asyncio.wait_for(taak, 2)
+        gestopt = await asyncio.wait_for(taak, 2)
+        if gestopt is not None:
+            return _fout_van(gestopt)
     except asyncio.TimeoutError:
         return {'tekst': 'De app kon niet starten.', 'bestand': None, 'regel': None, 'functie': None}
     except BaseException as e:
@@ -191,15 +253,17 @@ async def _start_lifespan(app):
     return {'tekst': 'De app stopte tijdens het starten.', 'bestand': None, 'regel': None, 'functie': None}
 
 
-async def start(ruimte):
+async def start(ruimte, startbestand='main.py'):
     """Zoekt de FastAPI-app in de globals van het startbestand en start hem."""
-    global _app
+    global _app, _startbestand
+    _startbestand = startbestand
     _state.clear()
     from fastapi import FastAPI
     apps = [(naam, w) for naam, w in ruimte.items() if isinstance(w, FastAPI)]
     if not apps:
         return json.dumps({'fout': 'geen-app'})
-    naam, app = next(((n, w) for n, w in apps if n == 'app'), apps[0])
+    # Zoals fastapi dev kiest: app, dan api, dan de eerste.
+    naam, app = next(((n, w) for voorkeur in ('app', 'api') for n, w in apps if n == voorkeur), apps[0])
     fout = await _start_lifespan(app)
     if fout:
         return json.dumps({'fout': 'start', 'waar': fout})
@@ -208,11 +272,18 @@ async def start(ruimte):
     # openen: zonder melding leek het endpoint gewoon weg.
     from starlette.routing import WebSocketRoute
     websockets = [r.path for r in app.routes if isinstance(r, WebSocketRoute)]
+    # Een vak als {pad:path} slikt ook schuine strepen. In het schema staat
+    # het als {pad}: het paneel hoort hier welke vakken zo zijn.
+    ruim = {}
+    for r in app.routes:
+        vakken = [n for n, c in (getattr(r, 'param_convertors', None) or {}).items() if type(c).__name__ == 'PathConvertor']
+        if vakken:
+            ruim[getattr(r, 'path_format', r.path)] = vakken
     try:
         schema = app.openapi()
     except Exception as e:
-        return json.dumps({'naam': naam, 'schema': None, 'websockets': websockets, 'fout_schema': f'{type(e).__name__}: {e}'})
-    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets})
+        return json.dumps({'naam': naam, 'schema': None, 'websockets': websockets, 'ruim': ruim, 'fout_schema': f'{type(e).__name__}: {e}'})
+    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets, 'ruim': ruim})
 
 
 async def stop():
@@ -274,6 +345,12 @@ async def verzoek(tekst):
     namen = {k for k, _ in headers}
     if b'host' not in namen:
         headers.append((b'host', b'localhost:8000'))
+    # Wat elke browser meestuurt: request.headers["user-agent"] gaf anders
+    # een KeyError, en een verplichte Header() een 422.
+    if b'accept' not in namen:
+        headers.append((b'accept', b'*/*'))
+    if b'user-agent' not in namen:
+        headers.append((b'user-agent', b'Mozilla/5.0 (Coderius Online Editor)'))
     if body and b'content-length' not in namen:
         headers.append((b'content-length', str(len(body)).encode()))
     scope = {
@@ -295,6 +372,9 @@ async def verzoek(tekst):
     }
     uit = {'status': None, 'headers': [], 'body': b''}
     gelezen = False
+    # Het antwoord is compleet. De app kan daarna nog bezig zijn: een
+    # BackgroundTask loopt na het antwoord, zoals op een echte server.
+    compleet = asyncio.Event()
 
     async def receive():
         nonlocal gelezen
@@ -310,19 +390,38 @@ async def verzoek(tekst):
             uit['headers'] = [[k.decode('latin-1'), w.decode('latin-1')] for k, w in bericht.get('headers', [])]
         elif bericht['type'] == 'http.response.body':
             uit['body'] += bytes(bericht.get('body', b''))
+            if not bericht.get('more_body'):
+                compleet.set()
 
     begin = time.perf_counter()
     fout = None
     afgebroken = False
-    try:
-        await asyncio.wait_for(_app(scope, receive, send), TIJDGRENS)
-    except asyncio.TimeoutError:
-        afgebroken = True
-    except (Exception, SystemExit, asyncio.CancelledError) as e:
-        # Ook sys.exit() in een endpoint: de server van de leerling stopt er
-        # op zijn eigen computer mee, hier is het een fout van dit verzoek.
-        fout = _fout_van(e)
+    taak = asyncio.ensure_future(_roep(_app, scope, receive, send))
+    wacht = asyncio.ensure_future(compleet.wait())
+    await asyncio.wait({taak, wacht}, timeout=TIJDGRENS, return_when=asyncio.FIRST_COMPLETED)
+    wacht.cancel()
+    # Na het laatste stuk van het antwoord rondt de app af; een fout gooit hij
+    # dan pas (Starlette stuurt eerst de 500). Twee rondes van de lus is
+    # daarvoor genoeg; wat dan nog loopt, is een achtergrondtaak.
+    for _ in range(2):
+        if taak.done() or not compleet.is_set():
+            break
+        await asyncio.sleep(0)
     ms = round((time.perf_counter() - begin) * 1000)
+    if taak.done():
+        try:
+            # Ook sys.exit() in een endpoint: de server van de leerling stopt
+            # er op zijn eigen computer mee, hier is het een fout van dit verzoek.
+            gestopt = taak.result()
+            if gestopt is not None:
+                fout = _fout_van(gestopt)
+        except (Exception, asyncio.CancelledError) as e:
+            fout = _fout_van(e)
+    elif compleet.is_set():
+        taak.add_done_callback(_na_antwoord)
+    else:
+        afgebroken = True
+        await _breek_af(taak)
 
     if uit['status'] is None:
         if afgebroken:
@@ -339,7 +438,14 @@ async def verzoek(tekst):
     if not uit['body'] or soort.startswith(_TEKST) or '+json' in soort:
         antwoord['tekst'] = uit['body'].decode('utf-8', 'replace')
     else:
-        antwoord['base64'] = base64.b64encode(uit['body']).decode()
+        try:
+            # Response("hoi") heeft geen content-type: wat als tekst te lezen
+            # is, toont het paneel als tekst.
+            if soort:
+                raise ValueError
+            antwoord['tekst'] = uit['body'].decode('utf-8')
+        except ValueError:
+            antwoord['base64'] = base64.b64encode(uit['body']).decode()
     if fout:
         antwoord['fout'] = fout
     if afgebroken:
@@ -371,6 +477,19 @@ export const CONTROLE =
 
 /** Na het startbestand, in zijn globals: zoek de app en start hem. Geeft JSON. */
 export const START = `await __import__(${JSON.stringify(MODULE)}).start(globals())`;
+
+/** Hetzelfde, met de naam van het startbestand voor een melding. */
+export const startCode = (startbestand: string): string =>
+  `await __import__(${JSON.stringify(MODULE)}).start(globals(), ${JSON.stringify(startbestand)})`;
+
+/**
+ * Na het stoppen, als de globals van de vorige app los zijn: ruim op wat in
+ * een kring zat (app, endpoint, globals). Een database die bovenaan main.py
+ * open stond, hield anders zijn verbinding en zijn slot tot de garbage
+ * collector toevallig langskwam: het eerste verzoek na Uitvoeren wachtte vijf
+ * seconden en gaf "database is locked".
+ */
+export const OPRUIMEN = 'import gc as _gc\n_gc.collect()\ndel _gc';
 
 /**
  * Stopt de app: vóór elke run, en als de runner sluit. Geeft JSON: de fout
