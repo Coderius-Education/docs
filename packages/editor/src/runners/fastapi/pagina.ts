@@ -300,7 +300,18 @@ export function bouwPagina(
   for (const el of Array.from(doc.querySelectorAll(HULPBRONNEN))) {
     const pad = eigenPad(adresVan(el), pagina);
     const bron = pad ? bronnen[pad] : undefined;
-    if (!pad || !bron || bron.status !== 200) continue;
+    if (!pad || !bron) continue;
+    if (bron.status !== 200) {
+      // De app gaf dit bestand niet (een tikfout in het pad: 404). Bleef het
+      // adres staan, dan haalde de browser het via de <base> bij de echte
+      // localhost:8000: draait daar thuis de server van de leerling, dan
+      // kreeg de pagina alsnog een stylesheet, van een andere versie van zijn
+      // project. Het element blijft, zonder iets om te laden.
+      const attr = el.tagName === 'LINK' ? 'href' : 'src';
+      el.setAttribute('data-adres', el.getAttribute(attr) ?? '');
+      el.setAttribute(attr, 'data:,');
+      continue;
+    }
     if (el.tagName === 'LINK' && bron.tekst !== undefined) {
       const stijl = doc.createElement('style');
       stijl.textContent = metCssBronnen(bron.tekst, pad, bronnen).replace(

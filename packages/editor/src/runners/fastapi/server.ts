@@ -51,7 +51,7 @@ del _coderius_extra
 `;
 
 const BRON = `
-import asyncio, base64, json, sys, time, traceback, types
+import asyncio, base64, json, os, sys, time, traceback, types, warnings
 from urllib.parse import quote, unquote
 
 # Pyodide kent geen threads. Starlette draait een gewone def-endpoint, een
@@ -137,6 +137,47 @@ if _sqlitedict is not None:
                 self._conn = None
 
     _sqlitedict.SqliteMultithread = _Direct
+
+
+# De oude schrijfwijze van TemplateResponse (eerst de naam, de request in de
+# context) werkt in de Starlette van de editor nog, met een waarschuwing die
+# Python buiten __main__ niet toont. Een nieuwere FastAPI geeft er een fout op,
+# en de les belooft die fout: zonder deze zin leek de oude vorm gewoon goed.
+_toon_waarschuwing = warnings.showwarning
+
+def _toon(message, category, filename, lineno, file=None, line=None):
+    if 'templating' in filename and 'TemplateResponse' in str(message):
+        print('Let op: dit is de oude schrijfwijze van TemplateResponse. Een nieuwere versie van FastAPI geeft hier een fout (TypeError: unhashable type: \\'dict\\'). Schrijf TemplateResponse(request, "naam.html", {...}).', file=sys.stderr)
+        return
+    _toon_waarschuwing(message, category, filename, lineno, file, line)
+
+warnings.showwarning = _toon
+warnings.filterwarnings('default', category=DeprecationWarning, module=r'starlette\\.templating')
+
+_db_gemeld = set()
+
+def _nieuwe_databases():
+    """
+    De SQLite-bestanden in de map van het project waar de editor nog niets
+    over zei. Zo'n database staat in het geheugen van de browser: de les
+    belooft dat hij er morgen nog is, en hier is hij weg na het herladen van
+    de pagina.
+    """
+    uit = []
+    for map_, _, namen in os.walk(_PROJECT):
+        for naam in namen:
+            pad = os.path.join(map_, naam)
+            if pad in _db_gemeld:
+                continue
+            try:
+                with open(pad, 'rb') as f:
+                    kop = f.read(15)
+            except OSError:
+                continue
+            if kop == b'SQLite format 3':
+                _db_gemeld.add(pad)
+                uit.append(pad[len(_PROJECT):])
+    return uit
 
 _app = None
 _startbestand = 'main.py'
@@ -282,8 +323,8 @@ async def start(ruimte, startbestand='main.py'):
     try:
         schema = app.openapi()
     except Exception as e:
-        return json.dumps({'naam': naam, 'schema': None, 'websockets': websockets, 'ruim': ruim, 'fout_schema': f'{type(e).__name__}: {e}'})
-    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets, 'ruim': ruim})
+        return json.dumps({'naam': naam, 'schema': None, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases(), 'fout_schema': f'{type(e).__name__}: {e}'})
+    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases()})
 
 
 async def stop():
@@ -451,6 +492,9 @@ async def verzoek(tekst):
     if afgebroken:
         # Een stream die doorloopt: wat er tot nu toe kwam, staat in de body.
         antwoord['afgebroken'] = TIJDGRENS
+    databases = _nieuwe_databases()
+    if databases:
+        antwoord['databases'] = databases
     return json.dumps(antwoord)
 `;
 

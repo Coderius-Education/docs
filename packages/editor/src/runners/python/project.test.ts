@@ -61,6 +61,13 @@ describe('schrijfProject', () => {
     expect(p.mappen.has(`${PROJECTMAP}/data`)).toBe(true);
   });
 
+  it('een lege map van het project bestaat ook voor het programma', () => {
+    const p = nepPyodide();
+    schrijfProject(p, { 'main.py': '' }, 'main.py', ['static', 'templates/delen']);
+    expect(p.mappen.has(`${PROJECTMAP}/static`)).toBe(true);
+    expect(p.mappen.has(`${PROJECTMAP}/templates/delen`)).toBe(true);
+  });
+
   it('een ander project ruimt de bestanden van het vorige op', () => {
     const p = nepPyodide();
     schrijfProject(p, { 'main.py': '', 'a.py': '' }, 'main.py');

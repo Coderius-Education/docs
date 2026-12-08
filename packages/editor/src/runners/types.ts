@@ -20,6 +20,9 @@ export interface RunContext {
   // draait, in dezelfde globals — apart uitgevoerd zodat regelnummers in
   // tracebacks van de leerlingcode blijven kloppen.
   setup?: string;
+  // De mappen die de leerling maakte en die (nog) leeg zijn: uit de paden
+  // van de bestanden zijn ze niet af te leiden.
+  mappen?: readonly string[];
   emit(ev: OutputEvent): void;
   // Runner-specifieke sessiedata voor de host-UI (bijv. web: het gebouwde
   // srcdoc voor de preview-iframe). PreviewComponent leest dit terug via
@@ -47,7 +50,11 @@ export interface RunSessionApi {
   running: boolean;
   events: OutputEvent[];
   data: Record<string, unknown>;
-  run(files: Record<string, string>, entry: string, options?: { setup?: string }): Promise<void>;
+  run(
+    files: Record<string, string>,
+    entry: string,
+    options?: { setup?: string; mappen?: readonly string[] },
+  ): Promise<void>;
   stop(): Promise<void>;
   clear(): void;
   // Leegt de console en de sessiedata: bij het openen van een ander project.

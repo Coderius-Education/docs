@@ -62,6 +62,8 @@ export interface Antwoord {
    * was nog niet klaar (een stream zonder eind). De body is wat er tot dan kwam.
    */
   afgebroken?: number;
+  /** Databases die de app bij dit verzoek aanmaakte (de runner meldt ze). */
+  databases?: string[];
 }
 
 /** Een fout in de code van de leerling tijdens een verzoek. */

@@ -43,7 +43,7 @@ export function createPythonRunner(): Runner {
     async run(ctx: RunContext) {
       if (!pyodide) throw new Error('Runner is niet geïnitialiseerd');
 
-      schrijfProject(pyodide, ctx.files, ctx.entry);
+      schrijfProject(pyodide, ctx.files, ctx.entry, ctx.mappen);
       pyodide.runPython(RESET_USER_MODULES);
 
       // Elke run start met schone globals, zodat variabelen van een vorige

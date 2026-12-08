@@ -72,7 +72,11 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
   }, []);
 
   const run = useCallback(
-    async (files: Record<string, string>, entry: string, options?: { setup?: string }) => {
+    async (
+      files: Record<string, string>,
+      entry: string,
+      options?: { setup?: string; mappen?: readonly string[] },
+    ) => {
       const r = runnerRef.current;
       if (!r || disposedRef.current) return;
 
@@ -115,6 +119,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
           files,
           entry,
           setup: options?.setup,
+          mappen: options?.mappen,
           emit: emitRun,
           setData: setDataRun,
           signal: abort.signal,

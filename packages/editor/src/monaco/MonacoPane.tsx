@@ -60,6 +60,11 @@ const BASE_OPTIONS: monacoNs.editor.IStandaloneEditorConstructionOptions = {
   fixedOverflowWidgets: true,
   renderLineHighlight: 'line',
   contextmenu: false,
+  // Enter is een nieuwe regel, geen "neem de suggestie over". Na `from
+  // fastapi import FastAPI` en Enter nam de editor het woord fastapi uit de
+  // lijst over: er stond `import fastapi`, en de regel eronder kwam niet. Een
+  // suggestie neem je over met Tab.
+  acceptSuggestionOnEnter: 'off',
 };
 
 export default function MonacoPane({

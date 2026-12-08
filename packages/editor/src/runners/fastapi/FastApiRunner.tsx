@@ -49,6 +49,10 @@ interface Lopend {
   entry: string;
 }
 
+/** De zin bij een database die de app aanmaakte: waar hij staat en hoe lang. */
+export const databaseZin = (naam: string): string =>
+  `De database ${naam} staat in het geheugen van de browser. Hij blijft staan als je opnieuw uitvoert, en is weg als je de pagina herlaadt.\n`;
+
 export const GEEN_APP =
   'In je startbestand staat geen FastAPI-app. Maak er een met: app = FastAPI()';
 
@@ -127,6 +131,9 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         const antwoord = JSON.parse(ruw as string) as Antwoord & { geen_app?: boolean };
         if (antwoord.geen_app) return null;
         doel.emit({ kind: 'system', text: logRegel(verzoek, antwoord.status) });
+        for (const naam of antwoord.databases ?? []) {
+          doel.emit({ kind: 'system', text: databaseZin(naam) });
+        }
         if (antwoord.afgebroken) {
           doel.emit({
             kind: 'system',
@@ -253,7 +260,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         // zo ziet de code van de nieuwe main.py niets meer van de vorige.
         await stopApp(doel);
 
-        schrijfProject(pyodide, ctx.files, ctx.entry);
+        schrijfProject(pyodide, ctx.files, ctx.entry, ctx.mappen);
         pyodide.runPython(RESET_USER_MODULES);
 
         const namespace = openVerseMain(pyodide);
@@ -290,11 +297,17 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             schema?: unknown;
             websockets?: string[];
             ruim?: Record<string, string[]>;
+            databases?: string[];
             fout_schema?: string;
           };
 
           if (gestart.fout === 'geen-app') {
-            ctx.emit({ kind: 'stderr', text: `${GEEN_APP}\n` });
+            // Geen fout: een los script (de proef met sqlitedict uit de les)
+            // is gewoon klaar. Rood eronder las als "je script is stuk".
+            ctx.emit({
+              kind: 'system',
+              text: `Je programma is klaar. In ${ctx.entry} staat geen FastAPI-app (app = FastAPI()), dus het paneel API blijft leeg.\n`,
+            });
             zet({ api: null, melding: GEEN_APP });
             return;
           }
@@ -320,6 +333,9 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
               kind: 'stderr',
               text: `De lijst met endpoints kon niet gemaakt worden: ${gestart.fout_schema}\n`,
             });
+          }
+          for (const naam of gestart.databases ?? []) {
+            ctx.emit({ kind: 'system', text: databaseZin(naam) });
           }
           if (gestart.websockets?.length) {
             ctx.emit({

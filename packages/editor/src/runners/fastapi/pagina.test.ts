@@ -192,14 +192,31 @@ describe('bouwPagina', () => {
     expect(doc).toContain('"tok"');
   });
 
-  it('een bestand dat de app niet gaf, blijft staan', () => {
+  it('een bestand dat de app niet gaf, laadt de browser niet ergens anders', () => {
+    // Een tikfout in het pad: de app antwoordt 404. Met het adres er nog in
+    // haalde de browser het bij de echte localhost:8000, waar thuis de server
+    // van de leerling draait.
+    const html =
+      '<link rel="stylesheet" href="/static/css/stijl.css"><img src="/weg.png"><script src="/weg.js"></script>';
+    const weg: Antwoord = { status: 404, headers: [], ms: 1, bytes: 9, tekst: 'Not Found' };
+    const uit = new DOMParser().parseFromString(
+      bouwPagina(html, '/', { '/static/css/stijl.css': weg, '/weg.png': weg, '/weg.js': weg }, 't'),
+      'text/html',
+    );
+    expect(uit.querySelector('link')?.getAttribute('href')).toBe('data:,');
+    expect(uit.querySelector('link')?.getAttribute('data-adres')).toBe('/static/css/stijl.css');
+    expect(uit.querySelector('img')?.getAttribute('src')).toBe('data:,');
+    expect(uit.querySelector('script[data-adres]')?.getAttribute('src')).toBe('data:,');
+  });
+
+  it('de tekst van een 404 wordt geen stylesheet', () => {
     const zonder = bouwPagina(
       PAGINA,
       '/',
       { '/static/stijl.css': { ...css('Not Found'), status: 404 } },
       'tok',
     );
-    expect(zonder).toContain('href="/static/stijl.css"');
+    expect(zonder).toContain('data-adres="/static/stijl.css"');
     expect(zonder).not.toContain('<style>');
   });
 });

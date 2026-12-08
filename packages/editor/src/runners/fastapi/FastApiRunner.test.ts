@@ -149,7 +149,10 @@ describe('de runner van FastAPI', () => {
     const stand = await voerUit({ 'main.py': 'print("hallo")\n' });
     expect(stand.api).toBeNull();
     expect(stand.melding).toBe(GEEN_APP);
-    expect(tekst()).toBe(`[stdout] hallo\n[stderr] ${GEEN_APP}\n`);
+    // Een los script is geen fout: de melding is niet rood.
+    expect(tekst()).toBe(
+      '[stdout] hallo\n[system] Je programma is klaar. In main.py staat geen FastAPI-app (app = FastAPI()), dus het paneel API blijft leeg.\n',
+    );
     expect(await runner.stuur({ methode: 'GET', pad: '/' })).toBeNull();
   });
 
@@ -646,6 +649,40 @@ def zet():
     const ruw = await runner.stuur({ methode: 'GET', pad: '/bytes' });
     expect(ruw?.tekst).toBeUndefined();
     expect(ruw?.base64).toBe('//4A');
+  });
+
+  it('zegt één keer waar een database staat en hoe lang', async () => {
+    // De les belooft dat de berichten er morgen nog zijn. Hier staat de
+    // database in het geheugen van de browser: na het herladen van de pagina
+    // waren ze weg, zonder dat iets dat zei.
+    const APP =
+      'from fastapi import FastAPI\nfrom sqlitedict import SqliteDict\napp = FastAPI()\n\n@app.post("/zet")\ndef zet():\n    with SqliteDict("melding.sqlite", autocommit=True) as db:\n        db["a"] = 1\n    return 1\n';
+    await voerUit({ 'main.py': APP });
+    expect(tekst()).not.toContain('De database');
+    await runner.stuur({ methode: 'POST', pad: '/zet' });
+    expect(tekst()).toContain(
+      '[system] De database melding.sqlite staat in het geheugen van de browser. Hij blijft staan als je opnieuw uitvoert, en is weg als je de pagina herlaadt.\n',
+    );
+    uitvoer.length = 0;
+    await runner.stuur({ methode: 'POST', pad: '/zet' });
+    await voerUit({ 'main.py': APP });
+    expect(tekst()).not.toContain('De database');
+  });
+
+  it('de oude schrijfwijze van TemplateResponse krijgt een waarschuwing', async () => {
+    // De les belooft een TypeError; de Starlette van de editor neemt de oude
+    // vorm nog aan. Zonder zin erbij leek hij gewoon goed.
+    await voerUit({
+      'main.py':
+        'from fastapi import FastAPI, Request\nfrom fastapi.templating import Jinja2Templates\napp = FastAPI()\ntemplates = Jinja2Templates(directory="templates")\n\n@app.get("/oud")\ndef oud(request: Request):\n    return templates.TemplateResponse("p.html", {"request": request, "worp": 3})\n\n@app.get("/nieuw")\ndef nieuw(request: Request):\n    return templates.TemplateResponse(request, "p.html", {"worp": 4})\n',
+      'templates/p.html': '<p>{{ worp }}</p>',
+    });
+    expect((await runner.stuur({ methode: 'GET', pad: '/nieuw' }))?.tekst).toBe('<p>4</p>');
+    expect(tekst()).not.toContain('oude schrijfwijze');
+    expect((await runner.stuur({ methode: 'GET', pad: '/oud' }))?.tekst).toBe('<p>3</p>');
+    expect(tekst()).toMatch(
+      /\[stderr\] Let op: dit is de oude schrijfwijze van TemplateResponse\./,
+    );
   });
 
   it('weet welk vak in het pad schuine strepen slikt', async () => {

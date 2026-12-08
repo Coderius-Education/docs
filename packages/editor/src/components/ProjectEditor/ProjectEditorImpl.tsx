@@ -302,16 +302,22 @@ export default function ProjectEditorImpl({
   const newFile = useCallback(async () => {
     const current = projectRef.current;
     if (!current) return;
-    const path = await vraag('Naam van het nieuwe bestand:', {
-      titel: 'Nieuw bestand',
-      placeholder: 'utils.py of map/data.txt',
-      bevestigLabel: 'Maken',
-      valideer: (w) => {
-        if (!isValidPath(w)) return 'Dat is geen geldige bestandsnaam.';
-        if (current.files[w] !== undefined) return 'Er bestaat al een bestand met deze naam.';
-        return null;
+    // Met de map erbij: een map in de lijst is geen plek om op te klikken, en
+    // wie eerst de map templates maakte en dan index.html, kreeg het bestand
+    // ernaast in plaats van erin.
+    const path = await vraag(
+      'Naam van het nieuwe bestand. Hoort het in een map, zet die er dan voor.',
+      {
+        titel: 'Nieuw bestand',
+        placeholder: 'utils.py of templates/index.html',
+        bevestigLabel: 'Maken',
+        valideer: (w) => {
+          if (!isValidPath(w)) return 'Dat is geen geldige bestandsnaam.';
+          if (current.files[w] !== undefined) return 'Er bestaat al een bestand met deze naam.';
+          return null;
+        },
       },
-    });
+    );
     if (!path) return;
     mutateProject((p) => ({ ...p, files: { ...p.files, [path]: '' } }));
     openFile(path);
@@ -473,7 +479,7 @@ export default function ProjectEditorImpl({
     if (sessionRef.current.running && sessionRef.current.runner?.eenRunTegelijk) return;
     session.clear();
     setGedraaid(current.files);
-    void session.run(current.files, current.entry);
+    void session.run(current.files, current.entry, { mappen: current.folders });
   }, [session.run, session.clear]);
 
   const runRef = useRef(handleRun);
@@ -484,7 +490,7 @@ export default function ProjectEditorImpl({
   useEffect(() => {
     if (!wantAutoRun || !project) return;
     const timer = window.setTimeout(() => {
-      void session.run(project.files, project.entry);
+      void session.run(project.files, project.entry, { mappen: project.folders });
     }, AUTO_RUN_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [wantAutoRun, project, session.run]);

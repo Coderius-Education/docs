@@ -3,7 +3,6 @@
    naam: de kleur alleen zegt een kleurenblinde niets. */
 
 .paneel {
-  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -11,10 +10,23 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.6rem;
-  overflow-y: auto;
+  overflow: hidden;
   font-size: 0.85rem;
   color: var(--ifm-font-color-base);
   background: var(--ifm-background-color);
+}
+
+/* Wat onder de adresbalk staat, schuift als één geheel: de endpoints, de
+   body en het antwoord. Zo is er één schuifbalk, en geen tweede in het vak
+   van het antwoord. */
+.rol {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow-y: auto;
 }
 
 .leeg {
@@ -241,7 +253,7 @@
 /* ---- het antwoord ---- */
 
 .antwoord {
-  flex: 1;
+  flex: 1 0 auto;
   /* Genoeg voor de statuscode, een zin en een stuk van de body: het paneel
      schuift dan, in plaats van het antwoord tot twee regels te drukken. */
   min-height: 15rem;
@@ -311,11 +323,10 @@
 }
 
 .tekst {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   margin: 0;
   padding: 0.5rem 0.6rem;
-  overflow: auto;
+  overflow-x: auto;
   font-size: 0.82rem;
   line-height: 1.45;
   white-space: pre-wrap;
@@ -346,10 +357,8 @@
 }
 
 .headers {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
   margin: 0;
-  overflow: auto;
   font-family: var(--ifm-font-family-monospace);
   font-size: 0.82rem;
 }

@@ -47,6 +47,7 @@ export function schrijfProject(
   pyodide: MetFS,
   files: Readonly<Record<string, string>>,
   entry: string,
+  mappen: readonly string[] = [],
 ): void {
   const nu = new Set(Object.keys(files).filter((path) => path !== entry));
   for (const oud of geschreven.get(pyodide) ?? []) {
@@ -67,6 +68,20 @@ export function schrijfProject(
     }
   }
   geschreven.set(pyodide, nu);
+  // Een map die de leerling maakte en waar nog niets in staat, bestaat ook
+  // voor zijn programma: StaticFiles(directory="static") stopte anders met
+  // "Directory 'static' does not exist" bij een map die in de lijst stond.
+  for (const map of mappen) {
+    let dir = PROJECTMAP;
+    for (const deel of map.split('/').filter(Boolean)) {
+      dir = `${dir}/${deel}`;
+      try {
+        pyodide.FS.mkdir(dir);
+      } catch {
+        // map bestaat al
+      }
+    }
+  }
   for (const [path, content] of Object.entries(files)) {
     if (path === entry) continue;
     const parts = path.split('/');

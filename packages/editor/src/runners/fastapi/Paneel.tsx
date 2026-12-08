@@ -61,6 +61,8 @@ const MAX_VOLGEN = 5;
 interface Getoond {
   verzoek: Verzoek;
   antwoord: Antwoord;
+  /** Het antwoord kwam van een klik of een formulier in de pagina. */
+  vanPagina?: boolean;
 }
 
 function Methode({ methode }: { methode: string }): ReactNode {
@@ -113,6 +115,14 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
   const beurt = useRef(0);
 
   const api = stand?.api ?? null;
+  // De laatste pagina die in beeld was (een GET met HTML): daar staat het
+  // formulier waar de leerling na Uitvoeren weer bij wil zijn.
+  const laatstePagina = useRef<Verzoek | null>(null);
+  // Koos de leerling de methode zelf (de keuzelijst, een endpoint), of zette
+  // een formulier in de pagina hem op POST? In het tweede geval is een adres
+  // dat hij daarna typt een GET, zoals in de adresbalk van een browser: "ga
+  // naar /groet" uit de les gaf anders 422 of 405.
+  const methodeGekozen = useRef(true);
 
   // De cookies van de app, zoals een browser ze bewaart: wat een antwoord
   // zet, gaat bij elk volgend verzoek mee (uit het paneel, een klik, een
@@ -174,7 +184,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
    * de pagina) of hem laten zien (de knop Verstuur).
    */
   const verstuur = useCallback(
-    async (verzoek: Verzoek, volg: boolean, houdBalk = false) => {
+    async (verzoek: Verzoek, volg: boolean, houdBalk = false, vanPagina = false) => {
       const mijn = ++beurt.current;
       setFout(null);
       setBezig(true);
@@ -192,8 +202,9 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
         const gebouwd = await bouw(g);
         if (mijn !== beurt.current) return;
         token.current = gebouwd?.token ?? '';
-        setGetoond(g);
+        setGetoond({ ...g, vanPagina });
         setPagina(gebouwd?.doc ?? null);
+        if (gebouwd && g.verzoek.methode === 'GET') laatstePagina.current = g.verzoek;
         setRonde((r) => r + 1);
         // Na opnieuw uitvoeren blijft staan wat de leerling klaarzette (een
         // POST met zijn body), ook als het antwoord dat herhaald werd een
@@ -201,6 +212,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
         if (!houdBalk) {
           setMethode(g.verzoek.methode);
           setAdres(g.verzoek.pad);
+          if (vanPagina) methodeGekozen.current = false;
         }
         setTab('body');
       } finally {
@@ -211,6 +223,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
   );
 
   const kies = (e: Endpoint) => {
+    methodeGekozen.current = true;
     setMethode(e.methode);
     setAdres(padVan(adresVoor(e)));
     setBody(e.body ?? '');
@@ -257,6 +270,8 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     gezien.current = undefined;
     aangeraakt.current = false;
     voorDeFout.current = null;
+    laatstePagina.current = null;
+    methodeGekozen.current = true;
     token.current = '';
     pot.current = new Map();
     setMethode('GET');
@@ -292,6 +307,14 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
         endpointBij(api.endpoints, 'GET', vorige.verzoek.pad) !== null);
     if (vorige && kanHerhalen) {
       void verstuur(vorige.verzoek, false, true);
+      return;
+    }
+    // Het antwoord in beeld kwam van een formulier in de pagina (een POST).
+    // Na een reparatie in de template en Uitvoeren wil de leerling weer bij
+    // dat formulier staan; er stond POST /groet met een lege body, en wie dan
+    // op Verstuur drukte, kreeg 422.
+    if (vorige?.vanPagina && laatstePagina.current) {
+      void verstuur(laatstePagina.current, false);
       return;
     }
     setGetoond(null);
@@ -356,12 +379,12 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       const pad = eigen ?? hier;
       if (bericht.type === 'ga') {
         uitPagina.current = true;
-        void verstuur({ methode: 'GET', pad }, true);
+        void verstuur({ methode: 'GET', pad }, true, false, true);
         return;
       }
       if (bericht.type === 'formulier') {
         uitPagina.current = true;
-        void verstuur(formulierVerzoek(bericht.methode, pad, bericht.data), true);
+        void verstuur(formulierVerzoek(bericht.methode, pad, bericht.data), true, false, true);
         return;
       }
       const bron = e.source as Window;
@@ -436,6 +459,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           opties={METHODES.map((m) => ({ waarde: m, label: m }))}
           onKies={(m) => {
             aangeraakt.current = true;
+            methodeGekozen.current = true;
             setMethode(m);
           }}
         />
@@ -447,6 +471,10 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           autoComplete="off"
           onChange={(e) => {
             aangeraakt.current = true;
+            if (!methodeGekozen.current) {
+              methodeGekozen.current = true;
+              setMethode('GET');
+            }
             setAdres(e.target.value);
           }}
         />
@@ -462,232 +490,238 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           Je code is veranderd. Druk op Uitvoeren om de nieuwe versie te starten.
         </output>
       )}
-      {zonderStreep && (
-        <p className={styles.hint}>
-          Een pad begint met een schuine streep: <code>"/{zonderStreep.pad}"</code>, niet{' '}
-          <code>"{zonderStreep.pad}"</code>.
-        </p>
-      )}
-      {api.zonderSchema ? (
-        <p className={styles.hint}>
-          Je app draait, maar de lijst met endpoints kon niet gemaakt worden; de fout staat in de
-          uitvoer. Typ zelf een adres en druk op Verstuur.
-        </p>
-      ) : api.endpoints.length === 0 ? (
-        <p className={styles.hint}>
-          Je app heeft nog geen endpoints. Maak er een met <code>@{api.naam}.get("/")</code> boven
-          een functie.
-        </p>
-      ) : (
-        <ul className={styles.endpoints} aria-label="Endpoints">
-          {api.endpoints.map((e) => (
-            <li key={`${e.methode} ${e.pad}`}>
-              <button
-                type="button"
-                className={styles.endpoint}
-                aria-pressed={e === gekozen}
-                title={e.titel || undefined}
-                onClick={() => kies(e)}
-              >
-                <Methode methode={e.methode} />
-                <span className={styles.pad}>{e.pad}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {(inPad.length > 0 || query.length > 0) && (
-        <ul className={styles.parameters} aria-label="Parameters van dit endpoint">
-          {inPad.map((p) => (
-            <li key={p.naam}>
-              <code>{p.naam}</code>: {p.soort}, in het pad
-            </li>
-          ))}
-          {query.map((p) => (
-            <li key={p.naam}>
-              <code>{p.naam}</code>: {p.soort}, {p.verplicht ? 'verplicht' : 'mag erbij'} na het
-              vraagteken
-              {!heeftQuery(adres, p.naam) && (
-                <button
-                  type="button"
-                  className={styles.erbij}
-                  onClick={() => {
-                    aangeraakt.current = true;
-                    setAdres(metQuery(adres, p.naam, p.voorbeeld));
-                  }}
-                >
-                  Zet erbij
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {methode !== 'GET' && gekozen?.bodySoort === 'bestand' && (
-        <p className={styles.hint}>
-          Dit endpoint verwacht een bestand. Een bestand uploaden kan vanuit dit paneel niet.
-        </p>
-      )}
-      {methode !== 'GET' && gekozen?.bodySoort !== 'bestand' && (
-        <label className={styles.body}>
-          <span>
-            {gekozen?.bodySoort === 'formulier'
-              ? 'Body (formulier, een veld per regel)'
-              : 'Body (JSON)'}
-          </span>
-          <textarea
-            value={body}
-            rows={Math.min(8, Math.max(3, body.split('\n').length))}
-            spellCheck={false}
-            onChange={(e) => {
-              aangeraakt.current = true;
-              setBody(e.target.value);
-            }}
-          />
-        </label>
-      )}
-
-      {fout && (
-        <p className={styles.fout} role="alert">
-          {fout}
-        </p>
-      )}
-
-      {/* Voor een schermlezer: alleen dat er gewacht wordt en welke status
-          er kwam. De hele sectie Antwoord als live-regio las bij elk verzoek
-          de hele body voor. */}
-      <output className={styles.alleenLezer}>
-        {bezig
-          ? 'Wachten op je app…'
-          : getoond
-            ? `Antwoord: ${statusNaam(getoond.antwoord.status)}`
-            : ''}
-      </output>
-
-      <section ref={antwoordRef} className={styles.antwoord} aria-label="Antwoord">
-        {!getoond ? (
-          <p className={styles.leeg}>
-            {bezig ? 'Wachten op je app…' : 'Kies een endpoint en druk op Verstuur.'}
+      {/* De balk en de melding erboven blijven staan; de rest schuift. Met alles
+          in één schuivend vak stonden de methode en "Je code is veranderd"
+          boven de rand zodra het paneel naar het antwoord schoof. */}
+      <div className={styles.rol}>
+        {zonderStreep && (
+          <p className={styles.hint}>
+            Een pad begint met een schuine streep: <code>"/{zonderStreep.pad}"</code>, niet{' '}
+            <code>"{zonderStreep.pad}"</code>.
+          </p>
+        )}
+        {api.zonderSchema ? (
+          <p className={styles.hint}>
+            Je app draait, maar de lijst met endpoints kon niet gemaakt worden; de fout staat in de
+            uitvoer. Typ zelf een adres en druk op Verstuur.
+          </p>
+        ) : api.endpoints.length === 0 ? (
+          <p className={styles.hint}>
+            Je app heeft nog geen endpoints. Maak er een met <code>@{api.naam}.get("/")</code> boven
+            een functie.
           </p>
         ) : (
-          <>
-            <div className={styles.kop}>
-              <span className={clsx(styles.status, styles[statusSoort(getoond.antwoord.status)])}>
-                {statusNaam(getoond.antwoord.status)}
-              </span>
-              <span className={styles.maat}>
-                {getoond.antwoord.ms} ms, {getoond.antwoord.bytes} bytes
-              </span>
-              <span className={styles.tabs}>
-                {soort === 'html' && tab === 'body' && (
+          <ul className={styles.endpoints} aria-label="Endpoints">
+            {api.endpoints.map((e) => (
+              <li key={`${e.methode} ${e.pad}`}>
+                <button
+                  type="button"
+                  className={styles.endpoint}
+                  aria-pressed={e === gekozen}
+                  title={e.titel || undefined}
+                  onClick={() => kies(e)}
+                >
+                  <Methode methode={e.methode} />
+                  <span className={styles.pad}>{e.pad}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {(inPad.length > 0 || query.length > 0) && (
+          <ul className={styles.parameters} aria-label="Parameters van dit endpoint">
+            {inPad.map((p) => (
+              <li key={p.naam}>
+                <code>{p.naam}</code>: {p.soort}, in het pad
+              </li>
+            ))}
+            {query.map((p) => (
+              <li key={p.naam}>
+                <code>{p.naam}</code>: {p.soort}, {p.verplicht ? 'verplicht' : 'mag erbij'} na het
+                vraagteken
+                {!heeftQuery(adres, p.naam) && (
+                  <button
+                    type="button"
+                    className={styles.erbij}
+                    onClick={() => {
+                      aangeraakt.current = true;
+                      setAdres(metQuery(adres, p.naam, p.voorbeeld));
+                    }}
+                  >
+                    Zet erbij
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {methode !== 'GET' && gekozen?.bodySoort === 'bestand' && (
+          <p className={styles.hint}>
+            Dit endpoint verwacht een bestand. Een bestand uploaden kan vanuit dit paneel niet.
+          </p>
+        )}
+        {methode !== 'GET' && gekozen?.bodySoort !== 'bestand' && (
+          <label className={styles.body}>
+            <span>
+              {gekozen?.bodySoort === 'formulier'
+                ? 'Body (formulier, een veld per regel)'
+                : 'Body (JSON)'}
+            </span>
+            <textarea
+              value={body}
+              rows={Math.min(8, Math.max(3, body.split('\n').length))}
+              spellCheck={false}
+              onChange={(e) => {
+                aangeraakt.current = true;
+                setBody(e.target.value);
+              }}
+            />
+          </label>
+        )}
+
+        {fout && (
+          <p className={styles.fout} role="alert">
+            {fout}
+          </p>
+        )}
+
+        {/* Voor een schermlezer: alleen dat er gewacht wordt en welke status
+          er kwam. De hele sectie Antwoord als live-regio las bij elk verzoek
+          de hele body voor. */}
+        <output className={styles.alleenLezer}>
+          {bezig
+            ? 'Wachten op je app…'
+            : getoond
+              ? `Antwoord: ${statusNaam(getoond.antwoord.status)}`
+              : ''}
+        </output>
+
+        <section ref={antwoordRef} className={styles.antwoord} aria-label="Antwoord">
+          {!getoond ? (
+            <p className={styles.leeg}>
+              {bezig ? 'Wachten op je app…' : 'Kies een endpoint en druk op Verstuur.'}
+            </p>
+          ) : (
+            <>
+              <div className={styles.kop}>
+                <span className={clsx(styles.status, styles[statusSoort(getoond.antwoord.status)])}>
+                  {statusNaam(getoond.antwoord.status)}
+                </span>
+                <span className={styles.maat}>
+                  {getoond.antwoord.ms} ms, {getoond.antwoord.bytes} bytes
+                </span>
+                <span className={styles.tabs}>
+                  {soort === 'html' && tab === 'body' && (
+                    <button
+                      type="button"
+                      className={styles.tab}
+                      aria-pressed={alsBron}
+                      onClick={() => setAlsBron(!alsBron)}
+                    >
+                      Toon de HTML
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={styles.tab}
-                    aria-pressed={alsBron}
-                    onClick={() => setAlsBron(!alsBron)}
+                    aria-pressed={tab === 'headers'}
+                    onClick={() => setTab(tab === 'headers' ? 'body' : 'headers')}
                   >
-                    Toon de HTML
+                    Headers
                   </button>
-                )}
-                <button
-                  type="button"
-                  className={styles.tab}
-                  aria-pressed={tab === 'headers'}
-                  onClick={() => setTab(tab === 'headers' ? 'body' : 'headers')}
-                >
-                  Headers
-                </button>
-              </span>
-            </div>
-            {anders && (
-              <p className={styles.hint}>
-                {bezig ? 'Wachten op je app… ' : ''}Dit is het antwoord op{' '}
-                <code>
-                  {getoond.verzoek.methode} {getoond.verzoek.pad}
-                </code>
-                .
-              </p>
-            )}
-            {uitleg && <p className={styles.hint}>{uitleg}</p>}
-            {buitenDeApp && (
-              <p className={styles.hint}>
-                Dit antwoord stuurt je door naar <code>{buitenDeApp}</code>. Dat is een andere site;
-                die opent hier niet.
-              </p>
-            )}
-            {isDocs && (
-              <p className={styles.hint}>
-                Deze pagina van FastAPI haalt haar opmaak van een andere site. Lukt dat niet, dan
-                blijft ze leeg. De endpoints van je app staan hierboven.
-              </p>
-            )}
-            {verder && (
-              <p className={styles.hint}>
-                Dit antwoord stuurt je door naar <code>{verder}</code>.{' '}
-                <button
-                  type="button"
-                  className={styles.erbij}
-                  onClick={() => void verstuur({ methode: 'GET', pad: verder }, true)}
-                >
-                  Ga erheen
-                </button>
-              </p>
-            )}
-            {/* De pagina blijft gemount achter Headers en Toon de HTML: een
+                </span>
+              </div>
+              {anders && (
+                <p className={styles.hint}>
+                  {bezig ? 'Wachten op je app… ' : ''}Dit is het antwoord op{' '}
+                  <code>
+                    {getoond.verzoek.methode} {getoond.verzoek.pad}
+                  </code>
+                  .
+                </p>
+              )}
+              {uitleg && <p className={styles.hint}>{uitleg}</p>}
+              {buitenDeApp && (
+                <p className={styles.hint}>
+                  Dit antwoord stuurt je door naar <code>{buitenDeApp}</code>. Dat is een andere
+                  site; die opent hier niet.
+                </p>
+              )}
+              {isDocs && (
+                <p className={styles.hint}>
+                  Deze pagina van FastAPI haalt haar opmaak van een andere site. Lukt dat niet, dan
+                  blijft ze leeg. De endpoints van je app staan hierboven.
+                </p>
+              )}
+              {verder && (
+                <p className={styles.hint}>
+                  Dit antwoord stuurt je door naar <code>{verder}</code>.{' '}
+                  <button
+                    type="button"
+                    className={styles.erbij}
+                    onClick={() => void verstuur({ methode: 'GET', pad: verder }, true)}
+                  >
+                    Ga erheen
+                  </button>
+                </p>
+              )}
+              {/* De pagina blijft gemount achter Headers en Toon de HTML: een
                 nieuw iframe was een pagina die opnieuw laadt, en wat de
                 leerling erin had gedaan was dan weg. */}
-            {soort === 'html' && pagina !== null && (
-              <iframe
-                ref={iframe}
-                className={styles.pagina}
-                title="De pagina van je app"
-                // Geen allow-same-origin: de pagina blijft van de editor af.
-                sandbox="allow-scripts allow-modals allow-forms"
-                srcDoc={pagina}
-                hidden={tab === 'headers' || alsBron}
-                key={ronde}
-              />
-            )}
-            {tab === 'headers' ? (
-              <dl className={styles.headers}>
-                {getoond.antwoord.headers.map(([naam, waarde], i) => (
-                  // Een header kan twee keer voorkomen (set-cookie).
-                  // biome-ignore lint/suspicious/noArrayIndexKey: de lijst verandert niet.
-                  <div key={i}>
-                    <dt>{naam}</dt>
-                    <dd>{waarde}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : soort === 'html' && !alsBron && pagina !== null ? null : soort === 'beeld' ? (
-              <div className={styles.beeld}>
-                <img
-                  alt={`Het plaatje op ${getoond.verzoek.pad}`}
-                  src={
-                    getoond.antwoord.base64 !== undefined
-                      ? `data:${kop(getoond.antwoord, 'content-type')};base64,${getoond.antwoord.base64}`
-                      : `data:${kop(getoond.antwoord, 'content-type')},${encodeURIComponent(getoond.antwoord.tekst ?? '')}`
-                  }
+              {soort === 'html' && pagina !== null && (
+                <iframe
+                  ref={iframe}
+                  className={styles.pagina}
+                  title="De pagina van je app"
+                  // Geen allow-same-origin: de pagina blijft van de editor af.
+                  sandbox="allow-scripts allow-modals allow-forms"
+                  srcDoc={pagina}
+                  hidden={tab === 'headers' || alsBron}
+                  key={ronde}
                 />
-              </div>
-            ) : soort === 'leeg' ? (
-              <p className={styles.leeg}>Dit antwoord heeft geen body.</p>
-            ) : soort === 'anders' ? (
-              <p className={styles.leeg}>
-                Dit antwoord is geen tekst ({kop(getoond.antwoord, 'content-type') ?? 'onbekend'}).
-              </p>
-            ) : (
-              <pre className={styles.tekst}>
-                {soort === 'json'
-                  ? mooieJson(getoond.antwoord.tekst ?? '')
-                  : (getoond.antwoord.tekst ?? '')}
-              </pre>
-            )}
-          </>
-        )}
-      </section>
+              )}
+              {tab === 'headers' ? (
+                <dl className={styles.headers}>
+                  {getoond.antwoord.headers.map(([naam, waarde], i) => (
+                    // Een header kan twee keer voorkomen (set-cookie).
+                    // biome-ignore lint/suspicious/noArrayIndexKey: de lijst verandert niet.
+                    <div key={i}>
+                      <dt>{naam}</dt>
+                      <dd>{waarde}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : soort === 'html' && !alsBron && pagina !== null ? null : soort === 'beeld' ? (
+                <div className={styles.beeld}>
+                  <img
+                    alt={`Het plaatje op ${getoond.verzoek.pad}`}
+                    src={
+                      getoond.antwoord.base64 !== undefined
+                        ? `data:${kop(getoond.antwoord, 'content-type')};base64,${getoond.antwoord.base64}`
+                        : `data:${kop(getoond.antwoord, 'content-type')},${encodeURIComponent(getoond.antwoord.tekst ?? '')}`
+                    }
+                  />
+                </div>
+              ) : soort === 'leeg' ? (
+                <p className={styles.leeg}>Dit antwoord heeft geen body.</p>
+              ) : soort === 'anders' ? (
+                <p className={styles.leeg}>
+                  Dit antwoord is geen tekst ({kop(getoond.antwoord, 'content-type') ?? 'onbekend'}
+                  ).
+                </p>
+              ) : (
+                <pre className={styles.tekst}>
+                  {soort === 'json'
+                    ? mooieJson(getoond.antwoord.tekst ?? '')
+                    : (getoond.antwoord.tekst ?? '')}
+                </pre>
+              )}
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
