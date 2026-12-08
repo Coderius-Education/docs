@@ -106,6 +106,40 @@ project (Algoritmiek, niveau 2). Dan heeft het bestand een veld `tentamen`:
   vergelijking en geen cijfer volgens Bloom. Heeft een cursus alleen zulke
   niveaus, dan staat de uitleg van Bloom niet op het overzicht.
 
+## Een niveau met projecten
+
+Op een niveau kunnen de onderwerpen projecten zijn (Algoritmiek, niveau 1: de
+projecten van CS50 AI). Een deel maakt iedereen, en voor gevorderd kies je er
+een aantal bij:
+
+```json
+"projecten": {
+  "niveau": "1",
+  "inleiding": "Op niveau 1 maak je projecten van CS50 AI, op je eigen computer.",
+  "basis": ["shopping", "tic-tac-toe"],
+  "gevorderd": { "aantal": 2, "onderwerpen": ["project-pagerank", "nim", "degrees", "traffic"], "dubbel": ["traffic"] },
+  "start": { "shopping": "ml-afstand/04-klaar-voor-shopping/07-aan-de-slag-met-shopping" }
+}
+```
+
+- `basis` en `gevorderd.onderwerpen` noemen onderwerpen: elk is één project,
+  en zijn rijen zijn de concepten van dat project.
+- De moeilijkheid van een rij volgt het project: een rij van een basisproject
+  is `basis`, een rij van een keuzeproject `gevorderd` (of `expert`). Anders
+  stopt de build. Zo zegt het bestand hetzelfde als de pagina, ook voor
+  coderius.nl, dat alleen de rijen telt.
+- `aantal`: hoeveel projecten je er voor gevorderd bij maakt. Een project in
+  `dubbel` telt voor twee.
+- `start`: per project de les waar je ermee begint (een doc-id, zoals `les`).
+  De plugin zoekt titel en adres op; een les die niet bestaat stopt de build.
+- De pagina van het niveau (`projectenOpNiveau`) zegt de regel in twee zinnen
+  en toont eerst de projecten die iedereen maakt, dan de projecten waaruit je
+  kiest, elk met zijn concepten als lijst. Een onderwerp dat geen project is
+  (Python), houdt zijn tabel, met alleen de kolommen die het heeft.
+- De nakijker kent `projecten` niet: `moeilijkheidVoorstel` telt per onderwerp
+  en weet niet hoeveel projecten gevorderd vraagt. Algoritmiek heeft geen
+  nakijker. Krijgt een cursus met projecten er een, bouw die regel er dan bij.
+
 ## Een rij toevoegen
 
 1. Een regel in `src/leerdoelen.json`, met een nieuwe `id`.

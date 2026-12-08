@@ -124,6 +124,23 @@ describe('leerdoelenNaarConfig', () => {
     ).toThrow("herkenning voor 'html-oud', dat niet in leerdoelen.json staat");
   });
 
+  it('een niveau met projecten stopt de nakijker: het voorstel kent die regel niet', () => {
+    // Algoritmiek niveau 1: gevorderd is twee projecten erbij. Het voorstel
+    // telt per onderwerp en zou gevorderd pas voorstellen bij elk project.
+    const metProjecten = {
+      niveaus: ['1'],
+      onderwerpen: [{ id: 'html', label: 'HTML' }],
+      concepten: [
+        { id: 'html-a', onderwerp: 'html', concept: 'a', 1: 'basis' },
+        { id: 'html-forms', onderwerp: 'html', concept: 'forms', 1: 'basis' },
+      ],
+      projecten: { niveau: '1', basis: ['html'] },
+    };
+    expect(() =>
+      leerdoelenNaarConfig(metProjecten, { 'html-a': detect, 'html-forms': detect }),
+    ).toThrow('een niveau met projecten');
+  });
+
   it('een fout in de leerdoelen zelf komt uit leesLeerdoelen', () => {
     expect(() => leerdoelenNaarConfig({ ...eenNiveau, niveaus: [] }, {})).toThrow(/niveau/);
   });

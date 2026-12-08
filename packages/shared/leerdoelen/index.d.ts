@@ -66,11 +66,34 @@ export interface Tentamen {
 /** Een van de vier niveaus, Niveau 1 tot en met Niveau 4 (niveaus.json). */
 export type Niveau = Benoemd;
 
+/**
+ * Een niveau waarop de onderwerpen projecten zijn: `basis` maakt iedereen,
+ * uit `gevorderd.onderwerpen` kies je er `aantal` bij.
+ */
+export interface Projecten {
+  niveau: string;
+  inleiding?: string;
+  basis: string[];
+  gevorderd?: { aantal: number; onderwerpen: string[]; dubbel: string[] };
+  /** Per project de les waar je begint. */
+  start: Record<string, Les>;
+}
+
+/** Een project op de pagina van een niveau. */
+export interface ProjectOpNiveau {
+  onderwerp: Benoemd;
+  concepten: LeerdoelConcept[];
+  start: Les | null;
+  /** Telt voor twee projecten. */
+  dubbel: boolean;
+}
+
 export interface Leerdoelen {
   niveaus: Niveau[];
   onderwerpen: Benoemd[];
   concepten: LeerdoelConcept[];
   tentamen?: Tentamen;
+  projecten?: Projecten;
   /**
    * Per niveau en onderwerp: in hoeveel groepen gevorderd een gevorderd
    * concept vraagt (standaard één). Niveau 2 van play: { "2": { "play": 2 } }.
@@ -146,6 +169,20 @@ export function onderwerpenOpNiveau(
   leerdoelen: Leerdoelen,
   niveau: string,
 ): { onderwerp: Benoemd; concepten: LeerdoelConcept[] }[];
+/** Een niveau met projecten zoals de pagina het toont, of null. */
+export function projectenOpNiveau(
+  leerdoelen: Leerdoelen,
+  niveau: string,
+): {
+  inleiding: string | null;
+  basis: ProjectOpNiveau[];
+  gevorderd: { aantal: number; projecten: ProjectOpNiveau[] } | null;
+  overig: { onderwerp: Benoemd; concepten: LeerdoelConcept[] }[];
+  /** "Basis: iedereen maakt …", "Gevorderd: je maakt er … bij, uit …". */
+  regels: string[];
+} | null;
+/** "één project", "twee projecten". */
+export function aantalProjecten(n: number): string;
 /** De kolommen van de tabel van één onderwerp: basis en gevorderd als het niveau ze heeft, expert alleen als dit onderwerp er een heeft. */
 export function kolommenVoorOnderwerp(
   leerdoelen: Leerdoelen,

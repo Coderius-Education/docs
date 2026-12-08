@@ -197,3 +197,17 @@ fieldset.knoppen {
   padding: 0;
   min-width: 0;
 }
+
+/* Een project op een niveau met projecten: de naam, waar je begint, en de
+   concepten als lijst. */
+.project {
+  margin-bottom: 1.25rem;
+}
+
+.project .concepten li {
+  margin-bottom: 0.35rem;
+}
+
+.start {
+  margin-bottom: 0.4rem;
+}

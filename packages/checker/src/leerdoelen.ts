@@ -21,6 +21,14 @@ export function leerdoelenNaarConfig(
   herkenning: Record<string, ConceptDetect>,
 ): UitLeerdoelen & { leerdoelen: Leerdoelen } {
   const leerdoelen = leesLeerdoelen(data);
+  // Op een niveau met projecten vraagt gevorderd een aantal projecten
+  // (README van de leerdoelen). Het voorstel telt per onderwerp en zou
+  // gevorderd dus pas voorstellen bij álle keuzeprojecten.
+  if (leerdoelen.projecten) {
+    throw new Error(
+      'nakijker: een niveau met projecten (projecten in leerdoelen.json) kent de nakijker nog niet',
+    );
+  }
   const eenNiveau = leerdoelen.niveaus.length === 1;
   const ids = new Set(leerdoelen.concepten.map((c) => c.id));
 

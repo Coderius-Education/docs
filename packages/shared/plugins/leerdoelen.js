@@ -159,6 +159,25 @@ function koppelLessen(leerdoelen, docs) {
     }
     return uit;
   });
+  // Waar je met een project begint (projecten.start): een les van de cursus.
+  let projecten = leerdoelen.projecten;
+  if (projecten) {
+    const start = {};
+    for (const [project, { id }] of Object.entries(projecten.start)) {
+      const les = splitsLes(id);
+      const kandidaten = docs.filter(
+        (d) => d.id === les.id && (!les.instantie || d.instantie === les.instantie),
+      );
+      if (kandidaten.length !== 1) {
+        onbekend.push(
+          `projecten.start '${project}': les '${id}' ${kandidaten.length ? 'staat in meer docs-plugins' : 'bestaat niet'}`,
+        );
+        continue;
+      }
+      start[project] = { id, titel: kandidaten[0].title, pad: kandidaten[0].permalink };
+    }
+    projecten = { ...projecten, start };
+  }
   if (onbekend.length) {
     const hint =
       docs.length === 0
@@ -166,7 +185,7 @@ function koppelLessen(leerdoelen, docs) {
         : '';
     throw new Error(`leerdoelen.json:\n- ${onbekend.join('\n- ')}${hint}`);
   }
-  return { ...leerdoelen, concepten };
+  return { ...leerdoelen, concepten, ...(projecten ? { projecten } : {}) };
 }
 
 /** De routes, los van Docusaurus, zodat een test ze kan nalopen. */

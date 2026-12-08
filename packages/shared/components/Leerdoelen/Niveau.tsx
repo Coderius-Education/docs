@@ -1,9 +1,16 @@
+import Link from '@docusaurus/Link';
 import type { ReactNode } from 'react';
 import {
+  CONCEPT_MOEILIJKHEDEN,
+  type LeerdoelConcept,
   type Leerdoelen,
+  type ProjectOpNiveau,
+  aantalProjecten,
   kolommenVoorOnderwerp,
   moeilijkheid,
   onderwerpenOpNiveau,
+  opsomming,
+  projectenOpNiveau,
   verschilTelling,
   verschillen,
 } from '../../leerdoelen';
@@ -14,6 +21,13 @@ import styles from './styles.module.css';
 /**
  * Eén niveau van een cursus: per onderwerp de concepten, verdeeld over basis,
  * gevorderd en expert (zie kolommenVoorOnderwerp).
+ *
+ * Op een niveau met projecten (Algoritmiek, niveau 1) is de indeling die van
+ * de projecten: eerst de projecten die iedereen maakt, dan de projecten
+ * waaruit je voor gevorderd kiest, elk met zijn concepten als lijst. De
+ * moeilijkheid volgt daar het project, dus een tabel met een kolom per
+ * moeilijkheid zou per project één lege kolom hebben. Een onderwerp dat geen
+ * project is (Python), houdt zijn tabel, met alleen de kolommen die het heeft.
  */
 export default function Niveau({
   leerdoelen,
@@ -52,10 +66,61 @@ export default function Niveau({
     }
   }
   const notitie = (c: { id: string }) => labels.get(c.id) ?? null;
+  const rij = (c: LeerdoelConcept) => (
+    <li key={c.id}>
+      {c.concept}
+      {notitie(c) && <span className={styles.was}>{notitie(c)}</span>}
+      {c.toelichting && <span className={styles.toelichting}>{c.toelichting}</span>}
+      <Lessen concept={c} />
+    </li>
+  );
+  const projecten = projectenOpNiveau(leerdoelen, niveau);
+  const Subkop = kop === 'h2' ? 'h3' : 'h4';
+  const project = ({ onderwerp, concepten, start, dubbel }: ProjectOpNiveau) => (
+    <section key={onderwerp.id} className={styles.project}>
+      <Subkop>
+        {onderwerp.label}
+        {dubbel && <span className={styles.was}>telt voor twee</span>}
+      </Subkop>
+      {start?.pad && (
+        <p className={styles.start}>
+          Begin bij{' '}
+          <Link to={start.pad} autoAddBaseUrl={false}>
+            {start.titel}
+          </Link>
+          .
+        </p>
+      )}
+      <ul className={styles.concepten}>{concepten.map(rij)}</ul>
+    </section>
+  );
+  const onderwerpen = projecten?.overig ?? onderwerpenOpNiveau(leerdoelen, niveau);
   return (
     <>
-      {onderwerpenOpNiveau(leerdoelen, niveau).map(({ onderwerp, concepten: rijen }) => {
-        const kolommen = kolommenVoorOnderwerp(leerdoelen, niveau, rijen);
+      {projecten && (
+        <section>
+          <Kop>
+            Basis: {projecten.basis.length === 1 ? 'dit project' : 'deze projecten'} maakt iedereen
+          </Kop>
+          {projecten.basis.map(project)}
+        </section>
+      )}
+      {projecten?.gevorderd && (
+        <section>
+          <Kop>Gevorderd: {aantalProjecten(projecten.gevorderd.aantal)} erbij</Kop>
+          <p>
+            Je kiest zelf uit{' '}
+            {opsomming(projecten.gevorderd.projecten.map((p) => p.onderwerp.label))}.
+          </p>
+          {projecten.gevorderd.projecten.map(project)}
+        </section>
+      )}
+      {onderwerpen.map(({ onderwerp, concepten: rijen }) => {
+        // Naast de projecten heeft een onderwerp alleen zijn eigen kolommen:
+        // gevorderd zit daar in de projecten, niet in een lege kolom.
+        const kolommen = projecten
+          ? CONCEPT_MOEILIJKHEDEN.filter((m) => rijen.some((c) => c.niveau[niveau] === m))
+          : kolommenVoorOnderwerp(leerdoelen, niveau, rijen);
         const groepen = leerdoelen.gevorderdInGroepen?.[niveau]?.[onderwerp.id];
         const metGevorderd = [
           ...new Set(
@@ -97,18 +162,7 @@ export default function Niveau({
                     {kolommen.map((m) => (
                       <td key={m}>
                         <ul className={styles.concepten}>
-                          {rijen
-                            .filter((c) => c.niveau[niveau] === m)
-                            .map((c) => (
-                              <li key={c.id}>
-                                {c.concept}
-                                {notitie(c) && <span className={styles.was}>{notitie(c)}</span>}
-                                {c.toelichting && (
-                                  <span className={styles.toelichting}>{c.toelichting}</span>
-                                )}
-                                <Lessen concept={c} />
-                              </li>
-                            ))}
+                          {rijen.filter((c) => c.niveau[niveau] === m).map(rij)}
                         </ul>
                       </td>
                     ))}

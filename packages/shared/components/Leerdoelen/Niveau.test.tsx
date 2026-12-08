@@ -74,4 +74,51 @@ describe('Niveau', () => {
     render(<Niveau leerdoelen={leerdoelen} niveau="1" />);
     expect(screen.queryByText(/^was |^nieuw$|weer erbij/)).toBeNull();
   });
+
+  it('toont een niveau met projecten per project: eerst wat iedereen maakt, dan de keuze', () => {
+    // Algoritmiek, niveau 1. De moeilijkheid volgt het project, dus geen
+    // tabel met een lege kolom per project, en Python zonder kolom Gevorderd.
+    const l = leesLeerdoelen({
+      niveaus: ['1'],
+      onderwerpen: [
+        { id: 'py', label: 'Python' },
+        { id: 'shop', label: 'Shopping' },
+        { id: 'nim', label: 'Nim' },
+        { id: 'traffic', label: 'Traffic' },
+      ],
+      concepten: [
+        { id: 'lijst', onderwerp: 'py', concept: 'een lijst', 1: 'basis' },
+        { id: 'csv', onderwerp: 'shop', concept: 'een CSV inlezen', 1: 'basis' },
+        { id: 'beloning', onderwerp: 'nim', concept: 'beloning en straf', 1: 'gevorderd' },
+        { id: 'lagen', onderwerp: 'traffic', concept: 'een netwerk met lagen', 1: 'gevorderd' },
+      ],
+      projecten: {
+        niveau: '1',
+        basis: ['shop'],
+        gevorderd: { aantal: 2, onderwerpen: ['nim', 'traffic'], dubbel: ['traffic'] },
+        start: { shop: 'shop/start' },
+      },
+    });
+    l.projecten = {
+      ...l.projecten,
+      start: { shop: { id: 'shop/start', titel: 'Aan de slag met Shopping', pad: '/a/shop' } },
+    } as typeof l.projecten;
+    render(<Niveau leerdoelen={l} niveau="1" kop="h2" />);
+    const koppen = screen.getAllByRole('heading').map((h) => `${h.tagName} ${h.textContent}`);
+    expect(koppen).toEqual([
+      'H2 Basis: dit project maakt iedereen',
+      'H3 Shopping',
+      'H2 Gevorderd: twee projecten erbij',
+      'H3 Nim',
+      'H3 Traffictelt voor twee',
+      'H2 Python',
+    ]);
+    expect(
+      screen.getByRole('link', { name: 'Aan de slag met Shopping' }).getAttribute('href'),
+    ).toBe('/a/shop');
+    expect(screen.getByText(/Je kiest zelf uit Nim en Traffic\./)).toBeTruthy();
+    // Python houdt zijn tabel, met alleen de kolom die het heeft.
+    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Basis']);
+    expect(screen.getAllByRole('table')).toHaveLength(1);
+  });
 });
