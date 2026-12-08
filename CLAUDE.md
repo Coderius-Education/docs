@@ -505,7 +505,8 @@ want schoolnetwerken blokkeren die. De versie staat exact in de catalog
 (`pyodide` in `pnpm-workspace.yaml`). De runtime staat niet in git: een site
 met `pyodide` als devDependency krijgt hem van `createConfig` bij start en
 build uit `node_modules` (`packages/shared/config/pyodide-runtime.js`). Wat
-niet op npm staat, de wheels van pakketten als matplotlib of pygame-ce, staat
+niet op npm staat, de wheels van pakketten als matplotlib, pygame-ce of
+fastapi (de IDE), staat
 in `static/pyodide/` van de site en komt uit `haal:wheels`; na een upgrade
 haalt de workflow `pyodide-wheels` ze zelf op en commit ze op de branch. Een
 site die de gedeelde lader (`CodeExercise`, `PythonPlayground`, de editor)
@@ -2377,6 +2378,282 @@ Chromium: een gewone run, de startpagina van play op het adres van de speler, en
 een kale webpagina daar. Lokaal met
 `pnpm start` draaien de sites op eigen poorten: zet dan het adres van de
 speler met `setPlaySpelerUrl`, of bouw beide en serveer ze samen.
+
+## Python met FastAPI in de Online Editor
+
+De opdrachtgever vroeg om een speeltuin voor FastAPI zoals die van
+fastapiinteractive.com, als extra soort project in de IDE (december 2026). Die
+site was vanuit de sessie niet te openen; dit is een eigen ontwerp. Het
+projecttype heet Python met FastAPI (runner `fastapi`, sjabloon
+`fastapi-api`, `packages/editor/src/runners/fastapi/`). In de browser is er
+geen server en geen poort: Uitvoeren draait `main.py` in de Pyodide van de
+editor en zoekt de app erin, en het paneel API stuurt verzoeken naar die app
+zoals uvicorn dat doet (ASGI: scope, receive, send; `server.ts`). Opnieuw
+uitvoeren is de server opnieuw starten.
+
+- **Het paneel** (`Paneel.tsx`, logica in `verzoek.ts`): een adresbalk met de
+  methode, de endpoints uit het OpenAPI-schema van de app, de parameters van
+  het gekozen endpoint (Zet erbij voor een query-parameter), een body als
+  JSON, en het antwoord met de statuscode en zijn naam, de headers en de
+  body. Het adres is de waarheid, zoals in een browser: een endpoint kiezen
+  vult het in, en `http://localhost:8000/boeken` uit een les is hetzelfde als
+  `/boeken`. Na de eerste run gaat het eerste endpoint meteen als het een GET
+  is; opnieuw uitvoeren herhaalt een GET (zoals herladen) en maakt een ander
+  antwoord leeg.
+- **Een HTML-antwoord is een pagina** (`pagina.ts`), in een iframe in een
+  zandbak zonder `allow-same-origin`. Zo'n iframe heeft geen adres: de editor
+  haalt de stylesheets, scripts en plaatjes van de app zelf op en zet ze in de
+  pagina (ook wat een stylesheet met `url(...)` haalt), en een script in de
+  pagina meldt elke klik op een link, elk formulier (ook `form.submit()`) en
+  elke `fetch` aan de editor, die het verzoek naar de app stuurt. Een klik
+  volgt een redirect, zoals een browser; de knop Verstuur laat hem zien, met
+  Ga erheen. Wat vastligt, elk met een test:
+  - **Een script van de app blijft een script met een `src`** (een
+    data-adres). Als tekst in de pagina deed `defer` niets, en draaide het
+    script uit de `<head>` vóór de `<body>` er was: precies de fout die de les
+    van Fullstack belooft zónder `defer`.
+  - **Elk antwoord krijgt een nieuw iframe**, ook met dezelfde HTML. Een
+    pagina die haar gegevens met `fetch` haalt, liet na opnieuw uitvoeren
+    anders de gegevens van de vorige server staan.
+  - **Elke pagina heeft een eigen token.** Een `fetch` van de vorige pagina
+    (een `setInterval` die nog liep) kreeg anders zijn antwoord in de nieuwe.
+  - **De pagina heeft een `<base>` op `http://localhost:8000`**: een relatief
+    adres in een script wijst dan niet naar de site van de editor.
+  - **`fetch` geeft door wat een browser stuurt**: tekst, `URLSearchParams`,
+    `FormData` zonder bestand, een `Request`; een plaatje komt terug als
+    bytes, en 204 en 205 zonder body.
+  - `location.href = …` in een script komt niet bij de app: in een zandbak
+    is dat niet af te vangen (de Navigation API meldt het daar niet).
+- **Pyodide kent geen threads.** Starlette draait een endpoint zonder `async`,
+  een gewone dependency en het lezen van een bestand in een threadpool; elk
+  zo'n endpoint gaf "can't start new thread". `server.ts` laat
+  `anyio.to_thread.run_sync` de functie direct draaien. Een `TestClient` werkt
+  niet.
+- **uvicorn is een lege module**: `uvicorn.run(app)` in `main.py` is geen
+  fout. De lifespan van de app (startup en shutdown) draait bij elke start.
+- **Een fout in een endpoint** geeft 500, met in de uitvoer de regel in de
+  code van de leerling ("Fout op regel 36 van main.py (in kapot)"), ook bij
+  `sys.exit()` en bij een startup of shutdown die omvalt. Elk verzoek staat
+  in de uitvoer zoals in de terminal van `fastapi dev`.
+- **Een verzoek krijgt tien seconden** (`TIJDGRENS` in `server.ts`). Er is
+  één Python, en alles wacht op zijn beurt: een stream zonder eind of een
+  `sleep` van een uur hield elk volgend verzoek en elke run tegen, tot de
+  pagina herladen werd. Daarna antwoordt de editor 504, of toont hij wat de
+  stream tot dan toe stuurde.
+- **Uitvoeren stopt eerst de oude app**: de shutdown van zijn lifespan, en de
+  taken die hij startte (`asyncio.create_task`); die liepen anders door, bij
+  elke run een meer. Daarna draait de nieuwe `main.py`. De globals van de app
+  blijven een module `__main__` zolang hij draait: met de echte terug faalde
+  `pickle` in een endpoint op een klasse uit `main.py`, en sqlitedict pickelt
+  elke waarde.
+- **Het paneel begint leeg bij een ander project of een andere runner**
+  (`reset` van `useRunSession`, en de versie van een run telt over alle
+  runners heen). Het toonde anders de endpoints van het vorige project.
+- **Een wheel die niet aankomt, is een fout bij het laden**: `loadPackage`
+  gooit daar niet, dus de runner importeert na het laden wat hij belooft
+  (`CONTROLE`). Anders zei de uitvoer bij elke run dat de editor het pakket
+  niet kent.
+- **De wheels** (fastapi, starlette, pydantic, jinja2, sqlite3 en wat erbij
+  hoort, 4,7 MB met de twee pakketten van PyPI) staan in `static/pyodide/` van
+  de IDE, uit `haal:wheels`. Een derde daarvan is ssl met OpenSSL, alleen
+  omdat anyio het bovenaan importeert.
+  Daarbij is één zip: libopenssl, een gedeelde bibliotheek waar ssl van
+  afhangt, en anyio van ssl. De lock noemt een afhankelijkheid soms anders dan
+  het pakket (`pydantic_core` en `pydantic-core`); het ophaalscript en
+  `pyodide-kopie.test.ts` maken de namen gelijk, zoals Pyodide zelf. De
+  runner laadt de pakketten pas bij de eerste run van zo'n project. Waar de
+  CDN van Pyodide dicht is: pak de wheels uit de distributie bij de release
+  op GitHub (`pyodide-<versie>.tar.bz2`), serveer die map lokaal en geef
+  `haal:wheels` het adres met `--basis`; de checksums uit de lock gelden dan
+  ook.
+- **Twee pakketten komen van PyPI**: python-multipart (zonder dat weigert
+  FastAPI een endpoint met `Form` al bij het starten) en sqlitedict, de
+  database van de cursus Fullstack. Ze staan niet in de lock van Pyodide. De
+  IDE noemt ze in `pyodide-pypi.json` met versie, bestandsnaam en sha256;
+  `haal:wheels` haalt ze bij PyPI en legt ze tegen die sha256, en
+  `pyodide-kopie.test.ts` doet dat opnieuw. Een nieuwe versie is een bewuste
+  wijziging van dat bestand en van `EXTRA` in `server.ts` (een test houdt de
+  twee gelijk); Dependabot ziet ze niet. Van sqlitedict heeft PyPI alleen de
+  bron: het script haalt `sqlitedict.py` en de licentie eruit. Een `.tar.gz`
+  naast de wheels kan niet, want de service worker, de compressie en de
+  vingerafdruk van de build lezen elke `.gz` als de kopie van een ander
+  bestand. De runner haalt de twee bestanden zelf op (`pyodideAdres`) en zet
+  ze in site-packages.
+- **sqlitedict krijgt een verbinding zonder thread.** Het pakket houdt zijn
+  database in een eigen thread en praat ermee via een wachtrij; in Pyodide
+  gaf `SqliteDict(...)` "can't start new thread". `server.ts` zet een
+  verbinding in de plaats die hetzelfde werk direct doet (`_Direct`); de
+  klasse `SqliteDict` zelf is die van het pakket. De database is een bestand
+  in het geheugen van Pyodide: hij overleeft Uitvoeren, en is weg na het
+  herladen van de pagina.
+- **Een endpoint met `Form`** heeft in het paneel een body met één veld per
+  regel (`naam=Sam`); de waarden gaan gecodeerd mee, zoals een browser ze
+  stuurt. Een formulier met POST in een pagina komt zo ook bij de app uit.
+- **Wat niet kan**: een bestand uploaden (het paneel en de pagina sturen geen
+  multipart), WebSockets, verzoeken van htmx vanuit de pagina (htmx gebruikt
+  XMLHttpRequest; alleen `fetch` is doorgegeven), `location.href = …` in een
+  script, pip, en een pakket dat niet
+  in de lock of in `pyodide-pypi.json` staat. `browserHint` zegt het bij de
+  fout, in plaats van "pip install". Pyodide draait op de hoofdthread: een
+  endpoint dat eindeloos loopt, laat het tabblad van de browser hangen, net
+  als bij een Python-project.
+
+**Wat een doorloop als leerling vond** (december 2026; een lezer die in
+Chromium de lessen van Fullstack in de editor naspeelde). Het paneel werkte,
+en zei toch op een paar plekken iets wat niet klopte. Sindsdien, elk met een
+test (`verzoek.test.ts`, `Paneel.test.tsx`, `FastApiRunner.test.ts`):
+
+- **"Op dit adres staat geen endpoint" staat alleen bij de 404 van FastAPI
+  zelf** (`statusUitleg` kijkt naar de body, `{"detail":"Not Found"}`). Een
+  `raise HTTPException(status_code=404, detail="Boek niet gevonden")` is het
+  endpoint dat doet wat de les wil laten zien; daar stond dezelfde zin bij.
+  Voor 405 geldt hetzelfde.
+- **Het paneel zegt als de code veranderd is sinds de laatste run**
+  (`verouderd` in `RunnerHostProps`, gezet door `ProjectEditorImpl`): "Je
+  code is veranderd. Druk op Uitvoeren om de nieuwe versie te starten."
+  Zonder die regel stuurde een leerling een verzoek naar een endpoint dat hij
+  net schreef, en kreeg hij 404 van de oude app.
+- **Een fout in een bestand dat `main.py` importeert, noemt dat bestand**
+  (`foutInProject` in `PyodideProvider.ts`, ook voor een gewoon
+  Python-project): "Fout op regel 4 van rekenen.py". Eerst stond er de regel
+  van de import.
+- **Een body die geen JSON is, krijgt een zin in het Nederlands**
+  (`jsonHint`): `True`, `False` en `None`, enkele aanhalingstekens, een naam
+  zonder aanhalingstekens, een komma na het laatste veld. De melding van de
+  browser is Engels en telt in tekens.
+- **Het adres van een andere site** (`www.google.nl`) gaat niet naar de app:
+  het paneel zegt dat het alleen de eigen app bereikt (`isAndereSite`).
+- **Een antwoord dat een klik in de pagina opleverde, zegt van welk verzoek
+  het is** ("Dit is het antwoord op POST /gastenboek"): de adresbalk houdt
+  dan nog het adres van de pagina.
+- **Het antwoord is minstens 240 pixels hoog en schuift in beeld.** Met
+  parameters, een body en een hint erboven bleven er op 1280×720 twee regels
+  van over; het paneel schuift nu, niet het antwoord.
+- **WebSockets en XMLHttpRequest zeggen dat ze hier niet werken**: de uitvoer
+  noemt bij het starten elk websocket-endpoint, en de pagina meldt de eerste
+  XMLHttpRequest (htmx) in de console.
+
+Niet opgelost, en bekend: een rij met veel endpoints schuift zonder dat je
+dat ziet; in een pagina is er geen Terug na een 404 of 500; het veld Body
+toont niet wat een formulier in de pagina stuurde; `print(end="")` in een
+endpoint staat pas bij het volgende verzoek in de uitvoer (Pyodide bewaart
+een regel zonder regeleinde); en een run die alleen de wheels wijzigt, draait
+in een smalle CI-run de twee tests met de echte Pyodide niet.
+
+**Wat een tweede review vond** (december 2026; drie lezers: de code van het
+paneel, de app naast echte uvicorn en een echte browser gelegd, en een
+doorloop als leerling). Elk punt heeft een test, tenzij erbij staat dat
+alleen een browser het ziet:
+
+- **De cookies van de app bewaart het paneel** (`cookies.ts`), zoals een
+  browser: wat een antwoord met `Set-Cookie` zet, gaat bij elk volgend verzoek
+  mee, uit het paneel, een klik, een formulier en een `fetch`. Zonder die pot
+  stond er na het inloggen uit de cursus "niet ingelogd". `document.cookie`
+  in de pagina leest en schrijft dezelfde pot (in een zandbak gooit het
+  anders een SecurityError). Een ander project begint met een lege pot;
+  Uitvoeren laat hem staan, zoals een browser na een herstart van de server.
+- **De startup heeft dezelfde grens als een verzoek.** Een `while True` vóór
+  de `yield` hield de run en elke volgende vast tot de pagina herladen werd.
+- **Na het stoppen ruimt de runner op** (`OPRUIMEN`, een `gc.collect()` als
+  de globals van de oude app los zijn). Een `SqliteDict` die bovenaan
+  `main.py` open stond, hield anders zijn slot: het eerste verzoek na
+  Uitvoeren wachtte vijf seconden op "database is locked".
+- **Een verzoek is klaar als het antwoord compleet is** (`compleet` in
+  `verzoek`). Een `BackgroundTask` loopt daarna door; zijn uitvoer en zijn
+  fout ("Fout in een achtergrondtaak op regel …") komen in de uitvoer, want
+  die blijft aangesloten zolang de app draait (`zetUitvoer`), ook tussen twee
+  verzoeken.
+- **`_direct` geeft eerst de lus de beurt.** Een `StreamingResponse` met een
+  gewone generator viel anders niet onder de tijdgrens. En een endpoint dat
+  zijn annulering inslikt, wacht de editor een halve seconde af (`_breek_af`)
+  in plaats van voorgoed.
+- **De app draait als taak via `_roep`**: `sys.exit()` in een taak gooit
+  asyncio door naar de lus, en was dan een losse fout in de browser.
+- **Het script in de pagina doet wat een browser doet** (alleen in Chromium te
+  zien): een formulier kent alleen get en post (`method="delete"` is een GET,
+  en dus 405), een `fetch` met een tekst-body krijgt `text/plain` (zonder las
+  FastAPI de body als JSON: 200 hier, 422 thuis), een `AbortController`
+  werkt, en een plaatje dat een script later in de pagina zet, haalt de
+  editor alsnog op.
+- **Een verzoek is voor de app van het moment waarop het verstuurd werd**
+  (`voor` in `stuur`): Verstuur tijdens een run kwam bij de nieuwe app uit.
+  Ctrl+Enter tijdens een run doet niets (`eenRunTegelijk` op de runner).
+- **Het paneel houdt vast wat de leerling klaarzette** (methode, adres, body)
+  zolang de nieuwe app dat endpoint kent, begint leeg bij een ander project
+  (ook als dat weer FastAPI is: het paneel blijft dan gemount), en herhaalt
+  na een mislukte run en de reparatie wat er in beeld stond.
+- **Een run van het vorige project zet niets meer neer** (`sessieRef` in
+  `useRunSession`): wie tijdens het laden van project wisselde, zag de
+  endpoints van A naast de code van B.
+- **Een bestand dat uit het project verdween, verdwijnt uit Pyodide**
+  (`schrijfProject`, ook voor een gewoon Python-project). Wat het programma
+  zelf schreef (een database), blijft staan.
+- **De app-keuze is die van `fastapi dev`** (app, dan api, dan de eerste), een
+  verzoek heeft `accept` en `user-agent`, `{pad:path}` kent het paneel van de
+  app (`ruim`), en een schema dat omvalt heet niet "nog geen endpoints"
+  (`zonderSchema`).
+
+- **Na een klik of een formulier in de pagina is de balk een adresbalk**: het
+  adres waar je bent, en een GET (het antwoord zegt erbij van welk verzoek
+  het is). Met de POST van het formulier in de balk gaf "ga naar `/groet`"
+  uit de les 422 of 405. Na Uitvoeren gaat het paneel terug naar de pagina
+  met het formulier (`laatstePagina`), in plaats van een lege POST te tonen.
+- **De adresbalk en "Je code is veranderd" staan vast; de rest schuift als
+  één geheel** (`.rol`). Het antwoord heeft geen eigen schuifbalk meer: van
+  een 422 stond `"msg"` anders onder de rand van zijn vak.
+- **De uitvoer zegt één keer per database waar hij staat** (`databaseZin`):
+  in het geheugen van de browser, weg na het herladen van de pagina. De
+  lessen beloven dat de berichten er morgen nog zijn.
+- **Een bestand dat de app niet gaf, laadt de browser niet ergens anders**
+  (`data-adres` in `bouwPagina`): met het adres er nog in ging het via de
+  `<base>` naar de echte `localhost:8000`, waar thuis de server van de
+  leerling draait.
+- **Een lege map uit de lijst bestaat ook voor de app** (`mappen` in
+  `RunContext`): `StaticFiles(directory="static")` stopte anders.
+- **De oude schrijfwijze van `TemplateResponse` krijgt een waarschuwing**
+  (`_toon` in `server.ts`). De Starlette van de editor (0.47) neemt hem nog
+  aan; de les belooft een TypeError.
+- **Een los script als startbestand eindigt niet rood**: "Je programma is
+  klaar. In main.py staat geen FastAPI-app …" is een gewone regel.
+- **Voor elk project in de editor**: Enter neemt geen suggestie meer over
+  (`acceptSuggestionOnEnter` in `MonacoPane`; na `from fastapi import
+  FastAPI` en Enter stond er `import fastapi`), en het venster Nieuw bestand
+  zegt dat de map ervoor moet.
+
+In Chromium nagespeeld op een verse build (1280×720): inloggen met een
+cookie en `document.cookie`, `fetch` zonder content-type (422), een formulier
+met `method="delete"` (405), een plaatje uit `innerHTML`, een startup die
+hangt (melding na 10 seconden, daarna start de volgende run), een lege map
+`static`, de balk na een formulier, de melding in beeld na een wijziging,
+terug naar het formulier na Uitvoeren, een tweede project dat leeg begint
+zonder de bestanden van het eerste, en echt typen met Enter na een import.
+
+Bekend en niet opgelost uit die review: `event.stopPropagation()` op een link
+of formulier omzeilt de onderschepping (de pagina navigeert dan zelf weg);
+wat een script anders dan een plaatje later toevoegt (een stylesheet, een
+script, een `<video>`) wijst naar de echte `localhost:8000`; een module-script
+met een eigen `import` laadt niet; `sqlite3.connect` bovenaan `main.py` werkt
+hier in een `def`-endpoint en thuis niet (geen threads); Nieuw project en
+dan Annuleren zet het paneel terug naar het begin; twee projecten delen één
+werkmap in Pyodide, dus een `gastenboek.db` van het ene project is ook die
+van het andere; Uitvoeren draait altijd het startbestand, niet het bestand
+dat open staat; `sqlitedict` in een gewoon Python-project werkt alleen als er
+in dezelfde sessie een FastAPI-project draaide; op een telefoon is het paneel
+klein tot je het op volledig scherm zet; en Tab komt niet uit de editor
+(Ctrl+M van Monaco wel).
+
+`fastapi-in-pyodide.test.ts` en `FastApiRunner.test.ts` draaien echte apps
+met de echte Pyodide en de bestanden van de IDE: `def` en `async def`, pad en
+query, 422 en 404, POST met JSON, HTML, fouten met regelnummer, geen app,
+uvicorn, lifespan, templates en statische bestanden, het gastenboek met
+`Form` en sqlitedict, een endpoint dat niet terugkeert, en opnieuw uitvoeren.
+In Chromium nagespeeld op de gebouwde IDE: het startproject; een app met een
+template, een stylesheet met een achtergrond, een script met `defer`, links,
+formulieren, redirects en `fetch` in vier vormen; en het gastenboek. Na een
+upgrade van Pyodide (zie Pyodide, Upgraden) zijn beide tests rood tot de
+wheel-commit er is, net als `pyodide-kopie.test.ts`; loop daarna in de preview
+ook een FastAPI-project na, want een nieuwe lock brengt een andere fastapi,
+starlette en anyio mee, en de runner hangt aan `anyio.to_thread.run_sync`.
 
 ## Leerdoelen
 

@@ -1,0 +1,382 @@
+/* Het paneel API van de FastAPI-runner. Op Infima-variabelen, zodat licht en
+   donker meeschakelen. Een methode en een statuscode hebben een kleur én hun
+   naam: de kleur alleen zegt een kleurenblinde niets. */
+
+.paneel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  overflow: hidden;
+  font-size: 0.85rem;
+  color: var(--ifm-font-color-base);
+  background: var(--ifm-background-color);
+}
+
+/* Wat onder de adresbalk staat, schuift als één geheel: de endpoints, de
+   body en het antwoord. Zo is er één schuifbalk, en geen tweede in het vak
+   van het antwoord. */
+.rol {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  overflow-y: auto;
+}
+
+.leeg {
+  margin: 0;
+  padding: 0.75rem 0.25rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.verouderd {
+  display: block;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  border-left: 3px solid var(--ifm-color-warning-dark);
+  background: var(--ifm-color-warning-contrast-background);
+  color: var(--ifm-color-warning-contrast-foreground);
+}
+
+/* Alleen voor een schermlezer: de status van het laatste verzoek. */
+.alleenLezer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* hidden verliest van de display hieronder niet: het iframe heeft er geen. */
+.pagina[hidden] {
+  display: none;
+}
+
+.hint {
+  margin: 0;
+  color: var(--ifm-color-emphasis-800);
+}
+
+/* ---- de adresbalk ---- */
+
+.balk {
+  flex-shrink: 0;
+  display: flex;
+  gap: 0.35rem;
+}
+
+.kiesMethode,
+.adres,
+.verstuur {
+  font: inherit;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 4px;
+  background: var(--ifm-background-surface-color);
+  color: inherit;
+}
+
+.kiesMethode {
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.adres {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--ifm-font-family-monospace);
+}
+
+.verstuur {
+  border-color: var(--ifm-color-primary);
+  background: var(--ifm-color-primary);
+  color: var(--coderius-on-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.verstuur[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.kiesMethode:focus-visible,
+.adres:focus-visible,
+.verstuur:focus-visible,
+.endpoint:focus-visible,
+.tab:focus-visible,
+.erbij:focus-visible,
+.body textarea:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 1px;
+}
+
+/* ---- de endpoints ---- */
+
+.endpoints {
+  flex-shrink: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  max-height: 6.2rem;
+  overflow-y: auto;
+}
+
+.endpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font: inherit;
+  padding: 0.15rem 0.45rem 0.15rem 0.2rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 4px;
+  background: var(--ifm-background-surface-color);
+  color: inherit;
+  cursor: pointer;
+}
+
+.endpoint:hover {
+  border-color: var(--ifm-color-primary);
+}
+
+.endpoint[aria-pressed="true"] {
+  border-color: var(--ifm-color-primary);
+  box-shadow: inset 0 0 0 1px var(--ifm-color-primary);
+}
+
+.pad {
+  font-family: var(--ifm-font-family-monospace);
+}
+
+.methode {
+  display: inline-block;
+  min-width: 2.9rem;
+  padding: 0 0.3rem;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  color: #fff;
+  background: var(--ifm-color-emphasis-700);
+}
+
+.mGET {
+  background: #1a5fb4;
+}
+
+.mPOST {
+  background: #1e7a3c;
+}
+
+.mPUT,
+.mPATCH {
+  background: #8a5a00;
+}
+
+.mDELETE {
+  background: #b3261e;
+}
+
+.parameters {
+  flex-shrink: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: var(--ifm-color-emphasis-800);
+}
+
+.parameters li {
+  margin: 0;
+}
+
+.erbij {
+  font: inherit;
+  font-size: 0.78rem;
+  margin-left: 0.4rem;
+  padding: 0 0.4rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 4px;
+  background: var(--ifm-background-surface-color);
+  color: inherit;
+  cursor: pointer;
+}
+
+.erbij:hover {
+  border-color: var(--ifm-color-primary);
+}
+
+.body {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.body span {
+  font-weight: 600;
+}
+
+.body textarea {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.82rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 4px;
+  background: var(--ifm-background-surface-color);
+  color: inherit;
+  resize: vertical;
+}
+
+.fout {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  border-left: 3px solid var(--ifm-color-danger);
+  background: var(--ifm-color-danger-contrast-background);
+  color: var(--ifm-color-danger-contrast-foreground);
+}
+
+/* ---- het antwoord ---- */
+
+.antwoord {
+  flex: 1 0 auto;
+  /* Genoeg voor de statuscode, een zin en een stuk van de body: het paneel
+     schuift dan, in plaats van het antwoord tot twee regels te drukken. */
+  min-height: 15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--ifm-color-emphasis-300);
+}
+
+.kop {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.status {
+  padding: 0.05rem 0.5rem;
+  border-radius: 4px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.goed {
+  background: #1e7a3c;
+}
+
+.verder {
+  background: #1a5fb4;
+}
+
+.verzoek {
+  background: #8a5a00;
+}
+
+.server {
+  background: #b3261e;
+}
+
+.maat {
+  color: var(--ifm-color-emphasis-700);
+}
+
+.tabs {
+  margin-left: auto;
+  display: flex;
+  gap: 0.3rem;
+}
+
+.tab {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 4px;
+  background: var(--ifm-background-surface-color);
+  color: inherit;
+  cursor: pointer;
+}
+
+.tab[aria-pressed="true"] {
+  border-color: var(--ifm-color-primary);
+  background: var(--ifm-color-primary);
+  color: var(--coderius-on-primary);
+}
+
+.tekst {
+  flex: 1 0 auto;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  overflow-x: auto;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  border-radius: 4px;
+  background: var(--ifm-pre-background);
+  color: var(--ifm-pre-color);
+}
+
+.pagina {
+  flex: 1;
+  min-height: 8rem;
+  width: 100%;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 4px;
+  /* Een pagina zonder eigen achtergrond is wit, zoals in een browser. */
+  background: #fff;
+}
+
+.beeld {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.beeld img {
+  max-width: 100%;
+}
+
+.headers {
+  flex: 1 0 auto;
+  margin: 0;
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.82rem;
+}
+
+.headers div {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.1rem 0;
+  border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.headers dt {
+  flex: 0 0 9.5rem;
+  font-weight: 600;
+}
+
+.headers dd {
+  margin: 0;
+  min-width: 0;
+  word-break: break-word;
+}

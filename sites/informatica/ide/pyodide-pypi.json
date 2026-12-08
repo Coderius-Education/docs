@@ -1,0 +1,31 @@
+[
+  {
+    "naam": "python-multipart",
+    "versie": "0.0.34",
+    "bestand": "python_multipart-0.0.34-py3-none-any.whl",
+    "sha256": "ebacd224bd686eee2f9aa1066a657affe07435a185834e05e5235e2e59173e91"
+  },
+  {
+    "naam": "sqlitedict",
+    "versie": "2.1.0",
+    "bestand": "sqlitedict-2.1.0.py",
+    "sha256": "db2e30dc506e081c1fc16477c75a8557828c1df23504b7f6a32cb8fc515ab999",
+    "bron": {
+      "bestand": "sqlitedict-2.1.0.tar.gz",
+      "sha256": "03d9cfb96d602996f1d4c2db2856f1224b96a9c431bdd16e78032a72940f9e8c",
+      "lid": "sqlitedict-2.1.0/sqlitedict.py"
+    }
+  },
+  {
+    "naam": "sqlitedict",
+    "versie": "2.1.0",
+    "bestand": "sqlitedict-2.1.0.LICENSE.txt",
+    "sha256": "cdd7d728f5708aee708eab1e394f9beef6cec9584d0bb8ea8449acc35d80e766",
+    "licentie": true,
+    "bron": {
+      "bestand": "sqlitedict-2.1.0.tar.gz",
+      "sha256": "03d9cfb96d602996f1d4c2db2856f1224b96a9c431bdd16e78032a72940f9e8c",
+      "lid": "sqlitedict-2.1.0/LICENSE.md"
+    }
+  }
+]

@@ -34,6 +34,12 @@ Leerlingen kunnen afbeeldingen, geluid en andere bestanden aan hun project toevo
 
 Een project **Python met play** speelt het spel naast de code, met dezelfde play als de cursus [Coderius Play](site:play/). Andere `.py`-bestanden in het project kun je importeren, en plaatjes laden met `play.new_image("kat.png")`: wat in de online speeltuin van play niet kan, lukt hier wel. Een spel loopt tot je op **Stop** drukt.
 
+### Een API met FastAPI
+
+Een project **Python met FastAPI** draait FastAPI in de browser, zonder server en zonder installatie. Na **Uitvoeren** toont het paneel API de endpoints van de app. Een leerling kiest er een, drukt op **Verstuur** en ziet de statuscode, de headers en het antwoord. Een HTML-antwoord staat er als pagina: links, formulieren en `fetch` komen daar bij de eigen app uit. Templates met Jinja2, statische bestanden, `Form(...)`, cookies en een database met `sqlitedict` of `sqlite3` werken, zoals in de cursus [Fullstack](site:fullstack/).
+
+Opnieuw uitvoeren is de server opnieuw starten: wat de app in zijn variabelen onthield, is dan weg. Verandert een leerling zijn code, dan zegt het paneel dat de server nog de oude code draait. Een database van `sqlitedict` blijft staan tot de pagina herladen wordt; hij staat in het geheugen van de browser en niet in het project. Een verzoek krijgt tien seconden; daarna breekt de editor het af. Wat hier niet kan: een bestand uploaden, WebSockets, verzoeken van htmx vanuit de pagina, `location.href = …` in een script, en een pakket installeren met pip. De pagina `/docs` van FastAPI haalt zijn opmaak van een CDN en werkt dus alleen waar die bereikbaar is; het paneel API toont dezelfde endpoints. Voor het hele project van Fullstack werken leerlingen op hun eigen computer; de editor is er om een endpoint of een formulier snel uit te proberen.
+
 ## Klassikaal gebruik
 
 - **Demonstreren**: typ live een voorbeeld en draai het op de beamer, zonder setup.

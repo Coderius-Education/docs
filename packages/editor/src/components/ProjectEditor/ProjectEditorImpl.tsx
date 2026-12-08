@@ -16,7 +16,15 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { downloadBestand } from '../../lib/download';
 import { languageForPath } from '../../lib/languages';
 import { useSiteId } from '../../lib/siteId';
@@ -58,6 +66,7 @@ import {
   renamedPath,
 } from './paths';
 import styles from './styles.module.css';
+import { isVerouderd } from './verouderd';
 
 const AUTOSAVE_DEBOUNCE_MS = 500;
 const AUTO_RUN_DEBOUNCE_MS = 600;
@@ -85,9 +94,9 @@ export default function ProjectEditorImpl({
   const [showTemplates, setShowTemplates] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
 
-  const sessionClearRef = useRef<() => void>(() => {});
+  const sessionResetRef = useRef<() => void>(() => {});
   const session = useRunSession(project?.runnerId ?? 'python');
-  sessionClearRef.current = session.clear;
+  sessionResetRef.current = session.reset;
 
   // Het hele project (bestanden, editor, uitvoer) op volledig scherm; zonder
   // navbar en browserbalken is er op een schoollaptop van 1366x768 merkbaar
@@ -100,6 +109,9 @@ export default function ProjectEditorImpl({
   const editorVol = useVolledigScherm(editorRef);
   const uitvoerRef = useRef<HTMLElement>(null);
   const uitvoerVol = useVolledigScherm(uitvoerRef);
+  // De bestanden van de laatste run: is het project sindsdien veranderd, dan
+  // zegt een paneel zonder live voorbeeld dat de wijziging nog niet draait.
+  const [gedraaid, setGedraaid] = useState<Record<string, string> | null>(null);
   const projectRef = useRef(project);
   projectRef.current = project;
 
@@ -110,7 +122,8 @@ export default function ProjectEditorImpl({
     setShowTemplates(false);
     setSaveState('idle');
     // Console-output hoort bij het vorige project.
-    sessionClearRef.current();
+    sessionResetRef.current();
+    setGedraaid(null);
   }, []);
 
   // Bij het openen: projectlijst laden en het meest recente project openen.
@@ -289,16 +302,22 @@ export default function ProjectEditorImpl({
   const newFile = useCallback(async () => {
     const current = projectRef.current;
     if (!current) return;
-    const path = await vraag('Naam van het nieuwe bestand:', {
-      titel: 'Nieuw bestand',
-      placeholder: 'utils.py of map/data.txt',
-      bevestigLabel: 'Maken',
-      valideer: (w) => {
-        if (!isValidPath(w)) return 'Dat is geen geldige bestandsnaam.';
-        if (current.files[w] !== undefined) return 'Er bestaat al een bestand met deze naam.';
-        return null;
+    // Met de map erbij: een map in de lijst is geen plek om op te klikken, en
+    // wie eerst de map templates maakte en dan index.html, kreeg het bestand
+    // ernaast in plaats van erin.
+    const path = await vraag(
+      'Naam van het nieuwe bestand. Hoort het in een map, zet die er dan voor.',
+      {
+        titel: 'Nieuw bestand',
+        placeholder: 'utils.py of templates/index.html',
+        bevestigLabel: 'Maken',
+        valideer: (w) => {
+          if (!isValidPath(w)) return 'Dat is geen geldige bestandsnaam.';
+          if (current.files[w] !== undefined) return 'Er bestaat al een bestand met deze naam.';
+          return null;
+        },
       },
-    });
+    );
     if (!path) return;
     mutateProject((p) => ({ ...p, files: { ...p.files, [path]: '' } }));
     openFile(path);
@@ -451,11 +470,16 @@ export default function ProjectEditorImpl({
 
   // ---- uitvoeren ----
 
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
   const handleRun = useCallback(() => {
     const current = projectRef.current;
     if (!current) return;
+    // De sneltoets tijdens een run die zich niet opnieuw laat starten.
+    if (sessionRef.current.running && sessionRef.current.runner?.eenRunTegelijk) return;
     session.clear();
-    void session.run(current.files, current.entry);
+    setGedraaid(current.files);
+    void session.run(current.files, current.entry, { mappen: current.folders });
   }, [session.run, session.clear]);
 
   const runRef = useRef(handleRun);
@@ -466,7 +490,7 @@ export default function ProjectEditorImpl({
   useEffect(() => {
     if (!wantAutoRun || !project) return;
     const timer = window.setTimeout(() => {
-      void session.run(project.files, project.entry);
+      void session.run(project.files, project.entry, { mappen: project.folders });
     }, AUTO_RUN_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [wantAutoRun, project, session.run]);
@@ -770,8 +794,21 @@ export default function ProjectEditorImpl({
               )}
             </div>
             {Preview && (
-              <div className={styles.previewPane}>
-                <Preview session={session} apparaten />
+              <div
+                className={styles.previewPane}
+                // Een variabele en geen flexGrow: in volledig scherm geeft de
+                // opmaak het voorbeeld driekwart, en een inline stijl won daarvan.
+                style={
+                  runner?.previewAandeel
+                    ? ({ '--preview-aandeel': runner.previewAandeel } as CSSProperties)
+                    : undefined
+                }
+              >
+                <Preview
+                  session={session}
+                  apparaten
+                  verouderd={isVerouderd(gedraaid, project?.files)}
+                />
               </div>
             )}
             <Console events={session.events} />

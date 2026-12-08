@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -73,11 +74,18 @@ describe('de Pyodide van elke site', () => {
   });
 
   it('zet de runtime niet meer in git, alleen wheels', () => {
+    // Een pakket uit de lock is een wheel, of een zip met een gedeelde
+    // bibliotheek (libopenssl, waar ssl van afhangt, en anyio van ssl). Of zo'n
+    // bestand bij de keten van de site hoort, zegt de test hieronder.
+    // Van PyPI komt soms een los bestand uit de bron van een pakket, met zijn
+    // licentie (sqlitedict.py). Geen .tar.gz: de service worker en de
+    // compressie lezen elke .gz als de kopie van een ander bestand.
+    const pakket = /\.(whl|zip|py|txt)$/;
     const runtime = sites.flatMap(({ id, map }) => {
       const pyodide = join(map, 'static', 'pyodide');
       if (!existsSync(pyodide)) return [];
       return readdirSync(pyodide)
-        .filter((n) => RUNTIME.test(n) || !n.endsWith('.whl'))
+        .filter((n) => RUNTIME.test(n) || !pakket.test(n))
         .map((n) => `${id}: static/pyodide/${n}`);
     });
     expect(runtime, 'de runtime komt uit node_modules (pyodide-runtime.js)').toEqual([]);
@@ -97,7 +105,15 @@ describe('de Pyodide van elke site', () => {
       const pkg = JSON.parse(readFileSync(join(map, 'package.json'), 'utf8'));
       const haal: string | undefined = pkg.scripts?.['haal:wheels'];
       const dir = join(map, 'static', 'pyodide');
-      const wheels = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.whl')) : [];
+      const wheels = existsSync(dir)
+        ? readdirSync(dir).filter((n) => /\.(whl|zip|py|txt)$/.test(n) && !RUNTIME.test(n))
+        : [];
+      // Wat de site van PyPI serveert (python-multipart en sqlitedict in de
+      // IDE), met de sha256 waar het ophaalscript het tegen legt.
+      const pypiLijst = join(map, 'pyodide-pypi.json');
+      const vanPypi: { naam: string; versie: string; bestand: string; sha256: string }[] =
+        existsSync(pypiLijst) ? JSON.parse(readFileSync(pypiLijst, 'utf8')) : [];
+      if (vanPypi.length && !haal) problemen.push(`${id}: pyodide-pypi.json zonder haal:wheels`);
       if (!haal) {
         // Wie wheels serveert, moet ze ook kunnen verversen.
         if (wheels.length) problemen.push(`${id}: wheels zonder haal:wheels-script`);
@@ -111,7 +127,9 @@ describe('de Pyodide van elke site', () => {
       const keten = new Set<string>();
       const todo = [...pakketten];
       while (todo.length) {
-        const naam = todo.pop() as string;
+        // Zoals Pyodide en het ophaalscript: `pydantic_core` in depends is
+        // het pakket `pydantic-core`.
+        const naam = (todo.pop() as string).toLowerCase().replace(/[-_.]+/g, '-');
         if (keten.has(naam)) continue;
         if (!lock.packages[naam]) {
           problemen.push(`${id}: de lock kent geen pakket ${naam}`);
@@ -121,9 +139,19 @@ describe('de Pyodide van elke site', () => {
         todo.push(...(lock.packages[naam].depends ?? []));
       }
 
-      const verwacht = new Map(
+      const verwacht = new Map<string, string>(
         [...keten].map((n) => [lock.packages[n].file_name, lock.packages[n].sha256]),
       );
+      for (const p of vanPypi) {
+        // Een pakket dat Pyodide zelf levert, hoort uit de lock te komen: dat
+        // is de versie die bij de runtime gebouwd is.
+        const naam = p.naam.toLowerCase().replace(/[-_.]+/g, '-');
+        if (lock.packages[naam]) problemen.push(`${id}: ${p.naam} staat ook in de lock`);
+        if (!/^[0-9a-f]{64}$/.test(p.sha256)) problemen.push(`${id}: ${p.bestand} zonder sha256`);
+        if (!p.bestand.includes(p.versie))
+          problemen.push(`${id}: ${p.bestand} is niet versie ${p.versie}`);
+        verwacht.set(p.bestand, p.sha256);
+      }
       for (const [bestand, sha] of verwacht) {
         const pad = join(dir, bestand);
         if (!existsSync(pad)) problemen.push(`${id}: ${bestand} ontbreekt`);
@@ -135,6 +163,27 @@ describe('de Pyodide van elke site', () => {
     }
 
     expect(problemen).toEqual([]);
+  });
+});
+
+describe('het ophaalscript', () => {
+  it('volgt een afhankelijkheid die de lock anders spelt dan het pakket', () => {
+    // pydantic hangt in de lock af van `pydantic_core`; het pakket staat er
+    // als `pydantic-core`. Het script stopte daar op "kent geen pakket", bij
+    // de eerste site die fastapi vroeg (de IDE). Met --toon haalt het niets
+    // op: het zegt alleen wat het zou halen.
+    const ide = sites.find((s) => s.id === 'ide');
+    if (!ide) throw new Error('geen site ide in de registry');
+    const uit = execFileSync(
+      process.execPath,
+      [join(ROOT, 'packages/python-runner/scripts/haal-pyodide-wheels.mjs'), 'fastapi', '--toon'],
+      { cwd: ide.map, encoding: 'utf8' },
+    );
+    const lock = geinstalleerdeLock();
+    expect(uit).toContain(lock.packages['pydantic-core'].file_name);
+    expect(uit).toContain(lock.packages.fastapi.file_name);
+    // Wat de site van PyPI wil, noemt het ook.
+    expect(uit).toContain('van PyPI (pyodide-pypi.json)');
   });
 });
 

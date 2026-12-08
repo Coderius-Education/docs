@@ -22,11 +22,16 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
   const runnerRef = useRef<Runner | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const disposedRef = useRef(false);
+  // Telt de projecten: reset() hoogt hem op. Een run die bij een vorig
+  // project begon, mag in dit project niets meer neerzetten.
+  const sessieRef = useRef(0);
 
   useEffect(() => {
     disposedRef.current = false;
     let cancelled = false;
 
+    // De data van de vorige runner zegt niets over deze.
+    setDataState({});
     createRunner(runnerId)
       .then((r) => {
         if (cancelled) {
@@ -67,7 +72,11 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
   }, []);
 
   const run = useCallback(
-    async (files: Record<string, string>, entry: string, options?: { setup?: string }) => {
+    async (
+      files: Record<string, string>,
+      entry: string,
+      options?: { setup?: string; mappen?: readonly string[] },
+    ) => {
       const r = runnerRef.current;
       if (!r || disposedRef.current) return;
 
@@ -75,6 +84,17 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
       abortRef.current?.abort();
       const abort = new AbortController();
       abortRef.current = abort;
+      // Wisselt de leerling van project terwijl deze run nog laadt of loopt,
+      // dan is wat hij daarna meldt van het vorige project: de uitvoer en de
+      // endpoints van project A stonden anders naast de code van project B.
+      const sessie = sessieRef.current;
+      const vanNu = () => sessie === sessieRef.current;
+      const emitRun = (ev: OutputEvent) => {
+        if (vanNu()) emit(ev);
+      };
+      const setDataRun = (key: string, value: unknown) => {
+        if (vanNu()) setData(key, value);
+      };
 
       try {
         await r.init(onState);
@@ -84,7 +104,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
         if (abort.signal.aborted || disposedRef.current) return;
         // Zonder melding doet Run "niets" als de runner niet start (bijv.
         // Pyodide niet te laden, geen WebSerial); de fout hoort in de console.
-        emit({
+        emitRun({
           kind: 'stderr',
           text: `Runner kon niet starten: ${err instanceof Error ? err.message : String(err)}\n`,
         });
@@ -95,9 +115,17 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
       setRunning(true);
       setRunnerState('running');
       try {
-        await r.run({ files, entry, setup: options?.setup, emit, setData, signal: abort.signal });
+        await r.run({
+          files,
+          entry,
+          setup: options?.setup,
+          mappen: options?.mappen,
+          emit: emitRun,
+          setData: setDataRun,
+          signal: abort.signal,
+        });
       } catch (err) {
-        emit({
+        emitRun({
           kind: 'stderr',
           text: `${err instanceof Error ? err.message : String(err)}\n`,
         });
@@ -120,5 +148,20 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     setEvents([]);
   }, []);
 
-  return { runner, runnerState, stateDetail, running, events, data, run, stop, clear };
+  // Een ander project: ook wat de runner voor zijn paneel bewaarde, is van
+  // het vorige. Zonder dit toonde het paneel API van FastAPI de endpoints van
+  // project A naast de code van project B, tot de leerling op Uitvoeren drukte.
+  const reset = useCallback(() => {
+    sessieRef.current++;
+    // Een run die nog loopt, is van het vorige project: hij krijgt het sein
+    // om te stoppen, en de knop Uitvoeren is weer vrij.
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setRunning(false);
+    setRunnerState((nu) => (nu === 'running' ? 'ready' : nu));
+    setEvents([]);
+    setDataState({});
+  }, []);
+
+  return { runner, runnerState, stateDetail, running, events, data, run, stop, clear, reset };
 }
