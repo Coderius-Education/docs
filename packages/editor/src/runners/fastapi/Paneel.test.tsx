@@ -414,6 +414,159 @@ describe('het paneel API', () => {
     expect(screen.getByText(/Een pad begint met een schuine streep/)).toBeTruthy();
   });
 
+  it('een GET in beeld die er niet meer is, gooit niet weg wat de leerling klaarzette', async () => {
+    // GET / in beeld; de leerling zet POST /boeken met zijn body klaar,
+    // hernoemt in zijn code / naar /hallo en voert uit. De balk werd GET
+    // /hallo en de body was leeg, terwijl POST /boeken nog bestond.
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    const { rerender } = render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    fireEvent.change(screen.getByLabelText('Body (JSON)'), {
+      target: { value: '{"titel": "Mijn boek"}' },
+    });
+    const hernoemd: Api = {
+      naam: 'app',
+      endpoints: [{ ...API.endpoints[0], pad: '/hallo' }, ...API.endpoints.slice(1)],
+    };
+    rerender(<Paneel stand={stand(2, hernoemd)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByText('200 OK')).toBeNull());
+    expect(screen.getByLabelText('Methode').textContent).toBe('POST');
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/boeken');
+    expect((screen.getByLabelText('Body (JSON)') as HTMLTextAreaElement).value).toBe(
+      '{"titel": "Mijn boek"}',
+    );
+    expect(stuur).toHaveBeenCalledTimes(1);
+  });
+
+  it('een body die de leerling typte, overleeft Uitvoeren, ook zonder antwoord in beeld', async () => {
+    // Het eerste endpoint is een POST: er gaat niets vanzelf, en er is dus
+    // geen antwoord in beeld. De body sprong bij elke run terug naar het
+    // voorbeeld, en een andere methode ook.
+    const alleenPost: Api = { naam: 'app', endpoints: [API.endpoints[2], API.endpoints[0]] };
+    const { stuur } = app({});
+    const { rerender } = render(
+      <Paneel stand={stand(1, alleenPost)} stuur={stuur} meld={vi.fn()} />,
+    );
+    fireEvent.change(screen.getByLabelText('Body (JSON)'), {
+      target: { value: '{"titel": "Mijn eigen lange tekst"}' },
+    });
+    rerender(<Paneel stand={stand(2, alleenPost)} stuur={stuur} meld={vi.fn()} />);
+    expect((screen.getByLabelText('Body (JSON)') as HTMLTextAreaElement).value).toBe(
+      '{"titel": "Mijn eigen lange tekst"}',
+    );
+    expect(stuur).not.toHaveBeenCalled();
+  });
+
+  it('een ander project begint leeg, ook als het paneel blijft staan', async () => {
+    // Twee FastAPI-projecten delen de runner en dus het paneel. Na de wissel
+    // (de sessie is leeg: geen stand) en Uitvoeren in project B ging de GET
+    // /boeken van project A naar de app van B: een 404 van een app die goed
+    // draait.
+    const { stuur, verzoeken } = app({ 'GET /': json(200, {}), 'GET /boeken': json(200, []) });
+    const { rerender } = render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /GET\s*\/boeken/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(verzoeken.length).toBe(2));
+
+    rerender(<Paneel stand={undefined} stuur={stuur} meld={vi.fn()} />);
+    expect(screen.getByText(/Druk op Uitvoeren om je app te starten/)).toBeTruthy();
+    const projectB: Api = {
+      naam: 'app',
+      endpoints: [
+        { methode: 'GET', pad: '/dieren', titel: '', parameters: [], body: null, bodySoort: null },
+      ],
+    };
+    rerender(<Paneel stand={stand(2, projectB)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(verzoeken.length).toBe(3));
+    expect(verzoeken[2]).toEqual({ methode: 'GET', pad: '/dieren' });
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/dieren');
+  });
+
+  describe('berichten van de pagina', () => {
+    const html = '<form action="https://www.google.com/search"><input name="q"></form>';
+    const pagina: Antwoord = {
+      status: 200,
+      headers: [['content-type', 'text/html; charset=utf-8']],
+      ms: 1,
+      bytes: html.length,
+      tekst: html,
+    };
+    /** Een bericht zoals het script in de pagina het stuurt. */
+    const uitPagina = (iframe: HTMLIFrameElement, bericht: Record<string, unknown>) => {
+      const token = /T = "([a-z0-9]+)"/.exec(iframe.getAttribute('srcdoc') ?? '')?.[1];
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: { source: 'coderius-fastapi', token, ...bericht },
+          source: iframe.contentWindow,
+        }),
+      );
+    };
+
+    it('een formulier naar een andere site gaat niet naar de eigen app', async () => {
+      // <form action="https://www.google.com/search"> stuurde GET /?q=kat
+      // naar de app van de leerling, zonder melding.
+      const { stuur, verzoeken } = app({ 'GET /': pagina });
+      const meld = vi.fn();
+      render(<Paneel stand={stand(1)} stuur={stuur} meld={meld} />);
+      const iframe = (await waitFor(() =>
+        screen.getByTitle('De pagina van je app'),
+      )) as HTMLIFrameElement;
+      uitPagina(iframe, {
+        type: 'formulier',
+        href: 'https://www.google.com/search',
+        methode: 'GET',
+        data: 'q=kat',
+      });
+      expect(verzoeken.length).toBe(1);
+      expect(meld).toHaveBeenCalledWith({
+        kind: 'system',
+        text: 'Een formulier naar een andere site verstuurt hier niet: https://www.google.com/search\n',
+      });
+      // Een formulier zonder action gaat naar de pagina zelf.
+      uitPagina(iframe, { type: 'formulier', href: '', methode: 'GET', data: 'q=kat' });
+      await waitFor(() => expect(verzoeken.at(-1)).toEqual({ methode: 'GET', pad: '/?q=kat' }));
+    });
+
+    it('een bericht zonder adres breekt het paneel niet', async () => {
+      const { stuur, verzoeken } = app({ 'GET /': pagina });
+      render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+      const iframe = (await waitFor(() =>
+        screen.getByTitle('De pagina van je app'),
+      )) as HTMLIFrameElement;
+      expect(() => uitPagina(iframe, { type: 'ga' })).not.toThrow();
+      await waitFor(() => expect(verzoeken.length).toBe(2));
+    });
+
+    it('Headers en Toon de HTML laten de pagina staan', async () => {
+      // Een nieuw iframe is een pagina die opnieuw laadt: wat de leerling in
+      // een formulier had getypt, was na een blik op de headers weg.
+      const { stuur } = app({ 'GET /': pagina });
+      render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+      const iframe = await waitFor(() => screen.getByTitle('De pagina van je app'));
+      fireEvent.click(screen.getByRole('button', { name: 'Headers' }));
+      expect(screen.getByText('content-type')).toBeTruthy();
+      expect(iframe.isConnected).toBe(true);
+      expect(iframe.hidden).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Headers' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Toon de HTML' }));
+      expect(iframe.hidden).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Toon de HTML' }));
+      expect(screen.getByTitle('De pagina van je app')).toBe(iframe);
+      expect(iframe.hidden).toBe(false);
+    });
+  });
+
+  it('een schermlezer hoort de status, niet de hele body', async () => {
+    const { stuur } = app({ 'GET /': json(200, { bericht: 'Hallo' }) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    const live = screen.getAllByRole('status').map((el) => el.textContent);
+    expect(live).toContain('Antwoord: 200 OK');
+    expect(screen.getByLabelText('Antwoord').getAttribute('aria-live')).toBeNull();
+  });
+
   it('zegt het als de app er niet meer is', async () => {
     const stuur = vi.fn(async () => null);
     render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);

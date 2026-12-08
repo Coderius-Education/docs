@@ -357,7 +357,21 @@ export function foutInProject(
       regel = Number(stap[2]);
     }
   }
-  return { tekst: fout.tekst, bestand, regel };
+  // Een fout over meer regels (een ValidationError van pydantic noemt eronder
+  // welk veld niet klopt) houdt die regels: zonder stond er alleen "2
+  // validation errors for Boek".
+  const lines = raw.split('\n');
+  const laatste = lines.lastIndexOf('Traceback (most recent call last):');
+  let vervolg = '';
+  for (let i = laatste + 1; laatste >= 0 && i < lines.length; i++) {
+    if (!lines[i].trim() || /^\s/.test(lines[i])) continue;
+    vervolg = lines
+      .slice(i + 1)
+      .join('\n')
+      .trimEnd();
+    break;
+  }
+  return { tekst: vervolg.trim() ? `${fout.tekst}\n${vervolg}` : fout.tekst, bestand, regel };
 }
 
 /**

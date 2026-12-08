@@ -252,6 +252,24 @@ describe('foutInProject', () => {
     });
   });
 
+  it('een fout over meer regels houdt zijn regels', () => {
+    // Boek(jaar="x") bovenaan main.py: welk veld niet klopt, staat onder de
+    // eerste regel van de fout.
+    const raw = traceback(
+      ...PYODIDE_FRAMES,
+      '  File "<exec>", line 9, in <module>',
+      '  File "/lib/python3.13/site-packages/pydantic/main.py", line 250, in __init__',
+      'pydantic_core._pydantic_core.ValidationError: 1 validation error for Boek',
+      'jaar',
+      "  Input should be a valid integer [type=int_parsing, input_value='x', input_type=str]",
+    );
+    const fout = foutInProject(raw);
+    expect(fout?.regel).toBe(9);
+    expect(fout?.tekst).toMatch(
+      /1 validation error for Boek\njaar\n {2}Input should be a valid integer/,
+    );
+  });
+
   it('zonder fout is er niets te noemen', () => {
     expect(foutInProject('')).toBeNull();
   });

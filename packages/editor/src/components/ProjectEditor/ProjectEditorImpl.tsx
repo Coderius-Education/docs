@@ -16,7 +16,15 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { downloadBestand } from '../../lib/download';
 import { languageForPath } from '../../lib/languages';
 import { useSiteId } from '../../lib/siteId';
@@ -58,6 +66,7 @@ import {
   renamedPath,
 } from './paths';
 import styles from './styles.module.css';
+import { isVerouderd } from './verouderd';
 
 const AUTOSAVE_DEBOUNCE_MS = 500;
 const AUTO_RUN_DEBOUNCE_MS = 600;
@@ -777,12 +786,18 @@ export default function ProjectEditorImpl({
             {Preview && (
               <div
                 className={styles.previewPane}
-                style={runner?.previewAandeel ? { flexGrow: runner.previewAandeel } : undefined}
+                // Een variabele en geen flexGrow: in volledig scherm geeft de
+                // opmaak het voorbeeld driekwart, en een inline stijl won daarvan.
+                style={
+                  runner?.previewAandeel
+                    ? ({ '--preview-aandeel': runner.previewAandeel } as CSSProperties)
+                    : undefined
+                }
               >
                 <Preview
                   session={session}
                   apparaten
-                  verouderd={gedraaid !== null && project !== null && project.files !== gedraaid}
+                  verouderd={isVerouderd(gedraaid, project?.files)}
                 />
               </div>
             )}

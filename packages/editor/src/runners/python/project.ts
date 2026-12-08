@@ -20,7 +20,23 @@ del _name, _mod, _file
 `;
 
 interface MetFS {
-  FS: { mkdir(pad: string): void; writeFile(pad: string, inhoud: string | Uint8Array): void };
+  FS: {
+    mkdir(pad: string): void;
+    writeFile(pad: string, inhoud: string | Uint8Array): void;
+    unlink?(pad: string): void;
+    rmdir?(pad: string): void;
+  };
+}
+
+// Wat de vorige run in Pyodide zette. Een bestand dat de leerling daarna
+// verwijderde of hernoemde, bleef daar staan: `import oud` werkte nog, en een
+// template die weg was, bestond nog. Ook over projecten heen.
+const geschreven = new WeakMap<object, Set<string>>();
+
+/** De mappen boven een bestand, de diepste eerst. */
+function mappenVan(pad: string): string[] {
+  const delen = pad.split('/').slice(0, -1);
+  return delen.map((_, i) => delen.slice(0, delen.length - i).join('/'));
 }
 
 /**
@@ -32,6 +48,25 @@ export function schrijfProject(
   files: Readonly<Record<string, string>>,
   entry: string,
 ): void {
+  const nu = new Set(Object.keys(files).filter((path) => path !== entry));
+  for (const oud of geschreven.get(pyodide) ?? []) {
+    if (nu.has(oud)) continue;
+    try {
+      pyodide.FS.unlink?.(`${PROJECTMAP}/${oud}`);
+    } catch {
+      // het programma haalde het bestand zelf al weg
+    }
+    // Een map die daardoor leeg is, gaat mee; een map met iets erin (wat het
+    // programma zelf schreef, of een ander bestand) laat rmdir staan.
+    for (const map of mappenVan(oud)) {
+      try {
+        pyodide.FS.rmdir?.(`${PROJECTMAP}/${map}`);
+      } catch {
+        break;
+      }
+    }
+  }
+  geschreven.set(pyodide, nu);
   for (const [path, content] of Object.entries(files)) {
     if (path === entry) continue;
     const parts = path.split('/');

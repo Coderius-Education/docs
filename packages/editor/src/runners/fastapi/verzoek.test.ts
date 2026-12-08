@@ -185,6 +185,39 @@ describe('soortVan en voorbeeld', () => {
   });
 });
 
+describe('een voorbeeld bij een schema met een verwijzing', () => {
+  const wortel = {
+    components: { schemas: { Kleur: { type: 'string', enum: ['rood', 'blauw'], title: 'Kleur' } } },
+  };
+
+  it('de standaardwaarde naast een $ref telt: kleur: Kleur = Kleur.blauw', () => {
+    expect(voorbeeld({ $ref: '#/components/schemas/Kleur', default: 'blauw' }, wortel)).toBe(
+      'blauw',
+    );
+    expect(voorbeeld({ $ref: '#/components/schemas/Kleur' }, wortel)).toBe('rood');
+  });
+
+  it('een allOf met één verwijzing is die verwijzing', () => {
+    const schema = { allOf: [{ $ref: '#/components/schemas/Kleur' }], default: 'blauw' };
+    expect(voorbeeld(schema, wortel)).toBe('blauw');
+    expect(voorbeeld({ allOf: [{ $ref: '#/components/schemas/Kleur' }] }, wortel)).toBe('rood');
+    expect(soortVan({ allOf: [{ $ref: '#/components/schemas/Kleur' }] }, wortel)).toBe(
+      '"rood" | "blauw"',
+    );
+  });
+
+  it('een tuple heeft in elk vak een waarde van zijn eigen soort', () => {
+    // punt: tuple[int, int] werd [null], en dat weigert de app met 422.
+    const schema = {
+      type: 'array',
+      prefixItems: [{ type: 'integer' }, { type: 'string' }],
+      minItems: 2,
+      maxItems: 2,
+    };
+    expect(voorbeeld(schema)).toEqual([1, 'tekst']);
+  });
+});
+
 describe('een voorbeeld dat de app niet meteen weigert', () => {
   it('volgt de vorm van een datum en de grenzen van Field', () => {
     expect(voorbeeld({ type: 'string', format: 'date' })).toBe('2026-01-31');
@@ -268,6 +301,27 @@ describe('het adres', () => {
     expect(endpointBij(goed, 'GET', '/boeken/nieuw')?.pad).toBe('/boeken/nieuw');
   });
 
+  it('een vraagteken of een hekje in het adres', () => {
+    // Alleen het eerste vraagteken scheidt het pad van de query.
+    expect(metQuery('/zoek?q=hoe?', 'limit', '1')).toBe('/zoek?q=hoe?&limit=1');
+    expect(heeftQuery('/zoek?q=hoe?&limit=2', 'limit')).toBe(true);
+    // Wat na een # staat, stuurt een browser niet naar de server.
+    expect(padVan('http://localhost:8000/boeken#top')).toBe('/boeken');
+    expect(padVan('/boeken?soort=a#top')).toBe('/boeken?soort=a');
+  });
+
+  it('een pad-parameter met :path slikt ook schuine strepen', () => {
+    // @app.get("/bestanden/{pad:path}") staat in het schema als
+    // /bestanden/{pad}: welk vak ruim is, zegt de app erbij.
+    const lijst = endpointsUit(
+      { paths: { '/boeken/{nummer}': { get: {} }, '/bestanden/{pad}': { get: {} } } },
+      { '/bestanden/{pad}': ['pad'] },
+    );
+    expect(endpointBij(lijst, 'GET', '/bestanden/a/b.txt')?.pad).toBe('/bestanden/{pad}');
+    expect(endpointBij(lijst, 'GET', '/boeken/3')?.pad).toBe('/boeken/{nummer}');
+    expect(endpointBij(lijst, 'GET', '/boeken/3/extra')).toBeNull();
+  });
+
   it('heeftQuery kijkt naar de naam, ook met vreemde tekens erin', () => {
     expect(heeftQuery('/zoek?q=a', 'q')).toBe(true);
     expect(heeftQuery('/zoek?qq=a', 'q')).toBe(false);
@@ -307,6 +361,11 @@ describe('metBody', () => {
     expect(fout('{"titel": "x",}')).toMatch(/geen komma staan na het laatste veld/);
     // Een woord in een tekst telt niet.
     expect(fout('{"titel": "True story" "x"}')).toMatch(/Controleer de aanhalingstekens/);
+    // Ook niet tussen enkele aanhalingstekens: die zijn daar de fout.
+    expect(fout("{'titel': 'True Grit'}")).toMatch(/JSON gebruikt dubbele/);
+    // Een tekst die niet dicht is: de apostrof en het woord True erin zijn
+    // niet wat er mis is.
+    expect(fout('{"titel": "It\'s True}')).toMatch(/Er mist een dubbel aanhalingsteken/);
   });
 
   it('een adres van een andere site is geen pad', () => {
@@ -314,6 +373,9 @@ describe('metBody', () => {
     expect(isAndereSite('www.google.nl')).toBe(true);
     expect(isAndereSite('http://localhost:8000/boeken')).toBe(false);
     expect(isAndereSite('localhost:8000/boeken')).toBe(false);
+    // Zo noemt de terminal van uvicorn de eigen server.
+    expect(isAndereSite('http://0.0.0.0:8000/boeken')).toBe(false);
+    expect(padVan('http://0.0.0.0:8000/boeken')).toBe('/boeken');
     expect(isAndereSite('/boeken')).toBe(false);
     expect(isAndereSite('boeken')).toBe(false);
   });
@@ -327,6 +389,11 @@ describe('metBody', () => {
         body: 'naam=Sam&tekst=1+%2B+1+%3D+2+%26+meer',
       },
     });
+  });
+
+  it('spaties om het is-teken horen niet bij de waarde', () => {
+    const uit = metBody('POST', '/bericht', 'naam = Sam', 'formulier');
+    expect('verzoek' in uit && uit.verzoek.body).toBe('naam=Sam');
   });
 
   it('een regel zonder is-teken is geen veld', () => {
@@ -359,7 +426,12 @@ describe('het antwoord', () => {
     expect(met(405, '{"detail":"Method Not Allowed"}')).toMatch(/niet met deze methode/);
     expect(met(405, '{"detail":"Mag niet"}')).toBeNull();
     expect(met(422, '{}')).toBeTruthy();
-    expect(met(500, 'Internal Server Error')).toBeTruthy();
+    // Een 500 die de leerling zelf teruggeeft, is geen fout in zijn code:
+    // "De melding staat in de uitvoer" klopt alleen als er een melding is.
+    expect(met(500, '{"detail":"Kapot"}')).toBeNull();
+    const metFout = antwoord({ status: 500, tekst: 'Internal Server Error' });
+    metFout.fout = { tekst: 'ZeroDivisionError', bestand: null, regel: 3, functie: 'deel' };
+    expect(statusUitleg(metFout)).toMatch(/De melding staat in de uitvoer/);
     expect(met(200, '{}')).toBeNull();
     expect(statusUitleg(antwoord({ status: 504, afgebroken: 10 }))).toMatch(/geen antwoord/);
   });

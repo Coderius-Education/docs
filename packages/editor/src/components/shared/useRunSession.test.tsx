@@ -10,13 +10,21 @@ import { useRunSession } from './useRunSession';
 // van project B. En na FastAPI, een Python-project en weer FastAPI stond de
 // stand van de eerste runner er nog.
 
+// Een run of het laden wacht hierop, als de test er een neerzet.
+let wachtBijLaden: Promise<void> | null = null;
+let wachtBijRun: Promise<void> | null = null;
+
 const nepRunner = (id: string): Runner => ({
   id,
   label: id,
   languages: {},
   capabilities: { stop: false, preview: true, connect: false, autoRun: false },
-  init: async (onState) => onState('ready'),
+  init: async (onState) => {
+    await wachtBijLaden;
+    onState('ready');
+  },
   run: async (ctx) => {
+    await wachtBijRun;
     ctx.setData('stand', `${id} draait`);
     ctx.emit({ kind: 'stdout', text: 'hallo\n' });
   },
@@ -27,7 +35,11 @@ vi.mock('../../runners/registry', () => ({
   createRunner: async (id: string) => nepRunner(id),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  wachtBijLaden = null;
+  wachtBijRun = null;
+});
 
 describe('useRunSession', () => {
   it('reset leegt de console en de data van de runner', async () => {
@@ -60,5 +72,41 @@ describe('useRunSession', () => {
     rerender({ id: 'python' });
     await waitFor(() => expect(result.current.runner?.id).toBe('python'));
     expect(result.current.data).toEqual({});
+  });
+
+  // De leerling drukt op Uitvoeren in project A en opent, terwijl FastAPI nog
+  // laadt of de run nog loopt, project B. De run van A liep door: zijn
+  // endpoints en "Je app draait" stonden daarna in project B.
+  it.each([
+    ['tijdens het laden', 'laden'],
+    ['tijdens de run', 'run'],
+  ])('een run van het vorige project zet %s niets meer neer', async (_naam, moment) => {
+    let klaar = () => {};
+    const wacht = new Promise<void>((los) => {
+      klaar = los;
+    });
+    if (moment === 'laden') wachtBijLaden = wacht;
+    else wachtBijRun = wacht;
+    const { result } = renderHook(() => useRunSession('fastapi'));
+    await waitFor(() => expect(result.current.runner).not.toBeNull());
+    let run = Promise.resolve();
+    act(() => {
+      run = result.current.run({ 'main.py': '' }, 'main.py');
+    });
+    if (moment === 'run') await waitFor(() => expect(result.current.running).toBe(true));
+
+    act(() => result.current.reset());
+    expect(result.current.running).toBe(false);
+    await act(async () => {
+      klaar();
+      await run;
+    });
+    expect(result.current.data).toEqual({});
+    expect(result.current.events).toEqual([]);
+    expect(result.current.running).toBe(false);
+
+    // In het nieuwe project werkt Uitvoeren gewoon.
+    await act(() => result.current.run({ 'main.py': '' }, 'main.py'));
+    expect(result.current.data).toEqual({ stand: 'fastapi draait' });
   });
 });

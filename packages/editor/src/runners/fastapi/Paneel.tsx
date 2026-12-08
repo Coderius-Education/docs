@@ -94,8 +94,15 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
   // Een nieuw antwoord schuift in beeld: met een body en een paar regels
   // uitleg erboven stond het anders onder de rand van het paneel.
   const antwoordRef = useRef<HTMLElement | null>(null);
+  // Kwam het verzoek uit de pagina (een klik op een link, een formulier), dan
+  // had die pagina de focus. De nieuwe pagina is een nieuw iframe: zonder dit
+  // stond de focus na elke klik weer bovenaan het document.
+  const uitPagina = useRef(false);
   useEffect(() => {
-    if (ronde > 0) antwoordRef.current?.scrollIntoView?.({ block: 'nearest' });
+    if (ronde === 0) return;
+    antwoordRef.current?.scrollIntoView?.({ block: 'nearest' });
+    if (uitPagina.current) iframe.current?.focus();
+    uitPagina.current = false;
   }, [ronde]);
   // De laatste stand voor wat buiten de render om loopt (berichten van de
   // pagina, een nieuwe run).
@@ -198,7 +205,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
 
   const verzend = (e: FormEvent) => {
     e.preventDefault();
-    if (!api) return;
+    if (!api || bezig) return;
     aangeraakt.current = true;
     if (isAndereSite(adres)) {
       setFout('Dit paneel bereikt alleen je eigen app. Typ een pad, zoals /boeken.');
@@ -220,9 +227,29 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
   // gaf een fout, of er was nog geen app), dan staat na een run die lukt het
   // eerste endpoint klaar, zoals bij een eerste run zonder fout.
   const aangeraakt = useRef(false);
+  // Geen stand meer: een ander project (reset van de sessie). Het paneel
+  // blijft gemount als dat ook een FastAPI-project is, en hield dan het
+  // adres, de body en het antwoord van het vorige: na Uitvoeren ging de GET
+  // van project A naar de app van project B.
+  const leeg = stand === undefined;
+  useEffect(() => {
+    if (!leeg) return;
+    beurt.current++;
+    gezien.current = undefined;
+    aangeraakt.current = false;
+    token.current = '';
+    setMethode('GET');
+    setAdres('/');
+    setBody('');
+    setGetoond(null);
+    setPagina(null);
+    setFout(null);
+    setBezig(false);
+    setTab('body');
+    setAlsBron(false);
+  }, [leeg]);
   useEffect(() => {
     if (versie === undefined || versie === gezien.current) return;
-    const eerste = gezien.current === undefined;
     gezien.current = versie;
     beurt.current++;
     setBezig(false);
@@ -246,11 +273,15 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     }
     setGetoond(null);
     setPagina(null);
-    // Een ander antwoord (een POST) is van de vorige server; wat de leerling
-    // klaarzette, blijft staan.
-    if (vorige && vorige.verzoek.methode !== 'GET') return;
+    // Een ander antwoord (een POST) is van de vorige server. Wat de leerling
+    // in de balk klaarzette (een methode, een adres, een body), blijft staan
+    // zolang de nieuwe app dat endpoint kent: ook als het antwoord in beeld
+    // een GET was die er niet meer is, en ook als er nog geen antwoord was.
+    const klaargezet =
+      aangeraakt.current &&
+      endpointBij(api.endpoints, nu.current.methode, nu.current.adres) !== null;
     const begin = api.endpoints[0];
-    if (!begin || (!eerste && !vorige && aangeraakt.current)) return;
+    if (!begin || klaargezet) return;
     const pad = padVan(adresVoor(begin));
     setMethode(begin.methode);
     setAdres(pad);
@@ -278,12 +309,28 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
         });
         return;
       }
-      const pad = eigenPad(bericht.href, hier) ?? hier;
+      const href = typeof bericht.href === 'string' ? bericht.href : '';
+      const eigen = eigenPad(href, hier);
+      // Een formulier of een fetch naar een andere site gaat niet naar de
+      // eigen app: <form action="https://www.google.com/search"> stuurde
+      // zijn velden anders als GET /?q=... naar de app van de leerling.
+      const elders = eigen === null && /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href.trim());
+      if (elders && bericht.type !== 'fetch') {
+        const wat = bericht.type === 'formulier' ? 'Een formulier' : 'Een link';
+        nu.current.meld({
+          kind: 'system',
+          text: `${wat} naar een andere site ${bericht.type === 'formulier' ? 'verstuurt' : 'opent'} hier niet: ${href}\n`,
+        });
+        return;
+      }
+      const pad = eigen ?? hier;
       if (bericht.type === 'ga') {
+        uitPagina.current = true;
         void verstuur({ methode: 'GET', pad }, true);
         return;
       }
       if (bericht.type === 'formulier') {
+        uitPagina.current = true;
         void verstuur(formulierVerzoek(bericht.methode, pad, bericht.data), true);
         return;
       }
@@ -357,7 +404,10 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           label="Methode"
           waarde={methode}
           opties={METHODES.map((m) => ({ waarde: m, label: m }))}
-          onKies={setMethode}
+          onKies={(m) => {
+            aangeraakt.current = true;
+            setMethode(m);
+          }}
         />
         <input
           className={styles.adres}
@@ -370,15 +420,17 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
             setAdres(e.target.value);
           }}
         />
-        <button type="submit" className={styles.verstuur} disabled={bezig}>
+        {/* aria-disabled en niet disabled: een knop die uitgaat terwijl hij de
+            focus heeft, raakt in sommige browsers zijn focus kwijt. */}
+        <button type="submit" className={styles.verstuur} aria-disabled={bezig}>
           Verstuur
         </button>
       </form>
 
       {verouderd && (
-        <p className={styles.verouderd}>
+        <output className={styles.verouderd}>
           Je code is veranderd. Druk op Uitvoeren om de nieuwe versie te starten.
-        </p>
+        </output>
       )}
       {zonderStreep && (
         <p className={styles.hint}>
@@ -425,7 +477,10 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
                 <button
                   type="button"
                   className={styles.erbij}
-                  onClick={() => setAdres(metQuery(adres, p.naam, p.voorbeeld))}
+                  onClick={() => {
+                    aangeraakt.current = true;
+                    setAdres(metQuery(adres, p.naam, p.voorbeeld));
+                  }}
                 >
                   Zet erbij
                 </button>
@@ -451,7 +506,10 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
             value={body}
             rows={Math.min(8, Math.max(3, body.split('\n').length))}
             spellCheck={false}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => {
+              aangeraakt.current = true;
+              setBody(e.target.value);
+            }}
           />
         </label>
       )}
@@ -462,12 +520,18 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
         </p>
       )}
 
-      <section
-        ref={antwoordRef}
-        className={styles.antwoord}
-        aria-label="Antwoord"
-        aria-live="polite"
-      >
+      {/* Voor een schermlezer: alleen dat er gewacht wordt en welke status
+          er kwam. De hele sectie Antwoord als live-regio las bij elk verzoek
+          de hele body voor. */}
+      <output className={styles.alleenLezer}>
+        {bezig
+          ? 'Wachten op je app…'
+          : getoond
+            ? `Antwoord: ${statusNaam(getoond.antwoord.status)}`
+            : ''}
+      </output>
+
+      <section ref={antwoordRef} className={styles.antwoord} aria-label="Antwoord">
         {!getoond ? (
           <p className={styles.leeg}>
             {bezig ? 'Wachten op je app…' : 'Kies een endpoint en druk op Verstuur.'}
@@ -536,6 +600,21 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
                 </button>
               </p>
             )}
+            {/* De pagina blijft gemount achter Headers en Toon de HTML: een
+                nieuw iframe was een pagina die opnieuw laadt, en wat de
+                leerling erin had gedaan was dan weg. */}
+            {soort === 'html' && pagina !== null && (
+              <iframe
+                ref={iframe}
+                className={styles.pagina}
+                title="De pagina van je app"
+                // Geen allow-same-origin: de pagina blijft van de editor af.
+                sandbox="allow-scripts allow-modals allow-forms"
+                srcDoc={pagina}
+                hidden={tab === 'headers' || alsBron}
+                key={ronde}
+              />
+            )}
             {tab === 'headers' ? (
               <dl className={styles.headers}>
                 {getoond.antwoord.headers.map(([naam, waarde], i) => (
@@ -547,17 +626,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
                   </div>
                 ))}
               </dl>
-            ) : soort === 'html' && !alsBron && pagina !== null ? (
-              <iframe
-                ref={iframe}
-                className={styles.pagina}
-                title="De pagina van je app"
-                // Geen allow-same-origin: de pagina blijft van de editor af.
-                sandbox="allow-scripts allow-modals allow-forms"
-                srcDoc={pagina}
-                key={ronde}
-              />
-            ) : soort === 'beeld' ? (
+            ) : soort === 'html' && !alsBron && pagina !== null ? null : soort === 'beeld' ? (
               <div className={styles.beeld}>
                 <img
                   alt={`Het plaatje op ${getoond.verzoek.pad}`}

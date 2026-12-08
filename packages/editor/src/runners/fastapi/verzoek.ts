@@ -27,6 +27,11 @@ export interface Endpoint {
   body: string | null;
   /** Hoe het endpoint zijn body leest: JSON, de velden van een formulier, of een upload. */
   bodySoort: BodySoort | null;
+  /**
+   * De vakken in het pad die ook schuine strepen slikken (`{pad:path}`). Het
+   * schema van de app zegt dat niet; de app geeft het er na de start bij.
+   */
+  ruim?: string[];
 }
 
 /** JSON (een Pydantic-model), een formulier (Form) of een upload (UploadFile). */
@@ -94,6 +99,28 @@ function achter(schema: unknown, wortel: Schema): Schema {
   return isObject(doel) ? doel : {};
 }
 
+/**
+ * Het schema zoals het geldt: achter een $ref, met wat er naast die $ref staat
+ * eroverheen (een default: `kleur: Kleur = Kleur.blauw`), en de delen van een
+ * allOf samengevoegd. `refs` krijgt elke verwijzing die gevolgd is, voor wie
+ * een kring wil herkennen.
+ */
+function plat(schema: unknown, wortel: Schema, refs: string[] = []): Schema {
+  if (!isObject(schema)) return {};
+  let s = schema;
+  if (typeof s.$ref === 'string') {
+    if (refs.includes(s.$ref)) return {};
+    refs.push(s.$ref);
+    const { $ref: _, ...ernaast } = s;
+    s = { ...plat(achter(s, wortel), wortel, refs), ...ernaast };
+  }
+  if (Array.isArray(s.allOf)) {
+    const { allOf, ...rest } = s;
+    s = Object.assign({}, ...allOf.map((deel) => plat(deel, wortel, refs)), rest) as Schema;
+  }
+  return s;
+}
+
 /** De keuzes van een `str | None`: anyOf of oneOf zonder null. */
 function keuzes(schema: Schema): unknown[] {
   const lijst = (schema.anyOf ?? schema.oneOf) as unknown;
@@ -122,7 +149,7 @@ const PYTHON: Record<string, string> = {
 
 /** Het type van een parameter zoals het in de functie staat. */
 export function soortVan(schema: unknown, wortel: Schema = {}): string {
-  const s = achter(schema, wortel);
+  const s = plat(schema, wortel);
   const k = keuzes(s);
   if (k.length > 0) return k.map((keuze) => soortVan(keuze, wortel)).join(' | ');
   if (Array.isArray(s.enum)) return s.enum.map((w) => JSON.stringify(w)).join(' | ');
@@ -140,12 +167,10 @@ export function voorbeeld(
   wortel: Schema = {},
   bezig: ReadonlySet<string> = new Set(),
 ): unknown {
-  let onderweg = bezig;
-  if (isObject(schema) && typeof schema.$ref === 'string') {
-    if (bezig.has(schema.$ref)) return undefined;
-    onderweg = new Set([...bezig, schema.$ref]);
-  }
-  const s = achter(schema, wortel);
+  const refs: string[] = [];
+  const s = plat(schema, wortel, refs);
+  if (refs.some((ref) => bezig.has(ref))) return undefined;
+  const onderweg = refs.length > 0 ? new Set([...bezig, ...refs]) : bezig;
   if ('example' in s) return s.example;
   if (Array.isArray(s.examples) && s.examples.length > 0) return s.examples[0];
   if ('default' in s && s.default !== null) return s.default;
@@ -180,6 +205,10 @@ export function voorbeeld(
       return woord;
     }
     case 'array': {
+      // Een tuple[int, int]: elk vak heeft zijn eigen schema.
+      if (Array.isArray(s.prefixItems)) {
+        return s.prefixItems.map((vak) => voorbeeld(vak, wortel, onderweg) ?? null);
+      }
       const item = voorbeeld(s.items, wortel, onderweg);
       return item === undefined ? [] : [item];
     }
@@ -249,7 +278,10 @@ function bodyVan(
  * De endpoints van de app, in de volgorde waarin de leerling ze schreef. Een
  * schema dat geen object is (de app gaf er geen), geeft een lege lijst.
  */
-export function endpointsUit(schema: unknown): Endpoint[] {
+export function endpointsUit(
+  schema: unknown,
+  ruim: Readonly<Record<string, readonly string[]>> = {},
+): Endpoint[] {
   if (!isObject(schema) || !isObject(schema.paths)) return [];
   const uit: Endpoint[] = [];
   for (const [pad, item] of Object.entries(schema.paths)) {
@@ -269,6 +301,7 @@ export function endpointsUit(schema: unknown): Endpoint[] {
           .map((p) => parameterVan(p, schema))
           .filter((p): p is Parameter => p !== null),
         ...bodyVan(operatie, schema),
+        ...(ruim[pad]?.length ? { ruim: [...ruim[pad]] } : {}),
       });
     }
   }
@@ -292,15 +325,25 @@ export function adresVoor(endpoint: Endpoint): string {
   return pad;
 }
 
+/** Het adres voor en na het eerste vraagteken. */
+function bijVraagteken(adres: string): [string, string] {
+  const plek = adres.indexOf('?');
+  return plek < 0 ? [adres, ''] : [adres.slice(0, plek), adres.slice(plek + 1)];
+}
+
 /** Zet een query-parameter achter het adres; staat hij er al, dan verandert er niets. */
 export function metQuery(adres: string, naam: string, waarde: string): string {
-  const [pad, query = ''] = adres.split('?', 2);
+  // Alleen het eerste vraagteken scheidt: een waarde mag er zelf een hebben.
+  const [pad, query] = bijVraagteken(adres);
   const delen = query ? query.split('&') : [];
   const sleutel = encodeURIComponent(naam);
   if (delen.some((d) => d.split('=')[0] === sleutel)) return adres;
   delen.push(`${sleutel}=${encodeURIComponent(waarde)}`);
   return `${pad}?${delen.join('&')}`;
 }
+
+// De eigen app, zoals een les of de terminal van uvicorn hem noemt.
+const EIGEN_SERVER = /^(https?:\/\/)?(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(?=[/?#]|$)/i;
 
 /**
  * Wat de leerling in de adresbalk typte, als pad voor de app. Een adres met
@@ -309,16 +352,15 @@ export function metQuery(adres: string, naam: string, waarde: string): string {
  */
 export function padVan(adres: string): string {
   // Met of zonder http:// ervoor: de adresbalk van een browser laat het weg.
-  const kaal = adres
-    .trim()
-    .replace(/^(https?:\/\/)?(localhost|127\.0\.0\.1)(:\d+)?(?=[/?#]|$)/i, '');
+  // Wat na een # staat, stuurt een browser niet naar de server.
+  const kaal = adres.trim().replace(EIGEN_SERVER, '').replace(/#.*$/, '');
   if (kaal === '') return '/';
   return kaal.startsWith('/') ? kaal : `/${kaal}`;
 }
 
 /** Of het adres deze query-parameter al heeft. */
 export function heeftQuery(adres: string, naam: string): boolean {
-  return new URLSearchParams(adres.split('?')[1] ?? '').has(naam);
+  return new URLSearchParams(bijVraagteken(adres)[1].replace(/#.*$/, '')).has(naam);
 }
 
 /** Het endpoint waar een verzoek bij hoort, of null: voor de markering in de lijst. */
@@ -328,12 +370,19 @@ export function endpointBij(
   adres: string,
 ): Endpoint | null {
   const pad = padVan(adres).split('?')[0];
+  const veilig = (deel: string) => deel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const past = (e: Endpoint) => {
     if (e.methode !== methode) return false;
+    // Een vak als {pad:path} slikt ook schuine strepen (e.ruim), elk ander
+    // vak is één stuk van het pad.
     const vorm = e.pad
-      .split(/\{[^}]+\}/)
-      .map((deel) => deel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .join('[^/]+');
+      .split(/(\{[^}]+\})/)
+      .map((deel) => {
+        const vak = /^\{([^}]+)\}$/.exec(deel);
+        if (!vak) return veilig(deel);
+        return e.ruim?.includes(vak[1]) ? '.+' : '[^/]+';
+      })
+      .join('');
     return new RegExp(`^${vorm}$`).test(pad);
   };
   // De app kiest het eerste endpoint dat past, in de volgorde van de code:
@@ -403,7 +452,9 @@ export function statusUitleg(antwoord: Antwoord): string | null {
     case 422:
       return 'De app kreeg het verzoek, maar een waarde klopt niet. In detail staat welke.';
     case 500:
-      return 'Je code gaf een fout. De melding staat in de uitvoer.';
+      // Een 500 die de leerling zelf teruggeeft (HTTPException), is geen
+      // fout in zijn code: in de uitvoer staat dan niets.
+      return antwoord.fout ? 'Je code gaf een fout. De melding staat in de uitvoer.' : null;
     case 504:
       return antwoord.afgebroken
         ? 'Je endpoint gaf geen antwoord. De editor wacht niet langer.'
@@ -419,7 +470,7 @@ export function statusUitleg(antwoord: Antwoord): string | null {
  */
 export function isAndereSite(adres: string): boolean {
   const kaal = adres.trim();
-  if (/^(https?:\/\/)?(localhost|127\.0\.0\.1)(:\d+)?(?=[/?#]|$)/i.test(kaal)) return false;
+  if (EIGEN_SERVER.test(kaal)) return false;
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(kaal) || /^www\./i.test(kaal);
 }
 
@@ -429,12 +480,17 @@ export function isAndereSite(adres: string): boolean {
  * in tekens.
  */
 export function jsonHint(body: string): string {
-  const zonderTekst = body.replace(/"(?:[^"\\]|\\.)*"/g, '""');
-  if (/\b(True|False|None)\b/.test(zonderTekst)) {
-    return 'In JSON is het true, false en null, met kleine letters. True, False en None zijn Python.';
+  // Wat tussen dubbele aanhalingstekens staat, telt niet mee: "True Grit" is
+  // geen True. Een tekst loopt niet over een regeleinde heen.
+  const zonderTekst = body.replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+  if (zonderTekst.replace(/""/g, '').includes('"')) {
+    return 'Er mist een dubbel aanhalingsteken: een tekst begint en eindigt met ".';
   }
   if (zonderTekst.includes("'")) {
     return 'JSON gebruikt dubbele aanhalingstekens: "titel", niet \'titel\'.';
+  }
+  if (/\b(True|False|None)\b/.test(zonderTekst)) {
+    return 'In JSON is het true, false en null, met kleine letters. True, False en None zijn Python.';
   }
   if (/[{,]\s*[A-Za-z_]\w*\s*:/.test(zonderTekst)) {
     return 'In JSON staat ook de naam van een veld tussen dubbele aanhalingstekens: "titel": ...';
@@ -558,7 +614,9 @@ export function metBody(
       const is = regel.indexOf('=');
       if (is < 1)
         return { fout: `Elke regel is één veld, als naam=waarde. Dit is er geen: ${regel}` };
-      velden.append(regel.slice(0, is).trim(), regel.slice(is + 1));
+      // "naam = Sam" is het veld naam met de waarde Sam, zonder de spaties
+      // die de leerling om het is-teken zette.
+      velden.append(regel.slice(0, is).trim(), regel.slice(is + 1).trim());
     }
     return {
       verzoek: { methode, pad, headers: [['content-type', FORMULIER]], body: velden.toString() },
