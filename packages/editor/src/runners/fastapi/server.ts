@@ -10,6 +10,46 @@ export const MODULE = '_coderius_fastapi';
 /** De pakketten die de runner laadt (uit <baseUrl>pyodide/, zie haal:wheels van de IDE). */
 export const PAKKETTEN = ['fastapi', 'sqlite3'];
 
+/**
+ * Pakketten van PyPI die niet in de distributie van Pyodide zitten. De
+ * bestanden staan naast de wheels (pyodide-pypi.json van de IDE, met hun
+ * sha256); de runner haalt ze op en INSTALLEER_EXTRA zet ze in site-packages.
+ */
+export const EXTRA = [
+  // Form(...) en request.form(): zonder dit pakket weigert FastAPI een
+  // endpoint met Form al bij het starten.
+  'python_multipart-0.0.34-py3-none-any.whl',
+  // De database van de cursus Fullstack. PyPI heeft alleen de bron; het
+  // pakket is één bestand, dat het ophaalscript eruit haalt.
+  'sqlitedict-2.1.0.py',
+] as const;
+
+/** Waar de runner een bestand uit EXTRA neerzet voordat INSTALLEER_EXTRA draait. */
+export const EXTRA_MAP = '/tmp/coderius-extra';
+
+/**
+ * Zet de bestanden uit EXTRA in site-packages: een wheel uitgepakt, een los
+ * bestand `<module>-<versie>.py` als `<module>.py`. Mag vaker draaien.
+ */
+export const INSTALLEER_EXTRA = `
+import importlib, os, shutil, sysconfig, zipfile
+
+def _coderius_extra():
+    doel = sysconfig.get_paths()['purelib']
+    for naam in sorted(os.listdir(${JSON.stringify(EXTRA_MAP)})):
+        pad = os.path.join(${JSON.stringify(EXTRA_MAP)}, naam)
+        if naam.endswith('.whl'):
+            with zipfile.ZipFile(pad) as wheel:
+                wheel.extractall(doel)
+        elif naam.endswith('.py'):
+            shutil.copyfile(pad, os.path.join(doel, naam.split('-')[0] + '.py'))
+        os.remove(pad)
+    importlib.invalidate_caches()
+
+_coderius_extra()
+del _coderius_extra
+`;
+
 const BRON = `
 import asyncio, base64, json, sys, time, traceback, types
 from urllib.parse import unquote
@@ -35,6 +75,63 @@ if 'uvicorn' not in sys.modules:
 
     _uvicorn.run = _run
     sys.modules['uvicorn'] = _uvicorn
+
+# sqlitedict houdt zijn verbinding met de database in een eigen thread en
+# praat ermee via een wachtrij. Zonder threads bleef SqliteDict(...) hangen op
+# "can't start new thread". Deze verbinding doet hetzelfde werk direct; de
+# klasse SqliteDict zelf is die van het pakket.
+try:
+    import sqlitedict as _sqlitedict
+except ImportError:
+    _sqlitedict = None
+
+if _sqlitedict is not None:
+    import logging, sqlite3
+
+    class _Direct:
+        def __init__(self, filename, autocommit, journal_mode, outer_stack=True):
+            self.filename = filename
+            self.autocommit = autocommit
+            self.journal_mode = journal_mode
+            self.exception = None
+            self.log = logging.getLogger('sqlitedict.SqliteMultithread')
+            if autocommit:
+                self._conn = sqlite3.connect(filename, isolation_level=None, check_same_thread=False)
+            else:
+                self._conn = sqlite3.connect(filename, check_same_thread=False)
+            self._conn.execute('PRAGMA journal_mode = %s' % journal_mode)
+            self._conn.text_factory = str
+            self._cursor = self._conn.cursor()
+            self._conn.commit()
+            self._cursor.execute('PRAGMA synchronous=OFF')
+
+        def check_raise_error(self):
+            pass
+
+        def execute(self, req, arg=None, res=None):
+            self._cursor.execute(req, arg or tuple())
+            if self.autocommit:
+                self._conn.commit()
+
+        def executemany(self, req, items):
+            for item in items:
+                self.execute(req, item)
+
+        def select(self, req, arg=None):
+            return iter(self._cursor.execute(req, arg or tuple()).fetchall())
+
+        def select_one(self, req, arg=None):
+            return next(self.select(req, arg), None)
+
+        def commit(self, blocking=True):
+            self._conn.commit()
+
+        def close(self, force=False):
+            if self._conn is not None:
+                self._conn.close()
+                self._conn = None
+
+    _sqlitedict.SqliteMultithread = _Direct
 
 _app = None
 _state = {}

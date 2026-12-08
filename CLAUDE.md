@@ -2428,13 +2428,36 @@ uitvoeren is de server opnieuw starten.
   op GitHub (`pyodide-<versie>.tar.bz2`), serveer die map lokaal en geef
   `haal:wheels` het adres met `--basis`; de checksums uit de lock gelden dan
   ook.
-- **Wat niet kan**: `Form(...)` en `UploadFile` (python-multipart staat niet
-  in Pyodide), WebSockets, verzoeken van htmx vanuit de pagina (htmx gebruikt
-  XMLHttpRequest; alleen `fetch` is doorgegeven), pip, en pakketten buiten de
-  lock (sqlitedict). `browserHint` zegt het bij de fout, in plaats van "pip
-  install". Pyodide draait op de hoofdthread: een endpoint dat eindeloos
-  loopt, laat het tabblad van de browser hangen, net als bij een
-  Python-project.
+- **Twee pakketten komen van PyPI**: python-multipart (zonder dat weigert
+  FastAPI een endpoint met `Form` al bij het starten) en sqlitedict, de
+  database van de cursus Fullstack. Ze staan niet in de lock van Pyodide. De
+  IDE noemt ze in `pyodide-pypi.json` met versie, bestandsnaam en sha256;
+  `haal:wheels` haalt ze bij PyPI en legt ze tegen die sha256, en
+  `pyodide-kopie.test.ts` doet dat opnieuw. Een nieuwe versie is een bewuste
+  wijziging van dat bestand en van `EXTRA` in `server.ts` (een test houdt de
+  twee gelijk); Dependabot ziet ze niet. Van sqlitedict heeft PyPI alleen de
+  bron: het script haalt `sqlitedict.py` en de licentie eruit. Een `.tar.gz`
+  naast de wheels kan niet, want de service worker, de compressie en de
+  vingerafdruk van de build lezen elke `.gz` als de kopie van een ander
+  bestand. De runner haalt de twee bestanden zelf op (`pyodideAdres`) en zet
+  ze in site-packages.
+- **sqlitedict krijgt een verbinding zonder thread.** Het pakket houdt zijn
+  database in een eigen thread en praat ermee via een wachtrij; in Pyodide
+  gaf `SqliteDict(...)` "can't start new thread". `server.ts` zet een
+  verbinding in de plaats die hetzelfde werk direct doet (`_Direct`); de
+  klasse `SqliteDict` zelf is die van het pakket. De database is een bestand
+  in het geheugen van Pyodide: hij overleeft Uitvoeren, en is weg na het
+  herladen van de pagina.
+- **Een endpoint met `Form`** heeft in het paneel een body met één veld per
+  regel (`naam=Sam`); de waarden gaan gecodeerd mee, zoals een browser ze
+  stuurt. Een formulier met POST in een pagina komt zo ook bij de app uit.
+- **Wat niet kan**: een bestand uploaden (het paneel en de pagina sturen geen
+  multipart), WebSockets, verzoeken van htmx vanuit de pagina (htmx gebruikt
+  XMLHttpRequest; alleen `fetch` is doorgegeven), pip, en een pakket dat niet
+  in de lock of in `pyodide-pypi.json` staat. `browserHint` zegt het bij de
+  fout, in plaats van "pip install". Pyodide draait op de hoofdthread: een
+  endpoint dat eindeloos loopt, laat het tabblad van de browser hangen, net
+  als bij een Python-project.
 
 `fastapi-in-pyodide.test.ts` draait een echte app met de echte Pyodide en de
 wheels van de IDE (dertien gevallen: `def` en `async def`, pad en query, 422

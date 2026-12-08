@@ -2,6 +2,7 @@ import {
   filterTraceback,
   getPyodide,
   openVerseMain,
+  pyodideAdres,
   runPythonStream,
   sluitVerseMain,
 } from '@coderius/python-runner/PyodideProvider';
@@ -9,7 +10,16 @@ import type { ReactNode } from 'react';
 import { RESET_USER_MODULES, schrijfProject } from '../python/project';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps, RunnerState } from '../types';
 import Paneel, { type Stand } from './Paneel';
-import { INSTALLEER, PAKKETTEN, START, STOP, verzoekCode } from './server';
+import {
+  EXTRA,
+  EXTRA_MAP,
+  INSTALLEER,
+  INSTALLEER_EXTRA,
+  PAKKETTEN,
+  START,
+  STOP,
+  verzoekCode,
+} from './server';
 import {
   type Antwoord,
   type Verzoek,
@@ -44,7 +54,21 @@ export interface FastApiRunner extends Runner {
   stuur(verzoek: Verzoek): Promise<Antwoord | null>;
 }
 
-export function createFastApiRunner(): FastApiRunner {
+export interface FastApiOpties {
+  /**
+   * Leest een bestand naast de runtime van Pyodide (een pakket uit EXTRA).
+   * Zonder: van het adres van de site. De tests lezen van schijf.
+   */
+  lees?(naam: string): Promise<Uint8Array>;
+}
+
+async function leesVanSite(naam: string): Promise<Uint8Array> {
+  const antwoord = await fetch(pyodideAdres(naam));
+  if (!antwoord.ok) throw new Error(`${naam}: HTTP ${antwoord.status}`);
+  return new Uint8Array(await antwoord.arrayBuffer());
+}
+
+export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}): FastApiRunner {
   // biome-ignore lint/suspicious/noExplicitAny: Pyodide levert geen TypeScript-types.
   let pyodide: any = null;
   let klaar = false;
@@ -127,7 +151,13 @@ export function createFastApiRunner(): FastApiRunner {
         onState('loading', 'Python laden…');
         pyodide = await getPyodide();
         onState('loading', 'FastAPI laden…');
+        const extra = Promise.all(EXTRA.map(async (naam) => [naam, await lees(naam)] as const));
         await pyodide.loadPackage(PAKKETTEN, { messageCallback: () => {} });
+        pyodide.FS.mkdirTree(EXTRA_MAP);
+        for (const [naam, bytes] of await extra) {
+          pyodide.FS.writeFile(`${EXTRA_MAP}/${naam}`, bytes);
+        }
+        pyodide.runPython(INSTALLEER_EXTRA);
         pyodide.runPython(INSTALLEER);
         klaar = true;
         onState('ready');

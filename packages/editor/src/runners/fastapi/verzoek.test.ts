@@ -53,6 +53,25 @@ const SCHEMA = {
         parameters: [{ name: 'nummer', in: 'path', required: true, schema: { type: 'integer' } }],
       },
     },
+    '/bericht': {
+      post: {
+        requestBody: {
+          required: true,
+          content: {
+            'application/x-www-form-urlencoded': {
+              schema: { $ref: '#/components/schemas/Body_bericht' },
+            },
+          },
+        },
+      },
+    },
+    '/upload': {
+      post: {
+        requestBody: {
+          content: { 'multipart/form-data': { schema: { type: 'object', properties: {} } } },
+        },
+      },
+    },
     '/zoek': {
       get: {
         parameters: [
@@ -64,6 +83,14 @@ const SCHEMA = {
   },
   components: {
     schemas: {
+      Body_bericht: {
+        type: 'object',
+        required: ['naam'],
+        properties: {
+          naam: { type: 'string', title: 'Naam' },
+          leeftijd: { type: 'integer', title: 'Leeftijd', default: 12 },
+        },
+      },
       Boek: {
         type: 'object',
         title: 'Boek',
@@ -95,8 +122,21 @@ describe('endpointsUit', () => {
       'GET /boeken',
       'POST /boeken',
       'GET /boeken/{nummer}',
+      'POST /bericht',
+      'POST /upload',
       'GET /zoek',
     ]);
+  });
+
+  it('een endpoint met Form krijgt zijn velden, een per regel', () => {
+    const bericht = endpoints.find((e) => e.pad === '/bericht');
+    expect(bericht?.bodySoort).toBe('formulier');
+    expect(bericht?.body).toBe('naam=tekst\nleeftijd=12');
+  });
+
+  it('een upload heeft geen body die het paneel kan sturen', () => {
+    const upload = endpoints.find((e) => e.pad === '/upload');
+    expect(upload).toMatchObject({ bodySoort: 'bestand', body: null });
   });
 
   it('noemt een parameter met zijn type uit Python', () => {
@@ -110,7 +150,8 @@ describe('endpointsUit', () => {
 
   it('maakt een body uit het model, met de standaardwaarden', () => {
     expect(JSON.parse(endpoints[2].body ?? '')).toEqual({ titel: 'tekst', gelezen: false });
-    expect(endpoints[0].body).toBeNull();
+    expect(endpoints[2].bodySoort).toBe('json');
+    expect(endpoints[0]).toMatchObject({ body: null, bodySoort: null });
   });
 
   it('een app zonder schema heeft geen endpoints', () => {
@@ -149,7 +190,7 @@ describe('het adres', () => {
     expect(adresVoor(endpoints[3])).toBe('/boeken/1');
     // De parameter die mag, zet de leerling er zelf bij.
     expect(adresVoor(endpoints[1])).toBe('/boeken');
-    expect(adresVoor(endpoints[4])).toBe('/zoek?q=tekst');
+    expect(adresVoor(endpoints[6])).toBe('/zoek?q=tekst');
   });
 
   it('metQuery zet een parameter erbij, één keer', () => {
@@ -205,6 +246,22 @@ describe('metBody', () => {
   it('een body die geen JSON is, gaat niet weg', () => {
     const uit = metBody('POST', '/boeken', "{'titel': 'x'}");
     expect('fout' in uit && uit.fout).toMatch(/^De body is geen geldige JSON/);
+  });
+
+  it('een formulier is een veld per regel, en de waarden gaan gecodeerd mee', () => {
+    expect(metBody('POST', '/bericht', 'naam=Sam\n\ntekst=1 + 1 = 2 & meer', 'formulier')).toEqual({
+      verzoek: {
+        methode: 'POST',
+        pad: '/bericht',
+        headers: [['content-type', 'application/x-www-form-urlencoded']],
+        body: 'naam=Sam&tekst=1+%2B+1+%3D+2+%26+meer',
+      },
+    });
+  });
+
+  it('een regel zonder is-teken is geen veld', () => {
+    const uit = metBody('POST', '/bericht', 'naam=Sam\nHallo', 'formulier');
+    expect('fout' in uit && uit.fout).toMatch(/Dit is er geen: Hallo/);
   });
 
   it('een POST zonder body mag', () => {
@@ -275,16 +332,9 @@ describe('de uitvoer bij een verzoek', () => {
 });
 
 describe('browserHint', () => {
-  it('zegt bij Form dat het pakket er hier niet is', () => {
-    // De melding van FastAPI eindigt op "pip install python-multipart".
-    const fout =
-      'RuntimeError: Form data requires "python-multipart" to be installed. \nYou can install "python-multipart" with: \n\npip install python-multipart';
-    expect(browserHint(fout)).toMatch(/Form\(\.\.\.\) en UploadFile werken niet/);
-  });
-
   it('noemt een pakket dat er niet is bij zijn naam', () => {
-    expect(browserHint("ModuleNotFoundError: No module named 'sqlitedict'")).toMatch(
-      /geen pakket sqlitedict/,
+    expect(browserHint("ModuleNotFoundError: No module named 'requests'")).toMatch(
+      /geen pakket requests/,
     );
   });
 

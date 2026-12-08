@@ -36,9 +36,9 @@ Een project **Python met play** speelt het spel naast de code, met dezelfde play
 
 ### Een API met FastAPI
 
-Een project **Python met FastAPI** draait FastAPI in de browser, zonder server en zonder installatie. Na **Uitvoeren** toont het paneel API de endpoints van de app. Een leerling kiest er een, drukt op **Verstuur** en ziet de statuscode, de headers en het antwoord. Een HTML-antwoord staat er als pagina: links, een formulier met GET en `fetch` komen daar bij de eigen app uit. Templates met Jinja2, statische bestanden en `sqlite3` werken.
+Een project **Python met FastAPI** draait FastAPI in de browser, zonder server en zonder installatie. Na **Uitvoeren** toont het paneel API de endpoints van de app. Een leerling kiest er een, drukt op **Verstuur** en ziet de statuscode, de headers en het antwoord. Een HTML-antwoord staat er als pagina: links, formulieren en `fetch` komen daar bij de eigen app uit. Templates met Jinja2, statische bestanden, `Form(...)` en een database met `sqlitedict` of `sqlite3` werken, zoals in de cursus [Fullstack](site:fullstack/).
 
-Opnieuw uitvoeren is de server opnieuw starten: wat de app in zijn variabelen onthield, is dan weg. Wat hier niet kan: `Form(...)` en een upload (het pakket python-multipart is er in de browser niet), WebSockets, verzoeken van htmx vanuit de pagina, en een pakket installeren met pip. De pagina `/docs` van FastAPI haalt zijn opmaak van een CDN en werkt dus alleen waar die bereikbaar is; het paneel API toont dezelfde endpoints. Voor de cursus [Fullstack](site:fullstack/) werken leerlingen op hun eigen computer; de editor is er om een endpoint snel uit te proberen.
+Opnieuw uitvoeren is de server opnieuw starten: wat de app in zijn variabelen onthield, is dan weg. Een database van `sqlitedict` blijft staan tot de pagina herladen wordt; hij staat in het geheugen van de browser en niet in het project. Wat hier niet kan: een bestand uploaden, WebSockets, verzoeken van htmx vanuit de pagina, en een pakket installeren met pip. De pagina `/docs` van FastAPI haalt zijn opmaak van een CDN en werkt dus alleen waar die bereikbaar is; het paneel API toont dezelfde endpoints. Voor het hele project van Fullstack werken leerlingen op hun eigen computer; de editor is er om een endpoint of een formulier snel uit te proberen.
 
 ## Klassikaal gebruik
 

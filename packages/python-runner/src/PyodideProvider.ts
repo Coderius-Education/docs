@@ -25,6 +25,16 @@ export function setPyodideBaseUrl(url: string): void {
   pyodideBaseUrl = url.endsWith('/') ? url : `${url}/`;
 }
 
+/**
+ * Het adres van een bestand naast de runtime (`<baseUrl>pyodide/<naam>`), voor
+ * wat een runner zelf ophaalt: een pakket van PyPI dat niet in de lock van
+ * Pyodide staat. Gooit als de site geen adres zette.
+ */
+export function pyodideAdres(naam: string): string {
+  if (!pyodideBaseUrl) throw new Error(GEEN_PYODIDE_ADRES);
+  return `${pyodideBaseUrl}${naam}`;
+}
+
 /** De melding als een site vergat te zeggen waar zijn Pyodide staat. */
 export const GEEN_PYODIDE_ADRES =
   'Geen adres voor Pyodide: roep setPyodideBaseUrl(`${siteConfig.baseUrl}pyodide/`) aan in een clientModule van de site (zie src/pyodide-setup.ts van de python-cursus).';

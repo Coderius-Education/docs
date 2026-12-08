@@ -1,9 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PYODIDE_DIR } from '@coderius/python-runner/pyodide-in-node';
 import { siteDir } from '@coderius/shared/sites';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { INSTALLEER, PAKKETTEN, START, STOP, verzoekCode } from './server';
+import { EXTRA, INSTALLEER, PAKKETTEN, START, STOP, verzoekCode } from './server';
 import { type Antwoord, type Verzoek, endpointsUit } from './verzoek';
 
 // De FastAPI-runner met de echte Pyodide en de wheels die de IDE serveert
@@ -93,6 +94,21 @@ beforeAll(async () => {
   await pyodide.loadPackage(PAKKETTEN, { messageCallback: () => {} });
   pyodide.runPython(INSTALLEER);
 }, 120_000);
+
+describe('de pakketten van PyPI', () => {
+  it('de runner vraagt precies wat de IDE serveert', () => {
+    // De runner haalt de bestanden uit EXTRA op naast de runtime; de IDE zet
+    // ze daar met haal:wheels uit pyodide-pypi.json. Een nieuwe versie in het
+    // ene en niet in het andere is een 404 bij de eerste run.
+    const lijst = JSON.parse(
+      readFileSync(join(ROOT, siteDir('ide'), 'pyodide-pypi.json'), 'utf8'),
+    ) as { bestand: string; licentie?: boolean }[];
+    // De licentie van een pakket staat ernaast; die laadt de runner niet.
+    const pakketten = lijst.filter((p) => !p.licentie).map((p) => p.bestand);
+    expect(pakketten.sort()).toEqual([...EXTRA].sort());
+    for (const { bestand } of lijst) expect(existsSync(join(WHEELS, bestand)), bestand).toBe(true);
+  });
+});
 
 describe('een FastAPI-app in Pyodide', () => {
   it('vindt de app en zijn endpoints', async () => {

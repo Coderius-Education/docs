@@ -13,7 +13,7 @@ afterEach(cleanup);
 const API: Api = {
   naam: 'app',
   endpoints: [
-    { methode: 'GET', pad: '/', titel: 'Root', parameters: [], body: null },
+    { methode: 'GET', pad: '/', titel: 'Root', parameters: [], body: null, bodySoort: null },
     {
       methode: 'GET',
       pad: '/boeken',
@@ -22,6 +22,7 @@ const API: Api = {
         { naam: 'gelezen', plek: 'query', verplicht: false, soort: 'bool', voorbeeld: 'true' },
       ],
       body: null,
+      bodySoort: null,
     },
     {
       methode: 'POST',
@@ -29,6 +30,23 @@ const API: Api = {
       titel: 'Nieuw Boek',
       parameters: [],
       body: '{\n  "titel": "tekst"\n}',
+      bodySoort: 'json',
+    },
+    {
+      methode: 'POST',
+      pad: '/bericht',
+      titel: 'Nieuw Bericht',
+      parameters: [],
+      body: 'naam=tekst\ntekst=tekst',
+      bodySoort: 'formulier',
+    },
+    {
+      methode: 'POST',
+      pad: '/upload',
+      titel: 'Upload',
+      parameters: [],
+      body: null,
+      bodySoort: 'bestand',
     },
   ],
 };
@@ -121,6 +139,35 @@ describe('het paneel API', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
     expect(screen.getByRole('alert').textContent).toMatch(/geen geldige JSON/);
     expect(stuur).toHaveBeenCalledTimes(1);
+  });
+
+  it('een endpoint met Form stuurt de velden zoals een formulier', async () => {
+    const { stuur, verzoeken } = app({
+      'GET /': json(200, {}),
+      'POST /bericht': json(200, { ok: true }),
+    });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/bericht/ }));
+    const veld = screen.getByLabelText('Body (formulier, een veld per regel)');
+    fireEvent.change(veld, { target: { value: 'naam=Sam\ntekst=Hallo daar & tot ziens' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(verzoeken.length).toBe(2));
+    expect(verzoeken[1]).toEqual({
+      methode: 'POST',
+      pad: '/bericht',
+      headers: [['content-type', 'application/x-www-form-urlencoded']],
+      body: 'naam=Sam&tekst=Hallo+daar+%26+tot+ziens',
+    });
+  });
+
+  it('een endpoint dat een bestand verwacht, zegt dat het paneel dat niet kan', async () => {
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/upload/ }));
+    expect(screen.getByText(/Een bestand uploaden kan vanuit dit paneel niet/)).toBeTruthy();
+    expect(screen.queryByLabelText(/^Body/)).toBeNull();
   });
 
   it('Zet erbij voegt een query-parameter aan het adres toe', async () => {

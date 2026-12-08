@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setPyodideLoader } from '@coderius/python-runner/PyodideProvider';
@@ -24,7 +25,10 @@ const data: Record<string, unknown> = {};
 const tekst = () =>
   uitvoer.map((ev) => ('text' in ev ? `[${ev.kind}] ${ev.text}` : `[${ev.kind}]`)).join('');
 
+let laatste: Record<string, string> = {};
+
 async function voerUit(files: Record<string, string>, entry = 'main.py'): Promise<Stand> {
+  laatste = files;
   uitvoer.length = 0;
   await runner.run({
     files,
@@ -45,7 +49,9 @@ beforeAll(async () => {
     );
     return mod.loadPyodide({ indexURL: PYODIDE_DIR, packageBaseUrl: `${WHEELS}/` });
   });
-  runner = createFastApiRunner();
+  runner = createFastApiRunner({
+    lees: async (naam) => new Uint8Array(readFileSync(join(WHEELS, naam))),
+  });
   await runner.init(() => {});
 }, 120_000);
 
@@ -156,14 +162,102 @@ describe('de runner van FastAPI', () => {
     expect(await runner.stuur({ methode: 'GET', pad: '/' })).toBeNull();
   });
 
-  it('Form zegt dat het pakket er in de browser niet is, niet alleen "pip install"', async () => {
+  it('het gastenboek van de cursus werkt: Form, sqlitedict en een redirect', async () => {
+    // Form vraagt python-multipart, dat niet in Pyodide zit; sqlitedict zet
+    // zijn database in een eigen thread, en die zijn er in de browser niet.
+    // Beide komen van PyPI (pyodide-pypi.json van de IDE), en sqlitedict
+    // krijgt een verbinding zonder thread (server.ts).
+    const stand = await voerUit({
+      'main.py': `from fastapi import FastAPI, Form
+from fastapi.responses import RedirectResponse
+from sqlitedict import SqliteDict
+
+app = FastAPI()
+
+
+@app.post("/bericht")
+async def nieuw_bericht(naam: str = Form(), tekst: str = Form()):
+    with SqliteDict("gastenboek-test.db") as db:
+        db[str(len(db) + 1)] = {"naam": naam, "tekst": tekst}
+        db.commit()
+    return RedirectResponse("/", status_code=303)
+
+
+@app.get("/")
+async def berichten():
+    with SqliteDict("gastenboek-test.db") as db:
+        return dict(db)
+`,
+    });
+    expect(tekst()).not.toContain('[stderr]');
+    expect(stand.api?.endpoints[0]).toMatchObject({
+      methode: 'POST',
+      pad: '/bericht',
+      bodySoort: 'formulier',
+      body: 'naam=tekst\ntekst=tekst',
+    });
+    const gestuurd = await runner.stuur({
+      methode: 'POST',
+      pad: '/bericht',
+      headers: [['content-type', 'application/x-www-form-urlencoded']],
+      body: 'naam=Sam&tekst=Hallo+daar%21',
+    });
+    expect(gestuurd?.status).toBe(303);
+    expect(gestuurd?.headers).toContainEqual(['location', '/']);
+    const alles = await runner.stuur({ methode: 'GET', pad: '/' });
+    expect(JSON.parse(alles?.tekst ?? '')).toEqual({ '1': { naam: 'Sam', tekst: 'Hallo daar!' } });
+
+    // De database is een bestand: hij overleeft het opnieuw starten van de
+    // server, anders dan een variabele.
+    const opnieuw = await voerUit(laatste);
+    expect(opnieuw.api).not.toBeNull();
+    const na = await runner.stuur({ methode: 'GET', pad: '/' });
+    expect(Object.keys(JSON.parse(na?.tekst ?? ''))).toEqual(['1']);
+  });
+
+  it('sqlitedict doet wat het pakket doet, met en zonder autocommit', async () => {
+    await voerUit({
+      'main.py': `from fastapi import FastAPI
+from sqlitedict import SqliteDict
+
+app = FastAPI()
+
+db = SqliteDict("proef-test.db", autocommit=True)
+db.clear()
+db["a"] = [1, 2]
+db["b"] = {"naam": "é"}
+del db["a"]
+print(sorted(db.keys()), "b" in db, len(db), db["b"])
+db.close()
+
+zonder = SqliteDict("proef-test.db")
+zonder["weg"] = 1
+zonder.close()
+with SqliteDict("proef-test.db") as opnieuw:
+    print(sorted(opnieuw.keys()))
+with SqliteDict("proef-test.db", tablename="scores") as scores:
+    scores["x"] = 1
+    scores.commit()
+print(sorted(SqliteDict.get_tablenames("proef-test.db")))
+`,
+    });
+    expect(tekst()).toContain("[stdout] ['b'] True 1 {'naam': 'é'}\n");
+    // Zonder commit en zonder autocommit is een wijziging weg, zoals bij het pakket.
+    expect(tekst()).toContain("[stdout] ['b']\n[stdout] ['scores', 'unnamed']\n");
+    expect(tekst()).not.toContain('[stderr]');
+  });
+
+  it('een upload start, al kan het paneel geen bestand sturen', async () => {
     const stand = await voerUit({
       'main.py':
-        'from fastapi import FastAPI, Form\napp = FastAPI()\n\n@app.post("/")\ndef nieuw(naam: str = Form(...)):\n    return naam\n',
+        'from fastapi import FastAPI, UploadFile\napp = FastAPI()\n\n@app.post("/")\nasync def nieuw(foto: UploadFile):\n    return foto.filename\n',
     });
+    expect(stand.api?.endpoints[0].bodySoort).toBe('bestand');
+  });
+
+  it('een pakket dat er niet is, zegt dat installeren hier niet kan', async () => {
+    const stand = await voerUit({ 'main.py': 'import requests\n' });
     expect(stand.api).toBeNull();
-    expect(tekst()).toMatch(
-      /\[system\] Form\(\.\.\.\) en UploadFile werken niet in de online editor/,
-    );
+    expect(tekst()).toMatch(/\[system\] De online editor kent geen pakket requests/);
   });
 });

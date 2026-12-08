@@ -76,7 +76,10 @@ describe('de Pyodide van elke site', () => {
     // Een pakket uit de lock is een wheel, of een zip met een gedeelde
     // bibliotheek (libopenssl, waar ssl van afhangt, en anyio van ssl). Of zo'n
     // bestand bij de keten van de site hoort, zegt de test hieronder.
-    const pakket = /\.(whl|zip)$/;
+    // Van PyPI komt soms een los bestand uit de bron van een pakket, met zijn
+    // licentie (sqlitedict.py). Geen .tar.gz: de service worker en de
+    // compressie lezen elke .gz als de kopie van een ander bestand.
+    const pakket = /\.(whl|zip|py|txt)$/;
     const runtime = sites.flatMap(({ id, map }) => {
       const pyodide = join(map, 'static', 'pyodide');
       if (!existsSync(pyodide)) return [];
@@ -102,8 +105,14 @@ describe('de Pyodide van elke site', () => {
       const haal: string | undefined = pkg.scripts?.['haal:wheels'];
       const dir = join(map, 'static', 'pyodide');
       const wheels = existsSync(dir)
-        ? readdirSync(dir).filter((n) => /\.(whl|zip)$/.test(n) && !RUNTIME.test(n))
+        ? readdirSync(dir).filter((n) => /\.(whl|zip|py|txt)$/.test(n) && !RUNTIME.test(n))
         : [];
+      // Wat de site van PyPI serveert (python-multipart en sqlitedict in de
+      // IDE), met de sha256 waar het ophaalscript het tegen legt.
+      const pypiLijst = join(map, 'pyodide-pypi.json');
+      const vanPypi: { naam: string; versie: string; bestand: string; sha256: string }[] =
+        existsSync(pypiLijst) ? JSON.parse(readFileSync(pypiLijst, 'utf8')) : [];
+      if (vanPypi.length && !haal) problemen.push(`${id}: pyodide-pypi.json zonder haal:wheels`);
       if (!haal) {
         // Wie wheels serveert, moet ze ook kunnen verversen.
         if (wheels.length) problemen.push(`${id}: wheels zonder haal:wheels-script`);
@@ -129,9 +138,19 @@ describe('de Pyodide van elke site', () => {
         todo.push(...(lock.packages[naam].depends ?? []));
       }
 
-      const verwacht = new Map(
+      const verwacht = new Map<string, string>(
         [...keten].map((n) => [lock.packages[n].file_name, lock.packages[n].sha256]),
       );
+      for (const p of vanPypi) {
+        // Een pakket dat Pyodide zelf levert, hoort uit de lock te komen: dat
+        // is de versie die bij de runtime gebouwd is.
+        const naam = p.naam.toLowerCase().replace(/[-_.]+/g, '-');
+        if (lock.packages[naam]) problemen.push(`${id}: ${p.naam} staat ook in de lock`);
+        if (!/^[0-9a-f]{64}$/.test(p.sha256)) problemen.push(`${id}: ${p.bestand} zonder sha256`);
+        if (!p.bestand.includes(p.versie))
+          problemen.push(`${id}: ${p.bestand} is niet versie ${p.versie}`);
+        verwacht.set(p.bestand, p.sha256);
+      }
       for (const [bestand, sha] of verwacht) {
         const pad = join(dir, bestand);
         if (!existsSync(pad)) problemen.push(`${id}: ${bestand} ontbreekt`);

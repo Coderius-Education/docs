@@ -154,7 +154,8 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
   const verzend = (e: FormEvent) => {
     e.preventDefault();
     if (!api) return;
-    const gemaakt = metBody(methode, padVan(adres), body);
+    const soort = endpointBij(api.endpoints, methode, adres)?.bodySoort;
+    const gemaakt = metBody(methode, padVan(adres), body, soort === 'formulier' ? soort : 'json');
     if ('fout' in gemaakt) setFout(gemaakt.fout);
     else void verstuur(gemaakt.verzoek, false);
   };
@@ -346,9 +347,18 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
         </ul>
       )}
 
-      {methode !== 'GET' && (
+      {methode !== 'GET' && gekozen?.bodySoort === 'bestand' && (
+        <p className={styles.hint}>
+          Dit endpoint verwacht een bestand. Een bestand uploaden kan vanuit dit paneel niet.
+        </p>
+      )}
+      {methode !== 'GET' && gekozen?.bodySoort !== 'bestand' && (
         <label className={styles.body}>
-          <span>Body (JSON)</span>
+          <span>
+            {gekozen?.bodySoort === 'formulier'
+              ? 'Body (formulier, een veld per regel)'
+              : 'Body (JSON)'}
+          </span>
           <textarea
             value={body}
             rows={Math.min(8, Math.max(3, body.split('\n').length))}

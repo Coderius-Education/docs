@@ -20,9 +20,17 @@ export interface Endpoint {
   /** De naam van de functie, zoals FastAPI hem toont (Lees Item). */
   titel: string;
   parameters: Parameter[];
-  /** Een voorbeeld voor de body als JSON, of null als het endpoint er geen leest. */
+  /**
+   * Een voorbeeld voor de body, of null als het endpoint er geen leest of het
+   * paneel hem niet kan sturen (een bestand).
+   */
   body: string | null;
+  /** Hoe het endpoint zijn body leest: JSON, de velden van een formulier, of een upload. */
+  bodySoort: BodySoort | null;
 }
+
+/** JSON (een Pydantic-model), een formulier (Form) of een upload (UploadFile). */
+export type BodySoort = 'json' | 'formulier' | 'bestand';
 
 /** Een verzoek zoals het naar de app gaat. */
 export interface Verzoek {
@@ -172,11 +180,33 @@ function parameterVan(ruw: unknown, wortel: Schema): Parameter | null {
   };
 }
 
-function bodyVan(operatie: Schema, wortel: Schema): string | null {
+const FORMULIER = 'application/x-www-form-urlencoded';
+
+/** De body van een endpoint: de soort, en een voorbeeld om mee te beginnen. */
+function bodyVan(
+  operatie: Schema,
+  wortel: Schema,
+): { body: string | null; bodySoort: BodySoort | null } {
   const body = achter(operatie.requestBody, wortel);
-  const json = isObject(body.content) ? body.content['application/json'] : undefined;
-  if (!isObject(json)) return null;
-  return JSON.stringify(voorbeeld(json.schema, wortel) ?? null, null, 2);
+  const inhoud = isObject(body.content) ? body.content : {};
+  const json = inhoud['application/json'];
+  if (isObject(json)) {
+    return {
+      body: JSON.stringify(voorbeeld(json.schema, wortel) ?? null, null, 2),
+      bodySoort: 'json',
+    };
+  }
+  const formulier = inhoud[FORMULIER];
+  if (isObject(formulier)) {
+    // Eén veld per regel, zoals de leerling het intypt (zie metBody).
+    const velden = voorbeeld(formulier.schema, wortel);
+    const regels = isObject(velden)
+      ? Object.entries(velden).map(([naam, w]) => `${naam}=${typeof w === 'object' ? '' : w}`)
+      : [];
+    return { body: regels.join('\n'), bodySoort: 'formulier' };
+  }
+  if (isObject(inhoud['multipart/form-data'])) return { body: null, bodySoort: 'bestand' };
+  return { body: null, bodySoort: null };
 }
 
 /**
@@ -202,7 +232,7 @@ export function endpointsUit(schema: unknown): Endpoint[] {
         parameters: ruw
           .map((p) => parameterVan(p, schema))
           .filter((p): p is Parameter => p !== null),
-        body: bodyVan(operatie, schema),
+        ...bodyVan(operatie, schema),
       });
     }
   }
@@ -371,17 +401,34 @@ export function logRegel(verzoek: Verzoek, status: number): string {
 }
 
 /**
- * De body en de headers voor een verzoek. Een body gaat mee als JSON; een
- * methode zonder body (GET) stuurt er geen. Geeft een melding als de body
- * geen JSON is: dat ziet de leerling liever hier dan als 422.
+ * De body en de headers voor een verzoek. Een methode zonder body (GET)
+ * stuurt er geen. JSON gaat mee zoals het er staat, en geeft een melding als
+ * het geen JSON is: dat ziet de leerling liever hier dan als 422. Een
+ * formulier is één veld per regel (`naam=Sam`), zoals de velden in de HTML
+ * onder elkaar staan; de waarden gaan gecodeerd mee, zoals een browser ze
+ * stuurt.
  */
 export function metBody(
   methode: string,
   pad: string,
   body: string,
+  soort: BodySoort = 'json',
 ): { verzoek: Verzoek } | { fout: string } {
   const kaal = body.trim();
   if (methode === 'GET' || kaal === '') return { verzoek: { methode, pad } };
+  if (soort === 'formulier') {
+    const velden = new URLSearchParams();
+    for (const regel of kaal.split('\n')) {
+      if (regel.trim() === '') continue;
+      const is = regel.indexOf('=');
+      if (is < 1)
+        return { fout: `Elke regel is één veld, als naam=waarde. Dit is er geen: ${regel}` };
+      velden.append(regel.slice(0, is).trim(), regel.slice(is + 1));
+    }
+    return {
+      verzoek: { methode, pad, headers: [['content-type', FORMULIER]], body: velden.toString() },
+    };
+  }
   try {
     JSON.parse(kaal);
   } catch (err) {
@@ -407,9 +454,6 @@ export function foutTekst(fout: Fout, startbestand: string): string {
  * hier niet.
  */
 export function browserHint(fout: string): string | null {
-  if (fout.includes('python-multipart')) {
-    return 'Form(...) en UploadFile werken niet in de online editor: het pakket python-multipart is er hier niet. Op je eigen computer werkt het wel.';
-  }
   if (fout.includes("can't start new thread")) {
     return 'Dit onderdeel heeft threads nodig, en die zijn er niet in de browser. Een TestClient werkt hier daarom niet: stuur je verzoek in het paneel API.';
   }
