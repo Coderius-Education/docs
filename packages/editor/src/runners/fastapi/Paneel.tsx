@@ -242,6 +242,10 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
   // gaf een fout, of er was nog geen app), dan staat na een run die lukt het
   // eerste endpoint klaar, zoals bij een eerste run zonder fout.
   const aangeraakt = useRef(false);
+  // Wat er in beeld stond toen een run mislukte. Na een tikfout en de
+  // reparatie staat dezelfde pagina er dan weer, in plaats van "Kies een
+  // endpoint en druk op Verstuur".
+  const voorDeFout = useRef<Getoond | null>(null);
   // Geen stand meer: een ander project (reset van de sessie). Het paneel
   // blijft gemount als dat ook een FastAPI-project is, en hield dan het
   // adres, de body en het antwoord van het vorige: na Uitvoeren ging de GET
@@ -252,6 +256,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     beurt.current++;
     gezien.current = undefined;
     aangeraakt.current = false;
+    voorDeFout.current = null;
     token.current = '';
     pot.current = new Map();
     setMethode('GET');
@@ -271,11 +276,13 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     setBezig(false);
     setFout(null);
     if (!api) {
+      voorDeFout.current = nu.current.getoond ?? voorDeFout.current;
       setGetoond(null);
       setPagina(null);
       return;
     }
-    const vorige = nu.current.getoond;
+    const vorige = nu.current.getoond ?? voorDeFout.current;
+    voorDeFout.current = null;
     // Een GET naar een adres dat de nieuwe app niet meer kent (de leerling
     // verving zijn endpoints), herhaalt het paneel niet: het eerste beeld na
     // Uitvoeren was dan een 404 van een app die goed draait.

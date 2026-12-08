@@ -602,6 +602,26 @@ describe('het paneel API', () => {
     expect(screen.queryByText(/heeft nog geen endpoints/)).toBeNull();
   });
 
+  it('na een run die mislukte en de reparatie staat hetzelfde antwoord er weer', async () => {
+    // Een tikfout in main.py: de app start niet. Na de reparatie stond er
+    // "Kies een endpoint en druk op Verstuur", terwijl de leerling net naar
+    // /boeken keek.
+    const { stuur, verzoeken } = app({ 'GET /': json(200, {}), 'GET /boeken': json(200, [1]) });
+    const { rerender } = render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /GET\s*\/boeken/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(verzoeken.length).toBe(2));
+    rerender(
+      <Paneel stand={stand(2, null, 'Je app is niet gestart.')} stuur={stuur} meld={vi.fn()} />,
+    );
+    expect(screen.getByText('Je app is niet gestart.')).toBeTruthy();
+    rerender(<Paneel stand={stand(3)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(verzoeken.length).toBe(3));
+    expect(verzoeken[2]).toEqual({ methode: 'GET', pad: '/boeken' });
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+  });
+
   it('een schermlezer hoort de status, niet de hele body', async () => {
     const { stuur } = app({ 'GET /': json(200, { bericht: 'Hallo' }) });
     render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);

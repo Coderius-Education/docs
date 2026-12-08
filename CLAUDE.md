@@ -2540,6 +2540,67 @@ endpoint staat pas bij het volgende verzoek in de uitvoer (Pyodide bewaart
 een regel zonder regeleinde); en een run die alleen de wheels wijzigt, draait
 in een smalle CI-run de twee tests met de echte Pyodide niet.
 
+**Wat een tweede review vond** (december 2026; drie lezers: de code van het
+paneel, de app naast echte uvicorn en een echte browser gelegd, en een
+doorloop als leerling). Elk punt heeft een test, tenzij erbij staat dat
+alleen een browser het ziet:
+
+- **De cookies van de app bewaart het paneel** (`cookies.ts`), zoals een
+  browser: wat een antwoord met `Set-Cookie` zet, gaat bij elk volgend verzoek
+  mee, uit het paneel, een klik, een formulier en een `fetch`. Zonder die pot
+  stond er na het inloggen uit de cursus "niet ingelogd". `document.cookie`
+  in de pagina leest en schrijft dezelfde pot (in een zandbak gooit het
+  anders een SecurityError). Een ander project begint met een lege pot;
+  Uitvoeren laat hem staan, zoals een browser na een herstart van de server.
+- **De startup heeft dezelfde grens als een verzoek.** Een `while True` vóór
+  de `yield` hield de run en elke volgende vast tot de pagina herladen werd.
+- **Na het stoppen ruimt de runner op** (`OPRUIMEN`, een `gc.collect()` als
+  de globals van de oude app los zijn). Een `SqliteDict` die bovenaan
+  `main.py` open stond, hield anders zijn slot: het eerste verzoek na
+  Uitvoeren wachtte vijf seconden op "database is locked".
+- **Een verzoek is klaar als het antwoord compleet is** (`compleet` in
+  `verzoek`). Een `BackgroundTask` loopt daarna door; zijn uitvoer en zijn
+  fout ("Fout in een achtergrondtaak op regel …") komen in de uitvoer, want
+  die blijft aangesloten zolang de app draait (`zetUitvoer`), ook tussen twee
+  verzoeken.
+- **`_direct` geeft eerst de lus de beurt.** Een `StreamingResponse` met een
+  gewone generator viel anders niet onder de tijdgrens. En een endpoint dat
+  zijn annulering inslikt, wacht de editor een halve seconde af (`_breek_af`)
+  in plaats van voorgoed.
+- **De app draait als taak via `_roep`**: `sys.exit()` in een taak gooit
+  asyncio door naar de lus, en was dan een losse fout in de browser.
+- **Het script in de pagina doet wat een browser doet** (alleen in Chromium te
+  zien): een formulier kent alleen get en post (`method="delete"` is een GET,
+  en dus 405), een `fetch` met een tekst-body krijgt `text/plain` (zonder las
+  FastAPI de body als JSON: 200 hier, 422 thuis), een `AbortController`
+  werkt, en een plaatje dat een script later in de pagina zet, haalt de
+  editor alsnog op.
+- **Een verzoek is voor de app van het moment waarop het verstuurd werd**
+  (`voor` in `stuur`): Verstuur tijdens een run kwam bij de nieuwe app uit.
+  Ctrl+Enter tijdens een run doet niets (`eenRunTegelijk` op de runner).
+- **Het paneel houdt vast wat de leerling klaarzette** (methode, adres, body)
+  zolang de nieuwe app dat endpoint kent, begint leeg bij een ander project
+  (ook als dat weer FastAPI is: het paneel blijft dan gemount), en herhaalt
+  na een mislukte run en de reparatie wat er in beeld stond.
+- **Een run van het vorige project zet niets meer neer** (`sessieRef` in
+  `useRunSession`): wie tijdens het laden van project wisselde, zag de
+  endpoints van A naast de code van B.
+- **Een bestand dat uit het project verdween, verdwijnt uit Pyodide**
+  (`schrijfProject`, ook voor een gewoon Python-project). Wat het programma
+  zelf schreef (een database), blijft staan.
+- **De app-keuze is die van `fastapi dev`** (app, dan api, dan de eerste), een
+  verzoek heeft `accept` en `user-agent`, `{pad:path}` kent het paneel van de
+  app (`ruim`), en een schema dat omvalt heet niet "nog geen endpoints"
+  (`zonderSchema`).
+
+Bekend en niet opgelost uit die review: `event.stopPropagation()` op een link
+of formulier omzeilt de onderschepping (de pagina navigeert dan zelf weg);
+wat een script anders dan een plaatje later toevoegt (een stylesheet, een
+script, een `<video>`) wijst naar de echte `localhost:8000`; een module-script
+met een eigen `import` laadt niet; `sqlite3.connect` bovenaan `main.py` werkt
+hier in een `def`-endpoint en thuis niet (geen threads); en Nieuw project en
+dan Annuleren zet het paneel terug naar het begin.
+
 `fastapi-in-pyodide.test.ts` en `FastApiRunner.test.ts` draaien echte apps
 met de echte Pyodide en de bestanden van de IDE: `def` en `async def`, pad en
 query, 422 en 404, POST met JSON, HTML, fouten met regelnummer, geen app,
