@@ -2593,13 +2593,54 @@ alleen een browser het ziet:
   app (`ruim`), en een schema dat omvalt heet niet "nog geen endpoints"
   (`zonderSchema`).
 
+- **Na een klik of een formulier in de pagina is de balk een adresbalk**: het
+  adres waar je bent, en een GET (het antwoord zegt erbij van welk verzoek
+  het is). Met de POST van het formulier in de balk gaf "ga naar `/groet`"
+  uit de les 422 of 405. Na Uitvoeren gaat het paneel terug naar de pagina
+  met het formulier (`laatstePagina`), in plaats van een lege POST te tonen.
+- **De adresbalk en "Je code is veranderd" staan vast; de rest schuift als
+  één geheel** (`.rol`). Het antwoord heeft geen eigen schuifbalk meer: van
+  een 422 stond `"msg"` anders onder de rand van zijn vak.
+- **De uitvoer zegt één keer per database waar hij staat** (`databaseZin`):
+  in het geheugen van de browser, weg na het herladen van de pagina. De
+  lessen beloven dat de berichten er morgen nog zijn.
+- **Een bestand dat de app niet gaf, laadt de browser niet ergens anders**
+  (`data-adres` in `bouwPagina`): met het adres er nog in ging het via de
+  `<base>` naar de echte `localhost:8000`, waar thuis de server van de
+  leerling draait.
+- **Een lege map uit de lijst bestaat ook voor de app** (`mappen` in
+  `RunContext`): `StaticFiles(directory="static")` stopte anders.
+- **De oude schrijfwijze van `TemplateResponse` krijgt een waarschuwing**
+  (`_toon` in `server.ts`). De Starlette van de editor (0.47) neemt hem nog
+  aan; de les belooft een TypeError.
+- **Een los script als startbestand eindigt niet rood**: "Je programma is
+  klaar. In main.py staat geen FastAPI-app …" is een gewone regel.
+- **Voor elk project in de editor**: Enter neemt geen suggestie meer over
+  (`acceptSuggestionOnEnter` in `MonacoPane`; na `from fastapi import
+  FastAPI` en Enter stond er `import fastapi`), en het venster Nieuw bestand
+  zegt dat de map ervoor moet.
+
+In Chromium nagespeeld op een verse build (1280×720): inloggen met een
+cookie en `document.cookie`, `fetch` zonder content-type (422), een formulier
+met `method="delete"` (405), een plaatje uit `innerHTML`, een startup die
+hangt (melding na 10 seconden, daarna start de volgende run), een lege map
+`static`, de balk na een formulier, de melding in beeld na een wijziging,
+terug naar het formulier na Uitvoeren, een tweede project dat leeg begint
+zonder de bestanden van het eerste, en echt typen met Enter na een import.
+
 Bekend en niet opgelost uit die review: `event.stopPropagation()` op een link
 of formulier omzeilt de onderschepping (de pagina navigeert dan zelf weg);
 wat een script anders dan een plaatje later toevoegt (een stylesheet, een
 script, een `<video>`) wijst naar de echte `localhost:8000`; een module-script
 met een eigen `import` laadt niet; `sqlite3.connect` bovenaan `main.py` werkt
-hier in een `def`-endpoint en thuis niet (geen threads); en Nieuw project en
-dan Annuleren zet het paneel terug naar het begin.
+hier in een `def`-endpoint en thuis niet (geen threads); Nieuw project en
+dan Annuleren zet het paneel terug naar het begin; twee projecten delen één
+werkmap in Pyodide, dus een `gastenboek.db` van het ene project is ook die
+van het andere; Uitvoeren draait altijd het startbestand, niet het bestand
+dat open staat; `sqlitedict` in een gewoon Python-project werkt alleen als er
+in dezelfde sessie een FastAPI-project draaide; op een telefoon is het paneel
+klein tot je het op volledig scherm zet; en Tab komt niet uit de editor
+(Ctrl+M van Monaco wel).
 
 `fastapi-in-pyodide.test.ts` en `FastApiRunner.test.ts` draaien echte apps
 met de echte Pyodide en de bestanden van de IDE: `def` en `async def`, pad en

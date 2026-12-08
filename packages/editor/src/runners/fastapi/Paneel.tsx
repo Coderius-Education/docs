@@ -118,11 +118,6 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
   // De laatste pagina die in beeld was (een GET met HTML): daar staat het
   // formulier waar de leerling na Uitvoeren weer bij wil zijn.
   const laatstePagina = useRef<Verzoek | null>(null);
-  // Koos de leerling de methode zelf (de keuzelijst, een endpoint), of zette
-  // een formulier in de pagina hem op POST? In het tweede geval is een adres
-  // dat hij daarna typt een GET, zoals in de adresbalk van een browser: "ga
-  // naar /groet" uit de les gaf anders 422 of 405.
-  const methodeGekozen = useRef(true);
 
   // De cookies van de app, zoals een browser ze bewaart: wat een antwoord
   // zet, gaat bij elk volgend verzoek mee (uit het paneel, een klik, een
@@ -210,9 +205,12 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
         // POST met zijn body), ook als het antwoord dat herhaald werd een
         // GET was.
         if (!houdBalk) {
-          setMethode(g.verzoek.methode);
+          // Na een klik of een formulier in de pagina is de balk een
+          // adresbalk: het adres waar je bent, en een GET. Met de POST van
+          // het formulier erin gaf "ga naar /groet" uit de les 422 of 405,
+          // want het adres stond er al en Verstuur stuurde de POST opnieuw.
+          setMethode(vanPagina ? 'GET' : g.verzoek.methode);
           setAdres(g.verzoek.pad);
-          if (vanPagina) methodeGekozen.current = false;
         }
         setTab('body');
       } finally {
@@ -223,7 +221,6 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
   );
 
   const kies = (e: Endpoint) => {
-    methodeGekozen.current = true;
     setMethode(e.methode);
     setAdres(padVan(adresVoor(e)));
     setBody(e.body ?? '');
@@ -271,7 +268,6 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     aangeraakt.current = false;
     voorDeFout.current = null;
     laatstePagina.current = null;
-    methodeGekozen.current = true;
     token.current = '';
     pot.current = new Map();
     setMethode('GET');
@@ -459,7 +455,6 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           opties={METHODES.map((m) => ({ waarde: m, label: m }))}
           onKies={(m) => {
             aangeraakt.current = true;
-            methodeGekozen.current = true;
             setMethode(m);
           }}
         />
@@ -471,10 +466,6 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           autoComplete="off"
           onChange={(e) => {
             aangeraakt.current = true;
-            if (!methodeGekozen.current) {
-              methodeGekozen.current = true;
-              setMethode('GET');
-            }
             setAdres(e.target.value);
           }}
         />

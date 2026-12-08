@@ -529,30 +529,25 @@ describe('het paneel API', () => {
       await waitFor(() => expect(verzoeken.at(-1)).toEqual({ methode: 'GET', pad: '/?q=kat' }));
     });
 
-    it('een adres dat je na een formulier typt, is een GET', async () => {
-      // Het formulier in de pagina zette de methode op POST. "Ga naar
-      // /groet" uit de les gaf daarna 422, en een endpoint met alleen GET 405:
-      // de leerling typte een adres, en dat is in een browser altijd een GET.
+    it('na een formulier in de pagina is de balk een adresbalk: het adres, en een GET', async () => {
+      // Het formulier zette de balk op POST /groet. "Ga naar /groet" uit de
+      // les gaf daarna 422 (het adres stond er al, en Verstuur stuurde de
+      // POST opnieuw, zonder body), en een endpoint met alleen GET 405.
       const { stuur, verzoeken } = app({ 'GET /': pagina, 'POST /groet': pagina });
       render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
       const iframe = (await waitFor(() =>
         screen.getByTitle('De pagina van je app'),
       )) as HTMLIFrameElement;
       uitPagina(iframe, { type: 'formulier', href: '/groet', methode: 'POST', data: 'naam=Sam' });
-      await waitFor(() => expect(screen.getByLabelText('Methode').textContent).toBe('POST'));
-      fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/boeken' } });
+      await waitFor(() => expect(verzoeken.at(-1)?.methode).toBe('POST'));
+      await waitFor(() =>
+        expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/groet'),
+      );
       expect(screen.getByLabelText('Methode').textContent).toBe('GET');
+      // Van welk verzoek het antwoord in beeld is, staat erbij.
+      expect(screen.getByText(/Dit is het antwoord op/).textContent).toContain('POST /groet');
       fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
-      await waitFor(() => expect(verzoeken.at(-1)).toEqual({ methode: 'GET', pad: '/boeken' }));
-    });
-
-    it('een methode die de leerling zelf koos, blijft staan als hij een adres typt', async () => {
-      const { stuur } = app({ 'GET /': json(200, {}) });
-      render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
-      await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
-      fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
-      fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/boeken/' } });
-      expect(screen.getByLabelText('Methode').textContent).toBe('POST');
+      await waitFor(() => expect(verzoeken.at(-1)).toEqual({ methode: 'GET', pad: '/groet' }));
     });
 
     it('na een formulier en Uitvoeren staat de pagina met het formulier er weer', async () => {
@@ -566,11 +561,14 @@ describe('het paneel API', () => {
       )) as HTMLIFrameElement;
       uitPagina(iframe, { type: 'formulier', href: '/groet', methode: 'POST', data: 'naam=Sam' });
       await waitFor(() => expect(verzoeken.at(-1)?.methode).toBe('POST'));
-      await waitFor(() => expect(screen.getByLabelText('Methode').textContent).toBe('POST'));
+      await waitFor(() =>
+        expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/groet'),
+      );
       rerender(<Paneel stand={stand(2)} stuur={stuur} meld={vi.fn()} />);
       await waitFor(() => expect(verzoeken.at(-1)).toEqual({ methode: 'GET', pad: '/' }));
-      await waitFor(() => expect(screen.getByLabelText('Methode').textContent).toBe('GET'));
-      expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/');
+      await waitFor(() =>
+        expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/'),
+      );
     });
 
     it('een bericht zonder adres breekt het paneel niet', async () => {
