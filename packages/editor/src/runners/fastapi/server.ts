@@ -204,11 +204,15 @@ async def start(ruimte):
     if fout:
         return json.dumps({'fout': 'start', 'waar': fout})
     _app = app
+    # Een WebSocket staat niet in het schema, en het paneel kan er geen
+    # openen: zonder melding leek het endpoint gewoon weg.
+    from starlette.routing import WebSocketRoute
+    websockets = [r.path for r in app.routes if isinstance(r, WebSocketRoute)]
     try:
         schema = app.openapi()
     except Exception as e:
-        return json.dumps({'naam': naam, 'schema': None, 'fout_schema': f'{type(e).__name__}: {e}'})
-    return json.dumps({'naam': naam, 'schema': schema})
+        return json.dumps({'naam': naam, 'schema': None, 'websockets': websockets, 'fout_schema': f'{type(e).__name__}: {e}'})
+    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets})
 
 
 async def stop():

@@ -59,6 +59,10 @@ export interface RunnerHostProps {
   // Alleen in de volledige IDE: knoppen om de preview als tablet of telefoon
   // te tonen (web-runner). In een les is daar geen ruimte voor.
   apparaten?: boolean;
+  // De bestanden van het project zijn veranderd sinds de laatste run. Een
+  // runner zonder live voorbeeld (FastAPI) zegt dan dat de wijziging nog niet
+  // draait.
+  verouderd?: boolean;
 }
 
 export interface Runner {

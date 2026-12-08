@@ -1,5 +1,6 @@
 import {
   filterTraceback,
+  foutInProject,
   getPyodide,
   openVerseMain,
   pyodideAdres,
@@ -156,8 +157,15 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
 
   const meld = (ev: OutputEvent) => lopend?.emit(ev);
 
-  function PreviewComponent({ session }: RunnerHostProps): ReactNode {
-    return <Paneel stand={session.data.fastapi as Stand | undefined} stuur={stuur} meld={meld} />;
+  function PreviewComponent({ session, verouderd }: RunnerHostProps): ReactNode {
+    return (
+      <Paneel
+        stand={session.data.fastapi as Stand | undefined}
+        stuur={stuur}
+        meld={meld}
+        verouderd={verouderd}
+      />
+    );
   }
 
   return {
@@ -238,7 +246,13 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             globals: namespace,
           });
           if (!result.ok) {
-            if (result.error) ctx.emit({ kind: 'stderr', text: `${result.error}\n` });
+            // Met het bestand erbij: de fout kan in een bestand zitten dat
+            // main.py importeert.
+            const waar = foutInProject(result.ruw ?? '');
+            const melding = waar
+              ? foutTekst({ ...waar, functie: null }, ctx.entry)
+              : `${result.error ?? ''}\n`;
+            ctx.emit({ kind: 'stderr', text: melding });
             const hint = browserHint(result.error ?? '');
             if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
             zet({ api: null, melding: 'Je app is niet gestart. De fout staat in de uitvoer.' });
@@ -249,7 +263,13 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             (await metUitvoer(doel, () =>
               pyodide.runPythonAsync(START, { globals: namespace }),
             )) as string,
-          ) as { fout?: string; waar?: Fout; naam?: string; schema?: unknown };
+          ) as {
+            fout?: string;
+            waar?: Fout;
+            naam?: string;
+            schema?: unknown;
+            websockets?: string[];
+          };
 
           if (gestart.fout === 'geen-app') {
             ctx.emit({ kind: 'stderr', text: `${GEEN_APP}\n` });
@@ -269,6 +289,12 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           }
 
           const endpoints = endpointsUit(gestart.schema);
+          if (gestart.websockets?.length) {
+            ctx.emit({
+              kind: 'system',
+              text: `WebSockets werken niet in de online editor: ${gestart.websockets.join(', ')} doet hier niets.\n`,
+            });
+          }
           ctx.emit({
             kind: 'system',
             text:

@@ -21,6 +21,7 @@ import {
   antwoordSoort,
   endpointBij,
   heeftQuery,
+  isAndereSite,
   kop,
   metBody,
   metQuery,
@@ -48,6 +49,8 @@ export interface PaneelProps {
   stuur(verzoek: Verzoek): Promise<Antwoord | null>;
   /** Zet iets in de uitvoer (de console van een pagina). */
   meld(ev: OutputEvent): void;
+  /** De code is veranderd sinds de laatste run. */
+  verouderd?: boolean;
 }
 
 const METHODES = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -68,7 +71,7 @@ function Methode({ methode }: { methode: string }): ReactNode {
  * het antwoord op het laatste verzoek. Een HTML-antwoord is te zien als
  * pagina, waarin links, formulieren en fetch bij de app uitkomen.
  */
-export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
+export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): ReactNode {
   const [methode, setMethode] = useState('GET');
   const [adres, setAdres] = useState('/');
   const [body, setBody] = useState('');
@@ -88,6 +91,12 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
   // uitvoeren anders de gegevens van de vorige server staan.
   const [ronde, setRonde] = useState(0);
   const iframe = useRef<HTMLIFrameElement | null>(null);
+  // Een nieuw antwoord schuift in beeld: met een body en een paar regels
+  // uitleg erboven stond het anders onder de rand van het paneel.
+  const antwoordRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (ronde > 0) antwoordRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [ronde]);
   // De laatste stand voor wat buiten de render om loopt (berichten van de
   // pagina, een nieuwe run).
   const nu = useRef({ methode, adres, body, getoond, stuur, meld });
@@ -181,14 +190,20 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
 
   const kies = (e: Endpoint) => {
     setMethode(e.methode);
-    setAdres(adresVoor(e));
+    setAdres(padVan(adresVoor(e)));
     setBody(e.body ?? '');
     setFout(null);
+    aangeraakt.current = true;
   };
 
   const verzend = (e: FormEvent) => {
     e.preventDefault();
     if (!api) return;
+    aangeraakt.current = true;
+    if (isAndereSite(adres)) {
+      setFout('Dit paneel bereikt alleen je eigen app. Typ een pad, zoals /boeken.');
+      return;
+    }
     const soort = endpointBij(api.endpoints, methode, adres)?.bodySoort;
     const gemaakt = metBody(methode, padVan(adres), body, soort === 'formulier' ? soort : 'json');
     if ('fout' in gemaakt) setFout(gemaakt.fout);
@@ -201,6 +216,10 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
   // maakt het een ander antwoord leeg: dat is van de vorige server.
   const versie = stand?.versie;
   const gezien = useRef<number | undefined>(undefined);
+  // Heeft de leerling zelf iets gekozen of verstuurd? Zo niet (de eerste run
+  // gaf een fout, of er was nog geen app), dan staat na een run die lukt het
+  // eerste endpoint klaar, zoals bij een eerste run zonder fout.
+  const aangeraakt = useRef(false);
   useEffect(() => {
     if (versie === undefined || versie === gezien.current) return;
     const eerste = gezien.current === undefined;
@@ -214,22 +233,29 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
       return;
     }
     const vorige = nu.current.getoond;
-    if (eerste || !vorige) {
-      const begin = api.endpoints[0];
-      setGetoond(null);
-      setPagina(null);
-      if (!begin || !eerste) return;
-      setMethode(begin.methode);
-      setAdres(adresVoor(begin));
-      setBody(begin.body ?? '');
-      if (begin.methode === 'GET') void verstuur({ methode: 'GET', pad: adresVoor(begin) }, false);
+    // Een GET naar een adres dat de nieuwe app niet meer kent (de leerling
+    // verving zijn endpoints), herhaalt het paneel niet: het eerste beeld na
+    // Uitvoeren was dan een 404 van een app die goed draait.
+    const kanHerhalen =
+      vorige?.verzoek.methode === 'GET' &&
+      (antwoordSoort(vorige.antwoord) === 'html' ||
+        endpointBij(api.endpoints, 'GET', vorige.verzoek.pad) !== null);
+    if (vorige && kanHerhalen) {
+      void verstuur(vorige.verzoek, false, true);
       return;
     }
-    if (vorige.verzoek.methode === 'GET') void verstuur(vorige.verzoek, false, true);
-    else {
-      setGetoond(null);
-      setPagina(null);
-    }
+    setGetoond(null);
+    setPagina(null);
+    // Een ander antwoord (een POST) is van de vorige server; wat de leerling
+    // klaarzette, blijft staan.
+    if (vorige && vorige.verzoek.methode !== 'GET') return;
+    const begin = api.endpoints[0];
+    if (!begin || (!eerste && !vorige && aangeraakt.current)) return;
+    const pad = padVan(adresVoor(begin));
+    setMethode(begin.methode);
+    setAdres(pad);
+    setBody(begin.body ?? '');
+    if (begin.methode === 'GET') void verstuur({ methode: 'GET', pad }, false);
   }, [versie, api, verstuur]);
 
   // Berichten van de pagina in het iframe: een klik op een link, een
@@ -310,7 +336,18 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
   const inPad = gekozen?.parameters.filter((p) => p.plek === 'path') ?? [];
   const soort = getoond ? antwoordSoort(getoond.antwoord) : null;
   const verder = getoond ? volgAdres(getoond.antwoord, getoond.verzoek.pad) : null;
-  const uitleg = getoond ? statusUitleg(getoond.antwoord.status) : null;
+  const uitleg = getoond ? statusUitleg(getoond.antwoord) : null;
+  // Het antwoord in beeld hoort bij een ander verzoek dan er in de balk staat
+  // (de leerling koos een ander endpoint, of typt een nieuw adres).
+  const anders =
+    getoond !== null &&
+    (getoond.verzoek.methode !== methode || getoond.verzoek.pad !== padVan(adres));
+  const buitenDeApp =
+    getoond !== null && getoond.antwoord.status >= 300 && getoond.antwoord.status < 400 && !verder
+      ? kop(getoond.antwoord, 'location')
+      : null;
+  const isDocs = getoond !== null && /^\/(docs|redoc)\b/.test(getoond.verzoek.pad);
+  const zonderStreep = api.endpoints.find((e) => !e.pad.startsWith('/'));
 
   return (
     <div className={styles.paneel}>
@@ -328,13 +365,27 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
           value={adres}
           spellCheck={false}
           autoComplete="off"
-          onChange={(e) => setAdres(e.target.value)}
+          onChange={(e) => {
+            aangeraakt.current = true;
+            setAdres(e.target.value);
+          }}
         />
         <button type="submit" className={styles.verstuur} disabled={bezig}>
           Verstuur
         </button>
       </form>
 
+      {verouderd && (
+        <p className={styles.verouderd}>
+          Je code is veranderd. Druk op Uitvoeren om de nieuwe versie te starten.
+        </p>
+      )}
+      {zonderStreep && (
+        <p className={styles.hint}>
+          Een pad begint met een schuine streep: <code>"/{zonderStreep.pad}"</code>, niet{' '}
+          <code>"{zonderStreep.pad}"</code>.
+        </p>
+      )}
       {api.endpoints.length === 0 ? (
         <p className={styles.hint}>
           Je app heeft nog geen endpoints. Maak er een met <code>@{api.naam}.get("/")</code> boven
@@ -411,7 +462,12 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
         </p>
       )}
 
-      <section className={styles.antwoord} aria-label="Antwoord" aria-live="polite">
+      <section
+        ref={antwoordRef}
+        className={styles.antwoord}
+        aria-label="Antwoord"
+        aria-live="polite"
+      >
         {!getoond ? (
           <p className={styles.leeg}>
             {bezig ? 'Wachten op je app…' : 'Kies een endpoint en druk op Verstuur.'}
@@ -446,7 +502,28 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
                 </button>
               </span>
             </div>
+            {anders && (
+              <p className={styles.hint}>
+                {bezig ? 'Wachten op je app… ' : ''}Dit is het antwoord op{' '}
+                <code>
+                  {getoond.verzoek.methode} {getoond.verzoek.pad}
+                </code>
+                .
+              </p>
+            )}
             {uitleg && <p className={styles.hint}>{uitleg}</p>}
+            {buitenDeApp && (
+              <p className={styles.hint}>
+                Dit antwoord stuurt je door naar <code>{buitenDeApp}</code>. Dat is een andere site;
+                die opent hier niet.
+              </p>
+            )}
+            {isDocs && (
+              <p className={styles.hint}>
+                Deze pagina van FastAPI haalt haar opmaak van een andere site. Lukt dat niet, dan
+                blijft ze leeg. De endpoints van je app staan hierboven.
+              </p>
+            )}
             {verder && (
               <p className={styles.hint}>
                 Dit antwoord stuurt je door naar <code>{verder}</code>.{' '}

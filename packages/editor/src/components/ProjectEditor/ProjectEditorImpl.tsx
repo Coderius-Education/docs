@@ -100,6 +100,9 @@ export default function ProjectEditorImpl({
   const editorVol = useVolledigScherm(editorRef);
   const uitvoerRef = useRef<HTMLElement>(null);
   const uitvoerVol = useVolledigScherm(uitvoerRef);
+  // De bestanden van de laatste run: is het project sindsdien veranderd, dan
+  // zegt een paneel zonder live voorbeeld dat de wijziging nog niet draait.
+  const [gedraaid, setGedraaid] = useState<Record<string, string> | null>(null);
   const projectRef = useRef(project);
   projectRef.current = project;
 
@@ -111,6 +114,7 @@ export default function ProjectEditorImpl({
     setSaveState('idle');
     // Console-output hoort bij het vorige project.
     sessionResetRef.current();
+    setGedraaid(null);
   }, []);
 
   // Bij het openen: projectlijst laden en het meest recente project openen.
@@ -455,6 +459,7 @@ export default function ProjectEditorImpl({
     const current = projectRef.current;
     if (!current) return;
     session.clear();
+    setGedraaid(current.files);
     void session.run(current.files, current.entry);
   }, [session.run, session.clear]);
 
@@ -774,7 +779,11 @@ export default function ProjectEditorImpl({
                 className={styles.previewPane}
                 style={runner?.previewAandeel ? { flexGrow: runner.previewAandeel } : undefined}
               >
-                <Preview session={session} apparaten />
+                <Preview
+                  session={session}
+                  apparaten
+                  verouderd={gedraaid !== null && project !== null && project.files !== gedraaid}
+                />
               </div>
             )}
             <Console events={session.events} />

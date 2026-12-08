@@ -385,19 +385,62 @@ export function statusSoort(status: number): StatusSoort {
 }
 
 /** Eén zin bij een statuscode die een beginner vaak ziet, of null. */
-export function statusUitleg(status: number): string | null {
-  switch (status) {
+export function statusUitleg(antwoord: Antwoord): string | null {
+  // De 404 en 405 van FastAPI zelf zeggen dat er geen endpoint is. Een 404
+  // uit de code van de leerling (raise HTTPException(status_code=404)) zegt
+  // iets anders: het endpoint bestaat en doet wat de les wil laten zien.
+  const vanFastApi = (detail: string) =>
+    (antwoord.tekst ?? '').replace(/\s/g, '') === `{"detail":"${detail}"}`.replace(/\s/g, '');
+  switch (antwoord.status) {
     case 404:
-      return 'Op dit adres staat geen endpoint. Controleer het pad en de methode.';
+      return vanFastApi('Not Found')
+        ? 'Op dit adres staat geen endpoint. Controleer het pad en de methode.'
+        : null;
     case 405:
-      return 'Dit pad bestaat, maar niet met deze methode.';
+      return vanFastApi('Method Not Allowed')
+        ? 'Dit pad bestaat, maar niet met deze methode.'
+        : null;
     case 422:
       return 'De app kreeg het verzoek, maar een waarde klopt niet. In detail staat welke.';
     case 500:
       return 'Je code gaf een fout. De melding staat in de uitvoer.';
+    case 504:
+      return antwoord.afgebroken
+        ? 'Je endpoint gaf geen antwoord. De editor wacht niet langer.'
+        : null;
     default:
       return null;
   }
+}
+
+/**
+ * Of dit het adres van een andere site is (www.google.nl, https://...): het
+ * paneel bereikt alleen de eigen app.
+ */
+export function isAndereSite(adres: string): boolean {
+  const kaal = adres.trim();
+  if (/^(https?:\/\/)?(localhost|127\.0\.0\.1)(:\d+)?(?=[/?#]|$)/i.test(kaal)) return false;
+  return /^[a-z][a-z0-9+.-]*:\/\//i.test(kaal) || /^www\./i.test(kaal);
+}
+
+/**
+ * Wat er mis is met een body die geen JSON is, voor de drie fouten die een
+ * leerling uit Python meeneemt. De melding van de browser is Engels en telt
+ * in tekens.
+ */
+export function jsonHint(body: string): string {
+  const zonderTekst = body.replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  if (/\b(True|False|None)\b/.test(zonderTekst)) {
+    return 'In JSON is het true, false en null, met kleine letters. True, False en None zijn Python.';
+  }
+  if (zonderTekst.includes("'")) {
+    return 'JSON gebruikt dubbele aanhalingstekens: "titel", niet \'titel\'.';
+  }
+  if (/[{,]\s*[A-Za-z_]\w*\s*:/.test(zonderTekst)) {
+    return 'In JSON staat ook de naam van een veld tussen dubbele aanhalingstekens: "titel": ...';
+  }
+  if (/,\s*[}\]]/.test(zonderTekst)) return 'In JSON mag er geen komma staan na het laatste veld.';
+  return "Controleer de aanhalingstekens, de komma's en de haakjes.";
 }
 
 export function kop(antwoord: Antwoord, naam: string): string | null {
@@ -523,9 +566,8 @@ export function metBody(
   }
   try {
     JSON.parse(kaal);
-  } catch (err) {
-    const reden = err instanceof Error ? err.message : String(err);
-    return { fout: `De body is geen geldige JSON: ${reden}` };
+  } catch {
+    return { fout: `De body is geen geldige JSON. ${jsonHint(kaal)}` };
   }
   return {
     verzoek: { methode, pad, headers: [['content-type', 'application/json']], body: kaal },

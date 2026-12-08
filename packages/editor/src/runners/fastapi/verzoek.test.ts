@@ -8,6 +8,7 @@ import {
   endpointsUit,
   foutTekst,
   heeftQuery,
+  isAndereSite,
   logRegel,
   metBody,
   metQuery,
@@ -294,9 +295,27 @@ describe('metBody', () => {
     });
   });
 
-  it('een body die geen JSON is, gaat niet weg', () => {
-    const uit = metBody('POST', '/boeken', "{'titel': 'x'}");
-    expect('fout' in uit && uit.fout).toMatch(/^De body is geen geldige JSON/);
+  it('een body die geen JSON is, gaat niet weg, en de melding zegt wat er mis is', () => {
+    const fout = (body: string) => {
+      const uit = metBody('POST', '/boeken', body);
+      return 'fout' in uit ? uit.fout : '';
+    };
+    // De drie fouten die een leerling uit Python meeneemt.
+    expect(fout("{'titel': 'x'}")).toMatch(/^De body is geen geldige JSON\. JSON gebruikt dubbele/);
+    expect(fout('{"titel": "x", "gelezen": True}')).toMatch(/true, false en null/);
+    expect(fout('{"titel": "x", gelezen: true}')).toMatch(/naam van een veld tussen dubbele/);
+    expect(fout('{"titel": "x",}')).toMatch(/geen komma staan na het laatste veld/);
+    // Een woord in een tekst telt niet.
+    expect(fout('{"titel": "True story" "x"}')).toMatch(/Controleer de aanhalingstekens/);
+  });
+
+  it('een adres van een andere site is geen pad', () => {
+    expect(isAndereSite('https://www.google.nl/')).toBe(true);
+    expect(isAndereSite('www.google.nl')).toBe(true);
+    expect(isAndereSite('http://localhost:8000/boeken')).toBe(false);
+    expect(isAndereSite('localhost:8000/boeken')).toBe(false);
+    expect(isAndereSite('/boeken')).toBe(false);
+    expect(isAndereSite('boeken')).toBe(false);
   });
 
   it('een formulier is een veld per regel, en de waarden gaan gecodeerd mee', () => {
@@ -330,9 +349,19 @@ describe('het antwoord', () => {
     expect([200, 307, 404, 500].map(statusSoort)).toEqual(['goed', 'verder', 'verzoek', 'server']);
   });
 
-  it('alleen de codes die een beginner vaak ziet, krijgen een zin', () => {
-    for (const code of [404, 405, 422, 500]) expect(statusUitleg(code)).toBeTruthy();
-    expect(statusUitleg(200)).toBeNull();
+  it('de 404 van FastAPI krijgt een zin, die van de leerling niet', () => {
+    // raise HTTPException(status_code=404, detail="Dat boek staat niet in de
+    // lijst") kreeg de uitleg "Op dit adres staat geen endpoint", terwijl het
+    // endpoint er is en doet wat de les wil laten zien.
+    const met = (status: number, tekst: string) => statusUitleg(antwoord({ status, tekst }));
+    expect(met(404, '{"detail":"Not Found"}')).toMatch(/geen endpoint/);
+    expect(met(404, '{"detail":"Dat boek staat niet in de lijst"}')).toBeNull();
+    expect(met(405, '{"detail":"Method Not Allowed"}')).toMatch(/niet met deze methode/);
+    expect(met(405, '{"detail":"Mag niet"}')).toBeNull();
+    expect(met(422, '{}')).toBeTruthy();
+    expect(met(500, 'Internal Server Error')).toBeTruthy();
+    expect(met(200, '{}')).toBeNull();
+    expect(statusUitleg(antwoord({ status: 504, afgebroken: 10 }))).toMatch(/geen antwoord/);
   });
 
   it('herkent de soort aan het content-type', () => {

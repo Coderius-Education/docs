@@ -1,4 +1,5 @@
 import {
+  foutInProject,
   getPyodide,
   openVerseMain,
   runPythonStream,
@@ -70,7 +71,13 @@ export function createPythonRunner(): Runner {
         const entryCode = ctx.files[ctx.entry] ?? '';
         const result = await runPythonStream(pyodide, entryCode, stream);
         if (!result.ok && result.error) {
-          ctx.emit({ kind: 'stderr', text: `${result.error}\n` });
+          // Een fout in een bestand dat het startbestand importeert, noemt
+          // dat bestand: zonder stond er de regel van de import.
+          const waar = foutInProject(result.ruw ?? '');
+          const melding = waar?.bestand
+            ? `Fout op regel ${waar.regel} van ${waar.bestand}\n${waar.tekst}`
+            : result.error;
+          ctx.emit({ kind: 'stderr', text: `${melding}\n` });
         }
       } finally {
         sluitVerseMain(pyodide, namespace);

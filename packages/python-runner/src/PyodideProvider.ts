@@ -326,6 +326,38 @@ export interface RunPythonStreamResult {
   ok: boolean;
   // Leerlingvriendelijke foutmelding (zie filterTraceback), alleen bij ok=false.
   error?: string;
+  // De traceback zoals Python hem gaf, alleen bij ok=false: voor een runner
+  // met meer bestanden, die het bestand van de fout wil noemen (foutInProject).
+  ruw?: string;
+}
+
+/**
+ * De fout van een project met meer bestanden: de laatste stap in de code van
+ * de leerling, in het startbestand (`<exec>`) of in een bestand van het
+ * project. filterTraceback kent alleen het startbestand: een fout in een
+ * bestand dat `main.py` importeert, heette "Fout op regel 2" (de
+ * importregel), zonder het bestand waar hij zat.
+ */
+export function foutInProject(
+  raw: string,
+  projectMap = '/home/pyodide/',
+): { tekst: string; bestand: string | null; regel: number | null } | null {
+  const fout = foutVan(raw);
+  if (!fout) return null;
+  let bestand: string | null = null;
+  let regel: number | null = null;
+  for (const line of raw.split('\n')) {
+    const stap = /^\s*File "([^"]+)", line (\d+)/.exec(line);
+    if (!stap) continue;
+    if (stap[1] === '<exec>') {
+      bestand = null;
+      regel = Number(stap[2]);
+    } else if (stap[1].startsWith(projectMap)) {
+      bestand = stap[1].slice(projectMap.length);
+      regel = Number(stap[2]);
+    }
+  }
+  return { tekst: fout.tekst, bestand, regel };
 }
 
 /**
@@ -349,7 +381,7 @@ export async function runPythonStream(
     return { ok: true };
   } catch (err) {
     const raw = err instanceof Error ? err.message : String(err);
-    return { ok: false, error: filterTraceback(raw) };
+    return { ok: false, error: filterTraceback(raw), ruw: raw };
   } finally {
     pyodide.setStdout();
     pyodide.setStderr();

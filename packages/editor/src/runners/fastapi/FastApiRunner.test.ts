@@ -430,4 +430,28 @@ async def home():
     ander.dispose();
     expect(stand?.versie).toBeGreaterThan(eerste.versie);
   });
+
+  it('een fout in een bestand dat main.py importeert, noemt dat bestand', async () => {
+    // Er stond "Fout op regel 2": de regel van de import in main.py, zonder
+    // het bestand waar de fout zat.
+    const main = 'from fastapi import FastAPI\nfrom data import boeken\napp = FastAPI()\n';
+    await voerUit({ 'main.py': main, 'data.py': 'namen = ["a"]\n\n\n\nprint(namen[5])\n' });
+    expect(tekst()).toContain(
+      '[stderr] Fout op regel 5 van data.py\nIndexError: list index out of range\n',
+    );
+    await voerUit({ 'main.py': main, 'data.py': 'boeken = ["a", "b"\n' });
+    expect(tekst()).toMatch(/\[stderr\] Fout op regel 1 van data\.py\nSyntaxError: /);
+    // In main.py zelf blijft het de regel in main.py.
+    await voerUit({ 'main.py': 'from fastapi import FastAPI\napp = FastAPI()\nprint(x)\n' });
+    expect(tekst()).toContain('[stderr] Fout op regel 3 van main.py\nNameError');
+  });
+
+  it('zegt dat een WebSocket hier niets doet', async () => {
+    const stand = await voerUit({
+      'main.py':
+        'from fastapi import FastAPI, WebSocket\napp = FastAPI()\n\n@app.websocket("/ws")\nasync def ws(s: WebSocket):\n    await s.accept()\n\n@app.get("/")\ndef home():\n    return 1\n',
+    });
+    expect(stand.api?.endpoints).toHaveLength(1);
+    expect(tekst()).toContain('[system] WebSockets werken niet in de online editor: /ws');
+  });
 });

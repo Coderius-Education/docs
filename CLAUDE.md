@@ -2498,6 +2498,48 @@ uitvoeren is de server opnieuw starten.
   endpoint dat eindeloos loopt, laat het tabblad van de browser hangen, net
   als bij een Python-project.
 
+**Wat een doorloop als leerling vond** (december 2026; een lezer die in
+Chromium de lessen van Fullstack in de editor naspeelde). Het paneel werkte,
+en zei toch op een paar plekken iets wat niet klopte. Sindsdien, elk met een
+test (`verzoek.test.ts`, `Paneel.test.tsx`, `FastApiRunner.test.ts`):
+
+- **"Op dit adres staat geen endpoint" staat alleen bij de 404 van FastAPI
+  zelf** (`statusUitleg` kijkt naar de body, `{"detail":"Not Found"}`). Een
+  `raise HTTPException(status_code=404, detail="Boek niet gevonden")` is het
+  endpoint dat doet wat de les wil laten zien; daar stond dezelfde zin bij.
+  Voor 405 geldt hetzelfde.
+- **Het paneel zegt als de code veranderd is sinds de laatste run**
+  (`verouderd` in `RunnerHostProps`, gezet door `ProjectEditorImpl`): "Je
+  code is veranderd. Druk op Uitvoeren om de nieuwe versie te starten."
+  Zonder die regel stuurde een leerling een verzoek naar een endpoint dat hij
+  net schreef, en kreeg hij 404 van de oude app.
+- **Een fout in een bestand dat `main.py` importeert, noemt dat bestand**
+  (`foutInProject` in `PyodideProvider.ts`, ook voor een gewoon
+  Python-project): "Fout op regel 4 van rekenen.py". Eerst stond er de regel
+  van de import.
+- **Een body die geen JSON is, krijgt een zin in het Nederlands**
+  (`jsonHint`): `True`, `False` en `None`, enkele aanhalingstekens, een naam
+  zonder aanhalingstekens, een komma na het laatste veld. De melding van de
+  browser is Engels en telt in tekens.
+- **Het adres van een andere site** (`www.google.nl`) gaat niet naar de app:
+  het paneel zegt dat het alleen de eigen app bereikt (`isAndereSite`).
+- **Een antwoord dat een klik in de pagina opleverde, zegt van welk verzoek
+  het is** ("Dit is het antwoord op POST /gastenboek"): de adresbalk houdt
+  dan nog het adres van de pagina.
+- **Het antwoord is minstens 240 pixels hoog en schuift in beeld.** Met
+  parameters, een body en een hint erboven bleven er op 1280×720 twee regels
+  van over; het paneel schuift nu, niet het antwoord.
+- **WebSockets en XMLHttpRequest zeggen dat ze hier niet werken**: de uitvoer
+  noemt bij het starten elk websocket-endpoint, en de pagina meldt de eerste
+  XMLHttpRequest (htmx) in de console.
+
+Niet opgelost, en bekend: een rij met veel endpoints schuift zonder dat je
+dat ziet; in een pagina is er geen Terug na een 404 of 500; het veld Body
+toont niet wat een formulier in de pagina stuurde; `print(end="")` in een
+endpoint staat pas bij het volgende verzoek in de uitvoer (Pyodide bewaart
+een regel zonder regeleinde); en een run die alleen de wheels wijzigt, draait
+in een smalle CI-run de twee tests met de echte Pyodide niet.
+
 `fastapi-in-pyodide.test.ts` en `FastApiRunner.test.ts` draaien echte apps
 met de echte Pyodide en de bestanden van de IDE: `def` en `async def`, pad en
 query, 422 en 404, POST met JSON, HTML, fouten met regelnummer, geen app,

@@ -337,6 +337,83 @@ describe('het paneel API', () => {
     expect(screen.getByText('7')).toBeTruthy();
   });
 
+  it('zegt dat een wijziging nog niet draait', async () => {
+    // Na een wijziging zonder Uitvoeren gaf /nieuw een 404 met "Op dit adres
+    // staat geen endpoint", en niets zei dat de oude versie nog draaide.
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    const { rerender } = render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    expect(screen.queryByText(/Je code is veranderd/)).toBeNull();
+    rerender(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} verouderd />);
+    expect(screen.getByText(/Je code is veranderd\. Druk op Uitvoeren/)).toBeTruthy();
+  });
+
+  it('zegt bij welk verzoek het antwoord hoort als de balk iets anders toont', async () => {
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    expect(screen.queryByText(/Dit is het antwoord op/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    expect(screen.getByText(/Dit is het antwoord op/).textContent).toContain('GET /');
+  });
+
+  it('na een run met andere endpoints staat het eerste klaar, geen 404 van het oude adres', async () => {
+    const { stuur, verzoeken } = app({
+      'GET /': json(200, {}),
+      'GET /boeken': json(200, {}),
+      'GET /dieren': json(200, ['kat']),
+    });
+    const { rerender } = render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /GET\s*\/boeken/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(verzoeken.length).toBe(2));
+    const ander: Api = {
+      naam: 'app',
+      endpoints: [
+        { methode: 'GET', pad: '/dieren', titel: '', parameters: [], body: null, bodySoort: null },
+      ],
+    };
+    rerender(<Paneel stand={stand(2, ander)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(verzoeken.at(-1)).toEqual({ methode: 'GET', pad: '/dieren' }));
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/dieren');
+  });
+
+  it('na een eerste run die mislukte, staat bij de run die lukt het eerste endpoint klaar', async () => {
+    const { stuur, verzoeken } = app({ 'GET /': json(200, { ok: true }) });
+    const { rerender } = render(
+      <Paneel stand={stand(1, null, 'Je app is niet gestart.')} stuur={stuur} meld={vi.fn()} />,
+    );
+    rerender(<Paneel stand={stand(2)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    expect(verzoeken).toEqual([{ methode: 'GET', pad: '/' }]);
+  });
+
+  it('een adres van een andere site gaat niet naar de app', async () => {
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: 'www.google.nl' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    expect(screen.getByRole('alert').textContent).toMatch(/bereikt alleen je eigen app/);
+    expect(stuur).toHaveBeenCalledTimes(1);
+  });
+
+  it('een pad zonder schuine streep krijgt er een, en een zin erbij', async () => {
+    // @app.get("hallo") gaf na Uitvoeren 200 en na een klik op het endpoint
+    // 404: het eerste verzoek ging zonder streep naar de app.
+    const zonder: Api = {
+      naam: 'app',
+      endpoints: [
+        { methode: 'GET', pad: 'hallo', titel: '', parameters: [], body: null, bodySoort: null },
+      ],
+    };
+    const { stuur, verzoeken } = app({});
+    render(<Paneel stand={stand(1, zonder)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(verzoeken).toEqual([{ methode: 'GET', pad: '/hallo' }]));
+    expect(screen.getByText(/Een pad begint met een schuine streep/)).toBeTruthy();
+  });
+
   it('zegt het als de app er niet meer is', async () => {
     const stuur = vi.fn(async () => null);
     render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);

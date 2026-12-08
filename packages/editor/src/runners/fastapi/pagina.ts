@@ -154,6 +154,16 @@ function tussenpersoon(token: string): string {
   });
   // form.submit() vanuit JavaScript geeft geen submit-event.
   HTMLFormElement.prototype.submit = function() { verzend(this, null); };
+  // XMLHttpRequest (en dus htmx) komt hier niet bij de app: alleen fetch is
+  // doorgegeven. Zonder melding mislukte zo'n verzoek stil.
+  var xhrOpen = XMLHttpRequest.prototype.open, gemeld = false;
+  XMLHttpRequest.prototype.open = function(methode, adres) {
+    if (!gemeld && !extern(String(adres))) {
+      gemeld = true;
+      stuur({ type: 'console', level: 'warn', text: 'XMLHttpRequest (ook htmx) komt in de online editor niet bij je app. Gebruik fetch.' });
+    }
+    return xhrOpen.apply(this, arguments);
+  };
   var wacht = {}, teller = 0, echt = window.fetch;
   var LEEG = { 101: 1, 103: 1, 204: 1, 205: 1, 304: 1 };
   window.fetch = function(input, init) {
