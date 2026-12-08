@@ -65,10 +65,16 @@ const basis =
 
 // De hele keten, niet alleen het gevraagde pakket: matplotlib zonder numpy of
 // pillow importeert niet.
+// De lock noemt een pakket in `depends` soms anders dan onder zijn sleutel:
+// pydantic hangt af van `pydantic_core`, en dat staat er als `pydantic-core`.
+// Pyodide maakt de namen zelf gelijk (kleine letters, - voor _ en .); zonder
+// dat stopte dit script bij fastapi op "kent geen pakket 'pydantic_core'".
+const gelijk = (naam) => naam.toLowerCase().replace(/[-_.]+/g, '-');
+
 const nodig = new Set();
 const todo = [...pakketten];
 while (todo.length > 0) {
-  const naam = todo.pop();
+  const naam = gelijk(todo.pop());
   if (nodig.has(naam)) continue;
   const pakket = lock.packages[naam];
   if (!pakket) {
@@ -98,7 +104,8 @@ const somVan = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 if (opruimen) {
   const horenErbij = new Set([...nodig].map((naam) => lock.packages[naam].file_name));
-  for (const bestand of readdirSync(dest).filter((n) => n.endsWith('.whl'))) {
+  // Een pakket is een wheel, of een zip met een gedeelde bibliotheek (libopenssl).
+  for (const bestand of readdirSync(dest).filter((n) => /\.(whl|zip)$/.test(n))) {
     if (horenErbij.has(bestand)) continue;
     rmSync(join(dest, bestand));
     console.log(`weg: ${bestand}`);

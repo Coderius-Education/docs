@@ -1,0 +1,215 @@
+import {
+  filterTraceback,
+  getPyodide,
+  openVerseMain,
+  runPythonStream,
+  sluitVerseMain,
+} from '@coderius/python-runner/PyodideProvider';
+import type { ReactNode } from 'react';
+import { RESET_USER_MODULES, schrijfProject } from '../python/project';
+import type { OutputEvent, RunContext, Runner, RunnerHostProps, RunnerState } from '../types';
+import Paneel, { type Stand } from './Paneel';
+import { INSTALLEER, PAKKETTEN, START, STOP, verzoekCode } from './server';
+import {
+  type Antwoord,
+  type Verzoek,
+  browserHint,
+  endpointsUit,
+  foutTekst,
+  logRegel,
+} from './verzoek';
+
+// Een project Python met FastAPI. In de browser is er geen server en geen
+// poort: Uitvoeren draait main.py in Pyodide en zoekt de app erin, en het
+// paneel API stuurt verzoeken naar die app zoals uvicorn dat zou doen
+// (server.ts). Opnieuw uitvoeren is de server opnieuw starten: wat de app in
+// zijn variabelen onthield, is dan weg.
+//
+// Pyodide draait op de hoofdthread, net als bij de Python-runner: een
+// endpoint dat eindeloos loopt, laat het tabblad van de browser hangen.
+
+/** Wat de runner onthoudt van de run waar de app uit komt. */
+interface Lopend {
+  emit(ev: OutputEvent): void;
+  setData(key: string, value: unknown): void;
+  entry: string;
+}
+
+export const GEEN_APP =
+  'In je startbestand staat geen FastAPI-app. Maak er een met: app = FastAPI()';
+
+/** De runner, met de weg naar de app erbij voor het paneel en voor de tests. */
+export interface FastApiRunner extends Runner {
+  /** Stuurt een verzoek naar de app; null als er geen app draait. */
+  stuur(verzoek: Verzoek): Promise<Antwoord | null>;
+}
+
+export function createFastApiRunner(): FastApiRunner {
+  // biome-ignore lint/suspicious/noExplicitAny: Pyodide levert geen TypeScript-types.
+  let pyodide: any = null;
+  let klaar = false;
+  let lopend: Lopend | null = null;
+  let versie = 0;
+  // Eén ding tegelijk in Python: een verzoek wacht op de run of het verzoek
+  // ervoor, anders loopt de uitvoer van twee door elkaar.
+  let rij: Promise<unknown> = Promise.resolve();
+
+  const naElkaar = <T,>(werk: () => Promise<T>): Promise<T> => {
+    const taak = rij.then(werk);
+    rij = taak.catch(() => {});
+    return taak;
+  };
+
+  /** Uitvoer van Python naar de console van de editor, zolang `werk` loopt. */
+  const metUitvoer = async <T,>(doel: Lopend, werk: () => Promise<T>): Promise<T> => {
+    pyodide.setStdout({ batched: (t: string) => doel.emit({ kind: 'stdout', text: `${t}\n` }) });
+    pyodide.setStderr({ batched: (t: string) => doel.emit({ kind: 'stderr', text: `${t}\n` }) });
+    try {
+      return await werk();
+    } finally {
+      pyodide.setStdout();
+      pyodide.setStderr();
+    }
+  };
+
+  const stuur = (verzoek: Verzoek): Promise<Antwoord | null> =>
+    naElkaar(async () => {
+      const doel = lopend;
+      if (!pyodide || !doel) return null;
+      try {
+        const ruw = await metUitvoer(doel, () =>
+          pyodide.runPythonAsync(verzoekCode(JSON.stringify(verzoek))),
+        );
+        const antwoord = JSON.parse(ruw as string) as Antwoord & { geen_app?: boolean };
+        if (antwoord.geen_app) return null;
+        doel.emit({ kind: 'system', text: logRegel(verzoek, antwoord.status) });
+        if (antwoord.fout) {
+          doel.emit({ kind: 'stderr', text: foutTekst(antwoord.fout, doel.entry) });
+          const hint = browserHint(antwoord.fout.tekst);
+          if (hint) doel.emit({ kind: 'system', text: `${hint}\n` });
+        }
+        return antwoord;
+      } catch (err) {
+        const raw = err instanceof Error ? err.message : String(err);
+        doel.emit({ kind: 'stderr', text: `${filterTraceback(raw)}\n` });
+        return null;
+      }
+    });
+
+  const meld = (ev: OutputEvent) => lopend?.emit(ev);
+
+  function PreviewComponent({ session }: RunnerHostProps): ReactNode {
+    return <Paneel stand={session.data.fastapi as Stand | undefined} stuur={stuur} meld={meld} />;
+  }
+
+  return {
+    id: 'fastapi',
+    label: 'Python met FastAPI',
+    previewLabel: 'API',
+    previewAandeel: 2,
+    languages: {
+      py: 'python',
+      html: 'html',
+      css: 'css',
+      js: 'javascript',
+      json: 'json',
+      txt: 'plaintext',
+      csv: 'plaintext',
+    },
+    capabilities: { stop: false, preview: true, connect: false, autoRun: false },
+
+    async init(onState: (state: RunnerState, detail?: string) => void) {
+      if (klaar) {
+        onState('ready');
+        return;
+      }
+      try {
+        onState('loading', 'Python laden…');
+        pyodide = await getPyodide();
+        onState('loading', 'FastAPI laden…');
+        await pyodide.loadPackage(PAKKETTEN, { messageCallback: () => {} });
+        pyodide.runPython(INSTALLEER);
+        klaar = true;
+        onState('ready');
+      } catch (err) {
+        onState('error', 'FastAPI kon niet geladen worden. Controleer je internetverbinding.');
+        throw err;
+      }
+    },
+
+    run(ctx: RunContext) {
+      return naElkaar(async () => {
+        if (!klaar) throw new Error('Runner is niet geïnitialiseerd');
+        const doel: Lopend = { emit: ctx.emit, setData: ctx.setData, entry: ctx.entry };
+        lopend = doel;
+        const zet = (stand: Omit<Stand, 'versie'>) => {
+          versie += 1;
+          ctx.setData('fastapi', { versie, ...stand } satisfies Stand);
+        };
+
+        schrijfProject(pyodide, ctx.files, ctx.entry);
+        pyodide.runPython(RESET_USER_MODULES);
+
+        const namespace = openVerseMain(pyodide);
+        try {
+          const result = await runPythonStream(pyodide, ctx.files[ctx.entry] ?? '', {
+            onStdout: (text: string) => ctx.emit({ kind: 'stdout', text }),
+            onStderr: (text: string) => ctx.emit({ kind: 'stderr', text }),
+            globals: namespace,
+          });
+          if (!result.ok) {
+            if (result.error) ctx.emit({ kind: 'stderr', text: `${result.error}\n` });
+            const hint = browserHint(result.error ?? '');
+            if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
+            await pyodide.runPythonAsync(STOP);
+            zet({ api: null, melding: 'Je app is niet gestart. De fout staat in de uitvoer.' });
+            return;
+          }
+
+          const gestart = JSON.parse(
+            (await metUitvoer(doel, () =>
+              pyodide.runPythonAsync(START, { globals: namespace }),
+            )) as string,
+          ) as { fout?: string; traceback?: string; naam?: string; schema?: unknown };
+
+          if (gestart.fout === 'geen-app') {
+            ctx.emit({ kind: 'stderr', text: `${GEEN_APP}\n` });
+            zet({ api: null, melding: GEEN_APP });
+            return;
+          }
+          if (gestart.fout) {
+            ctx.emit({ kind: 'stderr', text: `${filterTraceback(gestart.traceback ?? '')}\n` });
+            zet({
+              api: null,
+              melding:
+                'Je app is niet gestart: het opstarten gaf een fout. Hij staat in de uitvoer.',
+            });
+            return;
+          }
+
+          const endpoints = endpointsUit(gestart.schema);
+          ctx.emit({
+            kind: 'system',
+            text:
+              endpoints.length > 0
+                ? 'Je app draait. Stuur een verzoek in het paneel API.\n'
+                : 'Je app draait, maar heeft nog geen endpoints.\n',
+          });
+          zet({ api: { naam: gestart.naam ?? 'app', endpoints }, melding: null });
+        } finally {
+          sluitVerseMain(pyodide, namespace);
+        }
+      });
+    },
+
+    dispose() {
+      lopend = null;
+      // De Pyodide-singleton blijft leven voor andere editors op de pagina;
+      // de app niet.
+      if (klaar) void naElkaar(() => pyodide.runPythonAsync(STOP)).catch(() => {});
+    },
+
+    PreviewComponent,
+    stuur,
+  };
+}

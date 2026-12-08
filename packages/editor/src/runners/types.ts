@@ -73,6 +73,10 @@ export interface Runner {
   // Hoe de host het paneel van PreviewComponent noemt; zonder: Voorbeeld
   // (van een website). Play noemt het Spel.
   readonly previewLabel?: string;
+  // Hoeveel ruimte het paneel krijgt naast de console (die 1 heeft); zonder:
+  // evenveel. In het paneel API van FastAPI werkt de leerling, en de console
+  // toont alleen een regel per verzoek.
+  readonly previewAandeel?: number;
   ControlsComponent?: React.ComponentType<RunnerHostProps>;
   // Optionele invoerregel onder de console (bijv. REPL-commando's typen).
   InputComponent?: React.ComponentType<RunnerHostProps>;

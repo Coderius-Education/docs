@@ -1,0 +1,225 @@
+// De Python-kant van de FastAPI-runner. In de browser is er geen server en
+// geen poort: de editor roept de app van de leerling zelf aan, zoals uvicorn
+// dat doet (ASGI: een scope, receive en send), en geeft het antwoord terug als
+// JSON. fastapi-in-pyodide.test.ts draait dit met de echte Pyodide en de
+// wheels van de IDE.
+
+/** De naam waaronder de hulpmodule in sys.modules staat. */
+export const MODULE = '_coderius_fastapi';
+
+/** De pakketten die de runner laadt (uit <baseUrl>pyodide/, zie haal:wheels van de IDE). */
+export const PAKKETTEN = ['fastapi', 'sqlite3'];
+
+const BRON = `
+import asyncio, base64, json, sys, time, traceback, types
+from urllib.parse import unquote
+
+# Pyodide kent geen threads. Starlette draait een gewone def-endpoint, een
+# gewone dependency en het lezen van een bestand in een threadpool
+# (anyio.to_thread.run_sync), en dat gaf "can't start new thread" bij elk
+# endpoint zonder async. Hier draait zo'n functie direct.
+import anyio.to_thread
+
+async def _direct(func, *args, **kwargs):
+    return func(*args)
+
+anyio.to_thread.run_sync = _direct
+
+# uvicorn bestaat hier niet. Staat er in main.py toch uvicorn.run(app), dan
+# hoeft dat geen ModuleNotFoundError te zijn: de editor stuurt de verzoeken.
+if 'uvicorn' not in sys.modules:
+    _uvicorn = types.ModuleType('uvicorn')
+
+    def _run(*args, **kwargs):
+        print('uvicorn.run() doet hier niets: de editor stuurt de verzoeken zelf naar je app.')
+
+    _uvicorn.run = _run
+    sys.modules['uvicorn'] = _uvicorn
+
+_app = None
+_state = {}
+_loop = None  # (taak, postvak in, postvak uit) van de lifespan die loopt
+
+
+async def _stop_lifespan():
+    global _loop
+    if _loop is None:
+        return
+    taak, inbox, uit = _loop
+    _loop = None
+    if not taak.done():
+        await inbox.put({'type': 'lifespan.shutdown'})
+        try:
+            await asyncio.wait_for(uit.get(), 2)
+        except Exception:
+            pass
+    taak.cancel()
+
+
+async def _start_lifespan(app):
+    """Startup en shutdown van de app (lifespan, on_event). Geeft een fout als tekst, of None."""
+    global _loop
+    inbox, uit = asyncio.Queue(), asyncio.Queue()
+
+    async def draai():
+        try:
+            scope = {'type': 'lifespan', 'asgi': {'version': '3.0', 'spec_version': '2.0'}, 'state': _state}
+            await app(scope, inbox.get, uit.put)
+        except BaseException as fout:
+            await uit.put({'type': 'lifespan.startup.failed', 'message': ''.join(traceback.format_exception(fout))})
+
+    taak = asyncio.ensure_future(draai())
+    await inbox.put({'type': 'lifespan.startup'})
+    bericht = await uit.get()
+    if bericht['type'] == 'lifespan.startup.failed':
+        taak.cancel()
+        return bericht.get('message') or 'De app kon niet starten.'
+    _loop = (taak, inbox, uit)
+    return None
+
+
+async def start(ruimte):
+    """Zoekt de FastAPI-app in de globals van het startbestand en start hem."""
+    global _app
+    await _stop_lifespan()
+    _app = None
+    _state.clear()
+    from fastapi import FastAPI
+    apps = [(naam, w) for naam, w in ruimte.items() if isinstance(w, FastAPI)]
+    if not apps:
+        return json.dumps({'fout': 'geen-app'})
+    naam, app = next(((n, w) for n, w in apps if n == 'app'), apps[0])
+    fout = await _start_lifespan(app)
+    if fout:
+        return json.dumps({'fout': 'start', 'traceback': fout})
+    _app = app
+    try:
+        schema = app.openapi()
+    except Exception as e:
+        return json.dumps({'naam': naam, 'schema': None, 'fout_schema': f'{type(e).__name__}: {e}'})
+    return json.dumps({'naam': naam, 'schema': schema})
+
+
+async def stop():
+    """De app stopt: shutdown van de lifespan, en geen verzoeken meer."""
+    global _app
+    _app = None
+    await _stop_lifespan()
+
+
+_PROJECT = '/home/pyodide/'
+
+
+def _fout_van(e):
+    """De fout en de laatste regel in de code van de leerling waar hij langs kwam."""
+    uit = {'tekst': traceback.format_exception_only(e)[-1].strip(), 'bestand': None, 'regel': None, 'functie': None}
+    for stap in traceback.extract_tb(e.__traceback__):
+        # <exec> is het startbestand: dat draait de editor als tekst.
+        eigen = stap.filename == '<exec>' or stap.filename.startswith(_PROJECT)
+        if eigen:
+            uit['bestand'] = None if stap.filename == '<exec>' else stap.filename[len(_PROJECT):]
+            uit['regel'] = stap.lineno
+            uit['functie'] = stap.name
+    return uit
+
+
+_TEKST = ('text/', 'application/json', 'application/xml', 'application/javascript', 'image/svg+xml')
+
+
+async def verzoek(tekst):
+    """Eén verzoek naar de app. Krijgt en geeft JSON."""
+    if _app is None:
+        return json.dumps({'geen_app': True})
+    v = json.loads(tekst)
+    pad, _, query = v['pad'].partition('?')
+    body = (v.get('body') or '').encode()
+    headers = [(str(k).lower().encode('latin-1', 'replace'), str(w).encode('latin-1', 'replace')) for k, w in v.get('headers') or []]
+    namen = {k for k, _ in headers}
+    if b'host' not in namen:
+        headers.append((b'host', b'localhost:8000'))
+    if body and b'content-length' not in namen:
+        headers.append((b'content-length', str(len(body)).encode()))
+    scope = {
+        'type': 'http',
+        'asgi': {'version': '3.0', 'spec_version': '2.3'},
+        'http_version': '1.1',
+        'method': v['methode'].upper(),
+        'scheme': 'http',
+        'path': unquote(pad),
+        'raw_path': pad.encode(),
+        'query_string': query.encode(),
+        'root_path': '',
+        'headers': headers,
+        'client': ('127.0.0.1', 50000),
+        'server': ('localhost', 8000),
+        'state': dict(_state),
+    }
+    uit = {'status': None, 'headers': [], 'body': b''}
+    gelezen = False
+
+    async def receive():
+        nonlocal gelezen
+        if not gelezen:
+            gelezen = True
+            return {'type': 'http.request', 'body': body, 'more_body': False}
+        # Zoals een client die wacht op het antwoord: geen disconnect.
+        await asyncio.Event().wait()
+
+    async def send(bericht):
+        if bericht['type'] == 'http.response.start':
+            uit['status'] = bericht['status']
+            uit['headers'] = [[k.decode('latin-1'), w.decode('latin-1')] for k, w in bericht.get('headers', [])]
+        elif bericht['type'] == 'http.response.body':
+            uit['body'] += bytes(bericht.get('body', b''))
+
+    begin = time.perf_counter()
+    fout = None
+    try:
+        await _app(scope, receive, send)
+    except Exception as e:
+        fout = _fout_van(e)
+    ms = round((time.perf_counter() - begin) * 1000)
+
+    if uit['status'] is None:
+        # De app viel om voordat hij iets stuurde: uvicorn antwoordt dan zelf.
+        uit['status'] = 500
+        uit['headers'] = [['content-type', 'text/plain; charset=utf-8']]
+        uit['body'] = b'Internal Server Error'
+    soort = next((w for k, w in uit['headers'] if k.lower() == 'content-type'), '')
+    antwoord = {'status': uit['status'], 'headers': uit['headers'], 'ms': ms, 'bytes': len(uit['body'])}
+    if not uit['body'] or soort.startswith(_TEKST) or '+json' in soort:
+        antwoord['tekst'] = uit['body'].decode('utf-8', 'replace')
+    else:
+        antwoord['base64'] = base64.b64encode(uit['body']).decode()
+    if fout:
+        antwoord['fout'] = fout
+    return json.dumps(antwoord)
+`;
+
+/**
+ * Zet de hulpmodule in sys.modules. Mag vaker draaien: een module die er al
+ * staat, blijft (met de app die erin loopt).
+ */
+export const INSTALLEER = `
+import sys as _sys, types as _types
+if ${JSON.stringify(MODULE)} not in _sys.modules:
+    _m = _types.ModuleType(${JSON.stringify(MODULE)})
+    exec(compile(${JSON.stringify(BRON)}, '<coderius-fastapi>', 'exec'), _m.__dict__)
+    _sys.modules[${JSON.stringify(MODULE)}] = _m
+    del _m
+del _sys, _types
+`;
+
+/** Na het startbestand, in zijn globals: zoek de app en start hem. Geeft JSON. */
+export const START = `await __import__(${JSON.stringify(MODULE)}).start(globals())`;
+
+/** Stopt de app (de runner sluit, of een ander project opent). */
+export const STOP = `await __import__(${JSON.stringify(MODULE)}).stop()`;
+
+/**
+ * Eén verzoek; `verzoek` is het verzoek als JSON. Geeft het antwoord als
+ * JSON, of {"geen_app": true} als er geen app draait.
+ */
+export function verzoekCode(verzoek: string): string {
+  return `await __import__(${JSON.stringify(MODULE)}).verzoek(${JSON.stringify(verzoek)})`;
+}

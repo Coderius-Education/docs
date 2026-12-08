@@ -505,7 +505,8 @@ want schoolnetwerken blokkeren die. De versie staat exact in de catalog
 (`pyodide` in `pnpm-workspace.yaml`). De runtime staat niet in git: een site
 met `pyodide` als devDependency krijgt hem van `createConfig` bij start en
 build uit `node_modules` (`packages/shared/config/pyodide-runtime.js`). Wat
-niet op npm staat, de wheels van pakketten als matplotlib of pygame-ce, staat
+niet op npm staat, de wheels van pakketten als matplotlib, pygame-ce of
+fastapi (de IDE), staat
 in `static/pyodide/` van de site en komt uit `haal:wheels`; na een upgrade
 haalt de workflow `pyodide-wheels` ze zelf op en commit ze op de branch. Een
 site die de gedeelde lader (`CodeExercise`, `PythonPlayground`, de editor)
@@ -2377,6 +2378,70 @@ Chromium: een gewone run, de startpagina van play op het adres van de speler, en
 een kale webpagina daar. Lokaal met
 `pnpm start` draaien de sites op eigen poorten: zet dan het adres van de
 speler met `setPlaySpelerUrl`, of bouw beide en serveer ze samen.
+
+## Python met FastAPI in de Online Editor
+
+De opdrachtgever vroeg om een speeltuin voor FastAPI zoals die van
+fastapiinteractive.com, als extra soort project in de IDE (december 2026). Die
+site was vanuit de sessie niet te openen; dit is een eigen ontwerp. Het
+projecttype heet Python met FastAPI (runner `fastapi`, sjabloon
+`fastapi-api`, `packages/editor/src/runners/fastapi/`). In de browser is er
+geen server en geen poort: Uitvoeren draait `main.py` in de Pyodide van de
+editor en zoekt de app erin, en het paneel API stuurt verzoeken naar die app
+zoals uvicorn dat doet (ASGI: scope, receive, send; `server.ts`). Opnieuw
+uitvoeren is de server opnieuw starten.
+
+- **Het paneel** (`Paneel.tsx`, logica in `verzoek.ts`): een adresbalk met de
+  methode, de endpoints uit het OpenAPI-schema van de app, de parameters van
+  het gekozen endpoint (Zet erbij voor een query-parameter), een body als
+  JSON, en het antwoord met de statuscode en zijn naam, de headers en de
+  body. Het adres is de waarheid, zoals in een browser: een endpoint kiezen
+  vult het in, en `http://localhost:8000/boeken` uit een les is hetzelfde als
+  `/boeken`. Na de eerste run gaat het eerste endpoint meteen als het een GET
+  is; opnieuw uitvoeren herhaalt een GET (zoals herladen) en maakt een ander
+  antwoord leeg.
+- **Een HTML-antwoord is een pagina** (`pagina.ts`), in een iframe in een
+  zandbak zonder `allow-same-origin`. Zo'n iframe heeft geen adres: de editor
+  haalt de stylesheets, scripts en plaatjes van de app zelf op en zet ze in de
+  pagina, en een script in de pagina meldt elke klik op een link, elk
+  formulier en elke `fetch` aan de editor, die het verzoek naar de app stuurt.
+  Een klik volgt een redirect, zoals een browser; de knop Verstuur laat hem
+  zien, met Ga erheen.
+- **Pyodide kent geen threads.** Starlette draait een endpoint zonder `async`,
+  een gewone dependency en het lezen van een bestand in een threadpool; elk
+  zo'n endpoint gaf "can't start new thread". `server.ts` laat
+  `anyio.to_thread.run_sync` de functie direct draaien. Een `TestClient` werkt
+  niet.
+- **uvicorn is een lege module**: `uvicorn.run(app)` in `main.py` is geen
+  fout. De lifespan van de app (startup en shutdown) draait bij elke start.
+- **Een fout in een endpoint** geeft 500, met in de uitvoer de regel in de
+  code van de leerling ("Fout op regel 36 van main.py (in kapot)"). Elke
+  verzoek staat in de uitvoer zoals in de terminal van `fastapi dev`.
+- **De wheels** (fastapi, starlette, pydantic, jinja2, sqlite3 en wat erbij
+  hoort, 4,5 MB) staan in `static/pyodide/` van de IDE, uit `haal:wheels`.
+  Daarbij is één zip: libopenssl, een gedeelde bibliotheek waar ssl van
+  afhangt, en anyio van ssl. De lock noemt een afhankelijkheid soms anders dan
+  het pakket (`pydantic_core` en `pydantic-core`); het ophaalscript en
+  `pyodide-kopie.test.ts` maken de namen gelijk, zoals Pyodide zelf. De
+  runner laadt de pakketten pas bij de eerste run van zo'n project. Waar de
+  CDN van Pyodide dicht is: pak de wheels uit de distributie bij de release
+  op GitHub (`pyodide-<versie>.tar.bz2`), serveer die map lokaal en geef
+  `haal:wheels` het adres met `--basis`; de checksums uit de lock gelden dan
+  ook.
+- **Wat niet kan**: `Form(...)` en `UploadFile` (python-multipart staat niet
+  in Pyodide), WebSockets, verzoeken van htmx vanuit de pagina (htmx gebruikt
+  XMLHttpRequest; alleen `fetch` is doorgegeven), pip, en pakketten buiten de
+  lock (sqlitedict). `browserHint` zegt het bij de fout, in plaats van "pip
+  install". Pyodide draait op de hoofdthread: een endpoint dat eindeloos
+  loopt, laat het tabblad van de browser hangen, net als bij een
+  Python-project.
+
+`fastapi-in-pyodide.test.ts` draait een echte app met de echte Pyodide en de
+wheels van de IDE (dertien gevallen: `def` en `async def`, pad en query, 422
+en 404, POST met JSON, HTML, een fout met regelnummer, geen app, uvicorn,
+lifespan, templates en statische bestanden). In Chromium nagespeeld op de
+gebouwde IDE: het startproject, en een app met een template, een stylesheet,
+een `fetch`, links, een formulier met GET, een redirect en een fout.
 
 ## Leerdoelen
 

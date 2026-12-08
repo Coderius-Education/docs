@@ -8,6 +8,10 @@ export const RUNNER_META: Record<string, { label: string; description: string }>
   web: { label: 'Website', description: 'HTML, CSS en JavaScript met live voorbeeld' },
   micropython: { label: 'MicroPython', description: 'Upload naar een microcontroller via USB' },
   play: { label: 'Python met play', description: 'Een spel met play of pygame, naast je code' },
+  fastapi: {
+    label: 'Python met FastAPI',
+    description: 'Een API met FastAPI: stuur verzoeken naar je endpoints, zonder server',
+  },
 };
 
 const factories: Record<string, () => Promise<Runner>> = {
@@ -16,6 +20,7 @@ const factories: Record<string, () => Promise<Runner>> = {
   micropython: () =>
     import('./micropython/MicroPythonRunner').then((m) => m.createMicroPythonRunner()),
   play: () => import('./play/PlayRunner').then((m) => m.createPlayRunner()),
+  fastapi: () => import('./fastapi/FastApiRunner').then((m) => m.createFastApiRunner()),
 };
 
 export async function createRunner(id: RunnerId): Promise<Runner> {

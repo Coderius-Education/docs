@@ -34,6 +34,12 @@ Leerlingen kunnen afbeeldingen, geluid en andere bestanden aan hun project toevo
 
 Een project **Python met play** speelt het spel naast de code, met dezelfde play als de cursus [Coderius Play](site:play/). Andere `.py`-bestanden in het project kun je importeren, en plaatjes laden met `play.new_image("kat.png")`: wat in de online speeltuin van play niet kan, lukt hier wel. Een spel loopt tot je op **Stop** drukt.
 
+### Een API met FastAPI
+
+Een project **Python met FastAPI** draait FastAPI in de browser, zonder server en zonder installatie. Na **Uitvoeren** toont het paneel API de endpoints van de app. Een leerling kiest er een, drukt op **Verstuur** en ziet de statuscode, de headers en het antwoord. Een HTML-antwoord staat er als pagina: links, een formulier met GET en `fetch` komen daar bij de eigen app uit. Templates met Jinja2, statische bestanden en `sqlite3` werken.
+
+Opnieuw uitvoeren is de server opnieuw starten: wat de app in zijn variabelen onthield, is dan weg. Wat hier niet kan: `Form(...)` en een upload (het pakket python-multipart is er in de browser niet), WebSockets, verzoeken van htmx vanuit de pagina, en een pakket installeren met pip. De pagina `/docs` van FastAPI haalt zijn opmaak van een CDN en werkt dus alleen waar die bereikbaar is; het paneel API toont dezelfde endpoints. Voor de cursus [Fullstack](site:fullstack/) werken leerlingen op hun eigen computer; de editor is er om een endpoint snel uit te proberen.
+
 ## Klassikaal gebruik
 
 - **Demonstreren**: typ live een voorbeeld en draai het op de beamer, zonder setup.

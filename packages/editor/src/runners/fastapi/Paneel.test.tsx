@@ -1,0 +1,234 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import Paneel, { type Stand } from './Paneel';
+import type { Antwoord, Api, Verzoek } from './verzoek';
+
+// Het paneel API zoals een leerling het gebruikt: Uitvoeren, een endpoint
+// kiezen, Verstuur, het antwoord lezen. De app is hier nagemaakt; de echte
+// staat in fastapi-in-pyodide.test.ts.
+
+afterEach(cleanup);
+
+const API: Api = {
+  naam: 'app',
+  endpoints: [
+    { methode: 'GET', pad: '/', titel: 'Root', parameters: [], body: null },
+    {
+      methode: 'GET',
+      pad: '/boeken',
+      titel: 'Alle Boeken',
+      parameters: [
+        { naam: 'gelezen', plek: 'query', verplicht: false, soort: 'bool', voorbeeld: 'true' },
+      ],
+      body: null,
+    },
+    {
+      methode: 'POST',
+      pad: '/boeken',
+      titel: 'Nieuw Boek',
+      parameters: [],
+      body: '{\n  "titel": "tekst"\n}',
+    },
+  ],
+};
+
+const json = (status: number, waarde: unknown, extra: [string, string][] = []): Antwoord => {
+  const tekst = JSON.stringify(waarde);
+  return {
+    status,
+    headers: [['content-type', 'application/json'], ...extra],
+    ms: 2,
+    bytes: tekst.length,
+    tekst,
+  };
+};
+
+function app(antwoorden: Record<string, Antwoord>) {
+  const verzoeken: Verzoek[] = [];
+  const stuur = vi.fn(async (v: Verzoek) => {
+    verzoeken.push(v);
+    return antwoorden[`${v.methode} ${v.pad}`] ?? json(404, { detail: 'Not Found' });
+  });
+  return { stuur, verzoeken };
+}
+
+const stand = (versie: number, api: Api | null = API, melding: string | null = null): Stand => ({
+  versie,
+  api,
+  melding,
+});
+
+describe('het paneel API', () => {
+  it('zegt vóór de eerste run wat de leerling doet', () => {
+    render(<Paneel stand={undefined} stuur={vi.fn()} meld={vi.fn()} />);
+    expect(screen.getByText(/Druk op Uitvoeren om je app te starten/)).toBeTruthy();
+  });
+
+  it('toont de melding als de app niet startte', () => {
+    render(<Paneel stand={stand(1, null, 'Geen app gevonden.')} stuur={vi.fn()} meld={vi.fn()} />);
+    expect(screen.getByText('Geen app gevonden.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Verstuur' })).toBeNull();
+  });
+
+  it('na de eerste run staat het eerste endpoint klaar en is zijn antwoord te zien', async () => {
+    const { stuur, verzoeken } = app({ 'GET /': json(200, { bericht: 'Hallo' }) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    expect(verzoeken).toEqual([{ methode: 'GET', pad: '/' }]);
+    expect(screen.getByText(/"bericht": "Hallo"/)).toBeTruthy();
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/');
+  });
+
+  it('een endpoint kiezen vult de methode, het adres en de body', async () => {
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    expect(screen.getByLabelText('Methode').textContent).toBe('POST');
+    expect((screen.getByLabelText('Body (JSON)') as HTMLTextAreaElement).value).toContain(
+      '"titel"',
+    );
+    // Kiezen stuurt nog niets: dat doet Verstuur.
+    expect(stuur).toHaveBeenCalledTimes(1);
+  });
+
+  it('Verstuur stuurt de body als JSON en toont de statuscode met zijn naam', async () => {
+    const { stuur, verzoeken } = app({
+      'GET /': json(200, {}),
+      'POST /boeken': json(201, { nummer: 3 }),
+    });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(screen.getByText('201 Created')).toBeTruthy());
+    expect(verzoeken[1]).toEqual({
+      methode: 'POST',
+      pad: '/boeken',
+      headers: [['content-type', 'application/json']],
+      body: '{\n  "titel": "tekst"\n}',
+    });
+  });
+
+  it('een body die geen JSON is, gaat niet naar de app', async () => {
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    fireEvent.change(screen.getByLabelText('Body (JSON)'), { target: { value: '{titel: x}' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    expect(screen.getByRole('alert').textContent).toMatch(/geen geldige JSON/);
+    expect(stuur).toHaveBeenCalledTimes(1);
+  });
+
+  it('Zet erbij voegt een query-parameter aan het adres toe', async () => {
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /GET\s*\/boeken/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zet erbij' }));
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/boeken?gelezen=true');
+    // Hij staat er nu: de knop is weg.
+    expect(screen.queryByRole('button', { name: 'Zet erbij' })).toBeNull();
+  });
+
+  it('een 404 krijgt een zin erbij', async () => {
+    const { stuur } = app({});
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('404 Not Found')).toBeTruthy());
+    expect(screen.getByText(/Op dit adres staat geen endpoint/)).toBeTruthy();
+  });
+
+  it('Verstuur laat een redirect zien, en Ga erheen volgt hem', async () => {
+    const { stuur, verzoeken } = app({
+      'GET /': json(200, {}),
+      'GET /boeken/': json(307, null, [['location', 'http://localhost:8000/boeken']]),
+      'GET /boeken': json(200, { 1: 'x' }),
+    });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/boeken/' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(screen.getByText('307 Temporary Redirect')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Ga erheen' }));
+    await waitFor(() =>
+      expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/boeken'),
+    );
+    expect(verzoeken.at(-1)).toEqual({ methode: 'GET', pad: '/boeken' });
+  });
+
+  it('opnieuw uitvoeren herhaalt een GET, zoals een pagina herladen', async () => {
+    const { stuur, verzoeken } = app({ 'GET /': json(200, { n: 1 }) });
+    const { rerender } = render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(verzoeken.length).toBe(1));
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    rerender(<Paneel stand={stand(2)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(verzoeken.length).toBe(2));
+    expect(verzoeken[1]).toEqual({ methode: 'GET', pad: '/' });
+  });
+
+  it('opnieuw uitvoeren herhaalt een POST niet: het antwoord is van de vorige server', async () => {
+    const { stuur, verzoeken } = app({
+      'GET /': json(200, {}),
+      'POST /boeken': json(201, { nummer: 3 }),
+    });
+    const { rerender } = render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(screen.getByText('201 Created')).toBeTruthy());
+    rerender(<Paneel stand={stand(2)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.queryByText('201 Created')).toBeNull());
+    expect(verzoeken.length).toBe(2);
+    // Wat de leerling had ingevuld, staat er nog.
+    expect(screen.getByLabelText('Methode').textContent).toBe('POST');
+  });
+
+  it('een HTML-antwoord is een pagina, met de stylesheet van de app erin', async () => {
+    const html = '<link rel="stylesheet" href="/static/stijl.css"><h1>Boeken</h1>';
+    const { stuur, verzoeken } = app({
+      'GET /': {
+        status: 200,
+        headers: [['content-type', 'text/html; charset=utf-8']],
+        ms: 1,
+        bytes: html.length,
+        tekst: html,
+      },
+      'GET /static/stijl.css': {
+        status: 200,
+        headers: [['content-type', 'text/css']],
+        ms: 1,
+        bytes: 5,
+        tekst: 'h1{}',
+      },
+    });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    const iframe = (await waitFor(() =>
+      screen.getByTitle('De pagina van je app'),
+    )) as HTMLIFrameElement;
+    expect(verzoeken.map((v) => v.pad)).toEqual(['/', '/static/stijl.css']);
+    expect(iframe.getAttribute('srcdoc')).toContain('<style>h1{}</style>');
+    // De pagina blijft van de editor af.
+    expect(iframe.getAttribute('sandbox')).not.toContain('allow-same-origin');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toon de HTML' }));
+    expect(screen.getByText(/<h1>Boeken<\/h1>/)).toBeTruthy();
+  });
+
+  it('Headers toont de headers van het antwoord', async () => {
+    const { stuur } = app({ 'GET /': json(200, {}, [['x-teller', '7']]) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Headers' }));
+    expect(screen.getByText('x-teller')).toBeTruthy();
+    expect(screen.getByText('7')).toBeTruthy();
+  });
+
+  it('zegt het als de app er niet meer is', async () => {
+    const stuur = vi.fn(async () => null);
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/draait niet/));
+  });
+});

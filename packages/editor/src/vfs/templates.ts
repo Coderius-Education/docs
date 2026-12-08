@@ -102,6 +102,57 @@ def nieuwe_speler(kleur):
     },
   },
   {
+    id: 'fastapi-api',
+    runnerId: 'fastapi',
+    name: 'Python met FastAPI',
+    description:
+      'Een API met FastAPI. Na Uitvoeren stuur je verzoeken naar je endpoints en zie je het antwoord.',
+    entry: 'main.py',
+    files: {
+      'main.py': `from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+
+app = FastAPI()
+
+boeken = {
+    1: {"titel": "Het achterhuis", "gelezen": True},
+    2: {"titel": "Oorlogswinter", "gelezen": False},
+}
+
+
+class Boek(BaseModel):
+    titel: str
+    gelezen: bool = False
+
+
+@app.get("/")
+async def root():
+    return {"bericht": "Hallo vanuit je eigen API"}
+
+
+@app.get("/boeken")
+async def alle_boeken(gelezen: bool | None = None):
+    if gelezen is None:
+        return boeken
+    return {nr: boek for nr, boek in boeken.items() if boek["gelezen"] == gelezen}
+
+
+@app.get("/boeken/{nummer}")
+async def een_boek(nummer: int):
+    if nummer not in boeken:
+        raise HTTPException(status_code=404, detail="Dat boek staat niet in de lijst")
+    return boeken[nummer]
+
+
+@app.post("/boeken", status_code=201)
+async def nieuw_boek(boek: Boek):
+    nummer = max(boeken) + 1
+    boeken[nummer] = boek.model_dump()
+    return {"nummer": nummer, "boek": boeken[nummer]}
+`,
+    },
+  },
+  {
     id: 'micropython-blink',
     runnerId: 'micropython',
     name: 'MicroPython',

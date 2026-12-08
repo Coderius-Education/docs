@@ -73,11 +73,15 @@ describe('de Pyodide van elke site', () => {
   });
 
   it('zet de runtime niet meer in git, alleen wheels', () => {
+    // Een pakket uit de lock is een wheel, of een zip met een gedeelde
+    // bibliotheek (libopenssl, waar ssl van afhangt, en anyio van ssl). Of zo'n
+    // bestand bij de keten van de site hoort, zegt de test hieronder.
+    const pakket = /\.(whl|zip)$/;
     const runtime = sites.flatMap(({ id, map }) => {
       const pyodide = join(map, 'static', 'pyodide');
       if (!existsSync(pyodide)) return [];
       return readdirSync(pyodide)
-        .filter((n) => RUNTIME.test(n) || !n.endsWith('.whl'))
+        .filter((n) => RUNTIME.test(n) || !pakket.test(n))
         .map((n) => `${id}: static/pyodide/${n}`);
     });
     expect(runtime, 'de runtime komt uit node_modules (pyodide-runtime.js)').toEqual([]);
@@ -97,7 +101,9 @@ describe('de Pyodide van elke site', () => {
       const pkg = JSON.parse(readFileSync(join(map, 'package.json'), 'utf8'));
       const haal: string | undefined = pkg.scripts?.['haal:wheels'];
       const dir = join(map, 'static', 'pyodide');
-      const wheels = existsSync(dir) ? readdirSync(dir).filter((n) => n.endsWith('.whl')) : [];
+      const wheels = existsSync(dir)
+        ? readdirSync(dir).filter((n) => /\.(whl|zip)$/.test(n) && !RUNTIME.test(n))
+        : [];
       if (!haal) {
         // Wie wheels serveert, moet ze ook kunnen verversen.
         if (wheels.length) problemen.push(`${id}: wheels zonder haal:wheels-script`);
@@ -111,7 +117,9 @@ describe('de Pyodide van elke site', () => {
       const keten = new Set<string>();
       const todo = [...pakketten];
       while (todo.length) {
-        const naam = todo.pop() as string;
+        // Zoals Pyodide en het ophaalscript: `pydantic_core` in depends is
+        // het pakket `pydantic-core`.
+        const naam = (todo.pop() as string).toLowerCase().replace(/[-_.]+/g, '-');
         if (keten.has(naam)) continue;
         if (!lock.packages[naam]) {
           problemen.push(`${id}: de lock kent geen pakket ${naam}`);
@@ -135,6 +143,26 @@ describe('de Pyodide van elke site', () => {
     }
 
     expect(problemen).toEqual([]);
+  });
+});
+
+describe('de namen in de lock', () => {
+  it('haal:wheels volgt een afhankelijkheid die de lock anders spelt', () => {
+    // pydantic hangt in de lock af van `pydantic_core`; het pakket staat er
+    // als `pydantic-core`. Het ophaalscript en de test hierboven stopten daar
+    // op "kent geen pakket", bij de eerste site die fastapi vroeg (de IDE).
+    const lock = geinstalleerdeLock();
+    const anders = Object.values(lock.packages as Record<string, { depends?: string[] }>)
+      .flatMap((p) => p.depends ?? [])
+      .filter((naam) => !lock.packages[naam]);
+    // Is deze lijst leeg, dan spelt de lock alles gelijk en mag de omweg weg.
+    expect(anders).toContain('pydantic_core');
+    for (const naam of anders) {
+      expect(lock.packages, naam).toHaveProperty([naam.toLowerCase().replace(/[-_.]+/g, '-')]);
+    }
+    const ide = sites.find((s) => s.id === 'ide');
+    const wheels = readdirSync(join(ide?.map ?? '', 'static', 'pyodide'));
+    expect(wheels).toContain(lock.packages['pydantic-core'].file_name);
   });
 });
 

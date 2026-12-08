@@ -1,0 +1,298 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type Antwoord,
+  adresVoor,
+  antwoordSoort,
+  browserHint,
+  endpointBij,
+  endpointsUit,
+  foutTekst,
+  logRegel,
+  metBody,
+  metQuery,
+  mooieJson,
+  padVan,
+  soortVan,
+  statusNaam,
+  statusSoort,
+  statusUitleg,
+  volgAdres,
+  voorbeeld,
+} from './verzoek';
+
+// Het schema zoals FastAPI 0.116 het geeft voor het startproject van de IDE
+// (ingekort tot wat het paneel leest). fastapi-in-pyodide.test.ts haalt het
+// echte schema uit een echte app.
+const SCHEMA = {
+  openapi: '3.1.0',
+  paths: {
+    '/': { get: { summary: 'Root', responses: {} } },
+    '/boeken': {
+      get: {
+        summary: 'Alle Boeken',
+        parameters: [
+          {
+            name: 'gelezen',
+            in: 'query',
+            required: false,
+            schema: { anyOf: [{ type: 'boolean' }, { type: 'null' }], title: 'Gelezen' },
+          },
+        ],
+      },
+      post: {
+        summary: 'Nieuw Boek',
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: { $ref: '#/components/schemas/Boek' } } },
+        },
+      },
+    },
+    '/boeken/{nummer}': {
+      get: {
+        summary: 'Een Boek',
+        parameters: [{ name: 'nummer', in: 'path', required: true, schema: { type: 'integer' } }],
+      },
+    },
+    '/zoek': {
+      get: {
+        parameters: [
+          { name: 'q', in: 'query', required: true, schema: { type: 'string' } },
+          { name: 'max', in: 'query', required: false, schema: { type: 'integer', default: 10 } },
+        ],
+      },
+    },
+  },
+  components: {
+    schemas: {
+      Boek: {
+        type: 'object',
+        title: 'Boek',
+        required: ['titel'],
+        properties: {
+          titel: { type: 'string', title: 'Titel' },
+          gelezen: { type: 'boolean', title: 'Gelezen', default: false },
+        },
+      },
+    },
+  },
+};
+
+const antwoord = (deel: Partial<Antwoord>): Antwoord => ({
+  status: 200,
+  headers: [],
+  ms: 1,
+  bytes: 2,
+  tekst: '{}',
+  ...deel,
+});
+
+describe('endpointsUit', () => {
+  const endpoints = endpointsUit(SCHEMA);
+
+  it('geeft de endpoints in de volgorde van de app', () => {
+    expect(endpoints.map((e) => `${e.methode} ${e.pad}`)).toEqual([
+      'GET /',
+      'GET /boeken',
+      'POST /boeken',
+      'GET /boeken/{nummer}',
+      'GET /zoek',
+    ]);
+  });
+
+  it('noemt een parameter met zijn type uit Python', () => {
+    expect(endpoints[1].parameters).toEqual([
+      { naam: 'gelezen', plek: 'query', verplicht: false, soort: 'bool', voorbeeld: 'true' },
+    ]);
+    expect(endpoints[3].parameters).toEqual([
+      { naam: 'nummer', plek: 'path', verplicht: true, soort: 'int', voorbeeld: '1' },
+    ]);
+  });
+
+  it('maakt een body uit het model, met de standaardwaarden', () => {
+    expect(JSON.parse(endpoints[2].body ?? '')).toEqual({ titel: 'tekst', gelezen: false });
+    expect(endpoints[0].body).toBeNull();
+  });
+
+  it('een app zonder schema heeft geen endpoints', () => {
+    expect(endpointsUit(null)).toEqual([]);
+    expect(endpointsUit({ paths: null })).toEqual([]);
+  });
+});
+
+describe('soortVan en voorbeeld', () => {
+  it('noemt een keuze en een model bij hun naam', () => {
+    expect(soortVan({ anyOf: [{ type: 'string' }, { type: 'null' }] })).toBe('str');
+    expect(soortVan({ anyOf: [{ type: 'string' }, { type: 'integer' }] })).toBe('str | int');
+    expect(soortVan({ $ref: '#/components/schemas/Boek' }, SCHEMA)).toBe('Boek');
+    expect(soortVan({ enum: ['rood', 'blauw'] })).toBe('"rood" | "blauw"');
+  });
+
+  it('een model dat naar zichzelf wijst, loopt niet eindeloos door', () => {
+    const wortel = {
+      components: {
+        schemas: {
+          Map: {
+            type: 'object',
+            properties: { mappen: { type: 'array', items: { $ref: '#/components/schemas/Map' } } },
+          },
+        },
+      },
+    };
+    expect(voorbeeld({ $ref: '#/components/schemas/Map' }, wortel)).toEqual({ mappen: [] });
+  });
+});
+
+describe('het adres', () => {
+  const endpoints = endpointsUit(SCHEMA);
+
+  it('vult het pad in en zet een verplichte query-parameter erachter', () => {
+    expect(adresVoor(endpoints[3])).toBe('/boeken/1');
+    // De parameter die mag, zet de leerling er zelf bij.
+    expect(adresVoor(endpoints[1])).toBe('/boeken');
+    expect(adresVoor(endpoints[4])).toBe('/zoek?q=tekst');
+  });
+
+  it('metQuery zet een parameter erbij, één keer', () => {
+    expect(metQuery('/boeken', 'gelezen', 'true')).toBe('/boeken?gelezen=true');
+    expect(metQuery('/zoek?q=a', 'max', '10')).toBe('/zoek?q=a&max=10');
+    expect(metQuery('/zoek?q=a', 'q', 'b')).toBe('/zoek?q=a');
+    expect(metQuery('/zoek', 'q', 'twee woorden')).toBe('/zoek?q=twee%20woorden');
+  });
+
+  it('padVan leest wat de leerling typte', () => {
+    expect(padVan('/boeken')).toBe('/boeken');
+    expect(padVan('boeken/1 ')).toBe('/boeken/1');
+    expect(padVan('')).toBe('/');
+    // Het adres uit de les: de server ervoor is hier dezelfde app.
+    expect(padVan('http://localhost:8000/boeken?gelezen=true')).toBe('/boeken?gelezen=true');
+    expect(padVan('http://127.0.0.1:8000')).toBe('/');
+  });
+
+  it('endpointBij vindt het endpoint van een adres', () => {
+    expect(endpointBij(endpoints, 'GET', '/boeken/7')?.pad).toBe('/boeken/{nummer}');
+    expect(endpointBij(endpoints, 'GET', '/boeken?gelezen=true')?.pad).toBe('/boeken');
+    expect(endpointBij(endpoints, 'POST', '/boeken')?.methode).toBe('POST');
+    expect(endpointBij(endpoints, 'DELETE', '/boeken')).toBeNull();
+    expect(endpointBij(endpoints, 'GET', '/boeken/7/extra')).toBeNull();
+  });
+
+  it('een vast pad gaat voor een pad met een parameter', () => {
+    const twee = endpointsUit({
+      paths: { '/boeken/{nummer}': { get: {} }, '/boeken/nieuw': { get: {} } },
+    });
+    expect(endpointBij(twee, 'GET', '/boeken/nieuw')?.pad).toBe('/boeken/nieuw');
+  });
+});
+
+describe('metBody', () => {
+  it('een GET stuurt geen body', () => {
+    expect(metBody('GET', '/boeken', '{"titel": "x"}')).toEqual({
+      verzoek: { methode: 'GET', pad: '/boeken' },
+    });
+  });
+
+  it('een POST stuurt de body als JSON', () => {
+    expect(metBody('POST', '/boeken', ' {"titel": "x"} ')).toEqual({
+      verzoek: {
+        methode: 'POST',
+        pad: '/boeken',
+        headers: [['content-type', 'application/json']],
+        body: '{"titel": "x"}',
+      },
+    });
+  });
+
+  it('een body die geen JSON is, gaat niet weg', () => {
+    const uit = metBody('POST', '/boeken', "{'titel': 'x'}");
+    expect('fout' in uit && uit.fout).toMatch(/^De body is geen geldige JSON/);
+  });
+
+  it('een POST zonder body mag', () => {
+    expect(metBody('DELETE', '/boeken/1', '')).toEqual({
+      verzoek: { methode: 'DELETE', pad: '/boeken/1' },
+    });
+  });
+});
+
+describe('het antwoord', () => {
+  it('een statuscode heeft zijn naam en zijn groep', () => {
+    expect(statusNaam(200)).toBe('200 OK');
+    expect(statusNaam(422)).toBe('422 Unprocessable Content');
+    expect(statusNaam(599)).toBe('599');
+    expect([200, 307, 404, 500].map(statusSoort)).toEqual(['goed', 'verder', 'verzoek', 'server']);
+  });
+
+  it('alleen de codes die een beginner vaak ziet, krijgen een zin', () => {
+    for (const code of [404, 405, 422, 500]) expect(statusUitleg(code)).toBeTruthy();
+    expect(statusUitleg(200)).toBeNull();
+  });
+
+  it('herkent de soort aan het content-type', () => {
+    const met = (soort: string, deel: Partial<Antwoord> = {}) =>
+      antwoordSoort(antwoord({ headers: [['Content-Type', soort]], ...deel }));
+    expect(met('application/json')).toBe('json');
+    expect(met('text/html; charset=utf-8')).toBe('html');
+    expect(met('image/png', { tekst: undefined, base64: 'AAAA' })).toBe('beeld');
+    expect(met('text/plain; charset=utf-8')).toBe('tekst');
+    expect(met('application/pdf', { tekst: undefined, base64: 'AAAA' })).toBe('anders');
+    expect(met('application/json', { bytes: 0, tekst: '' })).toBe('leeg');
+  });
+
+  it('mooieJson springt in, en laat staan wat geen JSON is', () => {
+    expect(mooieJson('{"a":[1,2]}')).toBe('{\n  "a": [\n    1,\n    2\n  ]\n}');
+    expect(mooieJson('Internal Server Error')).toBe('Internal Server Error');
+  });
+
+  it('volgAdres geeft het pad van een redirect binnen de app', () => {
+    const naar = (location: string, status = 307) =>
+      volgAdres(antwoord({ status, headers: [['location', location]] }));
+    expect(naar('/boeken')).toBe('/boeken');
+    // FastAPI stuurt /boeken/ door naar het volle adres.
+    expect(naar('http://localhost:8000/boeken')).toBe('/boeken');
+    expect(naar('https://example.com/')).toBeNull();
+    expect(naar('/boeken', 200)).toBeNull();
+    expect(volgAdres(antwoord({ status: 307 }))).toBeNull();
+  });
+});
+
+describe('de uitvoer bij een verzoek', () => {
+  it('logt het verzoek met zijn statuscode', () => {
+    expect(logRegel({ methode: 'GET', pad: '/boeken/9' }, 404)).toBe(
+      'GET /boeken/9 → 404 Not Found\n',
+    );
+  });
+
+  it('noemt de regel van een fout in het startbestand of een ander bestand', () => {
+    const fout = { tekst: 'KeyError: 3', bestand: null, regel: 12, functie: 'een_boek' };
+    expect(foutTekst(fout, 'main.py')).toBe(
+      'Fout op regel 12 van main.py (in een_boek)\nKeyError: 3\n',
+    );
+    expect(foutTekst({ ...fout, bestand: 'data/opslag.py' }, 'main.py')).toContain(
+      'van data/opslag.py',
+    );
+    expect(foutTekst({ ...fout, regel: null }, 'main.py')).toBe('KeyError: 3\n');
+  });
+});
+
+describe('browserHint', () => {
+  it('zegt bij Form dat het pakket er hier niet is', () => {
+    // De melding van FastAPI eindigt op "pip install python-multipart".
+    const fout =
+      'RuntimeError: Form data requires "python-multipart" to be installed. \nYou can install "python-multipart" with: \n\npip install python-multipart';
+    expect(browserHint(fout)).toMatch(/Form\(\.\.\.\) en UploadFile werken niet/);
+  });
+
+  it('noemt een pakket dat er niet is bij zijn naam', () => {
+    expect(browserHint("ModuleNotFoundError: No module named 'sqlitedict'")).toMatch(
+      /geen pakket sqlitedict/,
+    );
+  });
+
+  it('zegt bij een TestClient waarom hij niet start', () => {
+    expect(browserHint("RuntimeError: can't start new thread")).toMatch(/TestClient/);
+  });
+
+  it('een gewone fout krijgt geen zin', () => {
+    expect(browserHint("NameError: name 'x' is not defined")).toBeNull();
+  });
+});

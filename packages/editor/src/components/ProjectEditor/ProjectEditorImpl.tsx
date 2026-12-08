@@ -770,7 +770,10 @@ export default function ProjectEditorImpl({
               )}
             </div>
             {Preview && (
-              <div className={styles.previewPane}>
+              <div
+                className={styles.previewPane}
+                style={runner?.previewAandeel ? { flexGrow: runner.previewAandeel } : undefined}
+              >
                 <Preview session={session} apparaten />
               </div>
             )}
