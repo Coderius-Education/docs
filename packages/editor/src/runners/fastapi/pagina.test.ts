@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { BRON, bouwPagina, eigenPad, formulierVerzoek, hulpbronnen, leesBericht } from './pagina';
+import {
+  BRON,
+  bouwPagina,
+  cssVerwijzingen,
+  eigenPad,
+  formulierVerzoek,
+  hulpbronnen,
+  leesBericht,
+} from './pagina';
 import type { Antwoord } from './verzoek';
 
 // Een HTML-antwoord van de app als pagina in het paneel. Of een klik, een
@@ -66,6 +74,17 @@ describe('hulpbronnen', () => {
   });
 });
 
+describe('cssVerwijzingen', () => {
+  it('noemt wat een stylesheet bij de app haalt, relatief aan de stylesheet', () => {
+    const tekst =
+      '@font-face { src: url(\'fonts/x.woff2\') } body { background: url(../bg.png) } a { background: url("https://example.com/a.png") } b { background: url(data:image/png;base64,AA) }';
+    expect(cssVerwijzingen(tekst, '/static/css/stijl.css')).toEqual([
+      '/static/css/fonts/x.woff2',
+      '/static/bg.png',
+    ]);
+  });
+});
+
 describe('bouwPagina', () => {
   const bronnen: Record<string, Antwoord> = {
     '/static/stijl.css': css('h1 { color: green; }'),
@@ -94,9 +113,53 @@ describe('bouwPagina', () => {
     expect(dom.querySelector('script[src="https://unpkg.com/htmx.org"]')).not.toBeNull();
   });
 
-  it('zet het script erin, zonder dat een </script> in de code het afbreekt', () => {
-    expect(doc).toContain('console.log("<\\/script>");');
+  it('een script van de app blijft een script met een src, zodat defer werkt', () => {
+    // Als tekst in de pagina doet defer niets: een script in de <head>
+    // draaide dan vóór de <body> er was, en getElementById gaf null. Dat is
+    // precies de fout die de les belooft zónder defer.
+    const metDefer = bouwPagina(
+      '<head><script src="/static/app.js" defer></script></head><body><p id="p"></p></body>',
+      '/',
+      bronnen,
+      'tok',
+    );
+    const script = new DOMParser()
+      .parseFromString(metDefer, 'text/html')
+      .querySelector('script[defer]');
+    expect(script?.getAttribute('src')).toMatch(
+      /^data:text\/javascript;charset=utf-8,console\.log/,
+    );
+    expect(script?.textContent).toBe('');
     expect(dom.querySelector('script[src="/static/app.js"]')).toBeNull();
+  });
+
+  it('voor de pagina zelf is haar adres dat van de app', () => {
+    // Zonder <base> wees new Image().src = "/static/kaft.png" of
+    // location.href = "/boeken" naar de site van de editor.
+    expect(dom.querySelector('base')?.getAttribute('href')).toBe('http://localhost:8000/');
+    const dieper = bouwPagina('<p>x</p>', '/boeken/1?a=b', {}, 'tok');
+    expect(dieper).toContain('<base href="http://localhost:8000/boeken/1?a=b">');
+    // Een <base> van de leerling gaat voor.
+    const eigen = bouwPagina('<head><base href="/static/"></head>', '/', {}, 'tok');
+    expect(eigen.match(/<base /g)).toHaveLength(1);
+  });
+
+  it('een stylesheet krijgt de bestanden waar hij naar wijst', () => {
+    const metAchtergrond = bouwPagina(
+      '<link rel="stylesheet" href="/static/css/stijl.css"><style>h1 { background: url(/static/kaft.png) }</style>',
+      '/',
+      {
+        '/static/css/stijl.css': css(
+          'body { background: url("../kaft.png"); } p { cursor: url(https://example.com/x.cur), auto; }',
+        ),
+        '/static/kaft.png': bronnen['/static/kaft.png'],
+      },
+      'tok',
+    );
+    expect(metAchtergrond).toContain('body { background: url("data:image/png;base64,AAAA"); }');
+    expect(metAchtergrond).toContain('h1 { background: url("data:image/png;base64,AAAA") }');
+    // Wat van buiten komt, blijft staan.
+    expect(metAchtergrond).toContain('url(https://example.com/x.cur)');
   });
 
   it('een plaatje wordt een data-adres', () => {

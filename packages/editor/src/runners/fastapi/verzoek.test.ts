@@ -7,6 +7,7 @@ import {
   endpointBij,
   endpointsUit,
   foutTekst,
+  heeftQuery,
   logRegel,
   metBody,
   metQuery,
@@ -183,6 +184,38 @@ describe('soortVan en voorbeeld', () => {
   });
 });
 
+describe('een voorbeeld dat de app niet meteen weigert', () => {
+  it('volgt de vorm van een datum en de grenzen van Field', () => {
+    expect(voorbeeld({ type: 'string', format: 'date' })).toBe('2026-01-31');
+    expect(voorbeeld({ type: 'string', format: 'date-time' })).toBe('2026-01-31T12:00:00');
+    expect(voorbeeld({ type: 'integer', minimum: 12 })).toBe(12);
+    expect(voorbeeld({ type: 'integer', exclusiveMinimum: 12 })).toBe(13);
+    expect(voorbeeld({ type: 'integer', maximum: 0 })).toBe(0);
+    expect(voorbeeld({ type: 'string', minLength: 8 })).toBe('tekstxxx');
+    expect(voorbeeld({ type: 'string', maxLength: 3 })).toBe('tek');
+  });
+
+  it('een lijst als query-parameter is één waarde in het adres', () => {
+    const [e] = endpointsUit({
+      paths: {
+        '/zoek': {
+          get: {
+            parameters: [
+              {
+                name: 'ids',
+                in: 'query',
+                required: true,
+                schema: { type: 'array', items: { type: 'integer' } },
+              },
+            ],
+          },
+        },
+      },
+    });
+    expect(adresVoor(e)).toBe('/zoek?ids=1');
+  });
+});
+
 describe('het adres', () => {
   const endpoints = endpointsUit(SCHEMA);
 
@@ -207,6 +240,10 @@ describe('het adres', () => {
     // Het adres uit de les: de server ervoor is hier dezelfde app.
     expect(padVan('http://localhost:8000/boeken?gelezen=true')).toBe('/boeken?gelezen=true');
     expect(padVan('http://127.0.0.1:8000')).toBe('/');
+    // De adresbalk van een browser laat http:// weg.
+    expect(padVan('localhost:8000/boeken')).toBe('/boeken');
+    expect(padVan('localhost:8000')).toBe('/');
+    expect(padVan('localhostje')).toBe('/localhostje');
   });
 
   it('endpointBij vindt het endpoint van een adres', () => {
@@ -217,11 +254,25 @@ describe('het adres', () => {
     expect(endpointBij(endpoints, 'GET', '/boeken/7/extra')).toBeNull();
   });
 
-  it('een vast pad gaat voor een pad met een parameter', () => {
+  it('kiest zoals de app: het eerste endpoint dat past, in de volgorde van de code', () => {
+    // Staat /boeken/{nummer} boven /boeken/nieuw, dan krijgt dat het verzoek
+    // (en geeft de app 422). Het paneel markeerde eerst het andere.
     const twee = endpointsUit({
       paths: { '/boeken/{nummer}': { get: {} }, '/boeken/nieuw': { get: {} } },
     });
-    expect(endpointBij(twee, 'GET', '/boeken/nieuw')?.pad).toBe('/boeken/nieuw');
+    expect(endpointBij(twee, 'GET', '/boeken/nieuw')?.pad).toBe('/boeken/{nummer}');
+    const goed = endpointsUit({
+      paths: { '/boeken/nieuw': { get: {} }, '/boeken/{nummer}': { get: {} } },
+    });
+    expect(endpointBij(goed, 'GET', '/boeken/nieuw')?.pad).toBe('/boeken/nieuw');
+  });
+
+  it('heeftQuery kijkt naar de naam, ook met vreemde tekens erin', () => {
+    expect(heeftQuery('/zoek?q=a', 'q')).toBe(true);
+    expect(heeftQuery('/zoek?qq=a', 'q')).toBe(false);
+    // Een alias als ids[] of a(b brak eerst de reguliere expressie.
+    expect(heeftQuery(metQuery('/zoek', 'ids[]', '1'), 'ids[]')).toBe(true);
+    expect(heeftQuery('/zoek', 'a(b')).toBe(false);
   });
 });
 
@@ -295,6 +346,26 @@ describe('het antwoord', () => {
     expect(met('application/json', { bytes: 0, tekst: '' })).toBe('leeg');
   });
 
+  it('mooieJson toont wat de app stuurde: de volgorde en de getallen blijven', () => {
+    // JSON.parse en weer schrijven zette "2" vóór "10", maakte van 1.0 een 1
+    // en rondde een groot getal af.
+    const ruw =
+      '{"10":"a","2":"b","prijs":1.0,"groot":12345678901234567890,"leeg":{},"lijst":[],"t":"a,b:{c}\\"d"}';
+    expect(mooieJson(ruw)).toBe(
+      [
+        '{',
+        '  "10": "a",',
+        '  "2": "b",',
+        '  "prijs": 1.0,',
+        '  "groot": 12345678901234567890,',
+        '  "leeg": {},',
+        '  "lijst": [],',
+        '  "t": "a,b:{c}\\"d"',
+        '}',
+      ].join('\n'),
+    );
+  });
+
   it('mooieJson springt in, en laat staan wat geen JSON is', () => {
     expect(mooieJson('{"a":[1,2]}')).toBe('{\n  "a": [\n    1,\n    2\n  ]\n}');
     expect(mooieJson('Internal Server Error')).toBe('Internal Server Error');
@@ -308,6 +379,11 @@ describe('het antwoord', () => {
     expect(naar('http://localhost:8000/boeken')).toBe('/boeken');
     expect(naar('https://example.com/')).toBeNull();
     expect(naar('/boeken', 200)).toBeNull();
+    // Een relatief adres hangt af van waar je was.
+    const vanaf = (location: string, pad: string) =>
+      volgAdres(antwoord({ status: 303, headers: [['location', location]] }), pad);
+    expect(vanaf('../lijst', '/boeken/1/bewerk')).toBe('/boeken/lijst');
+    expect(vanaf('?pagina=2', '/boeken')).toBe('/boeken?pagina=2');
     expect(volgAdres(antwoord({ status: 307 }))).toBeNull();
   });
 });

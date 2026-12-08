@@ -11,6 +11,7 @@ import { RESET_USER_MODULES, schrijfProject } from '../python/project';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps, RunnerState } from '../types';
 import Paneel, { type Stand } from './Paneel';
 import {
+  CONTROLE,
   EXTRA,
   EXTRA_MAP,
   INSTALLEER,
@@ -22,6 +23,7 @@ import {
 } from './server';
 import {
   type Antwoord,
+  type Fout,
   type Verzoek,
   browserHint,
   endpointsUit,
@@ -68,12 +70,21 @@ async function leesVanSite(naam: string): Promise<Uint8Array> {
   return new Uint8Array(await antwoord.arrayBuffer());
 }
 
+// Telt over alle runners heen. Per runner tellen gaf na FastAPI, een ander
+// soort project en weer FastAPI opnieuw versie 1: het paneel zag geen nieuwe
+// run, en bleef zeggen dat de app niet draaide.
+let versie = 0;
+
 export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}): FastApiRunner {
   // biome-ignore lint/suspicious/noExplicitAny: Pyodide levert geen TypeScript-types.
   let pyodide: any = null;
   let klaar = false;
   let lopend: Lopend | null = null;
-  let versie = 0;
+  // De globals van de app die draait: een module __main__, die open blijft
+  // zolang de app verzoeken krijgt. Met de echte __main__ terug faalde pickle
+  // in een endpoint op een klasse uit main.py, en sqlitedict pickelt elke
+  // waarde.
+  let ruimte: ReturnType<typeof openVerseMain> | null = null;
   // Eén ding tegelijk in Python: een verzoek wacht op de run of het verzoek
   // ervoor, anders loopt de uitvoer van twee door elkaar.
   let rij: Promise<unknown> = Promise.resolve();
@@ -107,6 +118,12 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         const antwoord = JSON.parse(ruw as string) as Antwoord & { geen_app?: boolean };
         if (antwoord.geen_app) return null;
         doel.emit({ kind: 'system', text: logRegel(verzoek, antwoord.status) });
+        if (antwoord.afgebroken) {
+          doel.emit({
+            kind: 'system',
+            text: `Na ${antwoord.afgebroken} seconden afgebroken: dit endpoint was nog niet klaar.\n`,
+          });
+        }
         if (antwoord.fout) {
           doel.emit({ kind: 'stderr', text: foutTekst(antwoord.fout, doel.entry) });
           const hint = browserHint(antwoord.fout.tekst);
@@ -119,6 +136,23 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         return null;
       }
     });
+
+  /** Stopt de app die draait, en geeft de echte __main__ terug. */
+  const stopApp = async (doel: Lopend | null): Promise<void> => {
+    try {
+      const werk = () => pyodide.runPythonAsync(STOP);
+      const fout = JSON.parse(
+        (await (doel ? metUitvoer(doel, werk) : werk())) as string,
+      ) as Fout | null;
+      // Een shutdown die omviel, zei eerst niets.
+      if (fout && doel) {
+        doel.emit({ kind: 'stderr', text: `Bij het stoppen: ${foutTekst(fout, doel.entry)}` });
+      }
+    } finally {
+      if (ruimte) sluitVerseMain(pyodide, ruimte);
+      ruimte = null;
+    }
+  };
 
   const meld = (ev: OutputEvent) => lopend?.emit(ev);
 
@@ -152,13 +186,23 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         pyodide = await getPyodide();
         onState('loading', 'FastAPI laden…');
         const extra = Promise.all(EXTRA.map(async (naam) => [naam, await lees(naam)] as const));
-        await pyodide.loadPackage(PAKKETTEN, { messageCallback: () => {} });
+        // loadPackage gooit niet als een wheel niet aankomt (een schoolnetwerk
+        // dat één bestand tegenhoudt): het meldt dat alleen. Zonder deze
+        // controle was de runner "klaar" en zei de uitvoer daarna bij elke
+        // run dat de editor het pakket niet kent.
+        const mislukt: string[] = [];
+        await pyodide.loadPackage(PAKKETTEN, {
+          messageCallback: () => {},
+          errorCallback: (melding: string) => mislukt.push(melding),
+        });
+        if (mislukt.length > 0) throw new Error(mislukt.join('\n'));
         pyodide.FS.mkdirTree(EXTRA_MAP);
         for (const [naam, bytes] of await extra) {
           pyodide.FS.writeFile(`${EXTRA_MAP}/${naam}`, bytes);
         }
         pyodide.runPython(INSTALLEER_EXTRA);
         pyodide.runPython(INSTALLEER);
+        pyodide.runPython(CONTROLE);
         klaar = true;
         onState('ready');
       } catch (err) {
@@ -177,10 +221,16 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           ctx.setData('fastapi', { versie, ...stand } satisfies Stand);
         };
 
+        // Eerst stopt de oude server (shutdown, taken), dan start de nieuwe:
+        // zo ziet de code van de nieuwe main.py niets meer van de vorige.
+        await stopApp(doel);
+
         schrijfProject(pyodide, ctx.files, ctx.entry);
         pyodide.runPython(RESET_USER_MODULES);
 
         const namespace = openVerseMain(pyodide);
+        ruimte = namespace;
+        let draait = false;
         try {
           const result = await runPythonStream(pyodide, ctx.files[ctx.entry] ?? '', {
             onStdout: (text: string) => ctx.emit({ kind: 'stdout', text }),
@@ -191,7 +241,6 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             if (result.error) ctx.emit({ kind: 'stderr', text: `${result.error}\n` });
             const hint = browserHint(result.error ?? '');
             if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
-            await pyodide.runPythonAsync(STOP);
             zet({ api: null, melding: 'Je app is niet gestart. De fout staat in de uitvoer.' });
             return;
           }
@@ -200,7 +249,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             (await metUitvoer(doel, () =>
               pyodide.runPythonAsync(START, { globals: namespace }),
             )) as string,
-          ) as { fout?: string; traceback?: string; naam?: string; schema?: unknown };
+          ) as { fout?: string; waar?: Fout; naam?: string; schema?: unknown };
 
           if (gestart.fout === 'geen-app') {
             ctx.emit({ kind: 'stderr', text: `${GEEN_APP}\n` });
@@ -208,7 +257,9 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             return;
           }
           if (gestart.fout) {
-            ctx.emit({ kind: 'stderr', text: `${filterTraceback(gestart.traceback ?? '')}\n` });
+            if (gestart.waar) {
+              ctx.emit({ kind: 'stderr', text: foutTekst(gestart.waar, ctx.entry) });
+            }
             zet({
               api: null,
               melding:
@@ -226,8 +277,10 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
                 : 'Je app draait, maar heeft nog geen endpoints.\n',
           });
           zet({ api: { naam: gestart.naam ?? 'app', endpoints }, melding: null });
+          draait = true;
         } finally {
-          sluitVerseMain(pyodide, namespace);
+          // Zonder app heeft niemand de globals meer nodig.
+          if (!draait) await stopApp(doel);
         }
       });
     },
@@ -236,7 +289,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
       lopend = null;
       // De Pyodide-singleton blijft leven voor andere editors op de pagina;
       // de app niet.
-      if (klaar) void naElkaar(() => pyodide.runPythonAsync(STOP)).catch(() => {});
+      if (klaar) void naElkaar(() => stopApp(null)).catch(() => {});
     },
 
     PreviewComponent,

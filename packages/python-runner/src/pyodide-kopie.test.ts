@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -165,23 +166,24 @@ describe('de Pyodide van elke site', () => {
   });
 });
 
-describe('de namen in de lock', () => {
-  it('haal:wheels volgt een afhankelijkheid die de lock anders spelt', () => {
+describe('het ophaalscript', () => {
+  it('volgt een afhankelijkheid die de lock anders spelt dan het pakket', () => {
     // pydantic hangt in de lock af van `pydantic_core`; het pakket staat er
-    // als `pydantic-core`. Het ophaalscript en de test hierboven stopten daar
-    // op "kent geen pakket", bij de eerste site die fastapi vroeg (de IDE).
-    const lock = geinstalleerdeLock();
-    const anders = Object.values(lock.packages as Record<string, { depends?: string[] }>)
-      .flatMap((p) => p.depends ?? [])
-      .filter((naam) => !lock.packages[naam]);
-    // Is deze lijst leeg, dan spelt de lock alles gelijk en mag de omweg weg.
-    expect(anders).toContain('pydantic_core');
-    for (const naam of anders) {
-      expect(lock.packages, naam).toHaveProperty([naam.toLowerCase().replace(/[-_.]+/g, '-')]);
-    }
+    // als `pydantic-core`. Het script stopte daar op "kent geen pakket", bij
+    // de eerste site die fastapi vroeg (de IDE). Met --toon haalt het niets
+    // op: het zegt alleen wat het zou halen.
     const ide = sites.find((s) => s.id === 'ide');
-    const wheels = readdirSync(join(ide?.map ?? '', 'static', 'pyodide'));
-    expect(wheels).toContain(lock.packages['pydantic-core'].file_name);
+    if (!ide) throw new Error('geen site ide in de registry');
+    const uit = execFileSync(
+      process.execPath,
+      [join(ROOT, 'packages/python-runner/scripts/haal-pyodide-wheels.mjs'), 'fastapi', '--toon'],
+      { cwd: ide.map, encoding: 'utf8' },
+    );
+    const lock = geinstalleerdeLock();
+    expect(uit).toContain(lock.packages['pydantic-core'].file_name);
+    expect(uit).toContain(lock.packages.fastapi.file_name);
+    // Wat de site van PyPI wil, noemt het ook.
+    expect(uit).toContain('van PyPI (pyodide-pypi.json)');
   });
 });
 

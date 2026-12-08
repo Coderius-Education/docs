@@ -2,7 +2,7 @@
   "name": "@coderius/editor",
   "version": "0.0.0",
   "private": true,
-  "description": "Monaco-gebaseerde code-editors voor Coderius-sites: InlineEditor (voor MDX-lespagina's) en ProjectEditor (volledige browser-IDE), met pluggable runners voor Python, web en MicroPython.",
+  "description": "Monaco-gebaseerde code-editors voor Coderius-sites: InlineEditor (voor MDX-lespagina's) en ProjectEditor (volledige browser-IDE), met pluggable runners voor Python, web, play, FastAPI en MicroPython.",
   "type": "commonjs",
   "exports": {
     "./InlineEditor": "./src/components/InlineEditor/index.tsx",

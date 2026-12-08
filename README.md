@@ -175,4 +175,10 @@ Twee uitzonderingen:
 - Meegeleverde software houdt zijn eigen licentie: Monaco
   (`packages/editor/static/monaco`), Pyodide (uit `node_modules` bij de build, en de wheels in `static/pyodide` van een site),
   htmx (`sites/informatica/fullstack/static/htmx`) en de wheels van play en
-  pymunk in `sites/informatica/play/static/whl` (beide MIT).
+  pymunk in `sites/informatica/play/static/whl` (beide MIT). In
+  `sites/informatica/ide/static/pyodide` staan daarnaast twee pakketten van
+  PyPI: python-multipart (Apache 2.0, de licentie zit in de wheel) en
+  `sqlitedict.py` (Apache 2.0, de licentie staat ernaast). De ssl-wheel en
+  `libopenssl` uit de distributie van Pyodide bevatten OpenSSL 1.1.1
+  (OpenSSL- en SSLeay-licentie): dit product bevat software van het OpenSSL
+  Project voor gebruik in de OpenSSL Toolkit (https://www.openssl.org/).

@@ -27,6 +27,8 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     disposedRef.current = false;
     let cancelled = false;
 
+    // De data van de vorige runner zegt niets over deze.
+    setDataState({});
     createRunner(runnerId)
       .then((r) => {
         if (cancelled) {
@@ -120,5 +122,13 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     setEvents([]);
   }, []);
 
-  return { runner, runnerState, stateDetail, running, events, data, run, stop, clear };
+  // Een ander project: ook wat de runner voor zijn paneel bewaarde, is van
+  // het vorige. Zonder dit toonde het paneel API van FastAPI de endpoints van
+  // project A naast de code van project B, tot de leerling op Uitvoeren drukte.
+  const reset = useCallback(() => {
+    setEvents([]);
+    setDataState({});
+  }, []);
+
+  return { runner, runnerState, stateDetail, running, events, data, run, stop, clear, reset };
 }

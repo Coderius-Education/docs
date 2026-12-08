@@ -216,6 +216,70 @@ describe('het paneel API', () => {
     expect(verzoeken[1]).toEqual({ methode: 'GET', pad: '/' });
   });
 
+  it('opnieuw uitvoeren laat staan wat de leerling klaarzette, ook na een GET', async () => {
+    // Eerste run toont GET /; de leerling kiest POST /boeken, vult de body
+    // in, past zijn code aan en drukt op Uitvoeren. De balk sprong dan terug
+    // naar GET / en de body was weg.
+    const { stuur, verzoeken } = app({ 'GET /': json(200, {}) });
+    const { rerender } = render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    fireEvent.change(screen.getByLabelText('Body (JSON)'), {
+      target: { value: '{"titel": "Mijn boek"}' },
+    });
+    rerender(<Paneel stand={stand(2)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(verzoeken.length).toBe(2));
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    expect(screen.getByLabelText('Methode').textContent).toBe('POST');
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/boeken');
+    expect((screen.getByLabelText('Body (JSON)') as HTMLTextAreaElement).value).toBe(
+      '{"titel": "Mijn boek"}',
+    );
+  });
+
+  it('opnieuw uitvoeren laadt de pagina opnieuw, ook als de HTML gelijk bleef', async () => {
+    // Een pagina die haar gegevens met fetch haalt, heeft na een wijziging in
+    // het endpoint dezelfde HTML. Zonder nieuw iframe bleven de gegevens van
+    // de vorige server staan.
+    const html = '<h1>Boeken</h1>';
+    const pagina: Antwoord = {
+      status: 200,
+      headers: [['content-type', 'text/html; charset=utf-8']],
+      ms: 1,
+      bytes: html.length,
+      tekst: html,
+    };
+    const { stuur } = app({ 'GET /': pagina });
+    const { rerender } = render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    const eerste = await waitFor(() => screen.getByTitle('De pagina van je app'));
+    rerender(<Paneel stand={stand(2)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByTitle('De pagina van je app')).not.toBe(eerste));
+  });
+
+  it('een parameter met vreemde tekens in zijn naam breekt het paneel niet', async () => {
+    const vreemd: Api = {
+      naam: 'app',
+      endpoints: [
+        {
+          methode: 'GET',
+          pad: '/zoek',
+          titel: '',
+          parameters: [
+            { naam: 'a(b', plek: 'query', verplicht: false, soort: 'str', voorbeeld: 'x' },
+          ],
+          body: null,
+          bodySoort: null,
+        },
+      ],
+    };
+    const { stuur } = app({ 'GET /zoek': json(200, {}) });
+    render(<Paneel stand={stand(1, vreemd)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Zet erbij' }));
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/zoek?a(b=x');
+    expect(screen.queryByRole('button', { name: 'Zet erbij' })).toBeNull();
+  });
+
   it('opnieuw uitvoeren herhaalt een POST niet: het antwoord is van de vorige server', async () => {
     const { stuur, verzoeken } = app({
       'GET /': json(200, {}),

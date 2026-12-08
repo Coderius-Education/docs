@@ -8,8 +8,9 @@ export default createConfig({
   matomoSiteId: 15,
 
   description:
-    'Een gratis browser-IDE voor leerlingen: Python, websites (HTML, CSS en JavaScript) en MicroPython, zonder installatie.',
-  keywords: 'python online editor, html css javascript editor, micropython, browser ide, coderius',
+    'Een gratis browser-IDE voor leerlingen: Python, spellen met play, een API met FastAPI, websites (HTML, CSS en JavaScript) en MicroPython, zonder installatie.',
+  keywords:
+    'python online editor, html css javascript editor, fastapi online, micropython, browser ide, coderius',
 
   // Editor-componenten transpileren; hun static-assets (Monaco) worden
   // automatisch mee-geserveerd.

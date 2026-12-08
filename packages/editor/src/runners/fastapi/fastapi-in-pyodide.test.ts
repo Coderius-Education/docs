@@ -24,6 +24,8 @@ const uitvoer: string[] = [];
 async function start(code: string): Promise<Record<string, unknown>> {
   const ruimte = pyodide.runPython('dict()');
   try {
+    // Zoals de runner: eerst stopt de vorige app.
+    await pyodide.runPythonAsync(STOP);
     await pyodide.runPythonAsync(code, { globals: ruimte });
     return JSON.parse(await pyodide.runPythonAsync(START, { globals: ruimte }));
   } finally {
@@ -107,6 +109,16 @@ describe('de pakketten van PyPI', () => {
     const pakketten = lijst.filter((p) => !p.licentie).map((p) => p.bestand);
     expect(pakketten.sort()).toEqual([...EXTRA].sort());
     for (const { bestand } of lijst) expect(existsSync(join(WHEELS, bestand)), bestand).toBe(true);
+  });
+});
+
+describe('de pakketten uit Pyodide', () => {
+  it('de IDE haalt de wheels van elk pakket dat de runner laadt', () => {
+    // Een pakket erbij in PAKKETTEN zonder het in haal:wheels te zetten: dan
+    // staat de wheel er niet, en loadPackage meldt dat pas in de browser.
+    const pkg = JSON.parse(readFileSync(join(ROOT, siteDir('ide'), 'package.json'), 'utf8'));
+    const gevraagd = (pkg.scripts['haal:wheels'] as string).split(/\s+/);
+    for (const pakket of PAKKETTEN) expect(gevraagd, pakket).toContain(pakket);
   });
 });
 
@@ -240,7 +252,7 @@ def begin():
     raise ValueError("geen database")
 `);
     expect(gestart.fout).toBe('start');
-    expect(gestart.traceback).toContain('ValueError: geen database');
+    expect(gestart.waar).toMatchObject({ tekst: 'ValueError: geen database', functie: 'begin' });
     expect(await stuur({ methode: 'GET', pad: '/' })).toEqual({ geen_app: true });
   });
 

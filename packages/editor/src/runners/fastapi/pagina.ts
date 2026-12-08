@@ -47,13 +47,43 @@ export function hulpbronnen(html: string, pagina: string): string[] {
   return [...uit];
 }
 
-function alsDataUrl(antwoord: Antwoord): string | null {
+export function alsDataUrl(antwoord: Antwoord): string | null {
   const soort = (kop(antwoord, 'content-type') ?? 'application/octet-stream').split(';')[0];
   if (antwoord.base64 !== undefined) return `data:${soort};base64,${antwoord.base64}`;
   if (antwoord.tekst !== undefined) {
     return `data:${soort};charset=utf-8,${encodeURIComponent(antwoord.tekst)}`;
   }
   return null;
+}
+
+const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)"'\s]+))\s*\)/g;
+
+/**
+ * De paden van de app waar een stylesheet naar wijst met url(...): een
+ * achtergrond, een lettertype. Relatief aan de stylesheet zelf, zoals in een
+ * browser.
+ */
+export function cssVerwijzingen(css: string, cssPad: string): string[] {
+  const uit = new Set<string>();
+  for (const m of css.matchAll(CSS_URL)) {
+    const pad = eigenPad(m[1] ?? m[2] ?? m[3], cssPad);
+    if (pad) uit.add(pad);
+  }
+  return [...uit];
+}
+
+/** Zet de bestanden van de app in de stylesheet, als data-adres. */
+function metCssBronnen(
+  css: string,
+  cssPad: string,
+  bronnen: Readonly<Record<string, Antwoord>>,
+): string {
+  return css.replace(CSS_URL, (heel, a, b, c) => {
+    const pad = eigenPad(a ?? b ?? c, cssPad);
+    const bron = pad ? bronnen[pad] : undefined;
+    const data = bron && bron.status === 200 ? alsDataUrl(bron) : null;
+    return data ? `url("${data}")` : heel;
+  });
 }
 
 // Het script in de pagina. Het staat vóór alles van de leerling, zodat ook
@@ -81,14 +111,17 @@ function tussenpersoon(token: string): string {
     var r = e.reason;
     stuur({ type: 'console', level: 'error', text: 'JavaScript fout: ' + (r && r.message ? r.message : String(r)) });
   });
+  var eigen = /^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?(\\/|$)/i;
   var extern = function(href) {
-    return /^[a-z][a-z0-9+.-]*:/i.test(href) && !/^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?(\\/|$)/i.test(href) || href.indexOf('//') === 0;
+    return /^[a-z][a-z0-9+.-]*:/i.test(href) && !eigen.test(href) || href.indexOf('//') === 0;
   };
   document.addEventListener('click', function(e) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!a) return;
     var href = a.getAttribute('href');
+    // javascript: is code van de leerling, geen adres.
+    if (/^javascript:/i.test(href)) return;
     e.preventDefault();
     if (href.charAt(0) === '#') {
       var doel = href.length > 1 ? document.getElementById(href.slice(1)) : null;
@@ -97,31 +130,57 @@ function tussenpersoon(token: string): string {
     }
     stuur({ type: extern(href) ? 'extern' : 'ga', href: href });
   });
-  document.addEventListener('submit', function(e) {
-    if (e.defaultPrevented) return;
-    var f = e.target;
-    e.preventDefault();
+  // Een formulier, met de knop waarmee het verstuurd is: die kan een eigen
+  // adres en methode hebben (formaction, formmethod).
+  var verzend = function(f, knop) {
+    var van = function(naam, eigen) {
+      return (knop && knop.getAttribute(eigen)) || f.getAttribute(naam) || '';
+    };
     stuur({
       type: 'formulier',
-      methode: (f.getAttribute('method') || 'get').toUpperCase(),
-      href: f.getAttribute('action') || '',
-      data: new URLSearchParams(new FormData(f, e.submitter)).toString()
+      methode: (van('method', 'formmethod') || 'get').toUpperCase(),
+      href: van('action', 'formaction'),
+      data: new URLSearchParams(knop ? new FormData(f, knop) : new FormData(f)).toString()
     });
+  };
+  var isDialoog = function(f, knop) {
+    return ((knop && knop.getAttribute('formmethod')) || f.getAttribute('method') || '').toLowerCase() === 'dialog';
+  };
+  document.addEventListener('submit', function(e) {
+    // method="dialog" sluit een <dialog>; dat is geen verzoek.
+    if (e.defaultPrevented || isDialoog(e.target, e.submitter)) return;
+    e.preventDefault();
+    verzend(e.target, e.submitter);
   });
+  // form.submit() vanuit JavaScript geeft geen submit-event.
+  HTMLFormElement.prototype.submit = function() { verzend(this, null); };
   var wacht = {}, teller = 0, echt = window.fetch;
+  var LEEG = { 101: 1, 103: 1, 204: 1, 205: 1, 304: 1 };
   window.fetch = function(input, init) {
-    var href = typeof input === 'string' ? input : (input && input.url) || String(input);
+    var verzoek = input instanceof Request ? input : null;
+    var href = verzoek ? verzoek.url : String(input);
     if (extern(href)) return echt.apply(window, arguments);
     init = init || {};
-    var headers = [];
-    new Headers(init.headers || {}).forEach(function(w, k) { headers.push([k, w]); });
-    var id = ++teller;
-    return new Promise(function(klaar) {
-      wacht[id] = klaar;
-      stuur({
-        type: 'fetch', id: id, href: href, headers: headers,
-        methode: (init.method || 'GET').toUpperCase(),
-        body: typeof init.body === 'string' ? init.body : null
+    var headers = new Headers(init.headers || (verzoek ? verzoek.headers : {}));
+    var methode = (init.method || (verzoek ? verzoek.method : 'GET')).toUpperCase();
+    var body = init.body;
+    var klaar = Promise.resolve(null);
+    if (typeof body === 'string') {
+      klaar = Promise.resolve(body);
+    } else if (body instanceof URLSearchParams || body instanceof FormData) {
+      // Zoals een browser: de velden van het formulier, gecodeerd.
+      if (!headers.has('content-type')) headers.set('content-type', 'application/x-www-form-urlencoded');
+      klaar = Promise.resolve(new URLSearchParams(body).toString());
+    } else if (body == null && verzoek && methode !== 'GET' && methode !== 'HEAD') {
+      klaar = verzoek.clone().text();
+    }
+    return klaar.then(function(tekstBody) {
+      var lijst = [];
+      headers.forEach(function(w, k) { lijst.push([k, w]); });
+      var id = ++teller;
+      return new Promise(function(antwoord) {
+        wacht[id] = antwoord;
+        stuur({ type: 'fetch', id: id, href: href, headers: lijst, methode: methode, body: tekstBody });
       });
     });
   };
@@ -130,8 +189,17 @@ function tussenpersoon(token: string): string {
     if (!d || d.source !== S || d.token !== T || d.type !== 'antwoord' || !wacht[d.id]) return;
     var klaar = wacht[d.id];
     delete wacht[d.id];
-    var leeg = d.status === 204 || d.status === 304;
-    klaar(new Response(leeg ? null : d.tekst, { status: d.status, headers: d.headers }));
+    var body = null;
+    if (!LEEG[d.status]) {
+      body = d.tekst;
+      if (typeof d.base64 === 'string') {
+        // Een plaatje of ander bestand: de bytes zelf, niet als tekst.
+        var ruw = atob(d.base64);
+        body = new Uint8Array(ruw.length);
+        for (var i = 0; i < ruw.length; i++) body[i] = ruw.charCodeAt(i);
+      }
+    }
+    klaar(new Response(body, { status: d.status, headers: d.headers }));
   });
 })();
 </script>`;
@@ -140,8 +208,9 @@ function tussenpersoon(token: string): string {
 /**
  * De pagina voor het iframe: het HTML-antwoord met de hulpbronnen van de app
  * erin gezet en het script dat links, formulieren en fetch doorgeeft.
- * `bronnen` zijn de antwoorden op de paden uit hulpbronnen(); een hulpbron
- * die de app niet gaf (404), blijft staan zoals hij stond.
+ * `bronnen` zijn de antwoorden op de paden uit hulpbronnen() en
+ * cssVerwijzingen(); een hulpbron die de app niet gaf (404), blijft staan
+ * zoals hij stond.
  */
 export function bouwPagina(
   html: string,
@@ -153,19 +222,34 @@ export function bouwPagina(
   for (const el of Array.from(doc.querySelectorAll(HULPBRONNEN))) {
     const pad = eigenPad(adresVan(el), pagina);
     const bron = pad ? bronnen[pad] : undefined;
-    if (!bron || bron.status !== 200) continue;
+    if (!pad || !bron || bron.status !== 200) continue;
     if (el.tagName === 'LINK' && bron.tekst !== undefined) {
       const stijl = doc.createElement('style');
-      stijl.textContent = bron.tekst.replace(/<\/style/gi, '<\\/style');
+      stijl.textContent = metCssBronnen(bron.tekst, pad, bronnen).replace(
+        /<\/style/gi,
+        '<\\/style',
+      );
       el.replaceWith(stijl);
-    } else if (el.tagName === 'SCRIPT' && bron.tekst !== undefined) {
-      el.removeAttribute('src');
-      // Een </script> in de code zou het script in de pagina afbreken.
-      el.textContent = bron.tekst.replace(/<\/script/gi, '<\\/script');
-    } else if (el.tagName === 'IMG') {
+    } else if (el.tagName === 'SCRIPT' || el.tagName === 'IMG') {
+      // Een script blijft een script met een src: defer, async en
+      // type="module" doen alleen dan wat de les zegt. Als tekst in de pagina
+      // draaide een script met defer in de <head> vóór de <body> er was.
       const data = alsDataUrl(bron);
       if (data) el.setAttribute('src', data);
     }
+  }
+  for (const stijl of Array.from(doc.querySelectorAll('style'))) {
+    if (stijl.textContent) stijl.textContent = metCssBronnen(stijl.textContent, pagina, bronnen);
+  }
+  // Voor de pagina zelf is haar adres dat van de app: een relatief adres in
+  // een script (new Image().src, location.href) wijst dan niet naar de site
+  // van de editor. Bij de app komt zo'n adres niet uit: location.href = ...
+  // is in een zandbak niet af te vangen (de Navigation API meldt het daar
+  // niet, in Chromium geprobeerd). Een <base> van de leerling gaat voor.
+  if (!doc.querySelector('base')) {
+    const basis = doc.createElement('base');
+    basis.setAttribute('href', SERVER + (pagina.startsWith('/') ? pagina : `/${pagina}`));
+    doc.head.prepend(basis);
   }
   return `<!DOCTYPE html>${tussenpersoon(token)}${doc.documentElement.outerHTML}`;
 }

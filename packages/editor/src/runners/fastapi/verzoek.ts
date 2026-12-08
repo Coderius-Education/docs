@@ -52,6 +52,11 @@ export interface Antwoord {
   base64?: string;
   /** De fout, als de code van de leerling omviel. */
   fout?: Fout;
+  /**
+   * Het aantal seconden waarna de editor ophield met wachten: het endpoint
+   * was nog niet klaar (een stream zonder eind). De body is wat er tot dan kwam.
+   */
+  afgebroken?: number;
 }
 
 /** Een fout in de code van de leerling tijdens een verzoek. */
@@ -96,6 +101,16 @@ function keuzes(schema: Schema): unknown[] {
   return lijst.filter((k) => !(isObject(k) && k.type === 'null'));
 }
 
+/** Een voorbeeld voor tekst met een vaste vorm (date, datetime, EmailStr). */
+const TEKSTVORMEN: Record<string, string> = {
+  date: '2026-01-31',
+  'date-time': '2026-01-31T12:00:00',
+  time: '12:00:00',
+  email: 'naam@example.com',
+  uuid: '123e4567-e89b-12d3-a456-426614174000',
+  uri: 'https://example.com/',
+};
+
 const PYTHON: Record<string, string> = {
   integer: 'int',
   number: 'float',
@@ -139,13 +154,31 @@ export function voorbeeld(
   if (k.length > 0) return voorbeeld(k[0], wortel, onderweg);
   switch (s.type) {
     case 'integer':
-      return 1;
-    case 'number':
-      return 1.5;
+    case 'number': {
+      // Een grens uit Field(ge=12) of Field(gt=0): een voorbeeld dat de app
+      // meteen weigert, leert niets.
+      const basis = s.type === 'integer' ? 1 : 1.5;
+      const stap = s.type === 'integer' ? 1 : 0.5;
+      if (typeof s.minimum === 'number' && basis < s.minimum) return s.minimum;
+      if (typeof s.exclusiveMinimum === 'number' && basis <= s.exclusiveMinimum) {
+        return s.exclusiveMinimum + stap;
+      }
+      if (typeof s.maximum === 'number' && basis > s.maximum) return s.maximum;
+      if (typeof s.exclusiveMaximum === 'number' && basis >= s.exclusiveMaximum) {
+        return s.exclusiveMaximum - stap;
+      }
+      return basis;
+    }
     case 'boolean':
       return true;
-    case 'string':
-      return 'tekst';
+    case 'string': {
+      const vorm = typeof s.format === 'string' ? TEKSTVORMEN[s.format] : undefined;
+      if (vorm) return vorm;
+      let woord = 'tekst';
+      if (typeof s.minLength === 'number') woord = woord.padEnd(s.minLength, 'x');
+      if (typeof s.maxLength === 'number') woord = woord.slice(0, s.maxLength);
+      return woord;
+    }
     case 'array': {
       const item = voorbeeld(s.items, wortel, onderweg);
       return item === undefined ? [] : [item];
@@ -164,6 +197,9 @@ export function voorbeeld(
   }
 }
 
+const alsTekst = (w: unknown): string =>
+  w === null || w === undefined || typeof w === 'object' ? '' : String(w);
+
 function parameterVan(ruw: unknown, wortel: Schema): Parameter | null {
   const p = achter(ruw, wortel);
   if (typeof p.name !== 'string') return null;
@@ -175,8 +211,8 @@ function parameterVan(ruw: unknown, wortel: Schema): Parameter | null {
     plek,
     verplicht: p.required === true,
     soort: soortVan(p.schema, wortel),
-    voorbeeld:
-      waarde === null || waarde === undefined || typeof waarde === 'object' ? '' : String(waarde),
+    // Een lijst (ids: list[int]) is in het adres één waarde per keer: ?ids=1.
+    voorbeeld: alsTekst(Array.isArray(waarde) ? waarde[0] : waarde),
   };
 }
 
@@ -272,9 +308,17 @@ export function metQuery(adres: string, naam: string, waarde: string): string {
  * als /items; een adres zonder schuine streep krijgt er een.
  */
 export function padVan(adres: string): string {
-  const kaal = adres.trim().replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, '');
+  // Met of zonder http:// ervoor: de adresbalk van een browser laat het weg.
+  const kaal = adres
+    .trim()
+    .replace(/^(https?:\/\/)?(localhost|127\.0\.0\.1)(:\d+)?(?=[/?#]|$)/i, '');
   if (kaal === '') return '/';
   return kaal.startsWith('/') ? kaal : `/${kaal}`;
+}
+
+/** Of het adres deze query-parameter al heeft. */
+export function heeftQuery(adres: string, naam: string): boolean {
+  return new URLSearchParams(adres.split('?')[1] ?? '').has(naam);
 }
 
 /** Het endpoint waar een verzoek bij hoort, of null: voor de markering in de lijst. */
@@ -292,10 +336,9 @@ export function endpointBij(
       .join('[^/]+');
     return new RegExp(`^${vorm}$`).test(pad);
   };
-  // Een vast pad (/items/nieuw) gaat voor een pad met een parameter.
-  return (
-    endpoints.find((e) => e.pad === pad && e.methode === methode) ?? endpoints.find(past) ?? null
-  );
+  // De app kiest het eerste endpoint dat past, in de volgorde van de code:
+  // staat /boeken/{nummer} boven /boeken/nieuw, dan krijgt dat het verzoek.
+  return endpoints.find(past) ?? null;
 }
 
 // De namen zoals Python 3.13 ze geeft (http.HTTPStatus), en dus zoals
@@ -374,25 +417,74 @@ export function antwoordSoort(antwoord: Antwoord): AntwoordSoort {
   return antwoord.tekst === undefined ? 'anders' : 'tekst';
 }
 
-/** JSON met inspringing; wat geen JSON is, blijft zoals het is. */
+/**
+ * JSON met inspringing; wat geen JSON is, blijft zoals het is. De tekst wordt
+ * opnieuw ingesprongen, niet gelezen en opnieuw geschreven: JavaScript zet
+ * sleutels die een getal zijn op volgorde ("2" vóór "10"), maakt van 1.0 een
+ * 1 en rondt een groot getal af. De leerling ziet wat zijn app stuurde.
+ */
 export function mooieJson(tekst: string): string {
   try {
-    return JSON.stringify(JSON.parse(tekst), null, 2);
+    JSON.parse(tekst);
   } catch {
     return tekst;
   }
+  let uit = '';
+  let diep = 0;
+  let inTekst = false;
+  const regel = () => `\n${'  '.repeat(diep)}`;
+  for (let i = 0; i < tekst.length; i++) {
+    const c = tekst[i];
+    if (inTekst) {
+      uit += c;
+      if (c === '\\') uit += tekst[++i] ?? '';
+      else if (c === '"') inTekst = false;
+      continue;
+    }
+    if (c === '"') {
+      inTekst = true;
+      uit += c;
+    } else if (c === '{' || c === '[') {
+      const sluit = c === '{' ? '}' : ']';
+      const leeg = /^\s*$/.test(tekst.slice(i + 1, tekst.indexOf(sluit, i + 1)));
+      if (leeg) {
+        uit += c + sluit;
+        i = tekst.indexOf(sluit, i + 1);
+      } else {
+        diep++;
+        uit += c + regel();
+      }
+    } else if (c === '}' || c === ']') {
+      diep--;
+      uit += regel() + c;
+    } else if (c === ',') {
+      uit += c + regel();
+    } else if (c === ':') {
+      uit += ': ';
+    } else if (!/\s/.test(c)) {
+      uit += c;
+    }
+  }
+  return uit;
 }
 
 /**
  * Waar een redirect heen wijst, als pad voor de app. Null als het antwoord
  * geen redirect is, of naar een andere site wijst.
  */
-export function volgAdres(antwoord: Antwoord): string | null {
+export function volgAdres(antwoord: Antwoord, pad = '/'): string | null {
   if (antwoord.status < 300 || antwoord.status >= 400) return null;
   const doel = kop(antwoord, 'location');
   if (!doel) return null;
-  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(doel)) return padVan(doel);
-  return /^[a-z][a-z0-9+.-]*:/i.test(doel) || doel.startsWith('//') ? null : padVan(doel);
+  // Een relatief adres (../lijst, ?pagina=2) hangt af van waar je was.
+  let naar: URL;
+  try {
+    naar = new URL(doel, `http://localhost:8000${pad.startsWith('/') ? pad : `/${pad}`}`);
+  } catch {
+    return null;
+  }
+  if (!/^(localhost|127\.0\.0\.1)$/.test(naar.hostname)) return null;
+  return naar.pathname + naar.search;
 }
 
 /** De regel in de uitvoer bij een verzoek, zoals de terminal van `fastapi dev` hem toont. */

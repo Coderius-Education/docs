@@ -52,7 +52,7 @@ del _coderius_extra
 
 const BRON = `
 import asyncio, base64, json, sys, time, traceback, types
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 # Pyodide kent geen threads. Starlette draait een gewone def-endpoint, een
 # gewone dependency en het lezen van een bestand in een threadpool
@@ -136,50 +136,64 @@ if _sqlitedict is not None:
 _app = None
 _state = {}
 _loop = None  # (taak, postvak in, postvak uit) van de lifespan die loopt
+# Wat er al liep toen de vorige app stopte: alles wat er daarna bij kwam
+# (asyncio.create_task in een startup of een endpoint), is van de app.
+_niet_van_de_app = None
 
 
 async def _stop_lifespan():
+    """Shutdown van de app. Geeft de fout als die er was, anders None."""
     global _loop
     if _loop is None:
-        return
+        return None
     taak, inbox, uit = _loop
     _loop = None
+    fout = None
     if not taak.done():
         await inbox.put({'type': 'lifespan.shutdown'})
         try:
-            await asyncio.wait_for(uit.get(), 2)
+            bericht = await asyncio.wait_for(uit.get(), 2)
+            if bericht['type'] == 'lifespan.shutdown.failed':
+                fout = {'tekst': (bericht.get('message') or 'De shutdown gaf een fout.').strip().splitlines()[-1], 'bestand': None, 'regel': None, 'functie': None}
         except Exception:
             pass
     taak.cancel()
+    try:
+        await taak
+    except asyncio.CancelledError:
+        pass
+    except BaseException as e:
+        fout = _fout_van(e)
+    return fout
 
 
 async def _start_lifespan(app):
-    """Startup en shutdown van de app (lifespan, on_event). Geeft een fout als tekst, of None."""
+    """Startup van de app (lifespan, on_event). Geeft de fout, of None."""
     global _loop
     inbox, uit = asyncio.Queue(), asyncio.Queue()
-
-    async def draai():
-        try:
-            scope = {'type': 'lifespan', 'asgi': {'version': '3.0', 'spec_version': '2.0'}, 'state': _state}
-            await app(scope, inbox.get, uit.put)
-        except BaseException as fout:
-            await uit.put({'type': 'lifespan.startup.failed', 'message': ''.join(traceback.format_exception(fout))})
-
-    taak = asyncio.ensure_future(draai())
+    scope = {'type': 'lifespan', 'asgi': {'version': '3.0', 'spec_version': '2.0'}, 'state': _state}
+    taak = asyncio.ensure_future(app(scope, inbox.get, uit.put))
     await inbox.put({'type': 'lifespan.startup'})
-    bericht = await uit.get()
-    if bericht['type'] == 'lifespan.startup.failed':
-        taak.cancel()
-        return bericht.get('message') or 'De app kon niet starten.'
-    _loop = (taak, inbox, uit)
-    return None
+    eerste = asyncio.ensure_future(uit.get())
+    # De app zegt dat hij gestart is, of valt om voordat hij iets zegt.
+    await asyncio.wait({taak, eerste}, return_when=asyncio.FIRST_COMPLETED)
+    if eerste.done() and eerste.result()['type'] == 'lifespan.startup.complete':
+        _loop = (taak, inbox, uit)
+        return None
+    eerste.cancel()
+    try:
+        # Starlette meldt de fout en gooit hem daarna: zo komt de regel mee.
+        await asyncio.wait_for(taak, 2)
+    except asyncio.TimeoutError:
+        return {'tekst': 'De app kon niet starten.', 'bestand': None, 'regel': None, 'functie': None}
+    except BaseException as e:
+        return _fout_van(e)
+    return {'tekst': 'De app stopte tijdens het starten.', 'bestand': None, 'regel': None, 'functie': None}
 
 
 async def start(ruimte):
     """Zoekt de FastAPI-app in de globals van het startbestand en start hem."""
     global _app
-    await _stop_lifespan()
-    _app = None
     _state.clear()
     from fastapi import FastAPI
     apps = [(naam, w) for naam, w in ruimte.items() if isinstance(w, FastAPI)]
@@ -188,7 +202,7 @@ async def start(ruimte):
     naam, app = next(((n, w) for n, w in apps if n == 'app'), apps[0])
     fout = await _start_lifespan(app)
     if fout:
-        return json.dumps({'fout': 'start', 'traceback': fout})
+        return json.dumps({'fout': 'start', 'waar': fout})
     _app = app
     try:
         schema = app.openapi()
@@ -198,10 +212,25 @@ async def start(ruimte):
 
 
 async def stop():
-    """De app stopt: shutdown van de lifespan, en geen verzoeken meer."""
-    global _app
+    """
+    De app stopt: shutdown van de lifespan, geen verzoeken meer, en de taken
+    die de app startte (asyncio.create_task) houden op. De runner roept dit
+    aan vóór elke run: eerst stopt de oude server, dan start de nieuwe. Geeft
+    JSON: de fout van de shutdown, of null.
+    """
+    global _app, _niet_van_de_app
     _app = None
-    await _stop_lifespan()
+    fout = await _stop_lifespan()
+    nu = asyncio.current_task()
+    if _niet_van_de_app is not None:
+        for taak in asyncio.all_tasks():
+            if taak is not nu and taak not in _niet_van_de_app and not taak.done():
+                taak.cancel()
+        # Eén ronde van de lus, zodat een taak zijn annulering nog afhandelt.
+        await asyncio.sleep(0)
+    import weakref
+    _niet_van_de_app = weakref.WeakSet(asyncio.all_tasks())
+    return json.dumps(fout)
 
 
 _PROJECT = '/home/pyodide/'
@@ -219,6 +248,13 @@ def _fout_van(e):
             uit['functie'] = stap.name
     return uit
 
+
+_QUERY_VEILIG = "%/:=&?~#+!$,;'@()*[]"
+
+# Zo lang wacht de editor op een antwoord. Een endpoint dat niet terugkeert
+# (een stream zonder eind, een sleep van een uur) hield anders elk volgend
+# verzoek en elke run tegen: er is één Python, en alles wacht op zijn beurt.
+TIJDGRENS = 10
 
 _TEKST = ('text/', 'application/json', 'application/xml', 'application/javascript', 'image/svg+xml')
 
@@ -243,8 +279,10 @@ async def verzoek(tekst):
         'method': v['methode'].upper(),
         'scheme': 'http',
         'path': unquote(pad),
-        'raw_path': pad.encode(),
-        'query_string': query.encode(),
+        'raw_path': quote(pad, safe=_QUERY_VEILIG).encode('ascii'),
+        # Een é in de adresbalk gaat als %C3%A9 over de lijn, zoals een browser
+        # het stuurt; zonder dat las de app café als cafÃ©.
+        'query_string': quote(query, safe=_QUERY_VEILIG).encode('ascii'),
         'root_path': '',
         'headers': headers,
         'client': ('127.0.0.1', 50000),
@@ -271,17 +309,27 @@ async def verzoek(tekst):
 
     begin = time.perf_counter()
     fout = None
+    afgebroken = False
     try:
-        await _app(scope, receive, send)
-    except Exception as e:
+        await asyncio.wait_for(_app(scope, receive, send), TIJDGRENS)
+    except asyncio.TimeoutError:
+        afgebroken = True
+    except (Exception, SystemExit, asyncio.CancelledError) as e:
+        # Ook sys.exit() in een endpoint: de server van de leerling stopt er
+        # op zijn eigen computer mee, hier is het een fout van dit verzoek.
         fout = _fout_van(e)
     ms = round((time.perf_counter() - begin) * 1000)
 
     if uit['status'] is None:
-        # De app viel om voordat hij iets stuurde: uvicorn antwoordt dan zelf.
-        uit['status'] = 500
-        uit['headers'] = [['content-type', 'text/plain; charset=utf-8']]
-        uit['body'] = b'Internal Server Error'
+        if afgebroken:
+            uit['status'] = 504
+            uit['headers'] = [['content-type', 'text/plain; charset=utf-8']]
+            uit['body'] = b'Geen antwoord binnen %d seconden.' % TIJDGRENS
+        else:
+            # De app viel om voordat hij iets stuurde: uvicorn antwoordt dan zelf.
+            uit['status'] = 500
+            uit['headers'] = [['content-type', 'text/plain; charset=utf-8']]
+            uit['body'] = b'Internal Server Error'
     soort = next((w for k, w in uit['headers'] if k.lower() == 'content-type'), '')
     antwoord = {'status': uit['status'], 'headers': uit['headers'], 'ms': ms, 'bytes': len(uit['body'])}
     if not uit['body'] or soort.startswith(_TEKST) or '+json' in soort:
@@ -290,6 +338,9 @@ async def verzoek(tekst):
         antwoord['base64'] = base64.b64encode(uit['body']).decode()
     if fout:
         antwoord['fout'] = fout
+    if afgebroken:
+        # Een stream die doorloopt: wat er tot nu toe kwam, staat in de body.
+        antwoord['afgebroken'] = TIJDGRENS
     return json.dumps(antwoord)
 `;
 
@@ -307,10 +358,20 @@ if ${JSON.stringify(MODULE)} not in _sys.modules:
 del _sys, _types
 `;
 
+/**
+ * Na het laden: importeert wat de runner belooft. Een wheel die niet aankwam,
+ * valt hier om in plaats van later, bij de leerling.
+ */
+export const CONTROLE =
+  'import fastapi, jinja2, pydantic, sqlite3, starlette, python_multipart, sqlitedict';
+
 /** Na het startbestand, in zijn globals: zoek de app en start hem. Geeft JSON. */
 export const START = `await __import__(${JSON.stringify(MODULE)}).start(globals())`;
 
-/** Stopt de app (de runner sluit, of een ander project opent). */
+/**
+ * Stopt de app: vóór elke run, en als de runner sluit. Geeft JSON: de fout
+ * van de shutdown van de app, of null.
+ */
 export const STOP = `await __import__(${JSON.stringify(MODULE)}).stop()`;
 
 /**

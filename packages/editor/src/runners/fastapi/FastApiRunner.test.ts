@@ -260,4 +260,174 @@ print(sorted(SqliteDict.get_tablenames("proef-test.db")))
     expect(stand.api).toBeNull();
     expect(tekst()).toMatch(/\[system\] De online editor kent geen pakket requests/);
   });
+
+  it('een endpoint dat niet terugkeert, houdt de rest niet tegen', async () => {
+    // Er is één Python: een stream zonder eind of een sleep van een uur hield
+    // elk volgend verzoek en elke run tegen, tot de pagina herladen werd.
+    const APP = `import asyncio, sys
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+
+sys.modules["_coderius_fastapi"].TIJDGRENS = 0.3
+app = FastAPI()
+
+
+@app.get("/slaap")
+async def slaap():
+    await asyncio.sleep(3600)
+
+
+@app.get("/stroom")
+async def stroom():
+    async def tikken():
+        while True:
+            yield "tik\\n"
+            await asyncio.sleep(0.05)
+    return StreamingResponse(tikken(), media_type="text/plain")
+
+
+@app.get("/ok")
+def ok():
+    return "ok"
+`;
+    await voerUit({ 'main.py': APP });
+    const slaap = await runner.stuur({ methode: 'GET', pad: '/slaap' });
+    expect(slaap).toMatchObject({ status: 504, afgebroken: 0.3 });
+    const stroom = await runner.stuur({ methode: 'GET', pad: '/stroom' });
+    expect(stroom?.status).toBe(200);
+    expect(stroom?.tekst).toMatch(/^(tik\n){2,}/);
+    expect(tekst()).toContain('seconden afgebroken: dit endpoint was nog niet klaar');
+    expect((await runner.stuur({ methode: 'GET', pad: '/ok' }))?.status).toBe(200);
+    expect((await voerUit({ 'main.py': APP.replace('0.3', '10') })).api).not.toBeNull();
+  });
+
+  it('sys.exit() in een endpoint is een fout van dat verzoek, niet het eind van de app', async () => {
+    await voerUit({
+      'main.py':
+        'import sys\nfrom fastapi import FastAPI\napp = FastAPI()\n\n@app.get("/weg")\ndef weg():\n    sys.exit()\n\n@app.get("/ok")\ndef ok():\n    return 1\n',
+    });
+    const weg = await runner.stuur({ methode: 'GET', pad: '/weg' });
+    expect(weg).toMatchObject({ status: 500, fout: { tekst: 'SystemExit', regel: 7 } });
+    expect((await runner.stuur({ methode: 'GET', pad: '/ok' }))?.status).toBe(200);
+  });
+
+  it('een letter buiten ASCII in de query komt heel aan', async () => {
+    await voerUit({
+      'main.py':
+        'from fastapi import FastAPI\napp = FastAPI()\n\n@app.get("/echo/{naam}")\ndef echo(naam: str, q: str):\n    return [naam, q]\n',
+    });
+    const antwoord = await runner.stuur({ methode: 'GET', pad: '/echo/zoë?q=café au lait' });
+    expect(JSON.parse(antwoord?.tekst ?? '')).toEqual(['zoë', 'café au lait']);
+  });
+
+  it('pickle in een endpoint vindt een klasse uit main.py, ook via sqlitedict', async () => {
+    // De globals van de app zijn een module __main__ die open blijft zolang
+    // de app draait; met de echte __main__ terug gaf dit een PicklingError.
+    await voerUit({
+      'main.py': `import pickle
+from fastapi import FastAPI
+from sqlitedict import SqliteDict
+
+app = FastAPI()
+
+
+class Boek:
+    def __init__(self, titel):
+        self.titel = titel
+
+
+@app.get("/")
+def home():
+    kopie = pickle.loads(pickle.dumps(Boek("Oorlogswinter")))
+    with SqliteDict("pickle-test.db", autocommit=True) as db:
+        db["boek"] = Boek("Het achterhuis")
+        return [kopie.titel, db["boek"].titel]
+`,
+    });
+    const antwoord = await runner.stuur({ methode: 'GET', pad: '/' });
+    expect(antwoord?.fout).toBeUndefined();
+    expect(JSON.parse(antwoord?.tekst ?? '')).toEqual(['Oorlogswinter', 'Het achterhuis']);
+  });
+
+  it('opnieuw uitvoeren stopt eerst de oude app: shutdown, en de taken die hij startte', async () => {
+    const APP = `import asyncio
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+
+print("module-code")
+
+
+async def tik(nummer):
+    while True:
+        print("tik van run", nummer)
+        await asyncio.sleep(0.01)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    print("startup")
+    asyncio.create_task(tik(NUMMER))
+    yield
+    print("shutdown")
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+@app.get("/")
+async def home():
+    await asyncio.sleep(0.05)
+    return 1
+`;
+    await voerUit({ 'main.py': APP.replace('NUMMER', '1') });
+    await voerUit({ 'main.py': APP.replace('NUMMER', '2') });
+    // De volgorde van een server die opnieuw start.
+    const regels = uitvoer.flatMap((ev) => ('text' in ev ? [ev.text.trim()] : []));
+    expect(regels.slice(0, 3)).toEqual(['shutdown', 'module-code', 'startup']);
+    uitvoer.length = 0;
+    await runner.stuur({ methode: 'GET', pad: '/' });
+    expect(tekst()).toContain('tik van run 2');
+    expect(tekst()).not.toContain('tik van run 1');
+  });
+
+  it('een startup die omvalt in een ander bestand, noemt dat bestand en de regel', async () => {
+    const stand = await voerUit({
+      'main.py':
+        'from fastapi import FastAPI\nfrom db import open_db\napp = FastAPI()\n\n@app.on_event("startup")\ndef begin():\n    open_db()\n',
+      'db.py': 'def open_db():\n    x = 1\n    raise ValueError("geen database")\n',
+    });
+    expect(stand.api).toBeNull();
+    expect(tekst()).toContain(
+      '[stderr] Fout op regel 3 van db.py (in open_db)\nValueError: geen database\n',
+    );
+  });
+
+  it('een shutdown die omvalt, staat in de uitvoer', async () => {
+    await voerUit({
+      'main.py':
+        'from fastapi import FastAPI\napp = FastAPI()\n\n@app.on_event("shutdown")\ndef eind():\n    raise ValueError("kan niet sluiten")\n',
+    });
+    await voerUit({ 'main.py': 'from fastapi import FastAPI\napp = FastAPI()\n' });
+    expect(tekst()).toMatch(/\[stderr\] Bij het stoppen: .*ValueError: kan niet sluiten/s);
+  });
+
+  it('een tweede runner telt de versie door, zodat het paneel de nieuwe run ziet', async () => {
+    const eerste = await voerUit({ 'main.py': 'from fastapi import FastAPI\napp = FastAPI()\n' });
+    const ander = createFastApiRunner({
+      lees: async (naam) => new Uint8Array(readFileSync(join(WHEELS, naam))),
+    });
+    await ander.init(() => {});
+    let stand: Stand | undefined;
+    await ander.run({
+      files: { 'main.py': 'from fastapi import FastAPI\napp = FastAPI()\n' },
+      entry: 'main.py',
+      emit: () => {},
+      setData: (_key, value) => {
+        stand = value as Stand;
+      },
+      signal: new AbortController().signal,
+    });
+    ander.dispose();
+    expect(stand?.versie).toBeGreaterThan(eerste.versie);
+  });
 });

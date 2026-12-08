@@ -85,9 +85,9 @@ export default function ProjectEditorImpl({
   const [showTemplates, setShowTemplates] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
 
-  const sessionClearRef = useRef<() => void>(() => {});
+  const sessionResetRef = useRef<() => void>(() => {});
   const session = useRunSession(project?.runnerId ?? 'python');
-  sessionClearRef.current = session.clear;
+  sessionResetRef.current = session.reset;
 
   // Het hele project (bestanden, editor, uitvoer) op volledig scherm; zonder
   // navbar en browserbalken is er op een schoollaptop van 1366x768 merkbaar
@@ -110,7 +110,7 @@ export default function ProjectEditorImpl({
     setShowTemplates(false);
     setSaveState('idle');
     // Console-output hoort bij het vorige project.
-    sessionClearRef.current();
+    sessionResetRef.current();
   }, []);
 
   // Bij het openen: projectlijst laden en het meest recente project openen.

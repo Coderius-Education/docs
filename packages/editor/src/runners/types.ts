@@ -4,7 +4,7 @@ import type * as React from 'react';
 // preview-iframe, MicroPython via WebSerial. Nieuwe runtimes (zoals PHP-wasm)
 // implementeren hetzelfde contract en pluggen in zonder UI-wijzigingen.
 
-export type RunnerId = 'python' | 'web' | 'micropython' | (string & {});
+export type RunnerId = 'python' | 'web' | 'micropython' | 'play' | 'fastapi' | (string & {});
 
 export type OutputEvent =
   | { kind: 'stdout' | 'stderr' | 'system'; text: string }
@@ -50,6 +50,8 @@ export interface RunSessionApi {
   run(files: Record<string, string>, entry: string, options?: { setup?: string }): Promise<void>;
   stop(): Promise<void>;
   clear(): void;
+  // Leegt de console en de sessiedata: bij het openen van een ander project.
+  reset(): void;
 }
 
 export interface RunnerHostProps {

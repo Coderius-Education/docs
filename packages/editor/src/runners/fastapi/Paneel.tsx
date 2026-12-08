@@ -2,7 +2,15 @@ import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import clsx from 'clsx';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import type { OutputEvent } from '../types';
-import { BRON, bouwPagina, eigenPad, formulierVerzoek, hulpbronnen, leesBericht } from './pagina';
+import {
+  BRON,
+  bouwPagina,
+  cssVerwijzingen,
+  eigenPad,
+  formulierVerzoek,
+  hulpbronnen,
+  leesBericht,
+} from './pagina';
 import styles from './styles.module.css';
 import {
   type Antwoord,
@@ -12,6 +20,7 @@ import {
   adresVoor,
   antwoordSoort,
   endpointBij,
+  heeftQuery,
   kop,
   metBody,
   metQuery,
@@ -70,7 +79,14 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
   const [tab, setTab] = useState<'body' | 'headers'>('body');
   const [alsBron, setAlsBron] = useState(false);
 
-  const token = useRef(Math.random().toString(36).slice(2)).current;
+  // Elke pagina heeft een eigen token: een fetch van de vorige pagina (een
+  // setInterval die nog liep) krijgt dan geen antwoord meer, in plaats van
+  // dat zijn antwoord bij de nieuwe pagina aankomt.
+  const token = useRef('');
+  // Telt de pagina's: een nieuw iframe per antwoord, ook als de HTML gelijk
+  // bleef. Een pagina die haar gegevens met fetch haalt, liet na opnieuw
+  // uitvoeren anders de gegevens van de vorige server staan.
+  const [ronde, setRonde] = useState(0);
   const iframe = useRef<HTMLIFrameElement | null>(null);
   // De laatste stand voor wat buiten de render om loopt (berichten van de
   // pagina, een nieuwe run).
@@ -87,7 +103,7 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
     for (let stap = 0; ; stap++) {
       const antwoord = await nu.current.stuur(verzoek);
       if (!antwoord) return null;
-      const verder = stap < MAX_VOLGEN ? volgAdres(antwoord) : null;
+      const verder = stap < MAX_VOLGEN ? volgAdres(antwoord, verzoek.pad) : null;
       if (!verder) return { verzoek, antwoord };
       // 307 en 308 houden de methode en de body, de rest wordt een GET.
       const zelfde = antwoord.status === 307 || antwoord.status === 308;
@@ -97,17 +113,29 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
 
   /** Bouwt van een HTML-antwoord de pagina voor het iframe. */
   const bouw = useCallback(
-    async (g: Getoond): Promise<string | null> => {
+    async (g: Getoond): Promise<{ doc: string; token: string } | null> => {
       if (antwoordSoort(g.antwoord) !== 'html' || g.antwoord.tekst === undefined) return null;
       const html = g.antwoord.tekst;
       const bronnen: Record<string, Antwoord> = {};
-      for (const pad of hulpbronnen(html, g.verzoek.pad)) {
+      const haal = async (pad: string) => {
+        if (pad in bronnen) return;
         const gehaald = await metVolgen({ methode: 'GET', pad });
         if (gehaald) bronnen[pad] = gehaald.antwoord;
+      };
+      for (const pad of hulpbronnen(html, g.verzoek.pad)) {
+        await haal(pad);
+        // Wat een stylesheet van de app zelf ophaalt: een achtergrond, een lettertype.
+        const css = bronnen[pad];
+        const isCss = css?.tekst !== undefined && (kop(css, 'content-type') ?? '').includes('css');
+        if (isCss) for (const dieper of cssVerwijzingen(css.tekst ?? '', pad)) await haal(dieper);
       }
-      return bouwPagina(html, g.verzoek.pad, bronnen, token);
+      for (const stijl of html.match(/<style[^>]*>[\s\S]*?<\/style>/gi) ?? []) {
+        for (const dieper of cssVerwijzingen(stijl, g.verzoek.pad)) await haal(dieper);
+      }
+      const nieuw = Math.random().toString(36).slice(2);
+      return { doc: bouwPagina(html, g.verzoek.pad, bronnen, nieuw), token: nieuw };
     },
-    [metVolgen, token],
+    [metVolgen],
   );
 
   /**
@@ -115,7 +143,7 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
    * de pagina) of hem laten zien (de knop Verstuur).
    */
   const verstuur = useCallback(
-    async (verzoek: Verzoek, volg: boolean) => {
+    async (verzoek: Verzoek, volg: boolean, houdBalk = false) => {
       const mijn = ++beurt.current;
       setFout(null);
       setBezig(true);
@@ -130,12 +158,19 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
           setFout('Je app draait niet. Druk op Uitvoeren om hem te starten.');
           return;
         }
-        const doc = await bouw(g);
+        const gebouwd = await bouw(g);
         if (mijn !== beurt.current) return;
+        token.current = gebouwd?.token ?? '';
         setGetoond(g);
-        setPagina(doc);
-        setMethode(g.verzoek.methode);
-        setAdres(g.verzoek.pad);
+        setPagina(gebouwd?.doc ?? null);
+        setRonde((r) => r + 1);
+        // Na opnieuw uitvoeren blijft staan wat de leerling klaarzette (een
+        // POST met zijn body), ook als het antwoord dat herhaald werd een
+        // GET was.
+        if (!houdBalk) {
+          setMethode(g.verzoek.methode);
+          setAdres(g.verzoek.pad);
+        }
         setTab('body');
       } finally {
         if (mijn === beurt.current) setBezig(false);
@@ -190,7 +225,7 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
       if (begin.methode === 'GET') void verstuur({ methode: 'GET', pad: adresVoor(begin) }, false);
       return;
     }
-    if (vorige.verzoek.methode === 'GET') void verstuur(vorige.verzoek, false);
+    if (vorige.verzoek.methode === 'GET') void verstuur(vorige.verzoek, false, true);
     else {
       setGetoond(null);
       setPagina(null);
@@ -202,7 +237,7 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (!iframe.current || e.source !== iframe.current.contentWindow) return;
-      const bericht = leesBericht(e.data, token);
+      const bericht = leesBericht(e.data, token.current);
       if (!bericht) return;
       const hier = nu.current.getoond?.verzoek.pad ?? '/';
       if (bericht.type === 'console') {
@@ -227,6 +262,7 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
         return;
       }
       const bron = e.source as Window;
+      const mijnToken = token.current;
       void metVolgen({
         methode: bericht.methode,
         pad,
@@ -236,12 +272,13 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
         bron.postMessage(
           {
             source: BRON,
-            token,
+            token: mijnToken,
             type: 'antwoord',
             id: bericht.id,
             status: g?.antwoord.status ?? 503,
             headers: g?.antwoord.headers ?? [],
             tekst: g?.antwoord.tekst ?? '',
+            base64: g?.antwoord.base64,
           },
           '*',
         );
@@ -249,7 +286,7 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [metVolgen, token, verstuur]);
+  }, [metVolgen, verstuur]);
 
   if (!stand) {
     return (
@@ -272,7 +309,7 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
   const query = gekozen?.parameters.filter((p) => p.plek === 'query') ?? [];
   const inPad = gekozen?.parameters.filter((p) => p.plek === 'path') ?? [];
   const soort = getoond ? antwoordSoort(getoond.antwoord) : null;
-  const verder = getoond ? volgAdres(getoond.antwoord) : null;
+  const verder = getoond ? volgAdres(getoond.antwoord, getoond.verzoek.pad) : null;
   const uitleg = getoond ? statusUitleg(getoond.antwoord.status) : null;
 
   return (
@@ -333,7 +370,7 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
             <li key={p.naam}>
               <code>{p.naam}</code>: {p.soort}, {p.verplicht ? 'verplicht' : 'mag erbij'} na het
               vraagteken
-              {!new RegExp(`[?&]${p.naam}=`).test(adres) && (
+              {!heeftQuery(adres, p.naam) && (
                 <button
                   type="button"
                   className={styles.erbij}
@@ -441,6 +478,7 @@ export default function Paneel({ stand, stuur, meld }: PaneelProps): ReactNode {
                 // Geen allow-same-origin: de pagina blijft van de editor af.
                 sandbox="allow-scripts allow-modals allow-forms"
                 srcDoc={pagina}
+                key={ronde}
               />
             ) : soort === 'beeld' ? (
               <div className={styles.beeld}>
