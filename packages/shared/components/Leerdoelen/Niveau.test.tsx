@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { leesLeerdoelen } from '../../leerdoelen';
 import Niveau from './Niveau';
@@ -106,19 +106,41 @@ describe('Niveau', () => {
     render(<Niveau leerdoelen={l} niveau="1" kop="h2" />);
     const koppen = screen.getAllByRole('heading').map((h) => `${h.tagName} ${h.textContent}`);
     expect(koppen).toEqual([
-      'H2 Basis: dit project maakt iedereen',
-      'H3 Shopping',
-      'H2 Gevorderd: twee projecten erbij',
-      'H3 Nim',
-      'H3 Traffictelt voor twee',
+      'H2 Basis Dit project maakt iedereen',
+      'H3 ShoppingBasis',
+      'H2 Gevorderd Kies er twee projecten bij',
+      'H3 NimGevorderd',
+      'H3 TrafficGevorderdtelt voor twee',
       'H2 Python',
     ]);
     expect(
       screen.getByRole('link', { name: 'Aan de slag met Shopping' }).getAttribute('href'),
     ).toBe('/a/shop');
-    expect(screen.getByText(/Je kiest zelf uit Nim en Traffic\./)).toBeTruthy();
+    // Elk blok is een regio met een naam, en elke kaart draagt zelf het label
+    // van zijn blok: halverwege de pagina zie je nog in welk deel je zit.
+    const basis = screen.getByRole('region', { name: /Basis Dit project maakt iedereen/ });
+    const gevorderd = screen.getByRole('region', { name: /Gevorderd Kies er twee projecten bij/ });
+    const kaarten = (blok: HTMLElement) =>
+      Array.from(blok.querySelectorAll<HTMLElement>('[data-project]')).map((k) => [
+        k.dataset.project,
+        within(k).getByRole('heading').textContent,
+      ]);
+    expect(kaarten(basis)).toEqual([['shop', 'ShoppingBasis']]);
+    expect(kaarten(gevorderd)).toEqual([
+      ['nim', 'NimGevorderd'],
+      ['traffic', 'TrafficGevorderdtelt voor twee'],
+    ]);
+    // Wat voor twee telt, staat ook in de balk van Gevorderd, in een zin.
+    expect(within(gevorderd).getByText('Traffic telt voor twee.')).toBeTruthy();
+    expect(within(basis).queryByText(/telt voor twee/)).toBeNull();
     // Python houdt zijn tabel, met alleen de kolom die het heeft.
     expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Basis']);
     expect(screen.getAllByRole('table')).toHaveLength(1);
+  });
+
+  it('een niveau zonder projecten heeft geen blok en geen kaart', () => {
+    const { container } = render(<Niveau leerdoelen={leerdoelen} niveau="1" />);
+    expect(screen.queryByRole('region')).toBeNull();
+    expect(container.querySelector('[data-project]')).toBeNull();
   });
 });

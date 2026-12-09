@@ -492,17 +492,6 @@ describe('een niveau met projecten', () => {
     expect(p?.basis[1].start).toBeNull();
   });
 
-  it('zegt de regel in zinnen', () => {
-    expect(projectenOpNiveau(met(), '1')?.regels).toEqual([
-      'Basis: iedereen maakt Shopping en Tic-Tac-Toe.',
-      'Gevorderd: je maakt er twee projecten bij, uit Nim en Traffic. Traffic telt voor twee.',
-    ]);
-    const een = met({ gevorderd: { aantal: 1, onderwerpen: ['nim', 'traffic'] } });
-    expect(projectenOpNiveau(een, '1')?.regels[1]).toBe(
-      'Gevorderd: je maakt er één project bij, uit Nim en Traffic.',
-    );
-  });
-
   it('een ander niveau, of een cursus zonder projecten, heeft ze niet', () => {
     expect(projectenOpNiveau(met(), '2')).toBeNull();
     expect(projectenOpNiveau(leesLeerdoelen(basis), '1')).toBeNull();

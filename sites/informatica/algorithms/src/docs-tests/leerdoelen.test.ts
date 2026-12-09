@@ -191,10 +191,6 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
       ['Degrees', false],
       ['Traffic', true],
     ]);
-    expect(projecten?.regels).toEqual([
-      'Basis: iedereen maakt Shopping en Tic-Tac-Toe.',
-      'Gevorderd: je maakt er twee projecten bij, uit PageRank, Nim, Degrees en Traffic. Traffic telt voor twee.',
-    ]);
     // Niveau 1 heeft geen expert: Traffic telt voor twee in plaats daarvan.
     expect(opNiveau1.map((c) => c.niveau['1'])).not.toContain('expert');
   });

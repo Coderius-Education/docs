@@ -529,24 +529,11 @@ function projectenOpNiveau(leerdoelen, niveau) {
   const basis = p.basis.map(project).filter(Boolean);
   const keuze = (p.gevorderd?.onderwerpen ?? []).map(project).filter(Boolean);
   const projectIds = new Set([...p.basis, ...(p.gevorderd?.onderwerpen ?? [])]);
-  const namen = (lijst) => opsomming(lijst.map((o) => o.onderwerp.label));
-  const regels = [`Basis: iedereen maakt ${namen(basis)}.`];
-  if (p.gevorderd) {
-    const dubbel = keuze.filter((o) => o.dubbel);
-    regels.push(
-      `Gevorderd: je maakt er ${aantalProjecten(p.gevorderd.aantal)} bij, uit ${namen(keuze)}.${
-        dubbel.length
-          ? ` ${namen(dubbel)} ${dubbel.length === 1 ? 'telt' : 'tellen'} voor twee.`
-          : ''
-      }`,
-    );
-  }
   return {
     inleiding: p.inleiding ?? null,
     basis,
     gevorderd: p.gevorderd ? { aantal: p.gevorderd.aantal, projecten: keuze } : null,
     overig: opNiveau.filter((o) => !projectIds.has(o.onderwerp.id)),
-    regels,
   };
 }
 

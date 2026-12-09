@@ -132,10 +132,12 @@ een aantal bij:
   `dubbel` telt voor twee.
 - `start`: per project de les waar je ermee begint (een doc-id, zoals `les`).
   De plugin zoekt titel en adres op; een les die niet bestaat stopt de build.
-- De pagina van het niveau (`projectenOpNiveau`) zegt de regel in twee zinnen
-  en toont eerst de projecten die iedereen maakt, dan de projecten waaruit je
-  kiest, elk met zijn concepten als lijst. Een onderwerp dat geen project is
-  (Python), houdt zijn tabel, met alleen de kolommen die het heeft.
+- De pagina van het niveau (`projectenOpNiveau`) toont twee blokken: Basis
+  met de projecten die iedereen maakt, en Gevorderd met de projecten waaruit
+  je kiest. De balk van een blok zegt de regel (het label, "Kies er twee
+  projecten bij", en wat voor twee telt); elk project is een kaart met zijn
+  concepten als lijst en draagt zelf ook het label. Een onderwerp dat geen
+  project is (Python), houdt zijn tabel, met alleen de kolommen die het heeft.
 - De nakijker kent `projecten` niet: `moeilijkheidVoorstel` telt per onderwerp
   en weet niet hoeveel projecten gevorderd vraagt. Algoritmiek heeft geen
   nakijker. Krijgt een cursus met projecten er een, bouw die regel er dan bij.

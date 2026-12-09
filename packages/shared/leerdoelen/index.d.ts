@@ -178,8 +178,6 @@ export function projectenOpNiveau(
   basis: ProjectOpNiveau[];
   gevorderd: { aantal: number; projecten: ProjectOpNiveau[] } | null;
   overig: { onderwerp: Benoemd; concepten: LeerdoelConcept[] }[];
-  /** "Basis: iedereen maakt …", "Gevorderd: je maakt er … bij, uit …". */
-  regels: string[];
 } | null;
 /** "één project", "twee projecten". */
 export function aantalProjecten(n: number): string;

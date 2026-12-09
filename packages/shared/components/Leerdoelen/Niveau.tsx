@@ -1,5 +1,5 @@
 import Link from '@docusaurus/Link';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import {
   CONCEPT_MOEILIJKHEDEN,
   type LeerdoelConcept,
@@ -23,8 +23,11 @@ import styles from './styles.module.css';
  * gevorderd en expert (zie kolommenVoorOnderwerp).
  *
  * Op een niveau met projecten (Algoritmiek, niveau 1) is de indeling die van
- * de projecten: eerst de projecten die iedereen maakt, dan de projecten
- * waaruit je voor gevorderd kiest, elk met zijn concepten als lijst. De
+ * de projecten: een blok Basis met de projecten die iedereen maakt, en een
+ * blok Gevorderd met de projecten waaruit je kiest. Elk project is een kaart
+ * met zijn concepten als lijst, en draagt zelf ook het label van zijn blok:
+ * zes projecten onder elkaar die er hetzelfde uitzagen, met alleen een kop
+ * ertussen, lieten halverwege de pagina niet zien in welk deel je zat. De
  * moeilijkheid volgt daar het project, dus een tabel met een kolom per
  * moeilijkheid zou per project één lege kolom hebben. Een onderwerp dat geen
  * project is (Python), houdt zijn tabel, met alleen de kolommen die het heeft.
@@ -39,6 +42,7 @@ export default function Niveau({
   kop?: 'h2' | 'h3';
 }): ReactNode {
   const Kop = kop;
+  const id = useId();
   // Wat anders is dan het niveau ervoor (zonder tentamen) krijgt een
   // labeltje, zodat je op deze pagina ziet wat er verandert. Een concept dat
   // op een niveau nog eerder al stond, is "weer erbij", niet nieuw.
@@ -76,10 +80,14 @@ export default function Niveau({
   );
   const projecten = projectenOpNiveau(leerdoelen, niveau);
   const Subkop = kop === 'h2' ? 'h3' : 'h4';
-  const project = ({ onderwerp, concepten, start, dubbel }: ProjectOpNiveau) => (
-    <section key={onderwerp.id} className={styles.project}>
-      <Subkop>
-        {onderwerp.label}
+  const project = (
+    { onderwerp, concepten, start, dubbel }: ProjectOpNiveau,
+    m: 'basis' | 'gevorderd',
+  ) => (
+    <section key={onderwerp.id} className={styles.project} data-project={onderwerp.id}>
+      <Subkop className={styles.projectKop}>
+        <span className={styles.projectNaam}>{onderwerp.label}</span>
+        <Moeilijkheid id={m} />
         {dubbel && <span className={styles.was}>telt voor twee</span>}
       </Subkop>
       {start?.pad && (
@@ -94,27 +102,51 @@ export default function Niveau({
       <ul className={styles.concepten}>{concepten.map(rij)}</ul>
     </section>
   );
+  // Een blok per moeilijkheid: de balk zegt met het label en de regel wat dit
+  // deel is, de kaarten eronder zijn de projecten.
+  const groep = (
+    m: 'basis' | 'gevorderd',
+    titel: string,
+    lijst: ProjectOpNiveau[],
+    extra?: ReactNode,
+  ) => (
+    <section
+      className={[styles.groep, m === 'gevorderd' && styles.groepGevorderd]
+        .filter(Boolean)
+        .join(' ')}
+      aria-labelledby={`${id}-${m}`}
+    >
+      <div className={styles.groepKop}>
+        <Kop id={`${id}-${m}`}>
+          <Moeilijkheid id={m} /> {titel}
+        </Kop>
+        {extra}
+      </div>
+      <div className={styles.projecten}>{lijst.map((p) => project(p, m))}</div>
+    </section>
+  );
+  const voorTwee = projecten?.gevorderd?.projecten.filter((p) => p.dubbel) ?? [];
   const onderwerpen = projecten?.overig ?? onderwerpenOpNiveau(leerdoelen, niveau);
   return (
     <>
-      {projecten && (
-        <section>
-          <Kop>
-            Basis: {projecten.basis.length === 1 ? 'dit project' : 'deze projecten'} maakt iedereen
-          </Kop>
-          {projecten.basis.map(project)}
-        </section>
-      )}
-      {projecten?.gevorderd && (
-        <section>
-          <Kop>Gevorderd: {aantalProjecten(projecten.gevorderd.aantal)} erbij</Kop>
-          <p>
-            Je kiest zelf uit{' '}
-            {opsomming(projecten.gevorderd.projecten.map((p) => p.onderwerp.label))}.
-          </p>
-          {projecten.gevorderd.projecten.map(project)}
-        </section>
-      )}
+      {projecten &&
+        groep(
+          'basis',
+          `${projecten.basis.length === 1 ? 'Dit project' : 'Deze projecten'} maakt iedereen`,
+          projecten.basis,
+        )}
+      {projecten?.gevorderd &&
+        groep(
+          'gevorderd',
+          `Kies er ${aantalProjecten(projecten.gevorderd.aantal)} bij`,
+          projecten.gevorderd.projecten,
+          voorTwee.length > 0 && (
+            <p>
+              {opsomming(voorTwee.map((p) => p.onderwerp.label))}{' '}
+              {voorTwee.length === 1 ? 'telt' : 'tellen'} voor twee.
+            </p>
+          ),
+        )}
       {onderwerpen.map(({ onderwerp, concepten: rijen }) => {
         // Naast de projecten heeft een onderwerp alleen zijn eigen kolommen:
         // gevorderd zit daar in de projecten, niet in een lege kolom.
