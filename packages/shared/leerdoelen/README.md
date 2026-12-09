@@ -143,9 +143,17 @@ een aantal bij:
   je kiest. De balk van een blok zegt de regel (het label, "Kies er twee
   projecten bij", en wat voor twee telt); elk project is een kaart met zijn
   concepten als lijst en draagt zelf ook het label. Een onderwerp dat geen
-  project is (Python: wat elk project gebruikt), staat bovenaan als eigen
-  blok in dezelfde vorm, "Python gebruik je in elk project", met zijn
-  concepten in kolommen. Op zo'n niveau staat dus geen tabel.
+  project is (Python), staat bovenaan als eigen blok in dezelfde vorm,
+  "Python in de projecten", met zijn concepten in kolommen. Op zo'n niveau
+  staat dus geen tabel.
+- Zo'n rij buiten de projecten zegt met `gebruiktIn` in welke projecten je
+  het concept gebruikt: `"gebruiktIn": ["shopping", "nim"]`. Het veld is
+  verplicht voor elke rij op dat niveau die bij geen project hoort, en noemt
+  alleen projecten; anders stopt de build. De pagina zet het bij het concept
+  ("In elk project", of "In Shopping en Nim") en toont in elke kaart de rijen
+  van dat project ("Python in dit project"). Bij Algoritmiek staat een
+  concept bij een project als de lessen ernaartoe het in vijf regels code of
+  meer gebruiken; de test van de cursus telt dat na.
 - De nakijker kent `projecten` niet: `moeilijkheidVoorstel` telt per onderwerp
   en weet niet hoeveel projecten gevorderd vraagt. Algoritmiek heeft geen
   nakijker. Krijgt een cursus met projecten er een, bouw die regel er dan bij.

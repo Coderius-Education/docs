@@ -30,6 +30,11 @@ export interface LeerdoelConcept {
   manieren?: string[];
   /** Na de plugin: per manier de les waar je hem oefent. */
   oefenen?: Record<string, Les>;
+  /**
+   * Op een niveau met projecten, bij een concept dat zelf bij geen project
+   * hoort (Python): de projecten (onderwerp-id's) waarin je het gebruikt.
+   */
+  gebruiktIn?: string[];
 }
 
 export interface Les {
@@ -88,6 +93,8 @@ export interface ProjectOpNiveau {
   start: Les | null;
   /** Telt voor twee projecten. */
   dubbel: boolean;
+  /** Wat je in dit project gebruikt zonder dat het van het project is (Python). */
+  gedeeld: LeerdoelConcept[];
 }
 
 export interface Leerdoelen {

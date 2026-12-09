@@ -307,6 +307,50 @@ fieldset.knoppen {
   }
 }
 
+/* In het blok van Python: in welke projecten je een concept gebruikt. Een
+   eigen regel, iets donkerder dan de les eronder: het is waar de leerling
+   naar zoekt. */
+.inProject {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ifm-color-emphasis-800);
+}
+
+/* In een kaart: de Python van dit project, als rij labels onder de
+   concepten van het project. Een label mag afbreken (één concept is een
+   hele zin). */
+.gebruikt {
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--ifm-color-emphasis-300);
+}
+
+.gebruiktKop {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.gebruikt ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gebruikt li {
+  padding: 0.05rem 0.45rem;
+  border-radius: 4px;
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-color-emphasis-800);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
 /* De kaarten: op een breed scherm twee naast elkaar, eronder een kolom. */
 .projecten {
   display: grid;

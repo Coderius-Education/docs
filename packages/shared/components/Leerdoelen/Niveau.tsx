@@ -30,9 +30,11 @@ import styles from './styles.module.css';
  * ertussen, lieten halverwege de pagina niet zien in welk deel je zat. De
  * moeilijkheid volgt daar het project, dus een tabel met een kolom per
  * moeilijkheid zou per project één lege kolom hebben. Een onderwerp dat geen
- * project is (Python: wat elk project gebruikt), staat bovenaan als eigen
- * blok in dezelfde vorm. Als losse tabel onder de projecten stond achteraan
- * wat je overal nodig hebt.
+ * project is (Python), staat bovenaan als eigen blok in dezelfde vorm, met
+ * bij elk concept de projecten waarin je het gebruikt (`gebruiktIn`); en elke
+ * kaart noemt de Python van dat project. Eén blok "Python gebruik je in elk
+ * project" klopte niet (de while-loop zit in geen van de twee verplichte
+ * projecten) en zei een leerling niet wat bij zijn project hoorde.
  */
 export default function Niveau({
   leerdoelen,
@@ -82,8 +84,10 @@ export default function Niveau({
   );
   const projecten = projectenOpNiveau(leerdoelen, niveau);
   const Subkop = kop === 'h2' ? 'h3' : 'h4';
+  const labelVan = (onderwerpId: string) =>
+    leerdoelen.onderwerpen.find((o) => o.id === onderwerpId)?.label ?? onderwerpId;
   const project = (
-    { onderwerp, concepten, start, dubbel }: ProjectOpNiveau,
+    { onderwerp, concepten, start, dubbel, gedeeld: gebruikt }: ProjectOpNiveau,
     m: 'basis' | 'gevorderd',
   ) => (
     <section key={onderwerp.id} className={styles.project} data-project={onderwerp.id}>
@@ -102,6 +106,20 @@ export default function Niveau({
         </p>
       )}
       <ul className={styles.concepten}>{concepten.map(rij)}</ul>
+      {/* Wat je hier gebruikt zonder dat het van dit project is, per
+          onderwerp: "Python in dit project". */}
+      {[...new Set(gebruikt.map((c) => c.onderwerp))].map((o) => (
+        <div key={o} className={styles.gebruikt} data-gebruikt={o}>
+          <span className={styles.gebruiktKop}>{labelVan(o)} in dit project</span>
+          <ul>
+            {gebruikt
+              .filter((c) => c.onderwerp === o)
+              .map((c) => (
+                <li key={c.id}>{c.concept}</li>
+              ))}
+          </ul>
+        </div>
+      ))}
     </section>
   );
   // Een blok per moeilijkheid: de balk zegt met het label en de regel wat dit
@@ -130,11 +148,31 @@ export default function Niveau({
   const voorTwee = projecten?.gevorderd?.projecten.filter((p) => p.dubbel) ?? [];
   // Naast de projecten: wat elk project gebruikt, als blok in dezelfde vorm.
   // Bij één moeilijkheid staat het label in de balk, anders boven elke lijst.
+  const alleProjecten = projecten
+    ? [...projecten.basis, ...(projecten.gevorderd?.projecten ?? [])]
+    : [];
+  // "In elk project", of de projecten bij naam, in de volgorde van de pagina.
+  const waar = (c: LeerdoelConcept) => {
+    const inProject = alleProjecten.filter((p) => c.gebruiktIn?.includes(p.onderwerp.id));
+    if (inProject.length === 0) return null;
+    return inProject.length === alleProjecten.length
+      ? 'In elk project'
+      : `In ${opsomming(inProject.map((p) => p.onderwerp.label))}`;
+  };
+  const gedeeldeRij = (c: LeerdoelConcept) => (
+    <li key={c.id}>
+      {c.concept}
+      {notitie(c) && <span className={styles.was}>{notitie(c)}</span>}
+      {waar(c) && <span className={styles.inProject}>{waar(c)}</span>}
+      {c.toelichting && <span className={styles.toelichting}>{c.toelichting}</span>}
+      <Lessen concept={c} />
+    </li>
+  );
   const gedeeld = ({ onderwerp, concepten: rijen }: (typeof onderwerpen)[number]) => {
     const soorten = CONCEPT_MOEILIJKHEDEN.filter((m) => rijen.some((c) => c.niveau[niveau] === m));
     const lijst = (m: string) => (
       <ul className={`${styles.concepten} ${styles.gedeeld}`}>
-        {rijen.filter((c) => c.niveau[niveau] === m).map(rij)}
+        {rijen.filter((c) => c.niveau[niveau] === m).map(gedeeldeRij)}
       </ul>
     );
     return (
@@ -151,7 +189,7 @@ export default function Niveau({
                 <Moeilijkheid id={soorten[0]} />{' '}
               </>
             )}
-            {onderwerp.label} gebruik je in elk project
+            {onderwerp.label} in de projecten
             {nieuwOnderwerp.has(onderwerp.id) && (
               <span className={styles.was}>
                 nieuw op {leerdoelen.niveaus.find((n) => n.id === niveau)?.label}

@@ -30,7 +30,13 @@ const basis = {
   ],
 };
 const met = (projecten: object) =>
-  leesLeerdoelen({ ...basis, projecten: { niveau: '1', basis: ['shop'], ...projecten } });
+  leesLeerdoelen({
+    ...basis,
+    concepten: basis.concepten.map((c) =>
+      c.onderwerp === 'py' ? { ...c, gebruiktIn: ['shop'] } : c,
+    ),
+    projecten: { niveau: '1', basis: ['shop'], ...projecten },
+  });
 
 describe('ProjectenUitleg', () => {
   it('zegt waar je op beoordeeld wordt, en dat de lessen hulp zijn die niet meetelt', () => {

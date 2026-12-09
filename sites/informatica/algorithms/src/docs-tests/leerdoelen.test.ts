@@ -302,7 +302,7 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
     expect(rij('while-loop')?.niveau['1']).toBe('basis');
   });
 
-  it('Python op niveau 1 is de basis die elk project gebruikt', () => {
+  it('Python op niveau 1 is de basis die de projecten gebruiken', () => {
     // De Python van één project (een CSV, een klasse, een tuple als sleutel)
     // staat bij dat project.
     const python = opNiveau1.filter((c) => c.onderwerp === 'python');
@@ -319,6 +319,81 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
       'dictionaries',
       'fout-in-code',
     ]);
+  });
+
+  it('bij elk Python-concept staat in welke projecten je het gebruikt, en de lessen ernaartoe gebruiken het', () => {
+    // Eerst stond er één blok "Python gebruik je in elk project". Dat klopte
+    // niet: de while-loop zit in geen van de twee verplichte projecten, en
+    // dictionaries niet in Tic-Tac-Toe. Elke rij noemt nu zijn projecten.
+    const ELK = ['shopping', 'tic-tac-toe', 'project-pagerank', 'nim', 'degrees', 'traffic'];
+    const python = opNiveau1.filter((c) => c.onderwerp === 'python');
+    expect(Object.fromEntries(python.map((c) => [c.id, c.gebruiktIn]))).toEqual({
+      variabelen: ELK,
+      'if-elif-else': ELK,
+      'and-or': ['shopping', 'tic-tac-toe', 'degrees'],
+      'for-loop': ELK,
+      'while-loop': ['project-pagerank', 'nim', 'degrees'],
+      functies: ELK,
+      parameters: ELK,
+      lijsten: ELK,
+      dictionaries: ['shopping', 'project-pagerank', 'nim', 'degrees'],
+      'fout-in-code': ELK,
+    });
+    // De regel erachter: een concept staat bij een project als de lessen
+    // ernaartoe het in vijf regels code of meer gebruiken, en anders niet.
+    // De lessen per project zijn die van de routepagina: fase A en B voor
+    // Shopping, het hoofdstuk minimax voor Tic-Tac-Toe, en per keuzeproject
+    // zijn fase. Variabelen en een fout vinden zijn niet te tellen: die
+    // horen bij elk project.
+    const LESSEN: Record<string, string[]> = {
+      shopping: ['ml-regels', 'ml-afstand'],
+      'tic-tac-toe': ['minimax'],
+      'project-pagerank': ['ml-kans', 'pagerank'],
+      nim: ['ml-spellen'],
+      degrees: ['ml-zoeken'],
+      traffic: ['ml-neuronen'],
+    };
+    const HERKEN: Record<string, RegExp> = {
+      'if-elif-else': /^\s*(if|elif|else)\b/,
+      'and-or': /\b(and|or)\b/,
+      'for-loop': /^\s*for \w/,
+      'while-loop': /^\s*while\b/,
+      functies: /^\s*(def |return\b)/,
+      parameters: /^\s*def \w+\(\w/,
+      lijsten: /\[[^\]]*\]|\.append\(/,
+      dictionaries: /= \{|\{\s*["'\w(].*:|\.items\(\)|\.get\(|\.keys\(\)|\.values\(\)/,
+    };
+    // De code van een les: de python-blokken (de fence met wat erachter
+    // staat) en de code van een oefenveld. Commentaar telt niet mee.
+    const regelsCode = (mappen: string[]) =>
+      mappen
+        .flatMap((map) =>
+          readdirSync(join(DOCS, map), { recursive: true, encoding: 'utf8' })
+            .filter((f) => /\.mdx?$/.test(f))
+            .map((f) => readFileSync(join(DOCS, map, f), 'utf8')),
+        )
+        .flatMap((tekst) => [
+          ...[...tekst.matchAll(/```python[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]),
+          ...[...tekst.matchAll(/(?:initialCode|code)=\{`([\s\S]*?)`\}/g)].map((m) => m[1]),
+        ])
+        .flatMap((blok) => blok.split('\n'))
+        .filter((regel) => !regel.trim().startsWith('#'))
+        .map((regel) => regel.split('#')[0])
+        .filter((regel) => regel.trim() !== '');
+    const anders: string[] = [];
+    for (const [project, mappen] of Object.entries(LESSEN)) {
+      const code = regelsCode(mappen);
+      for (const [id, patroon] of Object.entries(HERKEN)) {
+        const aantal = code.filter((regel) => patroon.test(regel)).length;
+        const genoemd = rij(id)?.gebruiktIn?.includes(project) ?? false;
+        if (genoemd !== aantal >= 5) {
+          anders.push(
+            `${id} bij ${project}: ${aantal} regels in de lessen, en ${genoemd ? 'wel' : 'niet'} in gebruiktIn`,
+          );
+        }
+      }
+    }
+    expect(anders).toEqual([]);
   });
 
   it('koppelt elke les van niveau 1 en elk begin van een project aan een les die bestaat', () => {

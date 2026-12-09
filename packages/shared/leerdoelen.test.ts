@@ -445,12 +445,13 @@ describe('een niveau met projecten', () => {
   // Twee maakt iedereen (basis), en voor gevorderd kies je er een aantal bij.
   // Eerst stonden de oefenprojecten van de route als leerdoel naast één rij
   // "drie projecten van CS50 AI", en was niet te zien waar het om ging.
-  const rij = (id: string, onderwerp: string, m: unknown) => ({
+  const rij = (id: string, onderwerp: string, m: unknown, gebruiktIn?: unknown) => ({
     id,
     onderwerp,
     concept: id,
     1: m,
     les: `${onderwerp}/${id}`,
+    ...(gebruiktIn === undefined ? {} : { gebruiktIn }),
   });
   const basis = {
     niveaus: ['1'],
@@ -462,13 +463,14 @@ describe('een niveau met projecten', () => {
       { id: 'traffic', label: 'Traffic' },
     ],
     concepten: [
-      rij('lijst', 'py', 'basis'),
+      rij('lijst', 'py', 'basis', ['shop', 'nim']),
       rij('csv', 'shop', 'basis'),
       rij('minimax', 'ttt', 'basis'),
       rij('beloning', 'nim', 'gevorderd'),
       rij('lagen', 'traffic', 'gevorderd'),
     ],
   };
+  const projectRijen = basis.concepten.slice(1);
   const projecten = {
     niveau: '1',
     inleiding: 'Je maakt projecten.',
@@ -503,7 +505,51 @@ describe('een niveau met projecten', () => {
 
   it('een ander niveau, of een cursus zonder projecten, heeft ze niet', () => {
     expect(projectenOpNiveau(met(), '2')).toBeNull();
-    expect(projectenOpNiveau(leesLeerdoelen(basis), '1')).toBeNull();
+    const zonder = { ...basis, concepten: [rij('lijst', 'py', 'basis'), ...projectRijen] };
+    expect(projectenOpNiveau(leesLeerdoelen(zonder), '1')).toBeNull();
+  });
+
+  it('een concept buiten de projecten zegt in welke projecten je het gebruikt', () => {
+    // Python stond als één blok "gebruik je in elk project" bij de projecten,
+    // terwijl de while-loop in geen van de twee verplichte projecten zit en
+    // dictionaries niet in Tic-Tac-Toe. Elke rij noemt nu zijn projecten, en
+    // elk project krijgt de rijen die het gebruikt.
+    const p = projectenOpNiveau(met(), '1');
+    const gedeeld = (naam: string) =>
+      [...(p?.basis ?? []), ...(p?.gevorderd?.projecten ?? [])]
+        .find((x) => x.onderwerp.label === naam)
+        ?.gedeeld.map((c) => c.id);
+    expect(gedeeld('Shopping')).toEqual(['lijst']);
+    expect(gedeeld('Nim')).toEqual(['lijst']);
+    expect(gedeeld('Tic-Tac-Toe')).toEqual([]);
+    expect(gedeeld('Traffic')).toEqual([]);
+
+    const py = (gebruiktIn?: unknown) => ({
+      concepten: [rij('lijst', 'py', 'basis', gebruiktIn), ...projectRijen],
+    });
+    expect(() => met({}, py())).toThrow("concept 'lijst': gebruiktIn ontbreekt");
+    expect(() => met({}, py(['shop', 'weg']))).toThrow("gebruiktIn noemt 'weg'");
+    expect(() => met({}, py(['py']))).toThrow("gebruiktIn noemt 'py', en dat is geen project");
+    expect(() => met({}, py([]))).toThrow('gebruiktIn is een lijst projecten');
+    expect(() => met({}, py('shop'))).toThrow('gebruiktIn is een lijst projecten');
+    expect(() => met({}, py(['shop', 'shop']))).toThrow('staat een project twee keer');
+    // Een concept van een project hoort bij dat project, niet bij een lijst.
+    expect(() =>
+      met(
+        {},
+        {
+          concepten: [
+            basis.concepten[0],
+            rij('csv', 'shop', 'basis', ['ttt']),
+            ...projectRijen.slice(1),
+          ],
+        },
+      ),
+    ).toThrow("concept 'csv': gebruiktIn hoort niet bij een concept van een project");
+    // Zonder projecten zegt het veld niets.
+    expect(() => leesLeerdoelen(basis)).toThrow(
+      "concept 'lijst': gebruiktIn kan alleen met projecten",
+    );
   });
 
   it('de moeilijkheid van een rij volgt het project', () => {

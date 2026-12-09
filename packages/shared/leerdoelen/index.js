@@ -18,7 +18,7 @@ const NIVEAUS = require('./niveaus.json');
 const CONCEPT_MOEILIJKHEDEN = ['basis', 'gevorderd', 'expert'];
 
 /** Velden van een rij die geen niveau zijn. */
-const VELDEN = ['id', 'onderwerp', 'concept', 'bloom', 'groep', 'toelichting', 'les'];
+const VELDEN = ['id', 'onderwerp', 'concept', 'bloom', 'groep', 'toelichting', 'les', 'gebruiktIn'];
 
 const BLOOM_IDS = BLOOM.denkvaardigheden.map((d) => d.id);
 
@@ -175,6 +175,17 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
     }
     if (lessen) uit.lessen = lessen.map((id) => ({ id }));
     if (manieren) uit.manieren = manieren;
+    // Op een niveau met projecten: in welke projecten je een concept gebruikt
+    // dat zelf bij geen project hoort (Python). leesProjecten legt de lijst
+    // naast de projecten.
+    if (rij.gebruiktIn !== undefined) {
+      const g = rij.gebruiktIn;
+      if (!Array.isArray(g) || g.length === 0 || !g.every((x) => typeof x === 'string')) {
+        fouten.push(`${waar}: gebruiktIn is een lijst projecten (onderwerp-id's)`);
+      } else if (new Set(g).size !== g.length) {
+        fouten.push(`${waar}: in gebruiktIn staat een project twee keer`);
+      } else uit.gebruiktIn = g;
+    }
     if (manieren?.length && !lessen?.some((l) => !l.startsWith('site:'))) {
       fouten.push(
         `${waar}: met manieren hoort een les uit de eigen cursus, in de map waar de lessen per manier staan`,
@@ -234,6 +245,11 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
     }
   }
   const projecten = data.projecten === undefined ? undefined : leesProjecten(data.projecten);
+  if (data.projecten === undefined) {
+    for (const r of rijen) {
+      if (r?.gebruiktIn) fouten.push(`concept '${r.id}': gebruiktIn kan alleen met projecten`);
+    }
+  }
   if (fouten.length) throw new Error(`${bron}:\n- ${fouten.join('\n- ')}`);
 
   return {
@@ -321,6 +337,31 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
     const basis = isIds(p.basis) ? p.basis : [];
     const keuze = g && isIds(g.onderwerpen) ? g.onderwerpen : [];
     const alle = [...basis, ...keuze];
+    // Een concept dat bij geen project hoort (Python), zegt in welke
+    // projecten je het gebruikt. Zonder die lijst stond er op de pagina één
+    // blok "Python" voor alle projecten, en wist een leerling niet wat bij
+    // zijn project hoorde.
+    for (const r of rijen) {
+      if (!r) continue;
+      const opNiveau = r.niveau[p.niveau] != null;
+      const isProject = alle.includes(r.onderwerp);
+      if (r.gebruiktIn) {
+        if (isProject) {
+          fouten.push(`concept '${r.id}': gebruiktIn hoort niet bij een concept van een project`);
+        } else if (!opNiveau) {
+          fouten.push(`concept '${r.id}': gebruiktIn zonder niveau ${p.niveau}`);
+        }
+        for (const id of r.gebruiktIn) {
+          if (!alle.includes(id)) {
+            fouten.push(`concept '${r.id}': gebruiktIn noemt '${id}', en dat is geen project`);
+          }
+        }
+      } else if (opNiveau && !isProject) {
+        fouten.push(
+          `concept '${r.id}': gebruiktIn ontbreekt (in welke projecten van niveau ${p.niveau} gebruik je dit?)`,
+        );
+      }
+    }
     for (const id of new Set(alle.filter((x, i) => alle.indexOf(x) !== i))) {
       fouten.push(`${waar}: project '${id}' staat er twee keer`);
     }
@@ -535,6 +576,11 @@ function projectenOpNiveau(leerdoelen, niveau) {
           ...gevonden,
           start: p.start?.[id] ?? null,
           dubbel: Boolean(p.gevorderd?.dubbel.includes(id)),
+          // Wat je in dit project gebruikt zonder dat het van het project
+          // is (Python), in de volgorde van het bestand.
+          gedeeld: leerdoelen.concepten.filter(
+            (c) => c.niveau[niveau] != null && c.gebruiktIn?.includes(id),
+          ),
         }
       : null;
   };

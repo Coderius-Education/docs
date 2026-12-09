@@ -89,7 +89,20 @@ describe('Niveau', () => {
         { id: 'traffic', label: 'Traffic' },
       ],
       concepten: [
-        { id: 'lijst', onderwerp: 'py', concept: 'een lijst', 1: 'basis' },
+        {
+          id: 'lijst',
+          onderwerp: 'py',
+          concept: 'een lijst',
+          1: 'basis',
+          gebruiktIn: ['shop', 'nim', 'traffic'],
+        },
+        {
+          id: 'while',
+          onderwerp: 'py',
+          concept: 'de while-loop',
+          1: 'basis',
+          gebruiktIn: ['nim', 'traffic'],
+        },
         { id: 'csv', onderwerp: 'shop', concept: 'een CSV inlezen', 1: 'basis' },
         { id: 'beloning', onderwerp: 'nim', concept: 'beloning en straf', 1: 'gevorderd' },
         { id: 'lagen', onderwerp: 'traffic', concept: 'een netwerk met lagen', 1: 'gevorderd' },
@@ -108,7 +121,7 @@ describe('Niveau', () => {
     render(<Niveau leerdoelen={l} niveau="1" kop="h2" />);
     const koppen = screen.getAllByRole('heading').map((h) => `${h.tagName} ${h.textContent}`);
     expect(koppen).toEqual([
-      'H2 Basis Python gebruik je in elk project',
+      'H2 Basis Python in de projecten',
       'H2 Basis Dit project maakt iedereen',
       'H3 ShoppingBasis',
       'H2 Gevorderd Kies er twee projecten bij',
@@ -136,15 +149,24 @@ describe('Niveau', () => {
     expect(within(gevorderd).getByText('Traffic telt voor twee.')).toBeTruthy();
     expect(within(basis).queryByText(/telt voor twee/)).toBeNull();
     // Python is een blok in dezelfde vorm, met zijn concepten als lijst: geen
-    // tabel meer op een niveau met projecten.
-    const python = screen.getByRole('region', { name: /Basis Python gebruik je in elk project/ });
+    // tabel meer op een niveau met projecten. Bij elk concept staat in welke
+    // projecten je het gebruikt: "gebruik je in elk project" klopte niet voor
+    // de while-loop, die in geen van de verplichte projecten zit.
+    const python = screen.getByRole('region', { name: /Basis Python in de projecten/ });
     expect(
       within(python)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['een lijst']);
+    ).toEqual(['een lijstIn elk project', 'de while-loopIn Nim en Traffic']);
     expect(python.querySelector('[data-project]')).toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
+    // En elke kaart noemt de Python van dat project.
+    const gebruikt = (blok: HTMLElement, project: string) => {
+      const vak = blok.querySelector<HTMLElement>(`[data-project="${project}"] [data-gebruikt]`);
+      return vak ? Array.from(vak.children).map((k) => k.textContent) : null;
+    };
+    expect(gebruikt(basis, 'shop')).toEqual(['Python in dit project', 'een lijst']);
+    expect(gebruikt(gevorderd, 'nim')).toEqual(['Python in dit project', 'een lijstde while-loop']);
   });
 
   it('zet bij een onderwerp met meer moeilijkheden het label boven elke lijst', () => {
@@ -155,16 +177,22 @@ describe('Niveau', () => {
         { id: 'shop', label: 'Shopping' },
       ],
       concepten: [
-        { id: 'lijst', onderwerp: 'py', concept: 'een lijst', 1: 'basis' },
-        { id: 'klasse', onderwerp: 'py', concept: 'een klasse', 1: 'gevorderd' },
+        { id: 'lijst', onderwerp: 'py', concept: 'een lijst', 1: 'basis', gebruiktIn: ['shop'] },
+        {
+          id: 'klasse',
+          onderwerp: 'py',
+          concept: 'een klasse',
+          1: 'gevorderd',
+          gebruiktIn: ['shop'],
+        },
         { id: 'csv', onderwerp: 'shop', concept: 'een CSV inlezen', 1: 'basis' },
       ],
       projecten: { niveau: '1', basis: ['shop'] },
     });
     render(<Niveau leerdoelen={l} niveau="1" kop="h2" />);
-    const python = screen.getByRole('region', { name: 'Python gebruik je in elk project' });
+    const python = screen.getByRole('region', { name: 'Python in de projecten' });
     expect(python.textContent).toBe(
-      'Python gebruik je in elk projectBasiseen lijstGevorderdeen klasse',
+      'Python in de projectenBasiseen lijstIn elk projectGevorderdeen klasseIn elk project',
     );
   });
 
