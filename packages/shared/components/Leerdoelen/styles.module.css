@@ -223,10 +223,12 @@ fieldset.knoppen {
 }
 
 /* Een niveau met projecten: een blok per moeilijkheid, met een balk bovenaan
-   (het label en de regel) en de projecten als kaarten eronder. Gevorderd
-   heeft de cursuskleur als rand en een streep links; het verschil staat ook
-   in tekst, in het label van de balk en van elke kaart. */
-.groep {
+   (het label en de regel) en de projecten als kaarten eronder. Het blok
+   waaruit je kiest heeft de cursuskleur als rand en een streep links; het
+   verschil staat ook in tekst, in het label van de balk en van elke kaart. */
+/* De klasse heet blok en niet groep: `.groep` is van de vergelijkpagina
+   (Verschillen), en kreeg daar zo een kader om elke groep. */
+.blok {
   margin-bottom: 1.5rem;
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 8px;
@@ -235,34 +237,39 @@ fieldset.knoppen {
 
 /* Een rand en geen schaduw: de balk bovenaan heeft een eigen achtergrond en
    tekende over een schaduw heen, en een rand komt ook op papier. */
-.groepGevorderd {
+.blokKeuze {
   border-color: var(--ifm-color-primary);
   border-left-width: 5px;
 }
 
-.groepKop {
+.blokKop {
+  /* Op papier blijft de balk bij zijn eerste kaarten: anders stond hij met
+     een leeg kader onderaan de pagina. Beide regels zijn nodig: zonder
+     `break-inside` hield Chromium `break-after` niet aan (gemeten in de PDF). */
+  break-after: avoid;
+  break-inside: avoid;
   padding: 0.6rem 1rem;
   border-bottom: 1px solid var(--ifm-color-emphasis-300);
   background: var(--ifm-color-emphasis-100);
 }
 
-.groepGevorderd .groepKop {
+.blokKeuze .blokKop {
   border-bottom-color: var(--ifm-color-primary);
 }
 
 /* De koppen en de zin in de balk: de maten van Infima eraf. Dezelfde
    opgehoogde selector als de homepage, anders wint Infima stil. */
-.groepKop:not(#\#):not(#\#) :is(h2, h3) {
+.blokKop:not(#\#):not(#\#) :is(h2, h3) {
   margin: 0;
   font-size: 1.25rem;
   line-height: 1.4;
 }
 
-.groepKop:not(#\#):not(#\#) p {
+.blokKop:not(#\#):not(#\#) p {
   margin: 0.15rem 0 0;
 }
 
-.groepKop .badge,
+.blokKop .badge,
 .projectKop .badge {
   font-weight: 600;
   vertical-align: 0.15em;
@@ -327,9 +334,6 @@ fieldset.knoppen {
 }
 
 .gebruiktKop {
-  display: block;
-  margin-bottom: 0.35rem;
-  font-size: 0.85rem;
   font-weight: 700;
 }
 
@@ -342,8 +346,15 @@ fieldset.knoppen {
   list-style: none;
 }
 
+.gebruikt p {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+}
+
+/* Een rand, zodat een label ook zonder achtergrond (afdrukken) een label is. */
 .gebruikt li {
   padding: 0.05rem 0.45rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 4px;
   background: var(--ifm-color-emphasis-200);
   color: var(--ifm-color-emphasis-800);
@@ -391,6 +402,7 @@ fieldset.knoppen {
 
 .projectKop .was {
   margin-left: 0;
+  border: 1px solid var(--ifm-color-emphasis-300);
   font-weight: normal;
 }
 
@@ -402,8 +414,23 @@ fieldset.knoppen {
   margin-bottom: 0.4rem;
 }
 
+/* Op papier staan de kaarten in kolommen, niet in een raster, en knipt het
+   blok niets af: met een raster bleef de balk van een blok alleen onderaan
+   de pagina staan, met een leeg kader, en begonnen de kaarten op de volgende
+   (in Chromium nagemeten in de PDF; `break-after: avoid` op de balk hield
+   het bij een raster niet tegen). */
 @media print {
+  .blok {
+    overflow: visible;
+  }
+
   .projecten {
-    grid-template-columns: 1fr 1fr;
+    display: block;
+    columns: 2;
+    column-gap: 0.75rem;
+  }
+
+  .project {
+    margin-bottom: 0.75rem;
   }
 }

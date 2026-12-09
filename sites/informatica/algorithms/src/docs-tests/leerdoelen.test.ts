@@ -173,7 +173,19 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
   const opNiveau1 = leerdoelen.concepten.filter((c) => c.niveau['1'] != null);
   const rij = (id: string) => leerdoelen.concepten.find((c) => c.id === id);
   const projecten = projectenOpNiveau(leerdoelen, '1');
-  const alleProjecten = [...(projecten?.basis ?? []), ...(projecten?.gevorderd?.projecten ?? [])];
+  const alleProjecten = [...(projecten?.basis ?? []), ...(projecten?.keuze?.projecten ?? [])];
+  // De lessen die naar een project leiden: Shopping hoort bij fase B,
+  // PageRank bij C (met zijn hoofdstuk), Nim bij D, Degrees bij E, Traffic
+  // bij F, en Tic-Tac-Toe bij het hoofdstuk minimax. Fase A hoort bij geen
+  // project.
+  const LESSEN_VAN_PROJECT: Record<string, string[]> = {
+    shopping: ['ml-afstand/'],
+    'tic-tac-toe': ['minimax/'],
+    'project-pagerank': ['ml-kans/', 'pagerank/'],
+    nim: ['ml-spellen/'],
+    degrees: ['ml-zoeken/'],
+    traffic: ['ml-neuronen/'],
+  };
   const tekst = (id: string) => {
     const pad = ['.mdx', '.md'].map((e) => join(DOCS, id + e)).find((p) => existsSync(p));
     return readFileSync(pad as string, 'utf8');
@@ -183,9 +195,12 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
     expect(projecten?.basis.map((p) => p.onderwerp.label)).toEqual(['Shopping', 'Tic-Tac-Toe']);
   });
 
-  it('voor gevorderd maak je er twee bij, en Traffic telt voor twee', () => {
-    expect(projecten?.gevorderd?.aantal).toBe(2);
-    expect(projecten?.gevorderd?.projecten.map((p) => [p.onderwerp.label, p.dubbel])).toEqual([
+  it('voor basis kies je er één bij, voor gevorderd nog één, en Traffic telt voor twee', () => {
+    // De opdrachtgever: basis is drie projecten (de twee vaste en één naar
+    // keuze), gevorderd nog één naar keuze. Eerst was basis alleen de twee
+    // vaste, en gevorderd twee erbij.
+    expect([projecten?.keuze?.basis, projecten?.keuze?.gevorderd]).toEqual([1, 1]);
+    expect(projecten?.keuze?.projecten.map((p) => [p.onderwerp.label, p.dubbel])).toEqual([
       ['PageRank', false],
       ['Nim', false],
       ['Degrees', false],
@@ -193,7 +208,13 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
     ]);
     // De lessen van de fases zijn hulp, geen leerdoel: het overzicht en de
     // pagina van het niveau zeggen dat met deze woorden.
-    expect(projecten?.hulp).toBe('de lessen van fase A tot en met F en het hoofdstuk minimax');
+    // De hoofdstukken minimax en PageRank staan in de tabel van de fases, en
+    // tien rijen wijzen naar de python-cursus: "fase A tot en met F en het
+    // hoofdstuk minimax" noemde het ene dubbel en het andere niet.
+    expect(projecten?.hulp).toBe(
+      'de lessen van de route machine learning (fase A tot en met F) en van de python-cursus',
+    );
+    expect(projecten?.route).toEqual({ id: 'machine-learning' });
     // Niveau 1 heeft geen expert: Traffic telt voor twee in plaats daarvan.
     expect(opNiveau1.map((c) => c.niveau['1'])).not.toContain('expert');
   });
@@ -233,14 +254,7 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
   it('een project leunt op de opstap van zijn fase: elke rij van de route wijst daar of naar de fase', () => {
     // Shopping hoort bij fase B, PageRank bij C, Nim bij D, Degrees bij E en
     // Traffic bij F; Tic-Tac-Toe bij het hoofdstuk minimax.
-    const MAP: Record<string, string[]> = {
-      shopping: ['ml-afstand/'],
-      'tic-tac-toe': ['minimax/'],
-      'project-pagerank': ['ml-kans/', 'pagerank/'],
-      nim: ['ml-spellen/'],
-      degrees: ['ml-zoeken/'],
-      traffic: ['ml-neuronen/'],
-    };
+    const MAP = LESSEN_VAN_PROJECT;
     const route = new Set(routePaginas());
     for (const p of alleProjecten) {
       const eigen = p.concepten
@@ -321,78 +335,101 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
     ]);
   });
 
-  it('bij elk Python-concept staat in welke projecten je het gebruikt, en de lessen ernaartoe gebruiken het', () => {
+  it('bij elk Python-concept staat voor welke projecten je het nodig hebt, en de lessen ernaartoe gebruiken het', () => {
     // Eerst stond er één blok "Python gebruik je in elk project". Dat klopte
-    // niet: de while-loop zit in geen van de twee verplichte projecten, en
-    // dictionaries niet in Tic-Tac-Toe. Elke rij noemt nu zijn projecten.
+    // niet: dictionaries zitten niet in Tic-Tac-Toe, en de while-loop in geen
+    // van de twee projecten die iedereen maakt. Elke rij noemt nu zijn
+    // projecten.
     const ELK = ['shopping', 'tic-tac-toe', 'project-pagerank', 'nim', 'degrees', 'traffic'];
     const python = opNiveau1.filter((c) => c.onderwerp === 'python');
     expect(Object.fromEntries(python.map((c) => [c.id, c.gebruiktIn]))).toEqual({
       variabelen: ELK,
       'if-elif-else': ELK,
-      'and-or': ['shopping', 'tic-tac-toe', 'degrees'],
+      'and-or': ['tic-tac-toe', 'degrees'],
       'for-loop': ELK,
       'while-loop': ['project-pagerank', 'nim', 'degrees'],
       functies: ELK,
       parameters: ELK,
       lijsten: ELK,
-      dictionaries: ['shopping', 'project-pagerank', 'nim', 'degrees'],
+      dictionaries: ['shopping', 'project-pagerank', 'nim', 'degrees', 'traffic'],
       'fout-in-code': ELK,
     });
-    // De regel erachter: een concept staat bij een project als de lessen
-    // ernaartoe het in vijf regels code of meer gebruiken, en anders niet.
-    // De lessen per project zijn die van de routepagina: fase A en B voor
-    // Shopping, het hoofdstuk minimax voor Tic-Tac-Toe, en per keuzeproject
-    // zijn fase. Variabelen en een fout vinden zijn niet te tellen: die
-    // horen bij elk project.
-    const LESSEN: Record<string, string[]> = {
-      shopping: ['ml-regels', 'ml-afstand'],
-      'tic-tac-toe': ['minimax'],
-      'project-pagerank': ['ml-kans', 'pagerank'],
-      nim: ['ml-spellen'],
-      degrees: ['ml-zoeken'],
-      traffic: ['ml-neuronen'],
-    };
+    // De regel erachter: je hebt een concept nodig voor een project als de
+    // lessen van zijn fase (LESSEN_VAN_PROJECT) het in vijf regels code of
+    // meer gebruiken, herhalingen in voorbeeld, oefenveld en antwoord
+    // meegeteld; en anders niet. Het gaat om de lessen, niet om de code van
+    // CS50 zelf: die staat niet op de site. Variabelen en een fout vinden
+    // zijn niet te tellen en horen bij elk project.
+    //
+    // Een review vond wat de eerste telling fout deed: een f-string of een
+    // set telde als dictionary (drie valse treffers bij Tic-Tac-Toe), een `#`
+    // in een string kapte de regel af, en een dictionary die je alleen
+    // indexeert of doorloopt telde niet (Traffic: `mappen[0]`, `for map in
+    // mappen`). Tekst gaat er daarom eerst uit, en een naam die een
+    // dictionary kreeg, telt overal in die les mee.
+    const zonderTekst = (code: string) =>
+      code
+        .replace(/("""[\s\S]*?"""|'''[\s\S]*?''')/g, '""')
+        .replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, '""')
+        .replace(/#[^\n]*/g, '');
     const HERKEN: Record<string, RegExp> = {
       'if-elif-else': /^\s*(if|elif|else)\b/,
       'and-or': /\b(and|or)\b/,
       'for-loop': /^\s*for \w/,
       'while-loop': /^\s*while\b/,
       functies: /^\s*(def |return\b)/,
-      parameters: /^\s*def \w+\(\w/,
-      lijsten: /\[[^\]]*\]|\.append\(/,
-      dictionaries: /= \{|\{\s*["'\w(].*:|\.items\(\)|\.get\(|\.keys\(\)|\.values\(\)/,
+      parameters: /^\s*def \w+\((?!\)|self\))/,
+      lijsten: /= \[|\(\[|return \[|\bin \[|\.append\(|\.sort\(|\bsorted\(/,
     };
-    // De code van een les: de python-blokken (de fence met wat erachter
-    // staat) en de code van een oefenveld. Commentaar telt niet mee.
-    const regelsCode = (mappen: string[]) =>
-      mappen
-        .flatMap((map) =>
-          readdirSync(join(DOCS, map), { recursive: true, encoding: 'utf8' })
-            .filter((f) => /\.mdx?$/.test(f))
-            .map((f) => readFileSync(join(DOCS, map, f), 'utf8')),
-        )
-        .flatMap((tekst) => [
-          ...[...tekst.matchAll(/```python[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]),
-          ...[...tekst.matchAll(/(?:initialCode|code)=\{`([\s\S]*?)`\}/g)].map((m) => m[1]),
-        ])
-        .flatMap((blok) => blok.split('\n'))
-        .filter((regel) => !regel.trim().startsWith('#'))
-        .map((regel) => regel.split('#')[0])
-        .filter((regel) => regel.trim() !== '');
+    const DICT = /= \{\}|\.items\(\)|\.get\(|\.keys\(\)|\.values\(\)/;
+    /** De regels code van één les, met de namen die er een dictionary krijgen. */
+    const lesCode = (tekst: string) => {
+      const blokken = [
+        ...[...tekst.matchAll(/```python[^\n]*\n([\s\S]*?)```/g)].map((m) => m[1]),
+        ...[...tekst.matchAll(/initialCode=\{`([\s\S]*?)`\}/g)].map((m) => m[1]),
+      ].map(zonderTekst);
+      const regels = blokken.flatMap((blok) => blok.split('\n')).filter((r) => r.trim() !== '');
+      const namen = new Set<string>();
+      for (const blok of blokken) {
+        // `naam = {` met een dubbele punt op die regel of de volgende: een
+        // dictionary, geen set.
+        for (const m of blok.matchAll(/^\s*(\w+) = \{([^\n]*)\n?([^\n]*)/gm)) {
+          if (m[2].includes(':') || (m[2].trim() === '' && m[3].includes(':'))) namen.add(m[1]);
+        }
+      }
+      const naam = namen.size ? new RegExp(`\\b(${[...namen].join('|')})\\b`) : null;
+      return { regels, isDict: (r: string) => DICT.test(r) || (naam?.test(r) ?? false) };
+    };
+    const tel = (mappen: string[]) => {
+      const aantal: Record<string, number> = { dictionaries: 0 };
+      for (const id of Object.keys(HERKEN)) aantal[id] = 0;
+      for (const map of mappen) {
+        for (const f of readdirSync(join(DOCS, map), { recursive: true, encoding: 'utf8' })) {
+          if (!/\.mdx?$/.test(f)) continue;
+          const { regels, isDict } = lesCode(readFileSync(join(DOCS, map, f), 'utf8'));
+          for (const r of regels) {
+            for (const [id, patroon] of Object.entries(HERKEN)) if (patroon.test(r)) aantal[id]++;
+            if (isDict(r)) aantal.dictionaries++;
+          }
+        }
+      }
+      return aantal;
+    };
     const anders: string[] = [];
-    for (const [project, mappen] of Object.entries(LESSEN)) {
-      const code = regelsCode(mappen);
-      for (const [id, patroon] of Object.entries(HERKEN)) {
-        const aantal = code.filter((regel) => patroon.test(regel)).length;
+    const tabel: string[] = [];
+    for (const [project, mappen] of Object.entries(LESSEN_VAN_PROJECT)) {
+      const aantal = tel(mappen.map((m) => m.replace(/\/$/, '')));
+      tabel.push(`${project}: ${JSON.stringify(aantal)}`);
+      for (const [id, n] of Object.entries(aantal)) {
         const genoemd = rij(id)?.gebruiktIn?.includes(project) ?? false;
-        if (genoemd !== aantal >= 5) {
+        if (genoemd !== n >= 5) {
           anders.push(
-            `${id} bij ${project}: ${aantal} regels in de lessen, en ${genoemd ? 'wel' : 'niet'} in gebruiktIn`,
+            `${id} bij ${project}: ${n} regels in de lessen, en ${genoemd ? 'wel' : 'niet'} in gebruiktIn`,
           );
         }
       }
     }
+    if (process.env.TOON_TELLING) console.log(tabel.join('\n'));
     expect(anders).toEqual([]);
   });
 
@@ -413,7 +450,17 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
   it('de routepagina zegt dezelfde regel als de leerdoelen', () => {
     const route = readFileSync(join(DOCS, 'machine-learning.md'), 'utf8').replace(/\s+/g, ' ');
     expect(route).toContain('Shopping en Tic-Tac-Toe maakt iedereen');
+    expect(route).toContain('Voor de basis van niveau 1 maak je er één project naar keuze bij');
+    expect(route).toContain('voor gevorderd nog één');
     expect(route).toContain('Traffic is het zwaarste en telt voor twee');
+    expect(route).not.toMatch(/maak je er twee projecten bij/);
+    // De docentenhandleiding zegt dezelfde regel.
+    const docenten = readFileSync(
+      fileURLToPath(new URL('../pages/docenten.mdx', import.meta.url)),
+      'utf8',
+    );
+    expect(docenten).toContain('met één project naar keuze erbij');
+    expect(docenten).not.toContain('maken ze er twee bij');
     expect(route).not.toMatch(/welke drie kies je zelf/);
   });
 });

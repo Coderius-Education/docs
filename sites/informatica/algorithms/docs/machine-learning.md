@@ -25,7 +25,7 @@ van Harvard, nagebouwd op eigen oefendata.
 Fase A en B leiden naar Shopping, en het hoofdstuk
 [minimax](site:algorithms/docs/minimax/01-concept) naar Tic-Tac-Toe: die twee
 projecten maakt iedereen, en het hoofdstuk minimax kun je direct na fase B
-doen. Fase C tot en met F leiden naar de projecten voor gevorderd.
+doen. Fase C tot en met F leiden naar de projecten waaruit je kiest.
 
 ## Wat moet je al kunnen?
 
@@ -56,8 +56,8 @@ van de laatste kolom staat.
 
 De CS50-projecten zijn Engelstalig, en je maakt ze op je eigen computer. Bij
 elk project hoort een gratis hoorcollege dat de theorie uitlegt; begin daar.
-Shopping en Tic-Tac-Toe maakt iedereen: dat is de basis van niveau 1. Op welke
-concepten je docent je beoordeelt, staat bij
+Shopping en Tic-Tac-Toe maakt iedereen. Voor de basis van niveau 1 maak je er
+één project naar keuze bij. Op welke concepten je docent je beoordeelt, staat bij
 [de leerdoelen van niveau 1](site:algorithms/leerdoelen/niveau-1).
 
 #### Shopping
@@ -83,8 +83,9 @@ spelinterface eromheen.
 
 ### PageRank en Nim
 
-Voor gevorderd maak je er twee projecten bij. Je kiest zelf uit PageRank, Nim,
-Degrees en Traffic. Traffic is het zwaarste en telt voor twee.
+Je kiest zelf uit PageRank, Nim, Degrees en Traffic: één voor de basis, en
+voor gevorderd nog één. Traffic is het zwaarste en telt voor twee: kies je
+Traffic, dan heb je gevorderd.
 
 #### PageRank
 

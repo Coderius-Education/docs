@@ -177,6 +177,21 @@ function koppelLessen(leerdoelen, docs) {
       start[project] = { id, titel: kandidaten[0].title, pad: kandidaten[0].permalink };
     }
     projecten = { ...projecten, start };
+    // De pagina met de weg naar de projecten (projecten.route).
+    if (projecten.route) {
+      const { id } = projecten.route;
+      const les = splitsLes(id);
+      const kandidaten = docs.filter(
+        (d) => d.id === les.id && (!les.instantie || d.instantie === les.instantie),
+      );
+      if (kandidaten.length !== 1) {
+        onbekend.push(
+          `projecten.route: les '${id}' ${kandidaten.length ? 'staat in meer docs-plugins' : 'bestaat niet'}`,
+        );
+      } else {
+        projecten.route = { id, titel: kandidaten[0].title, pad: kandidaten[0].permalink };
+      }
+    }
   }
   if (onbekend.length) {
     const hint =

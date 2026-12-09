@@ -73,15 +73,19 @@ export type Niveau = Benoemd;
 
 /**
  * Een niveau waarop de onderwerpen projecten zijn: `basis` maakt iedereen,
- * uit `gevorderd.onderwerpen` kies je er `aantal` bij.
+ * en uit `keuze.onderwerpen` kies je: `keuze.basis` ervan voor basis, en nog
+ * `keuze.gevorderd` erbij voor gevorderd. Een project in `dubbel` telt voor
+ * twee.
  */
 export interface Projecten {
   niveau: string;
   inleiding?: string;
   /** Wat naar een project helpt, als deel van een zin: "de lessen van fase A tot en met F". */
   hulp?: string;
+  /** De pagina met de weg naar de projecten (de routepagina); na de plugin met titel en pad. */
+  route?: Les;
   basis: string[];
-  gevorderd?: { aantal: number; onderwerpen: string[]; dubbel: string[] };
+  keuze?: { onderwerpen: string[]; basis: number; gevorderd: number; dubbel: string[] };
   /** Per project de les waar je begint. */
   start: Record<string, Les>;
 }
@@ -186,12 +190,17 @@ export function projectenOpNiveau(
   inleiding: string | null;
   /** Wat naar een project helpt en zelf niet meetelt; null als de cursus het niet noemt. */
   hulp: string | null;
+  /** De pagina met de weg naar de projecten; null als de cursus er geen noemt. */
+  route: Les | null;
   basis: ProjectOpNiveau[];
-  gevorderd: { aantal: number; projecten: ProjectOpNiveau[] } | null;
+  /** Waaruit je kiest: `basis` ervan voor basis, `gevorderd` nog erbij voor gevorderd. */
+  keuze: { basis: number; gevorderd: number; projecten: ProjectOpNiveau[] } | null;
   overig: { onderwerp: Benoemd; concepten: LeerdoelConcept[] }[];
 } | null;
 /** "één project", "twee projecten". */
 export function aantalProjecten(n: number): string;
+/** "één", "twee", "drie". */
+export function telwoord(n: number): string;
 /** De kolommen van de tabel van één onderwerp: basis en gevorderd als het niveau ze heeft, expert alleen als dit onderwerp er een heeft. */
 export function kolommenVoorOnderwerp(
   leerdoelen: Leerdoelen,
