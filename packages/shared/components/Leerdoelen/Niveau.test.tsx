@@ -75,9 +75,11 @@ describe('Niveau', () => {
     expect(screen.queryByText(/^was |^nieuw$|weer erbij/)).toBeNull();
   });
 
-  it('toont een niveau met projecten per project: eerst wat iedereen maakt, dan de keuze', () => {
+  it('toont een niveau met projecten in blokken: wat elk project gebruikt, wat iedereen maakt, de keuze', () => {
     // Algoritmiek, niveau 1. De moeilijkheid volgt het project, dus geen
-    // tabel met een lege kolom per project, en Python zonder kolom Gevorderd.
+    // tabel met een lege kolom per project. Python, wat elk project gebruikt,
+    // staat bovenaan als eigen blok: als tabel onder de projecten stond
+    // achteraan wat je overal nodig hebt.
     const l = leesLeerdoelen({
       niveaus: ['1'],
       onderwerpen: [
@@ -106,12 +108,12 @@ describe('Niveau', () => {
     render(<Niveau leerdoelen={l} niveau="1" kop="h2" />);
     const koppen = screen.getAllByRole('heading').map((h) => `${h.tagName} ${h.textContent}`);
     expect(koppen).toEqual([
+      'H2 Basis Python gebruik je in elk project',
       'H2 Basis Dit project maakt iedereen',
       'H3 ShoppingBasis',
       'H2 Gevorderd Kies er twee projecten bij',
       'H3 NimGevorderd',
       'H3 TrafficGevorderdtelt voor twee',
-      'H2 Python',
     ]);
     expect(
       screen.getByRole('link', { name: 'Aan de slag met Shopping' }).getAttribute('href'),
@@ -133,14 +135,43 @@ describe('Niveau', () => {
     // Wat voor twee telt, staat ook in de balk van Gevorderd, in een zin.
     expect(within(gevorderd).getByText('Traffic telt voor twee.')).toBeTruthy();
     expect(within(basis).queryByText(/telt voor twee/)).toBeNull();
-    // Python houdt zijn tabel, met alleen de kolom die het heeft.
-    expect(screen.getAllByRole('columnheader').map((th) => th.textContent)).toEqual(['Basis']);
-    expect(screen.getAllByRole('table')).toHaveLength(1);
+    // Python is een blok in dezelfde vorm, met zijn concepten als lijst: geen
+    // tabel meer op een niveau met projecten.
+    const python = screen.getByRole('region', { name: /Basis Python gebruik je in elk project/ });
+    expect(
+      within(python)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['een lijst']);
+    expect(python.querySelector('[data-project]')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('een niveau zonder projecten heeft geen blok en geen kaart', () => {
+  it('zet bij een onderwerp met meer moeilijkheden het label boven elke lijst', () => {
+    const l = leesLeerdoelen({
+      niveaus: ['1'],
+      onderwerpen: [
+        { id: 'py', label: 'Python' },
+        { id: 'shop', label: 'Shopping' },
+      ],
+      concepten: [
+        { id: 'lijst', onderwerp: 'py', concept: 'een lijst', 1: 'basis' },
+        { id: 'klasse', onderwerp: 'py', concept: 'een klasse', 1: 'gevorderd' },
+        { id: 'csv', onderwerp: 'shop', concept: 'een CSV inlezen', 1: 'basis' },
+      ],
+      projecten: { niveau: '1', basis: ['shop'] },
+    });
+    render(<Niveau leerdoelen={l} niveau="1" kop="h2" />);
+    const python = screen.getByRole('region', { name: 'Python gebruik je in elk project' });
+    expect(python.textContent).toBe(
+      'Python gebruik je in elk projectBasiseen lijstGevorderdeen klasse',
+    );
+  });
+
+  it('een niveau zonder projecten heeft geen blok en geen kaart, en houdt zijn tabel', () => {
     const { container } = render(<Niveau leerdoelen={leerdoelen} niveau="1" />);
     expect(screen.queryByRole('region')).toBeNull();
     expect(container.querySelector('[data-project]')).toBeNull();
+    expect(screen.getAllByRole('table')).toHaveLength(1);
   });
 });

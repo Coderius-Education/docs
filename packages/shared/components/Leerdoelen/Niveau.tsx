@@ -30,7 +30,9 @@ import styles from './styles.module.css';
  * ertussen, lieten halverwege de pagina niet zien in welk deel je zat. De
  * moeilijkheid volgt daar het project, dus een tabel met een kolom per
  * moeilijkheid zou per project één lege kolom hebben. Een onderwerp dat geen
- * project is (Python), houdt zijn tabel, met alleen de kolommen die het heeft.
+ * project is (Python: wat elk project gebruikt), staat bovenaan als eigen
+ * blok in dezelfde vorm. Als losse tabel onder de projecten stond achteraan
+ * wat je overal nodig hebt.
  */
 export default function Niveau({
   leerdoelen,
@@ -126,9 +128,52 @@ export default function Niveau({
     </section>
   );
   const voorTwee = projecten?.gevorderd?.projecten.filter((p) => p.dubbel) ?? [];
+  // Naast de projecten: wat elk project gebruikt, als blok in dezelfde vorm.
+  // Bij één moeilijkheid staat het label in de balk, anders boven elke lijst.
+  const gedeeld = ({ onderwerp, concepten: rijen }: (typeof onderwerpen)[number]) => {
+    const soorten = CONCEPT_MOEILIJKHEDEN.filter((m) => rijen.some((c) => c.niveau[niveau] === m));
+    const lijst = (m: string) => (
+      <ul className={`${styles.concepten} ${styles.gedeeld}`}>
+        {rijen.filter((c) => c.niveau[niveau] === m).map(rij)}
+      </ul>
+    );
+    return (
+      <section
+        key={onderwerp.id}
+        className={styles.groep}
+        aria-labelledby={`${id}-${onderwerp.id}`}
+        data-gedeeld={onderwerp.id}
+      >
+        <div className={styles.groepKop}>
+          <Kop id={`${id}-${onderwerp.id}`}>
+            {soorten.length === 1 && (
+              <>
+                <Moeilijkheid id={soorten[0]} />{' '}
+              </>
+            )}
+            {onderwerp.label} gebruik je in elk project
+            {nieuwOnderwerp.has(onderwerp.id) && (
+              <span className={styles.was}>
+                nieuw op {leerdoelen.niveaus.find((n) => n.id === niveau)?.label}
+              </span>
+            )}
+          </Kop>
+        </div>
+        {soorten.length === 1
+          ? lijst(soorten[0])
+          : soorten.map((m) => (
+              <div key={m} className={styles.gedeeldDeel}>
+                <Moeilijkheid id={m} />
+                {lijst(m)}
+              </div>
+            ))}
+      </section>
+    );
+  };
   const onderwerpen = projecten?.overig ?? onderwerpenOpNiveau(leerdoelen, niveau);
   return (
     <>
+      {projecten?.overig.map(gedeeld)}
       {projecten &&
         groep(
           'basis',
@@ -147,12 +192,8 @@ export default function Niveau({
             </p>
           ),
         )}
-      {onderwerpen.map(({ onderwerp, concepten: rijen }) => {
-        // Naast de projecten heeft een onderwerp alleen zijn eigen kolommen:
-        // gevorderd zit daar in de projecten, niet in een lege kolom.
-        const kolommen = projecten
-          ? CONCEPT_MOEILIJKHEDEN.filter((m) => rijen.some((c) => c.niveau[niveau] === m))
-          : kolommenVoorOnderwerp(leerdoelen, niveau, rijen);
+      {(projecten ? [] : onderwerpen).map(({ onderwerp, concepten: rijen }) => {
+        const kolommen = kolommenVoorOnderwerp(leerdoelen, niveau, rijen);
         const groepen = leerdoelen.gevorderdInGroepen?.[niveau]?.[onderwerp.id];
         const metGevorderd = [
           ...new Set(

@@ -268,6 +268,45 @@ fieldset.knoppen {
   vertical-align: 0.15em;
 }
 
+/* Wat elk project gebruikt (Python): de concepten in kolommen, zodat tien
+   korte regels geen lange smalle lijst zijn. Een concept breekt niet over
+   twee kolommen. */
+.concepten.gedeeld {
+  margin: 0;
+  padding: 0.75rem 1rem 0.5rem 2.1rem;
+  columns: 1;
+  column-gap: 2.5rem;
+}
+
+.gedeeld li {
+  margin-bottom: 0.35rem;
+  break-inside: avoid;
+}
+
+.gedeeldDeel {
+  padding-top: 0.75rem;
+}
+
+.gedeeldDeel > .badge {
+  margin-left: 1rem;
+}
+
+.gedeeldDeel .concepten.gedeeld {
+  padding-top: 0.4rem;
+}
+
+@media (min-width: 600px) {
+  .concepten.gedeeld {
+    columns: 2;
+  }
+}
+
+@media (min-width: 997px) {
+  .concepten.gedeeld {
+    columns: 3;
+  }
+}
+
 /* De kaarten: op een breed scherm twee naast elkaar, eronder een kolom. */
 .projecten {
   display: grid;

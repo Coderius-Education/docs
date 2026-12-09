@@ -143,7 +143,9 @@ een aantal bij:
   je kiest. De balk van een blok zegt de regel (het label, "Kies er twee
   projecten bij", en wat voor twee telt); elk project is een kaart met zijn
   concepten als lijst en draagt zelf ook het label. Een onderwerp dat geen
-  project is (Python), houdt zijn tabel, met alleen de kolommen die het heeft.
+  project is (Python: wat elk project gebruikt), staat bovenaan als eigen
+  blok in dezelfde vorm, "Python gebruik je in elk project", met zijn
+  concepten in kolommen. Op zo'n niveau staat dus geen tabel.
 - De nakijker kent `projecten` niet: `moeilijkheidVoorstel` telt per onderwerp
   en weet niet hoeveel projecten gevorderd vraagt. Algoritmiek heeft geen
   nakijker. Krijgt een cursus met projecten er een, bouw die regel er dan bij.
