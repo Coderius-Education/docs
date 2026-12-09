@@ -70,6 +70,7 @@
   "projecten": {
     "niveau": "1",
     "inleiding": "Op niveau 1 maak je projecten van CS50 AI, op je eigen computer.",
+    "hulp": "de lessen van fase A tot en met F en het hoofdstuk minimax",
     "basis": ["shopping", "tic-tac-toe"],
     "gevorderd": { "aantal": 2, "onderwerpen": ["project-pagerank", "nim", "degrees", "traffic"], "dubbel": ["traffic"] },
     "start": {

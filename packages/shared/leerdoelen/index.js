@@ -260,7 +260,7 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
       fouten.push(`${waar}: geen object`);
       return undefined;
     }
-    const VELDEN_PROJECTEN = ['niveau', 'inleiding', 'basis', 'gevorderd', 'start'];
+    const VELDEN_PROJECTEN = ['niveau', 'inleiding', 'hulp', 'basis', 'gevorderd', 'start'];
     for (const sleutel of Object.keys(p)) {
       if (!VELDEN_PROJECTEN.includes(sleutel)) {
         fouten.push(`${waar}: onbekend veld '${sleutel}' (wel: ${VELDEN_PROJECTEN.join(', ')})`);
@@ -273,6 +273,17 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
     }
     if (p.inleiding !== undefined && (typeof p.inleiding !== 'string' || !p.inleiding.trim())) {
       fouten.push(`${waar}: inleiding moet tekst zijn`);
+    }
+    // Wat de leerling naar een project helpt, als deel van een zin ("de
+    // lessen van fase A tot en met F"): geen hoofdletter, geen punt.
+    if (p.hulp !== undefined) {
+      if (typeof p.hulp !== 'string' || !p.hulp.trim()) {
+        fouten.push(`${waar}: hulp moet tekst zijn`);
+      } else if (/^[A-Z]/.test(p.hulp) || /[.!?]$/.test(p.hulp.trim())) {
+        fouten.push(
+          `${waar}: hulp is een deel van een zin ("de lessen van fase A tot en met F"): zonder hoofdletter en zonder punt`,
+        );
+      }
     }
     const isIds = (lijst) =>
       Array.isArray(lijst) && lijst.length > 0 && lijst.every((x) => typeof x === 'string');
@@ -353,6 +364,7 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
     return {
       niveau: p.niveau,
       ...(p.inleiding ? { inleiding: p.inleiding } : {}),
+      ...(typeof p.hulp === 'string' && p.hulp.trim() ? { hulp: p.hulp.trim() } : {}),
       basis,
       ...(g && keuze.length
         ? { gevorderd: { aantal: g.aantal, onderwerpen: keuze, dubbel: g.dubbel ?? [] } }
@@ -531,6 +543,7 @@ function projectenOpNiveau(leerdoelen, niveau) {
   const projectIds = new Set([...p.basis, ...(p.gevorderd?.onderwerpen ?? [])]);
   return {
     inleiding: p.inleiding ?? null,
+    hulp: p.hulp ?? null,
     basis,
     gevorderd: p.gevorderd ? { aantal: p.gevorderd.aantal, projecten: keuze } : null,
     overig: opNiveau.filter((o) => !projectIds.has(o.onderwerp.id)),

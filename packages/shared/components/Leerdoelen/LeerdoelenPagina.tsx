@@ -13,6 +13,7 @@ import {
 } from '../../leerdoelen';
 import { siteByUrl } from '../../sites';
 import Bloom from './Bloom';
+import ProjectenUitleg from './ProjectenUitleg';
 import styles from './styles.module.css';
 
 /** De cursus, voor in de titel. */
@@ -66,6 +67,7 @@ export default function LeerdoelenPagina({ leerdoelen }: { leerdoelen: Leerdoele
             <a href="#bloom">onderaan deze pagina</a>.
           </p>
         )}
+        <ProjectenUitleg leerdoelen={leerdoelen} />
         {tentamen && (
           <p>
             {leerdoelen.niveaus.find((n) => n.id === tentamen.niveau)?.label} sluit je af met een

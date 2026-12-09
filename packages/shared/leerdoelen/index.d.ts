@@ -73,6 +73,8 @@ export type Niveau = Benoemd;
 export interface Projecten {
   niveau: string;
   inleiding?: string;
+  /** Wat naar een project helpt, als deel van een zin: "de lessen van fase A tot en met F". */
+  hulp?: string;
   basis: string[];
   gevorderd?: { aantal: number; onderwerpen: string[]; dubbel: string[] };
   /** Per project de les waar je begint. */
@@ -175,6 +177,8 @@ export function projectenOpNiveau(
   niveau: string,
 ): {
   inleiding: string | null;
+  /** Wat naar een project helpt en zelf niet meetelt; null als de cursus het niet noemt. */
+  hulp: string | null;
   basis: ProjectOpNiveau[];
   gevorderd: { aantal: number; projecten: ProjectOpNiveau[] } | null;
   overig: { onderwerp: Benoemd; concepten: LeerdoelConcept[] }[];

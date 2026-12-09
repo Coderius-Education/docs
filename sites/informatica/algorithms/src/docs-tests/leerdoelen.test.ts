@@ -191,6 +191,9 @@ describe('leerdoelen van Algoritmiek: de projecten van CS50 AI op niveau 1', () 
       ['Degrees', false],
       ['Traffic', true],
     ]);
+    // De lessen van de fases zijn hulp, geen leerdoel: het overzicht en de
+    // pagina van het niveau zeggen dat met deze woorden.
+    expect(projecten?.hulp).toBe('de lessen van fase A tot en met F en het hoofdstuk minimax');
     // Niveau 1 heeft geen expert: Traffic telt voor twee in plaats daarvan.
     expect(opNiveau1.map((c) => c.niveau['1'])).not.toContain('expert');
   });

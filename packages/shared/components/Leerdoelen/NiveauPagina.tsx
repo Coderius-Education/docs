@@ -10,6 +10,7 @@ import {
 } from '../../leerdoelen';
 import { useCursus } from './LeerdoelenPagina';
 import Niveau from './Niveau';
+import ProjectenUitleg from './ProjectenUitleg';
 import Tentamen from './Tentamen';
 
 // De route /leerdoelen/niveau-<n> (plugins/leerdoelen.js): de concepten van
@@ -57,11 +58,14 @@ export default function NiveauPagina({
           Leerdoelen{cursus ? ` ${cursus}` : ''}: {label}
         </h1>
         {projecten ? (
-          <p>
-            {projecten.inleiding ? `${projecten.inleiding} ` : ''}
-            Je docent beoordeelt je op de concepten van de projecten die je maakt. De andere niveaus
-            en hoe het cijfer tot stand komt, staan op het <Link to="/leerdoelen">overzicht</Link>.
-          </p>
+          <>
+            <p>
+              {projecten.inleiding ? `${projecten.inleiding} ` : ''}
+              De andere niveaus en hoe het cijfer tot stand komt, staan op het{' '}
+              <Link to="/leerdoelen">overzicht</Link>.
+            </p>
+            <ProjectenUitleg leerdoelen={leerdoelen} opPagina />
+          </>
         ) : (
           <p>
             Op deze concepten beoordeelt je docent je project op {label}. De andere niveaus en hoe

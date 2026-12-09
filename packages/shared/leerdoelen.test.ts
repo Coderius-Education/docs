@@ -492,6 +492,15 @@ describe('een niveau met projecten', () => {
     expect(p?.basis[1].start).toBeNull();
   });
 
+  it('hulp is een deel van een zin: zonder hoofdletter en zonder punt', () => {
+    expect(projectenOpNiveau(met(), '1')?.hulp).toBeNull();
+    const hulp = 'de lessen van fase A tot en met F';
+    expect(projectenOpNiveau(met({ hulp }), '1')?.hulp).toBe(hulp);
+    for (const fout of ['De lessen van fase A', 'de lessen van fase A.', '  ', 3]) {
+      expect(() => met({ hulp: fout })).toThrow(/hulp/);
+    }
+  });
+
   it('een ander niveau, of een cursus zonder projecten, heeft ze niet', () => {
     expect(projectenOpNiveau(met(), '2')).toBeNull();
     expect(projectenOpNiveau(leesLeerdoelen(basis), '1')).toBeNull();

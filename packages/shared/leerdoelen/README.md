@@ -116,6 +116,7 @@ een aantal bij:
 "projecten": {
   "niveau": "1",
   "inleiding": "Op niveau 1 maak je projecten van CS50 AI, op je eigen computer.",
+  "hulp": "de lessen van fase A tot en met F en het hoofdstuk minimax",
   "basis": ["shopping", "tic-tac-toe"],
   "gevorderd": { "aantal": 2, "onderwerpen": ["project-pagerank", "nim", "degrees", "traffic"], "dubbel": ["traffic"] },
   "start": { "shopping": "ml-afstand/04-klaar-voor-shopping/07-aan-de-slag-met-shopping" }
@@ -130,6 +131,11 @@ een aantal bij:
   coderius.nl, dat alleen de rijen telt.
 - `aantal`: hoeveel projecten je er voor gevorderd bij maakt. Een project in
   `dubbel` telt voor twee.
+- `hulp`: wat de leerling naar een project helpt en zelf niet meetelt, als deel
+  van een zin (zonder hoofdletter en punt). Het overzicht en de pagina van het
+  niveau zeggen ermee: je wordt beoordeeld op de concepten van de projecten
+  die je maakt, en de lessen zijn hulp (`ProjectenUitleg`). Zonder `hulp`
+  staat er "de lessen bij elk concept".
 - `start`: per project de les waar je ermee begint (een doc-id, zoals `les`).
   De plugin zoekt titel en adres op; een les die niet bestaat stopt de build.
 - De pagina van het niveau (`projectenOpNiveau`) toont twee blokken: Basis

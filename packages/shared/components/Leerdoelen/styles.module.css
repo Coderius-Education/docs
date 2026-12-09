@@ -198,6 +198,30 @@ fieldset.knoppen {
   min-width: 0;
 }
 
+/* Op een niveau met projecten: waar je op beoordeeld wordt en wat alleen hulp
+   is, als twee regels met de vraag vet ervoor. Een eigen vak, zodat het niet
+   wegvalt in de inleiding. */
+.uitleg {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-left: 5px solid var(--ifm-color-emphasis-500);
+  border-radius: 8px;
+  background: var(--ifm-color-emphasis-100);
+}
+
+.uitleg > div + div {
+  margin-top: 0.5rem;
+}
+
+.uitleg dt {
+  font-weight: 700;
+}
+
+.uitleg dd {
+  margin: 0;
+}
+
 /* Een niveau met projecten: een blok per moeilijkheid, met een balk bovenaan
    (het label en de regel) en de projecten als kaarten eronder. Gevorderd
    heeft de cursuskleur als rand en een streep links; het verschil staat ook
