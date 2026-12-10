@@ -57,7 +57,8 @@
 }
 
 .buttonRun,
-.buttonStop {
+.buttonStop,
+.buttonNaast {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;

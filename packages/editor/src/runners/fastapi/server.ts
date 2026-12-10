@@ -8,7 +8,17 @@
 export const MODULE = '_coderius_fastapi';
 
 /** De pakketten die de runner laadt (uit <baseUrl>pyodide/, zie haal:wheels van de IDE). */
-export const PAKKETTEN = ['fastapi', 'sqlite3'];
+export const PAKKETTEN = [
+  'fastapi',
+  'sqlite3',
+  // Een script als tweede bezoeker (bezoeker.ts); fastapi hangt er ook van af.
+  'httpx',
+  // Wachtwoorden met Argon2, uit de route Veiligheid van Fullstack.
+  'argon2-cffi',
+  // Waar limits (van slowapi) van afhangt; die twee komen van PyPI (EXTRA).
+  'deprecated',
+  'packaging',
+];
 
 /**
  * Pakketten van PyPI die niet in de distributie van Pyodide zitten. De
@@ -22,6 +32,9 @@ export const EXTRA = [
   // De database van de cursus Fullstack. PyPI heeft alleen de bron; het
   // pakket is één bestand, dat het ophaalscript eruit haalt.
   'sqlitedict-2.1.0.py',
+  // Een limiet op een endpoint (@limiter.limit), uit de route Veiligheid.
+  'slowapi-0.1.10-py3-none-any.whl',
+  'limits-5.8.0-py3-none-any.whl',
 ] as const;
 
 /** Waar de runner een bestand uit EXTRA neerzet voordat INSTALLEER_EXTRA draait. */
@@ -137,6 +150,33 @@ if _sqlitedict is not None:
                 self._conn = None
 
     _sqlitedict.SqliteMultithread = _Direct
+
+# slowapi bewaart zijn tellers in limits, en dat ruimt verlopen tellers op met
+# een threading.Timer: een endpoint met @limiter.limit gaf "can't start new
+# thread". get() van limits gooit een verlopen teller zelf al weg; deze timer
+# ruimt dus direct op, zonder thread.
+try:
+    import limits.storage.memory as _limits_geheugen
+except ImportError:
+    _limits_geheugen = None
+
+if _limits_geheugen is not None:
+    import threading
+
+    class _Timer:
+        def __init__(self, interval, functie):
+            self.functie = functie
+
+        def start(self):
+            self.functie()
+
+        def is_alive(self):
+            return False
+
+        def cancel(self):
+            pass
+
+    _limits_geheugen.threading = types.SimpleNamespace(Timer=_Timer, RLock=threading.RLock)
 
 
 # De oude schrijfwijze van TemplateResponse (eerst de naam, de request in de
@@ -517,7 +557,7 @@ del _sys, _types
  * valt hier om in plaats van later, bij de leerling.
  */
 export const CONTROLE =
-  'import fastapi, jinja2, pydantic, sqlite3, starlette, python_multipart, sqlitedict';
+  'import fastapi, jinja2, pydantic, sqlite3, starlette, python_multipart, sqlitedict, httpx, argon2, slowapi';
 
 /** Na het startbestand, in zijn globals: zoek de app en start hem. Geeft JSON. */
 export const START = `await __import__(${JSON.stringify(MODULE)}).start(globals())`;

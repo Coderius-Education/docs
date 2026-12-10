@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 import { RESET_USER_MODULES, schrijfProject } from '../python/project';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps, RunnerState } from '../types';
 import Paneel, { type Stand } from './Paneel';
+import { BEZOEKER_MODULE, DRAAIT_APP, GEEN_APP_VOOR_SCRIPT, INSTALLEER_BEZOEKER } from './bezoeker';
 import {
   CONTROLE,
   EXTRA,
@@ -75,6 +76,20 @@ async function leesVanSite(naam: string): Promise<Uint8Array> {
   if (!antwoord.ok) throw new Error(`${naam}: HTTP ${antwoord.status}`);
   return new Uint8Array(await antwoord.arrayBuffer());
 }
+
+// Een stroom met write() die naar de uitvoer van de editor schrijft: wat de
+// app print terwijl hij een verzoek van een script beantwoordt.
+const SCHRIJVER = `
+class _NaarDeUitvoer:
+    def __init__(self, schrijf):
+        self.schrijf = schrijf
+    def write(self, tekst):
+        if tekst:
+            self.schrijf(tekst)
+        return len(tekst)
+    def flush(self):
+        pass
+_NaarDeUitvoer`;
 
 // Telt over alle runners heen. Per runner tellen gaf na FastAPI, een ander
 // soort project en weer FastAPI opnieuw versie 1: het paneel zag geen nieuwe
@@ -234,6 +249,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         }
         pyodide.runPython(INSTALLEER_EXTRA);
         pyodide.runPython(INSTALLEER);
+        pyodide.runPython(INSTALLEER_BEZOEKER);
         pyodide.runPython(CONTROLE);
         klaar = true;
         onState('ready');
@@ -362,6 +378,56 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         } finally {
           // Zonder app heeft niemand de globals meer nodig.
           if (!draait) await stopApp(doel);
+        }
+      });
+    },
+
+    // Een script naast de app, als tweede bezoeker (bezoeker.ts): zoals
+    // python script.py in een tweede terminal, terwijl de server loopt. De app
+    // blijft de versie van de laatste run, net als een server die je niet
+    // opnieuw start; wat hij bij een verzoek van het script print, staat
+    // grijs in de uitvoer, zoals in de terminal van de server.
+    runFile(ctx: RunContext) {
+      return naElkaar(async () => {
+        if (!klaar) throw new Error('Runner is niet geïnitialiseerd');
+        if (ctx.signal?.aborted) return;
+        schrijfProject(pyodide, ctx.files, ctx.entry, ctx.mappen);
+        ctx.emit({
+          kind: 'system',
+          text: pyodide.runPython(DRAAIT_APP)
+            ? `${ctx.entry} draait naast je app.\n`
+            : `${GEEN_APP_VOOR_SCRIPT}\n`,
+        });
+        const bezoeker = pyodide.pyimport(BEZOEKER_MODULE);
+        const Schrijver = pyodide.runPython(SCHRIJVER);
+        const uitvoer = Schrijver((tekst: string) => ctx.emit({ kind: 'system', text: tekst }));
+        Schrijver.destroy();
+        bezoeker.server_uit = uitvoer;
+        const globals = pyodide.runPython('dict()');
+        globals.set('__name__', '__main__');
+        globals.set('__file__', ctx.entry);
+        try {
+          const result = await runPythonStream(pyodide, ctx.files[ctx.entry] ?? '', {
+            onStdout: (text: string) => ctx.emit({ kind: 'stdout', text }),
+            onStderr: (text: string) => ctx.emit({ kind: 'stderr', text }),
+            globals,
+          });
+          if (!result.ok) {
+            const waar = foutInProject(result.ruw ?? '');
+            ctx.emit({
+              kind: 'stderr',
+              text: waar
+                ? foutTekst({ ...waar, functie: null }, ctx.entry)
+                : `${result.error ?? ''}\n`,
+            });
+            const hint = browserHint(result.error ?? '');
+            if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
+          }
+        } finally {
+          bezoeker.server_uit = null;
+          uitvoer.destroy();
+          bezoeker.destroy();
+          globals.destroy();
         }
       });
     },

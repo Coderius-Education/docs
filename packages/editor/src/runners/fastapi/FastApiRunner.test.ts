@@ -743,3 +743,151 @@ def zet():
     }
   });
 });
+
+// Een script als tweede bezoeker (bezoeker.ts): de code uit de route
+// Veiligheid, met httpx naar http://127.0.0.1:8000, terwijl de app draait. In
+// node is er geen JSPI: hier gaat het zonder lus. De weg met run_sync is in
+// Chromium nagespeeld.
+describe('een script naast de app', () => {
+  async function draaiNaast(
+    bestand: string,
+    files: Record<string, string> = laatste,
+  ): Promise<OutputEvent[]> {
+    const eigen: OutputEvent[] = [];
+    await runner.runFile?.({
+      files,
+      entry: bestand,
+      emit: (ev) => eigen.push(ev),
+      setData: () => {},
+      signal: new AbortController().signal,
+    });
+    return eigen;
+  }
+  const soort = (evs: OutputEvent[], k: string) =>
+    evs
+      .filter((ev) => ev.kind === k)
+      .map((ev) => ('text' in ev ? ev.text : ''))
+      .join('');
+
+  const APP = `from fastapi import FastAPI, Form, Request
+from fastapi.responses import RedirectResponse
+
+app = FastAPI()
+sessies = {}
+
+
+@app.get("/")
+def home():
+    print("de server zag een verzoek")
+    return {"bericht": "Hallo"}
+
+
+@app.post("/inloggen")
+def inloggen(naam: str = Form(...)):
+    sessies["abc"] = naam
+    antwoord = RedirectResponse("/ik", status_code=303)
+    antwoord.set_cookie("sessie_id", "abc", httponly=True)
+    return antwoord
+
+
+@app.get("/ik")
+def ik(request: Request):
+    return {"naam": sessies.get(request.cookies.get("sessie_id"))}
+
+
+@app.get("/kapot")
+def kapot():
+    return 1 / 0
+`;
+
+  it('klopt aan bij de app die draait, en de app blijft draaien', async () => {
+    await voerUit({ 'main.py': APP });
+    const script =
+      'import httpx\nantwoord = httpx.get("http://127.0.0.1:8000/")\nprint(antwoord.status_code)\nprint(antwoord.json())\nprint(antwoord.elapsed.total_seconds() >= 0)\n';
+    const evs = await draaiNaast('bezoeker.py', { 'main.py': APP, 'bezoeker.py': script });
+    expect(soort(evs, 'stdout')).toBe("200\n{'bericht': 'Hallo'}\nTrue\n");
+    // Wat de app print, staat grijs in de uitvoer, niet tussen de regels van het script.
+    expect(soort(evs, 'system')).toContain('bezoeker.py draait naast je app.');
+    expect(soort(evs, 'system')).toContain('de server zag een verzoek');
+    expect((await runner.stuur({ methode: 'GET', pad: '/' }))?.status).toBe(200);
+  });
+
+  it('een Client onthoudt cookies en volgt een omleiding', async () => {
+    const script =
+      'import httpx\nwith httpx.Client(follow_redirects=True) as sara:\n    r = sara.post("http://localhost:8000/inloggen", data={"naam": "Sara"})\n    print(r.status_code, r.json(), dict(sara.cookies))\n';
+    const evs = await draaiNaast('sara.py', { 'main.py': APP, 'sara.py': script });
+    expect(soort(evs, 'stdout')).toBe("200 {'naam': 'Sara'} {'sessie_id': 'abc'}\n");
+  });
+
+  it('een fout in de app is een 500 voor het script, en de fout staat bij de server', async () => {
+    const script = 'import httpx\nprint(httpx.get("http://127.0.0.1:8000/kapot").status_code)\n';
+    const evs = await draaiNaast('kapot.py', { 'main.py': APP, 'kapot.py': script });
+    expect(soort(evs, 'stdout')).toBe('500\n');
+    expect(soort(evs, 'system')).toContain('ZeroDivisionError');
+  });
+
+  it('een ander adres bereikt het script niet', async () => {
+    const script = 'import httpx\nhttpx.get("https://www.example.com/")\n';
+    const evs = await draaiNaast('buiten.py', { 'main.py': APP, 'buiten.py': script });
+    expect(soort(evs, 'stderr')).toContain(
+      'Vanuit de editor bereik je alleen je eigen app op http://127.0.0.1:8000, niet www.example.com.',
+    );
+  });
+
+  it('een fout in het script noemt het script', async () => {
+    const evs = await draaiNaast('fout.py', { 'main.py': APP, 'fout.py': 'x = 1\nprint(y)\n' });
+    expect(soort(evs, 'stderr')).toContain('Fout op regel 2 van fout.py\nNameError');
+  });
+
+  it('zonder app zegt de editor dat, en httpx wat hij thuis ook zegt', async () => {
+    await voerUit({ 'main.py': 'print("geen app")\n' });
+    const script = 'import httpx\nhttpx.get("http://127.0.0.1:8000/")\n';
+    const evs = await draaiNaast('bezoeker.py', { 'main.py': 'print(1)\n', 'bezoeker.py': script });
+    expect(soort(evs, 'system')).toContain('Je app draait niet: druk eerst op Uitvoeren.');
+    expect(soort(evs, 'system')).not.toContain('draait naast je app');
+    expect(soort(evs, 'stderr')).toContain('ConnectError: [Errno 111] Connection refused');
+  });
+
+  it('een limiet met slowapi telt, zonder thread', async () => {
+    // limits ruimde zijn tellers op met een threading.Timer: "can't start new thread".
+    const app = `from fastapi import FastAPI, Request
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
+app = FastAPI()
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+
+@app.get("/")
+@limiter.limit("3/minute")
+def home(request: Request):
+    return "ok"
+`;
+    await voerUit({ 'main.py': app });
+    expect((await runner.stuur({ methode: 'GET', pad: '/' }))?.status).toBe(200);
+    const script =
+      'import httpx\nprint([httpx.get("http://127.0.0.1:8000/").status_code for _ in range(3)])\n';
+    const evs = await draaiNaast('meet.py', { 'main.py': app, 'meet.py': script });
+    expect(soort(evs, 'stdout')).toBe('[200, 200, 429]\n');
+  });
+
+  it('Argon2 werkt in de app', async () => {
+    const app =
+      'from argon2 import PasswordHasher\nfrom fastapi import FastAPI\n\nph = PasswordHasher()\napp = FastAPI()\n\n\n@app.get("/")\ndef home():\n    h = ph.hash("geheim")\n    return [h.startswith("$argon2id$"), ph.verify(h, "geheim")]\n';
+    await voerUit({ 'main.py': app });
+    expect((await runner.stuur({ methode: 'GET', pad: '/' }))?.tekst).toBe('[true,true]');
+  });
+
+  it('zonder JSPI zegt een script dat het niet kan wachten', async () => {
+    const app =
+      'import asyncio\nfrom fastapi import FastAPI\napp = FastAPI()\n\n\n@app.get("/")\nasync def traag():\n    await asyncio.sleep(0.05)\n    return 1\n';
+    await voerUit({ 'main.py': app });
+    const script = 'import httpx\nprint(httpx.get("http://127.0.0.1:8000/").status_code)\n';
+    const evs = await draaiNaast('wacht.py', { 'main.py': app, 'wacht.py': script });
+    expect(soort(evs, 'stdout')).toBe('500\n');
+    expect(soort(evs, 'system')).toContain('In Chrome en Edge kan het wel.');
+  });
+});

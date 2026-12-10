@@ -2498,6 +2498,40 @@ uitvoeren is de server opnieuw starten.
   endpoint dat eindeloos loopt, laat het tabblad van de browser hangen, net
   als bij een Python-project.
 
+**Een script als tweede bezoeker** (december 2026, op een vraag van de
+opdrachtgever: kan de route Veiligheid van Fullstack ook in de editor?). In die
+route draait de leerling een script met `httpx` in een tweede terminal, dat
+aanklopt bij `http://127.0.0.1:8000` terwijl de server loopt. In de editor
+staat naast Uitvoeren de knop **Draai `bezoeker.py`** als het open bestand een
+ander `.py`-bestand is dan het startbestand (`Runner.runFile`, `naastBestand`).
+Het script draait in eigen globals naast de app, die blijft lopen.
+`bezoeker.ts` laat `httpx` een verzoek naar `127.0.0.1:8000` of
+`localhost:8000` aan die app geven, en weigert elk ander adres met een eigen
+melding; zonder app is het `[Errno 111] Connection refused`, zoals thuis. De
+code uit de les draait zo ongewijzigd: `httpx.get`, een `Client` die cookies
+onthoudt en omleidingen volgt, `antwoord.elapsed`. Wat de app bij een verzoek
+van het script print, staat grijs in de uitvoer. Wachten op het antwoord gaat
+met `run_sync` van Pyodide (JSPI, Chrome en Edge vanaf 137, zoals `input()`);
+zonder JSPI (node, Safari) draait de brug de coroutine van de app zelf af, wat
+lukt zolang de app nergens echt wacht (een `asyncio.sleep`, een stream), en
+anders zegt een melding dat het in Chrome of Edge wel kan. Wat erbij kwam:
+`argon2-cffi`, `slowapi` en `limits` (van PyPI, in `pyodide-pypi.json`), en de
+wheels waar die van afhangen (520 kB). limits ruimt zijn tellers op met een
+`threading.Timer`, en elk endpoint met `@limiter.limit` gaf "can't start new
+thread"; `server.ts` vervangt die timer, zoals de verbinding van sqlitedict.
+`veiligheid-in-pyodide.test.ts` speelt de groene blokken van Veiligheid na met
+`src/gelukt/draai.py` van fullstack (dezelfde markers en vergelijking) en deze
+runner: 44 van de 48 kloppen. De vier andere staan in `AFWIJKINGEN` met hun
+reden: Pyodide 0.29 heeft FastAPI 0.116 en Starlette 0.47, die een veld van
+meer dan een megabyte nog toelaten en een leeg veld niet als ontbrekend zien,
+en argon2-cffi kiest in WebAssembly `p=1` waar de les `p=4` toont. Na een
+upgrade van Pyodide kan die lijst korter worden; de test eist dat hij precies
+klopt. Nagespeeld in Chromium op de gebouwde IDE: een script zonder app, met
+app, en met een limiet die na drie verzoeken 429 geeft. De lessen zelf zeggen
+nog "tweede terminal" en "`fastapi dev`"; een variant voor de editor is niet
+geschreven, en de groene blokken met de Console, App of git (twaalf) gaan in de
+editor niet.
+
 **Wat een doorloop als leerling vond** (december 2026; een lezer die in
 Chromium de lessen van Fullstack in de editor naspeelde). Het paneel werkte,
 en zei toch op een paar plekken iets wat niet klopte. Sindsdien, elk met een

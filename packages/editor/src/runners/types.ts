@@ -55,6 +55,12 @@ export interface RunSessionApi {
     entry: string,
     options?: { setup?: string; mappen?: readonly string[] },
   ): Promise<void>;
+  // Een ander bestand draaien terwijl het programma doorloopt (Runner.runFile).
+  runFile(
+    files: Record<string, string>,
+    bestand: string,
+    options?: { mappen?: readonly string[] },
+  ): Promise<void>;
   stop(): Promise<void>;
   clear(): void;
   // Leegt de console en de sessiedata: bij het openen van een ander project.
@@ -80,6 +86,11 @@ export interface Runner {
   readonly capabilities: RunnerCapabilities;
   init(onState: (state: RunnerState, detail?: string) => void): Promise<void>;
   run(ctx: RunContext): Promise<void>;
+  // Draait één bestand naast wat er al loopt, zonder het te stoppen; ctx.entry
+  // is dat bestand. Bij FastAPI: een script als tweede bezoeker van de app,
+  // zoals in een tweede terminal op de eigen computer. De host toont er een
+  // knop voor als het open bestand een ander .py-bestand is dan het startbestand.
+  runFile?(ctx: RunContext): Promise<void>;
   stop?(): Promise<void>;
   dispose(): void;
   PreviewComponent?: React.ComponentType<RunnerHostProps>;

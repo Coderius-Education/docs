@@ -57,6 +57,7 @@ import BalkKnop from './BalkKnop';
 import BestandVoorbeeld from './BestandVoorbeeld';
 import FileTree from './FileTree';
 import type { ProjectEditorProps } from './index';
+import { naastBestand } from './naast';
 import {
   deleteFromProject,
   isDeletedPath,
@@ -482,6 +483,16 @@ export default function ProjectEditorImpl({
     void session.run(current.files, current.entry, { mappen: current.folders });
   }, [session.run, session.clear]);
 
+  // Een script naast de app (FastAPI): het open bestand, zonder de app te
+  // stoppen en zonder de uitvoer leeg te maken.
+  const naast = naastBestand(session.runner, activePath, project?.entry);
+  const handleRunNaast = useCallback(() => {
+    const current = projectRef.current;
+    if (!current || !naast) return;
+    if (sessionRef.current.running && sessionRef.current.runner?.eenRunTegelijk) return;
+    void session.runFile(current.files, naast, { mappen: current.folders });
+  }, [naast, session.runFile]);
+
   const runRef = useRef(handleRun);
   runRef.current = handleRun;
 
@@ -589,7 +600,14 @@ export default function ProjectEditorImpl({
               onClick={volledig.wissel}
             />
           )}
-          {project && <RunControls session={session} onRun={handleRun} sneltoets="Ctrl ↵" />}
+          {project && (
+            <RunControls
+              session={session}
+              onRun={handleRun}
+              sneltoets="Ctrl ↵"
+              naast={naast ? { bestand: naast, onRun: handleRunNaast } : undefined}
+            />
+          )}
         </div>
       </div>
 

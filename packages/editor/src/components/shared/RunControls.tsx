@@ -1,4 +1,4 @@
-import { Play, Square } from 'lucide-react';
+import { Play, Square, TerminalSquare } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { RunSessionApi } from '../../runners/types';
 import styles from './styles.module.css';
@@ -10,6 +10,9 @@ export interface RunControlsProps {
   // Toont de sneltoets op de knop, zodat leerlingen hem leren zonder de
   // tooltip te hoeven vinden.
   sneltoets?: string;
+  // Een tweede bestand dat naast het programma kan draaien (Runner.runFile):
+  // bij FastAPI een script als tweede bezoeker van de app.
+  naast?: { bestand: string; onRun: () => void };
 }
 
 export default function RunControls({
@@ -17,6 +20,7 @@ export default function RunControls({
   onRun,
   onReset,
   sneltoets,
+  naast,
 }: RunControlsProps): ReactNode {
   const { runner, runnerState, stateDetail, running } = session;
   const busy = runnerState === 'loading' || running;
@@ -34,6 +38,18 @@ export default function RunControls({
         {running ? 'Bezig…' : 'Uitvoeren'}
         {sneltoets && <kbd className={styles.sneltoets}>{sneltoets}</kbd>}
       </button>
+      {naast && (
+        <button
+          type="button"
+          className={`${styles.button} ${styles.buttonNaast}`}
+          onClick={naast.onRun}
+          disabled={busy}
+          title={`Draait ${naast.bestand} naast je app, zoals in een tweede terminal`}
+        >
+          <TerminalSquare aria-hidden="true" size={15} strokeWidth={2} />
+          Draai {naast.bestand.split('/').pop()}
+        </button>
+      )}
       {runner?.capabilities.stop && running && (
         <button
           type="button"

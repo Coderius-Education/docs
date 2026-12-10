@@ -21,6 +21,8 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
 
   const runnerRef = useRef<Runner | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // Een bestand dat naast het programma draait (runFile).
+  const naastRef = useRef<AbortController | null>(null);
   const disposedRef = useRef(false);
   // Telt de projecten: reset() hoogt hem op. Een run die bij een vorig
   // project begon, mag in dit project niets meer neerzetten.
@@ -50,6 +52,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
       cancelled = true;
       disposedRef.current = true;
       abortRef.current?.abort();
+      naastRef.current?.abort();
       runnerRef.current?.dispose();
       runnerRef.current = null;
     };
@@ -71,19 +74,26 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     setStateDetail(detail ?? null);
   }, []);
 
-  const run = useCallback(
+  const start = useCallback(
     async (
+      soort: 'run' | 'runFile',
       files: Record<string, string>,
       entry: string,
       options?: { setup?: string; mappen?: readonly string[] },
     ) => {
       const r = runnerRef.current;
       if (!r || disposedRef.current) return;
+      if (soort === 'runFile' && !r.runFile) return;
 
       // Een lopende run eerst afbreken (relevant voor autoRun/live preview).
-      abortRef.current?.abort();
+      // Een bestand naast het programma breekt niets af: de app blijft lopen.
       const abort = new AbortController();
-      abortRef.current = abort;
+      if (soort === 'run') {
+        abortRef.current?.abort();
+        abortRef.current = abort;
+      } else {
+        naastRef.current = abort;
+      }
       // Wisselt de leerling van project terwijl deze run nog laadt of loopt,
       // dan is wat hij daarna meldt van het vorige project: de uitvoer en de
       // endpoints van project A stonden anders naast de code van project B.
@@ -115,7 +125,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
       setRunning(true);
       setRunnerState('running');
       try {
-        await r.run({
+        const ctx = {
           files,
           entry,
           setup: options?.setup,
@@ -123,20 +133,36 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
           emit: emitRun,
           setData: setDataRun,
           signal: abort.signal,
-        });
+        };
+        await (soort === 'run' ? r.run(ctx) : r.runFile?.(ctx));
       } catch (err) {
         emitRun({
           kind: 'stderr',
           text: `${err instanceof Error ? err.message : String(err)}\n`,
         });
       } finally {
-        if (!disposedRef.current && abortRef.current === abort) {
+        if (!disposedRef.current && (abortRef.current === abort || naastRef.current === abort)) {
           setRunning(false);
           setRunnerState('ready');
         }
       }
     },
     [emit, setData, onState],
+  );
+
+  const run = useCallback(
+    (
+      files: Record<string, string>,
+      entry: string,
+      options?: { setup?: string; mappen?: readonly string[] },
+    ) => start('run', files, entry, options),
+    [start],
+  );
+
+  const runFile = useCallback(
+    (files: Record<string, string>, bestand: string, options?: { mappen?: readonly string[] }) =>
+      start('runFile', files, bestand, options),
+    [start],
   );
 
   const stop = useCallback(async () => {
@@ -157,11 +183,25 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     // om te stoppen, en de knop Uitvoeren is weer vrij.
     abortRef.current?.abort();
     abortRef.current = null;
+    naastRef.current?.abort();
+    naastRef.current = null;
     setRunning(false);
     setRunnerState((nu) => (nu === 'running' ? 'ready' : nu));
     setEvents([]);
     setDataState({});
   }, []);
 
-  return { runner, runnerState, stateDetail, running, events, data, run, stop, clear, reset };
+  return {
+    runner,
+    runnerState,
+    stateDetail,
+    running,
+    events,
+    data,
+    run,
+    runFile,
+    stop,
+    clear,
+    reset,
+  };
 }
