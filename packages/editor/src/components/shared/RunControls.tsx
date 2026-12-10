@@ -61,7 +61,7 @@ export default function RunControls({
               : 'Draai een script'}
         </button>
       )}
-      {runner?.capabilities.stop && running && (
+      {((runner?.capabilities.stop && running) || naast?.bezig) && (
         <button
           type="button"
           className={`${styles.button} ${styles.buttonStop}`}

@@ -69,10 +69,12 @@ def _zonder_lus(aw):
             # asyncio.sleep(0) geeft None: gewoon door.
             if x is not None:
                 if not (hasattr(x, 'done') and x.done()):
-                    raise RuntimeError(
+                    fout = RuntimeError(
                         'Je app wacht bij dit verzoek ergens op (asyncio.sleep, een stream of een taak). '
                         'Daar kan een script in deze browser niet op wachten. In Chrome en Edge kan het wel.'
                     )
+                    fout._moet_wachten = True
+                    raise fout
                 # Een future die al klaar is: Future.__await__ wil het
                 # vlaggetje terug, zoals een Task het zou zetten.
                 x._asyncio_future_blocking = False
@@ -132,6 +134,11 @@ def _verzoek_zonder_lus(methode, pad, headers, body):
         if gestopt_ is not None:
             fout = _server._fout_van(gestopt_)
     except Exception as e:
+        # Geen 500 van de app: het ligt aan de browser, en het script krijgt
+        # de fout zelf, met de uitleg erbij. Hij heet RuntimeError: dat leest
+        # de leerling in zijn uitvoer.
+        if getattr(e, '_moet_wachten', False):
+            raise
         fout = _server._fout_van(e)
     if uit['status'] is None:
         return 500, [(b'content-type', b'text/plain; charset=utf-8')], b'Internal Server Error', fout

@@ -16,6 +16,9 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
   const [runnerState, setRunnerState] = useState<RunnerState>('uninitialized');
   const [stateDetail, setStateDetail] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
+  // Een bestand draait naast het programma (runFile): de knop van dat bestand
+  // zegt Bezig…, en Stop stopt het.
+  const [naastRunning, setNaastRunning] = useState(false);
   const [events, setEvents] = useState<OutputEvent[]>([]);
   const [data, setDataState] = useState<Record<string, unknown>>({});
 
@@ -123,6 +126,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
       if (abort.signal.aborted || disposedRef.current) return;
 
       setRunning(true);
+      if (soort === 'runFile') setNaastRunning(true);
       setRunnerState('running');
       try {
         const ctx = {
@@ -144,6 +148,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
         if (!disposedRef.current && (abortRef.current === abort || naastRef.current === abort)) {
           setRunning(false);
           setRunnerState('ready');
+          if (naastRef.current === abort) setNaastRunning(false);
         }
       }
     },
@@ -186,7 +191,12 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     abortRef.current = null;
     naastRef.current?.abort();
     naastRef.current = null;
+    // Wat de runner van het vorige project nog laat draaien (de app van
+    // FastAPI), stopt: een script in dit project kreeg anders antwoord van
+    // de app van het vorige.
+    runnerRef.current?.reset?.();
     setRunning(false);
+    setNaastRunning(false);
     setRunnerState((nu) => (nu === 'running' ? 'ready' : nu));
     setEvents([]);
     setDataState({});
@@ -197,6 +207,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     runnerState,
     stateDetail,
     running,
+    naastRunning,
     events,
     data,
     run,

@@ -111,6 +111,20 @@ describe('het paneel API', () => {
     expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/');
   });
 
+  it('een app met een limiet houdt na Uitvoeren het adres waar je was', async () => {
+    // Het paneel zette de balk terug op het eerste endpoint van de nieuwe app:
+    // wie op /boeken stond, stond na een reparatie op /.
+    const { stuur, verzoeken } = app({ 'GET /': json(200, {}), 'GET /boeken': json(200, []) });
+    const eerst = { ...API, endpoints: [API.endpoints[1], API.endpoints[0]] };
+    const { rerender } = render(<Paneel stand={stand(1, eerst)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(verzoeken).toHaveLength(1));
+    expect(verzoeken[0].pad).toBe('/boeken');
+    rerender(<Paneel stand={stand(2, { ...API, beperkt: true })} stuur={stuur} meld={vi.fn()} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(verzoeken).toHaveLength(1);
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/boeken');
+  });
+
   it('een endpoint kiezen vult de methode, het adres en de body', async () => {
     const { stuur } = app({ 'GET /': json(200, {}) });
     render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);

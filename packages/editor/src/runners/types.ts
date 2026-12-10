@@ -63,6 +63,8 @@ export interface RunSessionApi {
   ): Promise<void>;
   stop(): Promise<void>;
   clear(): void;
+  // Er draait een bestand naast het programma (runFile).
+  naastRunning: boolean;
   // Leegt de console en de sessiedata: bij het openen van een ander project.
   reset(): void;
 }
@@ -92,6 +94,8 @@ export interface Runner {
   // knop voor als het open bestand een ander .py-bestand is dan het startbestand.
   runFile?(ctx: RunContext): Promise<void>;
   stop?(): Promise<void>;
+  // Een ander project: stop wat er van het vorige nog draait.
+  reset?(): void;
   dispose(): void;
   PreviewComponent?: React.ComponentType<RunnerHostProps>;
   // Hoe de host het paneel van PreviewComponent noemt; zonder: Voorbeeld

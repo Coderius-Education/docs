@@ -315,6 +315,22 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       void verstuur(laatstePagina.current, false);
       return;
     }
+    // Met een limiet blijft in de balk staan waar de leerling was: Verstuur
+    // haalt het op, als één verzoek dat hij zelf telt.
+    const terug =
+      vorige?.vanPagina && laatstePagina.current
+        ? laatstePagina.current
+        : kanHerhalen
+          ? vorige?.verzoek
+          : undefined;
+    if (!vanzelf && terug) {
+      setGetoond(null);
+      setPagina(null);
+      setMethode(terug.methode);
+      setAdres(terug.pad);
+      setBody(terug.body ?? '');
+      return;
+    }
     setGetoond(null);
     setPagina(null);
     // Een ander antwoord (een POST) is van de vorige server. Wat de leerling

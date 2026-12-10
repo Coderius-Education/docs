@@ -87,17 +87,18 @@ export const oudeApp = (entry: string): string =>
 
 /**
  * Schrijft de .py-bestanden van het project naar Pyodide, voor een script
- * naast de app: een import van een buurbestand werkt dan. Wat de app zelf
- * schreef (een database, een .json), blijft staan.
+ * naast de app, zoals ze in de editor staan: het script zelf (`__file__`
+ * bestaat dan) en een buurbestand dat het importeert. Ook main.py, maar de
+ * app draait de versie van Uitvoeren, net als een server die je niet opnieuw
+ * start. Wat de app zelf schreef (een database, een .json), blijft staan.
  */
 function schrijfCode(
   // biome-ignore lint/suspicious/noExplicitAny: Pyodide levert geen TypeScript-types.
   pyodide: any,
   files: Readonly<Record<string, string>>,
-  entry: string,
 ): void {
   for (const [pad, inhoud] of Object.entries(files)) {
-    if (pad === entry || !pad.endsWith('.py')) continue;
+    if (!pad.endsWith('.py')) continue;
     const delen = pad.split('/');
     if (delen.length > 1) pyodide.FS.mkdirTree(`${PROJECTMAP}/${delen.slice(0, -1).join('/')}`);
     pyodide.FS.writeFile(`${PROJECTMAP}/${pad}`, inhoud);
@@ -236,10 +237,12 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
       txt: 'plaintext',
       csv: 'plaintext',
     },
-    // Stop werkt voor een script naast de app: zijn volgende verzoek stopt
-    // met KeyboardInterrupt, zoals Ctrl+C (bezoeker.ts). Een lus zonder
-    // verzoeken houdt de browser bezig, net als bij een Python-project.
-    capabilities: { stop: true, preview: true, connect: false, autoRun: false },
+    // Geen Stop tijdens Uitvoeren: de app start of hij stopt na de tijdgrens.
+    // Een script naast de app heeft wel een Stop (de knop staat er zolang het
+    // draait): zijn volgende verzoek stopt met KeyboardInterrupt, zoals Ctrl+C
+    // (bezoeker.ts). Een lus zonder verzoeken houdt de browser bezig, net als
+    // bij een Python-project.
+    capabilities: { stop: false, preview: true, connect: false, autoRun: false },
 
     async init(onState: (state: RunnerState, detail?: string) => void) {
       if (klaar) {
@@ -427,8 +430,9 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
     // Een script naast de app, als tweede bezoeker (bezoeker.ts): zoals
     // python script.py in een tweede terminal, terwijl de server loopt. De app
     // blijft de versie van de laatste run, net als een server die je niet
-    // opnieuw start; wat hij bij een verzoek van het script print, staat
-    // grijs in de uitvoer, zoals in de terminal van de server.
+    // opnieuw start. Elk verzoek van het script staat als regel in de
+    // uitvoer (GET / → 200 OK), en wat de app daarbij print ook: hier is er
+    // één uitvoer, waar thuis twee terminals naast elkaar staan.
     runFile(ctx: RunContext) {
       return naElkaar(async () => {
         if (!klaar) throw new Error('Runner is niet geïnitialiseerd');
@@ -436,7 +440,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         stopNaast = false;
         // Alleen de code: een bestand met gegevens (een .json, een database)
         // houdt wat de app erin schreef, zoals op de eigen computer.
-        schrijfCode(pyodide, ctx.files, ctx.entry);
+        schrijfCode(pyodide, ctx.files);
         const app = lopend;
         const draait = Boolean(pyodide.runPython(DRAAIT_APP));
         ctx.emit({
@@ -513,6 +517,14 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
     stop() {
       stopNaast = true;
       return Promise.resolve();
+    },
+
+    // Een ander project: de app van het vorige stopt, zoals een server die je
+    // afsluit. Een script in het nieuwe project kreeg anders zijn antwoorden.
+    reset() {
+      lopend = null;
+      stopNaast = true;
+      if (klaar) void naElkaar(() => stopApp(null)).catch(() => {});
     },
 
     dispose() {

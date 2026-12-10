@@ -9,6 +9,7 @@ import { BUILTIN_TEMPLATES } from '../../vfs/templates';
 import type { OutputEvent } from '../types';
 import { type FastApiRunner, GEEN_APP, createFastApiRunner } from './FastApiRunner';
 import type { Stand } from './Paneel';
+import { GEEN_APP_VOOR_SCRIPT } from './bezoeker';
 
 // De hele runner met de echte Pyodide en de wheels van de IDE: Uitvoeren op
 // het startproject, en dan verzoeken zoals het paneel ze stuurt. Het
@@ -72,10 +73,12 @@ afterAll(() => {
 describe('de runner van FastAPI', () => {
   const startproject = BUILTIN_TEMPLATES.find((t) => t.runnerId === 'fastapi');
 
-  it('noemt zijn paneel API, en Stop is er voor een script naast de app', () => {
+  it('noemt zijn paneel API, en heeft geen Stop tijdens Uitvoeren', () => {
+    // Stop deed tijdens Uitvoeren niets: alleen een script luistert ernaar.
+    // De knop staat er zolang een script draait (RunControls, naast.bezig).
     expect(runner.previewLabel).toBe('API');
     expect(runner.capabilities).toEqual({
-      stop: true,
+      stop: false,
       preview: true,
       connect: false,
       autoRun: false,
@@ -915,7 +918,10 @@ def home(request: Request):
     await voerUit({ 'main.py': app });
     const script = 'import httpx\nprint(httpx.get("http://127.0.0.1:8000/").status_code)\n';
     const evs = await draaiNaast('wacht.py', { 'main.py': app, 'wacht.py': script });
-    expect(soort(evs, 'stdout')).toBe('500\n');
+    // Geen 500 van de app: de leerling zocht dan een fout in zijn code.
+    expect(soort(evs, 'stdout')).toBe('');
+    expect(soort(evs, 'system')).not.toContain('500');
+    expect(soort(evs, 'stderr')).toContain('RuntimeError');
     expect(soort(evs, 'stderr')).toContain('In Chrome en Edge kan het wel.');
   });
 
@@ -1014,6 +1020,27 @@ for adres in ["http://127.0.0.1:8080/", "https://127.0.0.1:8000/", "http://local
       '200',
       '',
     ]);
+  });
+
+  it('na een ander project praat een script niet met de app van het vorige', async () => {
+    await voerUit({ 'main.py': APP });
+    runner.reset?.();
+    const evs = await draaiNaast('b.py', {
+      'main.py': KLEINE_APP,
+      'b.py': 'import httpx\nhttpx.get("http://127.0.0.1:8000/")\n',
+    });
+    expect(soort(evs, 'system')).toContain(GEEN_APP_VOOR_SCRIPT);
+    expect(soort(evs, 'system')).not.toContain('is veranderd sinds Uitvoeren');
+    expect(soort(evs, 'stderr')).toContain('Connection refused');
+  });
+
+  it('het script staat zelf ook in Pyodide, ook als het na Uitvoeren kwam', async () => {
+    await voerUit({ 'main.py': KLEINE_APP });
+    const evs = await draaiNaast('nieuw.py', {
+      'main.py': KLEINE_APP,
+      'nieuw.py': 'from pathlib import Path\nprint(len(Path(__file__).read_text()) > 0)\n',
+    });
+    expect(soort(evs, 'stdout')).toBe('True\n');
   });
 
   it('Stop laat het volgende verzoek van het script stoppen, zoals Ctrl+C', async () => {

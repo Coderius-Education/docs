@@ -2559,10 +2559,28 @@ Chromium) vond daarna, elk nu met een test in `FastApiRunner.test.ts` of
   `https`, een andere site. `localhost.:8000` werkt, zoals in een browser.
 - **Stop werkt ook voor een script**, en een volgend script draait daarna
   gewoon.
-- **Bytes komen heel aan** langs de weg zonder JSPI (`body_b64`, `ruw`).
+- **Bytes komen heel aan** langs de weg met JSPI (`body_b64`, `ruw`).
 - **Een app met een limiet krijgt na Uitvoeren geen verzoek vanzelf**
   (`beperkt` in het schema van de start): de herhaalde GET telde anders mee,
-  en de proef van de les gaf een verzoek te vroeg 429.
+  en de proef van de les gaf een verzoek te vroeg 429. De balk houdt
+  het adres waar de leerling was; Verstuur haalt het op.
+
+Een tweede review van die reparaties vond, elk nu met een test:
+
+- **Een los script maakt de app niet verouderd** (`losseScripts` in
+  `ProjectEditor/verouderd.ts`): een `.py`-bestand dat geen ander bestand
+  importeert. Eerst gold dat pas nadat het script gedraaid had, en zei het
+  paneel bij elke wijziging aan `bezoeker.py` dat de leerling op Uitvoeren
+  moest drukken; dan begonnen de tellers van de limiet opnieuw.
+- **Stop staat er alleen zolang een script draait** (`naast.bezig` in
+  `RunControls`). Tijdens Uitvoeren deed hij niets.
+- **Een ander project stopt de app van het vorige** (`reset` van de runner,
+  aangeroepen door `reset` van de sessie). Een script in project B kreeg
+  anders antwoord van de app van A. Ook "Bezig…" op de knop van het script
+  hoort bij de sessie (`naastRunning`) en gaat weg bij een wissel.
+- **Zonder JSPI is een app die wacht geen 500**: het script krijgt de
+  `RuntimeError` met de uitleg, en de uitvoer zegt geen `→ 500`.
+- **Het script staat zelf ook in Pyodide**, zodat `__file__` bestaat.
 
 Bekend en niet opgelost: `timeout=` van httpx telt niet (de grens van tien
 seconden wel), `httpx.AsyncClient` gaat niet langs de brug, het script en de
