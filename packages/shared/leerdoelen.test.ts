@@ -18,6 +18,7 @@ import {
   opsomming,
   overgang,
   projectNiveaus,
+  projectenOpNiveau,
   sjabloonZin,
   verschilTelling,
   verschillen,
@@ -437,6 +438,238 @@ describe('een niveau met een tentamen', () => {
       expect(tips).toContain(`detailPad: '${data.tentamen.bron}'`);
     });
   }
+});
+
+describe('een niveau met projecten', () => {
+  // Algoritmiek, niveau 1: de onderwerpen zijn de projecten van CS50 AI.
+  // Twee maakt iedereen, voor basis kies je er één bij, en voor gevorderd
+  // nog één. Eerst was de keuze alleen voor gevorderd (twee erbij).
+  // Eerst stonden de oefenprojecten van de route als leerdoel naast één rij
+  // "drie projecten van CS50 AI", en was niet te zien waar het om ging.
+  const rij = (id: string, onderwerp: string, m: unknown, gebruiktIn?: unknown) => ({
+    id,
+    onderwerp,
+    concept: id,
+    1: m,
+    les: `${onderwerp}/${id}`,
+    ...(gebruiktIn === undefined ? {} : { gebruiktIn }),
+  });
+  const basis = {
+    niveaus: ['1'],
+    onderwerpen: [
+      { id: 'py', label: 'Python' },
+      { id: 'shop', label: 'Shopping' },
+      { id: 'ttt', label: 'Tic-Tac-Toe' },
+      { id: 'nim', label: 'Nim' },
+      { id: 'traffic', label: 'Traffic' },
+    ],
+    concepten: [
+      rij('lijst', 'py', 'basis', ['shop', 'nim']),
+      rij('csv', 'shop', 'basis'),
+      rij('minimax', 'ttt', 'basis'),
+      rij('beloning', 'nim', 'gevorderd'),
+      rij('lagen', 'traffic', 'gevorderd'),
+    ],
+  };
+  const projectRijen = basis.concepten.slice(1);
+  const projecten = {
+    niveau: '1',
+    inleiding: 'Je maakt projecten.',
+    basis: ['shop', 'ttt'],
+    keuze: { onderwerpen: ['nim', 'traffic'], basis: 1, gevorderd: 1, dubbel: ['traffic'] },
+    start: { shop: 'shop/aan-de-slag' },
+  };
+  const met = (extra: object = {}, data: object = {}) =>
+    leesLeerdoelen({ ...basis, ...data, projecten: { ...projecten, ...extra } });
+
+  it('verdeelt het niveau in basisprojecten, keuzeprojecten en de rest', () => {
+    const p = projectenOpNiveau(met(), '1');
+    expect(p?.basis.map((b) => b.onderwerp.label)).toEqual(['Shopping', 'Tic-Tac-Toe']);
+    expect([p?.keuze?.basis, p?.keuze?.gevorderd]).toEqual([1, 1]);
+    expect(p?.keuze?.projecten.map((b) => [b.onderwerp.label, b.dubbel])).toEqual([
+      ['Nim', false],
+      ['Traffic', true],
+    ]);
+    expect(p?.overig.map((o) => o.onderwerp.label)).toEqual(['Python']);
+    expect(p?.basis[0].start).toEqual({ id: 'shop/aan-de-slag' });
+    expect(p?.basis[1].start).toBeNull();
+  });
+
+  it('hulp is een deel van een zin: zonder leesteken aan het eind', () => {
+    expect(projectenOpNiveau(met(), '1')?.hulp).toBeNull();
+    const hulp = 'de lessen van fase A tot en met F';
+    expect(projectenOpNiveau(met({ hulp }), '1')?.hulp).toBe(hulp);
+    for (const fout of ['de lessen van fase A.', 'de lessen:', 'de lessen,', '  ', 3]) {
+      expect(() => met({ hulp: fout })).toThrow(/hulp/);
+    }
+    // Een eigennaam vooraan mag: de pagina zet zelf een hoofdletter.
+    expect(() => met({ hulp: 'CS50 en de lessen van fase A' })).not.toThrow();
+  });
+
+  it('route is de pagina met de weg naar de projecten, en de plugin zoekt hem op', () => {
+    expect(projectenOpNiveau(met(), '1')?.route).toBeNull();
+    expect(projectenOpNiveau(met({ route: 'route' }), '1')?.route).toEqual({ id: 'route' });
+    expect(() => met({ route: '/docs/route' })).toThrow('route is een les');
+    const docs = [
+      { id: 'route', title: 'De route', permalink: '/a/docs/route' },
+      { id: 'shop/aan-de-slag', title: 'Aan de slag', permalink: '/a/docs/shop/aan-de-slag' },
+      ...basis.concepten.map((c) => ({ id: c.les, title: c.id, permalink: `/a/docs/${c.les}` })),
+    ];
+    expect(plugin.koppelLessen(met({ route: 'route' }), docs).projecten.route).toEqual({
+      id: 'route',
+      titel: 'De route',
+      pad: '/a/docs/route',
+    });
+    expect(() => plugin.koppelLessen(met({ route: 'weg' }), docs)).toThrow(
+      "projecten.route: les 'weg' bestaat niet",
+    );
+  });
+
+  it('een fout in de projecten zelf geeft geen rij meldingen over gebruiktIn', () => {
+    // Met `basis: "shop"` (geen lijst) kreeg elke rij er een melding bij die
+    // niet waar was: "gebruiktIn noemt 'shop', en dat is geen project".
+    const meldingen = (extra: object, data: object = {}) => {
+      try {
+        met(extra, data);
+        return [];
+      } catch (e) {
+        return (e as Error).message.split('\n').slice(1);
+      }
+    };
+    expect(meldingen({ basis: 'shop' })).toEqual([
+      '- projecten: basis is een lijst onderwerpen: de projecten die iedereen maakt',
+    ]);
+    expect(meldingen({ keuze: [] }).filter((m) => m.includes('gebruiktIn'))).toEqual([]);
+    expect(meldingen({ niveau: '3' }).filter((m) => m.includes('gebruiktIn'))).toEqual([]);
+    // En een ongeldige lijst geeft één melding, niet ook nog "ontbreekt".
+    expect(
+      meldingen({}, { concepten: [rij('lijst', 'py', 'basis', []), ...projectRijen] }),
+    ).toEqual(["- concept 'lijst': gebruiktIn is een lijst projecten (onderwerp-id's)"]);
+  });
+
+  it('een ander niveau, of een cursus zonder projecten, heeft ze niet', () => {
+    expect(projectenOpNiveau(met(), '2')).toBeNull();
+    const zonder = { ...basis, concepten: [rij('lijst', 'py', 'basis'), ...projectRijen] };
+    expect(projectenOpNiveau(leesLeerdoelen(zonder), '1')).toBeNull();
+  });
+
+  it('een concept buiten de projecten zegt in welke projecten je het gebruikt', () => {
+    // Python stond als één blok "gebruik je in elk project" bij de projecten,
+    // terwijl de while-loop in geen van de twee verplichte projecten zit en
+    // dictionaries niet in Tic-Tac-Toe. Elke rij noemt nu zijn projecten, en
+    // elk project krijgt de rijen die het gebruikt.
+    const p = projectenOpNiveau(met(), '1');
+    const gedeeld = (naam: string) =>
+      [...(p?.basis ?? []), ...(p?.keuze?.projecten ?? [])]
+        .find((x) => x.onderwerp.label === naam)
+        ?.gedeeld.map((c) => c.id);
+    expect(gedeeld('Shopping')).toEqual(['lijst']);
+    expect(gedeeld('Nim')).toEqual(['lijst']);
+    expect(gedeeld('Tic-Tac-Toe')).toEqual([]);
+    expect(gedeeld('Traffic')).toEqual([]);
+
+    const py = (gebruiktIn?: unknown) => ({
+      concepten: [rij('lijst', 'py', 'basis', gebruiktIn), ...projectRijen],
+    });
+    expect(() => met({}, py())).toThrow("concept 'lijst': gebruiktIn ontbreekt");
+    expect(() => met({}, py(['shop', 'weg']))).toThrow("gebruiktIn noemt 'weg'");
+    expect(() => met({}, py(['py']))).toThrow("gebruiktIn noemt 'py', en dat is geen project");
+    expect(() => met({}, py([]))).toThrow('gebruiktIn is een lijst projecten');
+    expect(() => met({}, py('shop'))).toThrow('gebruiktIn is een lijst projecten');
+    expect(() => met({}, py(['shop', 'shop']))).toThrow('staat een project twee keer');
+    // Een concept van een project hoort bij dat project, niet bij een lijst.
+    expect(() =>
+      met(
+        {},
+        {
+          concepten: [
+            basis.concepten[0],
+            rij('csv', 'shop', 'basis', ['ttt']),
+            ...projectRijen.slice(1),
+          ],
+        },
+      ),
+    ).toThrow("concept 'csv': gebruiktIn hoort niet bij een concept van een project");
+    // Zonder projecten zegt het veld niets.
+    expect(() => leesLeerdoelen(basis)).toThrow(
+      "concept 'lijst': gebruiktIn kan alleen met projecten",
+    );
+  });
+
+  it('de moeilijkheid van een rij volgt het project', () => {
+    // Anders zegt het bestand (en coderius.nl, dat alleen de rijen telt)
+    // iets anders dan de pagina.
+    const anders = (id: string, m: string) => ({
+      concepten: basis.concepten.map((c) => (c.id === id ? { ...c, 1: m } : c)),
+    });
+    expect(() => met({}, anders('csv', 'gevorderd'))).toThrow(
+      "concept 'csv' hoort bij het basisproject 'shop', maar is gevorderd op niveau 1",
+    );
+    expect(() => met({}, anders('beloning', 'basis'))).toThrow(
+      "concept 'beloning' hoort bij het keuzeproject 'nim', maar is basis op niveau 1",
+    );
+    expect(() => met({}, anders('lagen', 'expert'))).not.toThrow();
+  });
+
+  it('weigert een onbekend project, een dubbel project en een aantal dat niet kan', () => {
+    expect(() => met({ basis: ['shop', 'weg'] })).toThrow("onbekend onderwerp 'weg'");
+    expect(() => met({ basis: ['shop', 'ttt', 'nim'] })).toThrow(
+      "project 'nim' staat er twee keer",
+    );
+    // Nim en Traffic, en Traffic telt dubbel: samen hoogstens drie. Met één
+    // voor basis blijven er twee over voor gevorderd.
+    const keuze = (k: object) =>
+      met({ keuze: { onderwerpen: ['nim', 'traffic'], dubbel: ['traffic'], ...k } });
+    expect(() => keuze({ basis: 1, gevorderd: 3 })).toThrow(
+      'gevorderd is een geheel getal van 1 tot en met 2',
+    );
+    expect(() => keuze({ basis: 0, gevorderd: 3 })).not.toThrow();
+    expect(() => keuze({ basis: 1, gevorderd: 0 })).toThrow('gevorderd is een geheel getal');
+    expect(() => keuze({ basis: 3, gevorderd: 1 })).toThrow(
+      'na 3 voor basis blijft er geen project over voor gevorderd',
+    );
+    expect(() => keuze({ basis: -1, gevorderd: 1 })).toThrow('basis is een geheel getal vanaf 0');
+    // Zonder basis erbij: de keuze is dan alleen voor gevorderd.
+    expect(projectenOpNiveau(keuze({ gevorderd: 2 }), '1')?.keuze?.basis).toBe(0);
+    expect(() =>
+      met({ keuze: { onderwerpen: ['nim'], gevorderd: 1, dubbel: ['traffic'] } }),
+    ).toThrow('dubbel noemt projecten uit onderwerpen');
+    // De oude vorm (de keuze alleen voor gevorderd, met een aantal) bestaat niet meer.
+    expect(() => met({ gevorderd: { aantal: 2, onderwerpen: ['nim'] } })).toThrow(
+      "onbekend veld 'gevorderd'",
+    );
+    expect(() => met({ start: { py: 'py/les' } })).toThrow("start: 'py' is geen project");
+    expect(() => met({ start: { shop: '/docs/shop' } })).toThrow("bij 'shop' een les");
+    expect(() => met({ extra: 1 })).toThrow("onbekend veld 'extra'");
+    expect(() => met({ niveau: '3' })).toThrow("niveau '3' staat niet in niveaus");
+  });
+
+  it('een project zonder concept op het niveau is een fout', () => {
+    expect(() =>
+      met({}, { concepten: basis.concepten.filter((c) => c.onderwerp !== 'ttt') }),
+    ).toThrow("project 'ttt' heeft geen concept op niveau 1");
+  });
+
+  it('de plugin zoekt bij een project de les op waar je begint', () => {
+    const docs = [
+      {
+        id: 'shop/aan-de-slag',
+        title: 'Aan de slag met Shopping',
+        permalink: '/a/docs/shop/aan-de-slag',
+      },
+      ...basis.concepten.map((c) => ({ id: c.les, title: c.id, permalink: `/a/docs/${c.les}` })),
+    ];
+    expect(plugin.koppelLessen(met(), docs).projecten.start).toEqual({
+      shop: {
+        id: 'shop/aan-de-slag',
+        titel: 'Aan de slag met Shopping',
+        pad: '/a/docs/shop/aan-de-slag',
+      },
+    });
+    expect(() => plugin.koppelLessen(met({ start: { shop: 'shop/weg' } }), docs)).toThrow(
+      "projecten.start 'shop': les 'shop/weg' bestaat niet",
+    );
+  });
 });
 
 describe('kolommenVoorOnderwerp: de kolommen van een tabel op een niveau', () => {

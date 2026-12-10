@@ -30,6 +30,11 @@ export interface LeerdoelConcept {
   manieren?: string[];
   /** Na de plugin: per manier de les waar je hem oefent. */
   oefenen?: Record<string, Les>;
+  /**
+   * Op een niveau met projecten, bij een concept dat zelf bij geen project
+   * hoort (Python): de projecten (onderwerp-id's) waarin je het gebruikt.
+   */
+  gebruiktIn?: string[];
 }
 
 export interface Les {
@@ -66,11 +71,42 @@ export interface Tentamen {
 /** Een van de vier niveaus, Niveau 1 tot en met Niveau 4 (niveaus.json). */
 export type Niveau = Benoemd;
 
+/**
+ * Een niveau waarop de onderwerpen projecten zijn: `basis` maakt iedereen,
+ * en uit `keuze.onderwerpen` kies je: `keuze.basis` ervan voor basis, en nog
+ * `keuze.gevorderd` erbij voor gevorderd. Een project in `dubbel` telt voor
+ * twee.
+ */
+export interface Projecten {
+  niveau: string;
+  inleiding?: string;
+  /** Wat naar een project helpt, als deel van een zin: "de lessen van fase A tot en met F". */
+  hulp?: string;
+  /** De pagina met de weg naar de projecten (de routepagina); na de plugin met titel en pad. */
+  route?: Les;
+  basis: string[];
+  keuze?: { onderwerpen: string[]; basis: number; gevorderd: number; dubbel: string[] };
+  /** Per project de les waar je begint. */
+  start: Record<string, Les>;
+}
+
+/** Een project op de pagina van een niveau. */
+export interface ProjectOpNiveau {
+  onderwerp: Benoemd;
+  concepten: LeerdoelConcept[];
+  start: Les | null;
+  /** Telt voor twee projecten. */
+  dubbel: boolean;
+  /** Wat je in dit project gebruikt zonder dat het van het project is (Python). */
+  gedeeld: LeerdoelConcept[];
+}
+
 export interface Leerdoelen {
   niveaus: Niveau[];
   onderwerpen: Benoemd[];
   concepten: LeerdoelConcept[];
   tentamen?: Tentamen;
+  projecten?: Projecten;
   /**
    * Per niveau en onderwerp: in hoeveel groepen gevorderd een gevorderd
    * concept vraagt (standaard één). Niveau 2 van play: { "2": { "play": 2 } }.
@@ -146,6 +182,25 @@ export function onderwerpenOpNiveau(
   leerdoelen: Leerdoelen,
   niveau: string,
 ): { onderwerp: Benoemd; concepten: LeerdoelConcept[] }[];
+/** Een niveau met projecten zoals de pagina het toont, of null. */
+export function projectenOpNiveau(
+  leerdoelen: Leerdoelen,
+  niveau: string,
+): {
+  inleiding: string | null;
+  /** Wat naar een project helpt en zelf niet meetelt; null als de cursus het niet noemt. */
+  hulp: string | null;
+  /** De pagina met de weg naar de projecten; null als de cursus er geen noemt. */
+  route: Les | null;
+  basis: ProjectOpNiveau[];
+  /** Waaruit je kiest: `basis` ervan voor basis, `gevorderd` nog erbij voor gevorderd. */
+  keuze: { basis: number; gevorderd: number; projecten: ProjectOpNiveau[] } | null;
+  overig: { onderwerp: Benoemd; concepten: LeerdoelConcept[] }[];
+} | null;
+/** "één project", "twee projecten". */
+export function aantalProjecten(n: number): string;
+/** "één", "twee", "drie". */
+export function telwoord(n: number): string;
 /** De kolommen van de tabel van één onderwerp: basis en gevorderd als het niveau ze heeft, expert alleen als dit onderwerp er een heeft. */
 export function kolommenVoorOnderwerp(
   leerdoelen: Leerdoelen,

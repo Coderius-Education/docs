@@ -18,9 +18,18 @@ const NIVEAUS = require('./niveaus.json');
 const CONCEPT_MOEILIJKHEDEN = ['basis', 'gevorderd', 'expert'];
 
 /** Velden van een rij die geen niveau zijn. */
-const VELDEN = ['id', 'onderwerp', 'concept', 'bloom', 'groep', 'toelichting', 'les'];
+const VELDEN = ['id', 'onderwerp', 'concept', 'bloom', 'groep', 'toelichting', 'les', 'gebruiktIn'];
 
 const BLOOM_IDS = BLOOM.denkvaardigheden.map((d) => d.id);
+
+/** Een les: een doc-id, eventueel met de docs-plugin ervoor, of een site:-link. */
+function isLes(l) {
+  return (
+    typeof l === 'string' &&
+    (/^(?!site:)([\w-]+:)?[\w-]+(\/[\w-]+)*$/.test(l) ||
+      /^site:[\w-]+(\/[\w.-]+)+(#[\w-]+)?$/.test(l))
+  );
+}
 
 function isLijstMetIds(waarde) {
   return (
@@ -42,10 +51,17 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
   const { niveaus, onderwerpen, concepten } = data;
   for (const sleutel of Object.keys(data)) {
     if (
-      !['niveaus', 'onderwerpen', 'concepten', 'tentamen', 'gevorderdInGroepen'].includes(sleutel)
+      ![
+        'niveaus',
+        'onderwerpen',
+        'concepten',
+        'tentamen',
+        'gevorderdInGroepen',
+        'projecten',
+      ].includes(sleutel)
     ) {
       fouten.push(
-        `onbekend veld '${sleutel}' (wel: niveaus, onderwerpen, concepten, tentamen, gevorderdInGroepen)`,
+        `onbekend veld '${sleutel}' (wel: niveaus, onderwerpen, concepten, tentamen, gevorderdInGroepen, projecten)`,
       );
     }
   }
@@ -86,6 +102,8 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
   }
 
   const gezien = new Set();
+  // Rijen waarvan gebruiktIn al een fout gaf: die krijgen er geen tweede bij.
+  const ongeldigGebruiktIn = new Set();
   const rijen = concepten.map((rij, i) => {
     const waar = rij && typeof rij.id === 'string' ? `concept '${rij.id}'` : `concept ${i + 1}`;
     if (!rij || typeof rij !== 'object') {
@@ -120,11 +138,7 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
     let lessen;
     if (rij.les !== undefined) {
       lessen = Array.isArray(rij.les) ? rij.les : [rij.les];
-      const goedeLes = (l) =>
-        typeof l === 'string' &&
-        (/^(?!site:)([\w-]+:)?[\w-]+(\/[\w-]+)*$/.test(l) ||
-          /^site:[\w-]+(\/[\w.-]+)+(#[\w-]+)?$/.test(l));
-      if (lessen.length === 0 || !lessen.every(goedeLes)) {
+      if (lessen.length === 0 || !lessen.every(isLes)) {
         fouten.push(
           `${waar}: les moet een doc-id zijn ("html-css/koppen-lijsten", of met de docs-plugin ervoor: "lego_auto:intro"), een site:-link naar een andere cursus, of een lijst daarvan`,
         );
@@ -163,6 +177,19 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
     }
     if (lessen) uit.lessen = lessen.map((id) => ({ id }));
     if (manieren) uit.manieren = manieren;
+    // Op een niveau met projecten: in welke projecten je een concept gebruikt
+    // dat zelf bij geen project hoort (Python). leesProjecten legt de lijst
+    // naast de projecten.
+    if (rij.gebruiktIn !== undefined) {
+      const g = rij.gebruiktIn;
+      if (!Array.isArray(g) || g.length === 0 || !g.every((x) => typeof x === 'string')) {
+        fouten.push(`${waar}: gebruiktIn is een lijst projecten (onderwerp-id's)`);
+        ongeldigGebruiktIn.add(rij.id);
+      } else if (new Set(g).size !== g.length) {
+        fouten.push(`${waar}: in gebruiktIn staat een project twee keer`);
+        ongeldigGebruiktIn.add(rij.id);
+      } else uit.gebruiktIn = g;
+    }
     if (manieren?.length && !lessen?.some((l) => !l.startsWith('site:'))) {
       fouten.push(
         `${waar}: met manieren hoort een les uit de eigen cursus, in de map waar de lessen per manier staan`,
@@ -221,6 +248,12 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
       }
     }
   }
+  const projecten = data.projecten === undefined ? undefined : leesProjecten(data.projecten);
+  if (data.projecten === undefined) {
+    for (const r of rijen) {
+      if (r?.gebruiktIn) fouten.push(`concept '${r.id}': gebruiktIn kan alleen met projecten`);
+    }
+  }
   if (fouten.length) throw new Error(`${bron}:\n- ${fouten.join('\n- ')}`);
 
   return {
@@ -229,7 +262,198 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
     onderwerpen: onderwerpen.map(({ id, label }) => ({ id, label })),
     concepten: rijen,
     ...(tentamen ? { tentamen } : {}),
+    ...(projecten ? { projecten } : {}),
   };
+
+  /**
+   * Een niveau waarop de onderwerpen projecten zijn (Algoritmiek, niveau 1:
+   * de projecten van CS50 AI). Een project maakt iedereen (`basis`), of je
+   * kiest het (`keuze`): een aantal van de keuzeprojecten hoort bij basis,
+   * en voor gevorderd maak je er nog een aantal bij. De moeilijkheid van een
+   * rij volgt het project: een rij van een project dat iedereen maakt is
+   * basis, een rij van een keuzeproject gevorderd of expert. Zo telt wie
+   * alleen de rijen leest (coderius.nl) als basis wat van iedereen gevraagd
+   * wordt.
+   */
+  function leesProjecten(p) {
+    const waar = 'projecten';
+    if (!p || typeof p !== 'object' || Array.isArray(p)) {
+      fouten.push(`${waar}: geen object`);
+      return undefined;
+    }
+    const VELDEN_PROJECTEN = ['niveau', 'inleiding', 'hulp', 'route', 'basis', 'keuze', 'start'];
+    for (const sleutel of Object.keys(p)) {
+      if (!VELDEN_PROJECTEN.includes(sleutel)) {
+        fouten.push(`${waar}: onbekend veld '${sleutel}' (wel: ${VELDEN_PROJECTEN.join(', ')})`);
+      }
+    }
+    if (!niveauIds.includes(p.niveau)) {
+      fouten.push(`${waar}: niveau '${p.niveau}' staat niet in niveaus`);
+    } else if (tentamen?.niveau === p.niveau) {
+      fouten.push(`${waar}: niveau ${p.niveau} is het tentamen; daar maak je geen projecten`);
+    }
+    if (p.inleiding !== undefined && (typeof p.inleiding !== 'string' || !p.inleiding.trim())) {
+      fouten.push(`${waar}: inleiding moet tekst zijn`);
+    }
+    // Wat de leerling naar een project helpt, als deel van een zin ("de
+    // lessen van fase A tot en met F"): de pagina zet er een hoofdletter voor
+    // en een punt achter. Een eigennaam vooraan mag dus (CS50).
+    if (p.hulp !== undefined) {
+      if (typeof p.hulp !== 'string' || !p.hulp.trim()) {
+        fouten.push(`${waar}: hulp moet tekst zijn`);
+      } else if (/[.!?:;,]$/.test(p.hulp.trim())) {
+        fouten.push(
+          `${waar}: hulp is een deel van een zin ("de lessen van fase A tot en met F"): zonder leesteken aan het eind`,
+        );
+      }
+    }
+    // De pagina waar de route naar de projecten staat: een les, zoals start.
+    if (p.route !== undefined && !isLes(p.route)) {
+      fouten.push(`${waar}: route is een les (een doc-id): de pagina met de weg naar de projecten`);
+    }
+    const isIds = (lijst) =>
+      Array.isArray(lijst) && lijst.length > 0 && lijst.every((x) => typeof x === 'string');
+    if (!isIds(p.basis)) {
+      fouten.push(`${waar}: basis is een lijst onderwerpen: de projecten die iedereen maakt`);
+    }
+    // De projecten waaruit je kiest: `basis` daarvan maak je voor basis
+    // (naast de projecten die iedereen maakt), en `gevorderd` nog erbij voor
+    // gevorderd. Algoritmiek: één naar keuze bij Shopping en Tic-Tac-Toe, en
+    // voor gevorderd nog één.
+    const g = p.keuze;
+    if (g !== undefined) {
+      if (!g || typeof g !== 'object' || !isIds(g.onderwerpen)) {
+        fouten.push(
+          `${waar}: keuze is { "onderwerpen": [...], "basis": 1, "gevorderd": 1 }, met de projecten waaruit je kiest`,
+        );
+      } else {
+        for (const sleutel of Object.keys(g)) {
+          if (!['onderwerpen', 'basis', 'gevorderd', 'dubbel'].includes(sleutel)) {
+            fouten.push(
+              `${waar}: keuze: onbekend veld '${sleutel}' (wel: onderwerpen, basis, gevorderd, dubbel)`,
+            );
+          }
+        }
+        const dubbel = g.dubbel ?? [];
+        if (!Array.isArray(dubbel) || !dubbel.every((x) => g.onderwerpen.includes(x))) {
+          fouten.push(`${waar}: keuze: dubbel noemt projecten uit onderwerpen`);
+        }
+        const bijBasis = g.basis ?? 0;
+        if (!Number.isInteger(bijBasis) || bijBasis < 0) {
+          fouten.push(`${waar}: keuze: basis is een geheel getal vanaf 0`);
+        }
+        // Een project dat dubbel telt, is er twee waard: zoveel kun je er
+        // hoogstens kiezen, voor basis en gevorderd samen.
+        const hoogstens =
+          g.onderwerpen.length +
+          (Array.isArray(dubbel) ? dubbel.length : 0) -
+          (Number.isInteger(bijBasis) ? bijBasis : 0);
+        if (!Number.isInteger(g.gevorderd) || g.gevorderd < 1 || g.gevorderd > hoogstens) {
+          fouten.push(
+            hoogstens < 1
+              ? `${waar}: keuze: na ${bijBasis} voor basis blijft er geen project over voor gevorderd`
+              : `${waar}: keuze: gevorderd is een geheel getal van 1 tot en met ${hoogstens}`,
+          );
+        }
+      }
+    }
+    const basis = isIds(p.basis) ? p.basis : [];
+    const keuze = g && isIds(g.onderwerpen) ? g.onderwerpen : [];
+    const alle = [...basis, ...keuze];
+    // Een concept dat bij geen project hoort (Python), zegt in welke
+    // projecten je het gebruikt. Zonder die lijst stond er op de pagina één
+    // blok "Python" voor alle projecten, en wist een leerling niet wat bij
+    // zijn project hoorde.
+    // Alleen als de projecten zelf kloppen: met een fout in basis of keuze
+    // is `alle` half, en kreeg elke rij een melding die niet waar was.
+    const projectenKloppen =
+      isIds(p.basis) &&
+      (g === undefined || (g && typeof g === 'object' && isIds(g.onderwerpen))) &&
+      niveauIds.includes(p.niveau);
+    for (const r of projectenKloppen ? rijen : []) {
+      if (!r) continue;
+      const opNiveau = r.niveau[p.niveau] != null;
+      const isProject = alle.includes(r.onderwerp);
+      if (r.gebruiktIn) {
+        if (isProject) {
+          fouten.push(`concept '${r.id}': gebruiktIn hoort niet bij een concept van een project`);
+        } else if (!opNiveau) {
+          fouten.push(`concept '${r.id}': gebruiktIn zonder niveau ${p.niveau}`);
+        }
+        for (const id of r.gebruiktIn) {
+          if (!alle.includes(id)) {
+            fouten.push(`concept '${r.id}': gebruiktIn noemt '${id}', en dat is geen project`);
+          }
+        }
+      } else if (opNiveau && !isProject && !ongeldigGebruiktIn.has(r.id)) {
+        fouten.push(
+          `concept '${r.id}': gebruiktIn ontbreekt (in welke projecten van niveau ${p.niveau} gebruik je dit?)`,
+        );
+      }
+    }
+    for (const id of new Set(alle.filter((x, i) => alle.indexOf(x) !== i))) {
+      fouten.push(`${waar}: project '${id}' staat er twee keer`);
+    }
+    for (const [soort, ids, mag] of [
+      ['basis', basis, ['basis']],
+      // Een rij van een keuzeproject is gevorderd (of expert), ook als je er
+      // één van voor basis maakt: geen ervan is voor iedereen verplicht, en
+      // basis zou zeggen van wel.
+      ['keuze', keuze, ['gevorderd', 'expert']],
+    ]) {
+      for (const id of ids) {
+        if (!onderwerpIds.has(id)) {
+          fouten.push(`${waar}: onbekend onderwerp '${id}'`);
+          continue;
+        }
+        const vanProject = rijen.filter(
+          (r) => r && r.onderwerp === id && r.niveau[p.niveau] != null,
+        );
+        if (vanProject.length === 0) {
+          fouten.push(`${waar}: project '${id}' heeft geen concept op niveau ${p.niveau}`);
+        }
+        for (const r of vanProject) {
+          if (!mag.includes(r.niveau[p.niveau])) {
+            fouten.push(
+              `${waar}: concept '${r.id}' hoort bij het ${soort}project '${id}', maar is ${r.niveau[p.niveau]} op niveau ${p.niveau}`,
+            );
+          }
+        }
+      }
+    }
+    // Waar je met een project begint: een les, zoals `les` van een rij.
+    const start = {};
+    if (p.start !== undefined) {
+      if (!p.start || typeof p.start !== 'object' || Array.isArray(p.start)) {
+        fouten.push(`${waar}: start is een object: per project de les waar je begint`);
+      } else {
+        for (const [id, les] of Object.entries(p.start)) {
+          if (projectenKloppen && !alle.includes(id)) {
+            fouten.push(`${waar}: start: '${id}' is geen project`);
+          } else if (!isLes(les)) fouten.push(`${waar}: start: bij '${id}' een les (een doc-id)`);
+          else start[id] = { id: les };
+        }
+      }
+    }
+    return {
+      niveau: p.niveau,
+      ...(p.inleiding ? { inleiding: p.inleiding } : {}),
+      ...(typeof p.hulp === 'string' && p.hulp.trim() ? { hulp: p.hulp.trim() } : {}),
+      ...(isLes(p.route) ? { route: { id: p.route } } : {}),
+      basis,
+      ...(g && keuze.length
+        ? {
+            keuze: {
+              onderwerpen: keuze,
+              basis: g.basis ?? 0,
+              gevorderd: g.gevorderd,
+              dubbel: g.dubbel ?? [],
+            },
+          }
+        : {}),
+      start,
+    };
+  }
 
   /**
    * Een niveau dat met een tentamen wordt getoetst, in plaats van met een
@@ -352,6 +576,74 @@ function onderwerpenOpNiveau(leerdoelen, niveau) {
       concepten: leerdoelen.concepten.filter((c) => c.onderwerp === onderwerp.id && hoortErbij(c)),
     }))
     .filter((o) => o.concepten.length > 0);
+}
+
+/** "één project", "twee projecten": een aantal in woorden, tot en met tien. */
+function aantalProjecten(n) {
+  return `${telwoord(n)} ${n === 1 ? 'project' : 'projecten'}`;
+}
+
+/** "één", "twee", "drie": een aantal als woord. */
+function telwoord(n) {
+  const woord = [
+    'nul',
+    'één',
+    'twee',
+    'drie',
+    'vier',
+    'vijf',
+    'zes',
+    'zeven',
+    'acht',
+    'negen',
+    'tien',
+  ];
+  return woord[n] ?? String(n);
+}
+
+/**
+ * Een niveau met projecten (zie leesProjecten), zoals de pagina het toont:
+ * de projecten die iedereen maakt, de projecten waaruit je kiest (met hoeveel
+ * je er voor basis maakt en hoeveel nog voor gevorderd), en de onderwerpen
+ * die geen project zijn (Python). Geeft null als het niveau geen projecten
+ * heeft.
+ *
+ * @param {object} leerdoelen uit leesLeerdoelen
+ * @param {string} niveau
+ */
+function projectenOpNiveau(leerdoelen, niveau) {
+  const p = leerdoelen.projecten;
+  if (!p || p.niveau !== niveau) return null;
+  const opNiveau = onderwerpenOpNiveau(leerdoelen, niveau);
+  const project = (id) => {
+    const gevonden = opNiveau.find((o) => o.onderwerp.id === id);
+    return gevonden
+      ? {
+          ...gevonden,
+          start: p.start?.[id] ?? null,
+          dubbel: Boolean(p.keuze?.dubbel.includes(id)),
+          // Wat je in dit project gebruikt zonder dat het van het project
+          // is (Python), in de volgorde van het bestand.
+          gedeeld: leerdoelen.concepten.filter(
+            (c) => c.niveau[niveau] != null && c.gebruiktIn?.includes(id),
+          ),
+        }
+      : null;
+  };
+  const basis = p.basis.map(project).filter(Boolean);
+  const keuze = (p.keuze?.onderwerpen ?? []).map(project).filter(Boolean);
+  const projectIds = new Set([...p.basis, ...(p.keuze?.onderwerpen ?? [])]);
+  return {
+    inleiding: p.inleiding ?? null,
+    hulp: p.hulp ?? null,
+    route: p.route ?? null,
+    basis,
+    // Waaruit je kiest: `basis` ervan voor basis, `gevorderd` nog erbij.
+    keuze: p.keuze
+      ? { basis: p.keuze.basis, gevorderd: p.keuze.gevorderd, projecten: keuze }
+      : null,
+    overig: opNiveau.filter((o) => !projectIds.has(o.onderwerp.id)),
+  };
 }
 
 /**
@@ -650,6 +942,9 @@ function moeilijkheidVoorstel(perOnderwerp) {
 module.exports = {
   projectNiveaus,
   onderwerpenOpNiveau,
+  projectenOpNiveau,
+  aantalProjecten,
+  telwoord,
   kolommenVoorOnderwerp,
   overgang,
   verschillen,

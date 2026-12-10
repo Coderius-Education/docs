@@ -1,9 +1,16 @@
 import Link from '@docusaurus/Link';
 import Layout from '@theme/Layout';
 import type { ReactNode } from 'react';
-import { type Leerdoelen, heeftExpert, opsomming, verschilTelling } from '../../leerdoelen';
+import {
+  type Leerdoelen,
+  heeftExpert,
+  opsomming,
+  projectenOpNiveau,
+  verschilTelling,
+} from '../../leerdoelen';
 import { useCursus } from './LeerdoelenPagina';
 import Niveau from './Niveau';
+import ProjectenUitleg from './ProjectenUitleg';
 import Tentamen from './Tentamen';
 
 // De route /leerdoelen/niveau-<n> (plugins/leerdoelen.js): de concepten van
@@ -20,6 +27,7 @@ export default function NiveauPagina({
   // Wat er anders is dan het niveau ervoor; bij het eerste niveau niets.
   // Wat afvalt, staat niet op deze pagina en wordt apart geteld.
   const telling = verschilTelling(leerdoelen, niveau);
+  const projecten = projectenOpNiveau(leerdoelen, niveau);
   if (leerdoelen.tentamen?.niveau === niveau) {
     return (
       <Layout
@@ -49,10 +57,21 @@ export default function NiveauPagina({
         <h1>
           Leerdoelen{cursus ? ` ${cursus}` : ''}: {label}
         </h1>
-        <p>
-          Op deze concepten beoordeelt je docent je project op {label}. De andere niveaus en hoe het
-          cijfer tot stand komt, staan op het <Link to="/leerdoelen">overzicht</Link>.
-        </p>
+        {projecten ? (
+          <>
+            <p>
+              {projecten.inleiding ? `${projecten.inleiding} ` : ''}
+              De andere niveaus en hoe het cijfer tot stand komt, staan op het{' '}
+              <Link to="/leerdoelen">overzicht</Link>.
+            </p>
+            <ProjectenUitleg leerdoelen={leerdoelen} opPagina />
+          </>
+        ) : (
+          <p>
+            Op deze concepten beoordeelt je docent je project op {label}. De andere niveaus en hoe
+            het cijfer tot stand komt, staan op het <Link to="/leerdoelen">overzicht</Link>.
+          </p>
+        )}
         {telling &&
           telling.opPagina +
             telling.afgevallen +

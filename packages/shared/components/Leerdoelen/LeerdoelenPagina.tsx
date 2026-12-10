@@ -6,13 +6,16 @@ import type { ReactNode } from 'react';
 import {
   CONCEPT_MOEILIJKHEDEN,
   type Leerdoelen,
+  aantalProjecten,
   moeilijkhedenTekst,
   opsomming,
   projectNiveaus,
+  projectenOpNiveau,
   verschilTelling,
 } from '../../leerdoelen';
 import { siteByUrl } from '../../sites';
 import Bloom from './Bloom';
+import ProjectenUitleg from './ProjectenUitleg';
 import styles from './styles.module.css';
 
 /** De cursus, voor in de titel. */
@@ -32,6 +35,8 @@ export default function LeerdoelenPagina({ leerdoelen }: { leerdoelen: Leerdoele
   // alle niveaus zo, dan is er geen project en geen cijfer volgens Bloom.
   const project = projectNiveaus(leerdoelen);
   const tentamen = leerdoelen.tentamen;
+  // De niveaus waar een concept zelf basis of gevorderd is (geen projecten).
+  const metTabel = project.filter((n) => n.id !== leerdoelen.projecten?.niveau);
   // Per niveau wat er anders is dan het niveau ervoor: de concepten, en een
   // onderwerp dat begint of wegvalt als geheel (verschilTelling).
   const anders = (niveau: string) => {
@@ -59,13 +64,21 @@ export default function LeerdoelenPagina({ leerdoelen }: { leerdoelen: Leerdoele
     >
       <main className="container margin-vert--lg">
         <h1>Leerdoelen{cursus ? ` ${cursus}` : ''}</h1>
+        {/* Op een niveau met projecten staat de moeilijkheid niet bij een
+            concept, en zegt het vak eronder waar je op beoordeeld wordt. */}
         {project.length > 0 && (
           <p>
-            Op de concepten van je niveau beoordeelt je docent je project. Bij elk concept staat of
-            het {moeilijkhedenTekst(leerdoelen)} is. Hoe je docent daar een cijfer van maakt, staat{' '}
+            {metTabel.length > 0 && (
+              <>
+                Op de concepten van je niveau beoordeelt je docent je project. Bij elk concept staat
+                of het {moeilijkhedenTekst(leerdoelen)} is.{' '}
+              </>
+            )}
+            Hoe je docent {metTabel.length > 0 ? 'daar' : 'van je werk'} een cijfer maakt, staat{' '}
             <a href="#bloom">onderaan deze pagina</a>.
           </p>
         )}
+        <ProjectenUitleg leerdoelen={leerdoelen} />
         {tentamen && (
           <p>
             {leerdoelen.niveaus.find((n) => n.id === tentamen.niveau)?.label} sluit je af met een
@@ -79,8 +92,17 @@ export default function LeerdoelenPagina({ leerdoelen }: { leerdoelen: Leerdoele
         </Heading>
         <ul>
           {leerdoelen.niveaus.map((n) => {
-            const delen =
-              n.id === tentamen?.niveau
+            // Op een niveau met projecten zegt een telling van de concepten
+            // niets: welke je maakt, hangt af van je keuze. Daar staat de regel.
+            const p = projectenOpNiveau(leerdoelen, n.id);
+            const delen = p
+              ? [
+                  `${aantalProjecten(p.basis.length + (p.keuze?.basis ?? 0))} voor basis`,
+                  ...(p.keuze
+                    ? [`${aantalProjecten(p.keuze.gevorderd)} erbij voor gevorderd`]
+                    : []),
+                ]
+              : n.id === tentamen?.niveau
                 ? ['tentamen']
                 : CONCEPT_MOEILIJKHEDEN.map((m) => [tel(n.id, m), m] as const)
                     .filter(([aantal]) => aantal > 0)

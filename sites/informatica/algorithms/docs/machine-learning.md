@@ -22,6 +22,11 @@ van Harvard, nagebouwd op eigen oefendata.
 | E. Zoeken | [de buren van een vakje](site:algorithms/docs/ml-zoeken/01-buren/01-een-raster), [de kortste weg met een wachtrij](site:algorithms/docs/ml-zoeken/02-kortste-weg/01-een-wachtrij), opstap: [op weg naar Degrees](site:algorithms/docs/ml-zoeken/03-op-weg-naar-degrees/01-een-netwerk) | Degrees |
 | F. Neuronen | [één neuron met gewichten](site:algorithms/docs/ml-neuronen/01-neuron/01-gewichten), [een neuron dat zelf leert](site:algorithms/docs/ml-neuronen/02-neuron-leert/01-de-fout), opstap: [op weg naar Traffic](site:algorithms/docs/ml-neuronen/03-op-weg-naar-traffic/01-een-plaatje) | Traffic |
 
+Fase A en B leiden naar Shopping, en het hoofdstuk
+[minimax](site:algorithms/docs/minimax/01-concept) naar Tic-Tac-Toe: die twee
+projecten maakt iedereen, en het hoofdstuk minimax kun je direct na fase B
+doen. Fase C tot en met F leiden naar de projecten waaruit je kiest.
+
 ## Wat moet je al kunnen?
 
 De eerste stap van elk project noemt bovenaan, in een blauw blok, welke
@@ -47,22 +52,13 @@ van de laatste kolom staat.
 
 ## De CS50-projecten
 
-### Drie projecten kiezen
+### Shopping en Tic-Tac-Toe
 
 De CS50-projecten zijn Engelstalig, en je maakt ze op je eigen computer. Bij
 elk project hoort een gratis hoorcollege dat de theorie uitlegt; begin daar.
-In de volgende stappen staan ze in de volgorde van de route. Voor niveau 1
-maak je er drie, en welke drie kies je zelf. Traffic is het zwaarste en telt
-voor twee. Op welke concepten je docent je beoordeelt, staat bij
+Shopping en Tic-Tac-Toe maakt iedereen. Voor de basis van niveau 1 maak je er
+één project naar keuze bij. Op welke concepten je docent je beoordeelt, staat bij
 [de leerdoelen van niveau 1](site:algorithms/leerdoelen/niveau-1).
-
-Liever eerst oefenen zonder iets te installeren?
-[Kaggle Learn](https://www.kaggle.com/learn) heeft korte gratis cursussen
-die volledig in de browser draaien (gratis account nodig). Begin met
-[Intro to Machine Learning](https://www.kaggle.com/learn/intro-to-machine-learning):
-in een paar uur bouw je je eerste voorspellende model met beslisbomen.
-[Intermediate Machine Learning](https://www.kaggle.com/learn/intermediate-machine-learning)
-sluit daar direct op aan.
 
 #### Shopping
 
@@ -75,7 +71,23 @@ Hoe je je erop voorbereidt, staat bij
 
 [cs50.harvard.edu/ai/projects/4/shopping](https://cs50.harvard.edu/ai/projects/4/shopping/)
 
-### PageRank
+#### Tic-Tac-Toe
+
+Hier leert de computer niets: hij rekent alle zetten vooruit en kiest de
+beste, met minimax. [Het hoofdstuk minimax](site:algorithms/docs/minimax/01-concept)
+van deze cursus bouwt dit project stap voor stap op, in het Nederlands. Bij
+CS50 maak je dezelfde acht functies in het echte project, met een klikbare
+spelinterface eromheen.
+
+[cs50.harvard.edu/ai/projects/0/tictactoe](https://cs50.harvard.edu/ai/projects/0/tictactoe/)
+
+### PageRank en Nim
+
+Je kiest zelf uit PageRank, Nim, Degrees en Traffic: één voor de basis, en
+voor gevorderd nog één. Traffic is het zwaarste en telt voor twee: kies je
+Traffic, dan heb je gevorderd.
+
+#### PageRank
 
 Dit algoritme [bouw je ook hier](site:algorithms/docs/pagerank/01-concept),
 in een hoofdstuk dat zwaarder is dan de projecten ervoor.
@@ -99,15 +111,7 @@ winnen. Hoe je je erop voorbereidt, staat bij
 
 [cs50.harvard.edu/ai/projects/4/nim](https://cs50.harvard.edu/ai/projects/4/nim/)
 
-### Tic-Tac-Toe
-
-[De minimax-module](site:algorithms/docs/minimax/01-concept) van deze cursus is
-een Nederlandse bewerking van dit project, en net als PageRank zwaarder dan de
-projecten ervoor. Bij CS50 bouw je dezelfde acht
-functies in het echte project, met een klikbare spelinterface eromheen. Je
-hebt er recursie voor nodig: een functie die zichzelf aanroept.
-
-[cs50.harvard.edu/ai/projects/0/tictactoe](https://cs50.harvard.edu/ai/projects/0/tictactoe/)
+### Degrees en Traffic
 
 #### Degrees
 
@@ -119,7 +123,7 @@ Hoe je je erop voorbereidt, staat bij
 
 [cs50.harvard.edu/ai/projects/0/degrees](https://cs50.harvard.edu/ai/projects/0/degrees/)
 
-### Traffic
+#### Traffic
 
 Neurale netwerken. Je traint met TensorFlow een netwerk dat verkeersborden
 herkent op foto's, de techniek achter moderne beeldherkenning. Dit is het
@@ -128,7 +132,17 @@ zwaarste project van de route. Hoe je je erop voorbereidt, staat bij
 
 [cs50.harvard.edu/ai/projects/5/traffic](https://cs50.harvard.edu/ai/projects/5/traffic/)
 
-#### Buiten de route: Crossword
+### Buiten de route
+
+Liever eerst oefenen zonder iets te installeren?
+[Kaggle Learn](https://www.kaggle.com/learn) heeft korte gratis cursussen
+die volledig in de browser draaien (gratis account nodig). Begin met
+[Intro to Machine Learning](https://www.kaggle.com/learn/intro-to-machine-learning):
+in een paar uur bouw je je eerste voorspellende model met beslisbomen.
+[Intermediate Machine Learning](https://www.kaggle.com/learn/intermediate-machine-learning)
+sluit daar direct op aan.
+
+#### Crossword
 
 Je krijgt een leeg kruiswoordraster en een woordenlijst; jouw programma
 zoekt uit welke woorden passen zonder elkaar in de weg te zitten. Dat heet

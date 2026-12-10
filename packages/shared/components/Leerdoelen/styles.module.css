@@ -197,3 +197,240 @@ fieldset.knoppen {
   padding: 0;
   min-width: 0;
 }
+
+/* Op een niveau met projecten: waar je op beoordeeld wordt en wat alleen hulp
+   is, als twee regels met de vraag vet ervoor. Een eigen vak, zodat het niet
+   wegvalt in de inleiding. */
+.uitleg {
+  margin: 0 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-left: 5px solid var(--ifm-color-emphasis-500);
+  border-radius: 8px;
+  background: var(--ifm-color-emphasis-100);
+}
+
+.uitleg > div + div {
+  margin-top: 0.5rem;
+}
+
+.uitleg dt {
+  font-weight: 700;
+}
+
+.uitleg dd {
+  margin: 0;
+}
+
+/* Een niveau met projecten: een blok per moeilijkheid, met een balk bovenaan
+   (het label en de regel) en de projecten als kaarten eronder. Het blok
+   waaruit je kiest heeft de cursuskleur als rand en een streep links; het
+   verschil staat ook in tekst, in het label van de balk en van elke kaart. */
+/* De klasse heet blok en niet groep: `.groep` is van de vergelijkpagina
+   (Verschillen), en kreeg daar zo een kader om elke groep. */
+.blok {
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Een rand en geen schaduw: de balk bovenaan heeft een eigen achtergrond en
+   tekende over een schaduw heen, en een rand komt ook op papier. */
+.blokKeuze {
+  border-color: var(--ifm-color-primary);
+  border-left-width: 5px;
+}
+
+.blokKop {
+  /* Op papier blijft de balk bij zijn eerste kaarten: anders stond hij met
+     een leeg kader onderaan de pagina. Beide regels zijn nodig: zonder
+     `break-inside` hield Chromium `break-after` niet aan (gemeten in de PDF). */
+  break-after: avoid;
+  break-inside: avoid;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+  background: var(--ifm-color-emphasis-100);
+}
+
+.blokKeuze .blokKop {
+  border-bottom-color: var(--ifm-color-primary);
+}
+
+/* De koppen en de zin in de balk: de maten van Infima eraf. Dezelfde
+   opgehoogde selector als de homepage, anders wint Infima stil. */
+.blokKop:not(#\#):not(#\#) :is(h2, h3) {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.blokKop:not(#\#):not(#\#) p {
+  margin: 0.15rem 0 0;
+}
+
+.blokKop .badge,
+.projectKop .badge {
+  font-weight: 600;
+  vertical-align: 0.15em;
+}
+
+/* Wat elk project gebruikt (Python): de concepten in kolommen, zodat tien
+   korte regels geen lange smalle lijst zijn. Een concept breekt niet over
+   twee kolommen. */
+.concepten.gedeeld {
+  margin: 0;
+  padding: 0.75rem 1rem 0.5rem 2.1rem;
+  columns: 1;
+  column-gap: 2.5rem;
+}
+
+.gedeeld li {
+  margin-bottom: 0.35rem;
+  break-inside: avoid;
+}
+
+.gedeeldDeel {
+  padding-top: 0.75rem;
+}
+
+.gedeeldDeel > .badge {
+  margin-left: 1rem;
+}
+
+.gedeeldDeel .concepten.gedeeld {
+  padding-top: 0.4rem;
+}
+
+@media (min-width: 600px) {
+  .concepten.gedeeld {
+    columns: 2;
+  }
+}
+
+@media (min-width: 997px) {
+  .concepten.gedeeld {
+    columns: 3;
+  }
+}
+
+/* In het blok van Python: in welke projecten je een concept gebruikt. Een
+   eigen regel, iets donkerder dan de les eronder: het is waar de leerling
+   naar zoekt. */
+.inProject {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ifm-color-emphasis-800);
+}
+
+/* In een kaart: de Python van dit project, als rij labels onder de
+   concepten van het project. Een label mag afbreken (één concept is een
+   hele zin). */
+.gebruikt {
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--ifm-color-emphasis-300);
+}
+
+.gebruiktKop {
+  font-weight: 700;
+}
+
+.gebruikt ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gebruikt p {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+}
+
+/* Een rand, zodat een label ook zonder achtergrond (afdrukken) een label is. */
+.gebruikt li {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 4px;
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-color-emphasis-800);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* De kaarten: op een breed scherm twee naast elkaar, eronder een kolom. */
+.projecten {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem 1rem;
+}
+
+@media (min-width: 997px) {
+  .projecten {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Een project: de naam met zijn label, waar je begint, en de concepten als
+   lijst. Op papier breekt een kaart niet over twee pagina's. */
+.project {
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 6px;
+  background: var(--ifm-background-color);
+  break-inside: avoid;
+}
+
+.projectKop:not(#\#):not(#\#) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0 0 0.4rem;
+  font-size: 1.1rem;
+}
+
+.projectNaam {
+  margin-right: auto;
+}
+
+.projectKop .was {
+  margin-left: 0;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  font-weight: normal;
+}
+
+.project .concepten li {
+  margin-bottom: 0.35rem;
+}
+
+.start {
+  margin-bottom: 0.4rem;
+}
+
+/* Op papier staan de kaarten in kolommen, niet in een raster, en knipt het
+   blok niets af: met een raster bleef de balk van een blok alleen onderaan
+   de pagina staan, met een leeg kader, en begonnen de kaarten op de volgende
+   (in Chromium nagemeten in de PDF; `break-after: avoid` op de balk hield
+   het bij een raster niet tegen). */
+@media print {
+  .blok {
+    overflow: visible;
+  }
+
+  .projecten {
+    display: block;
+    columns: 2;
+    column-gap: 0.75rem;
+  }
+
+  .project {
+    margin-bottom: 0.75rem;
+  }
+}

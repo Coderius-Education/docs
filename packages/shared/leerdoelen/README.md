@@ -106,6 +106,67 @@ project (Algoritmiek, niveau 2). Dan heeft het bestand een veld `tentamen`:
   vergelijking en geen cijfer volgens Bloom. Heeft een cursus alleen zulke
   niveaus, dan staat de uitleg van Bloom niet op het overzicht.
 
+## Een niveau met projecten
+
+Op een niveau kunnen de onderwerpen projecten zijn (Algoritmiek, niveau 1: de
+projecten van CS50 AI). Een deel maakt iedereen, en uit de rest kies je: een
+aantal voor basis, en nog een aantal erbij voor gevorderd.
+
+```json
+"projecten": {
+  "niveau": "1",
+  "inleiding": "Op niveau 1 maak je projecten van CS50 AI, op je eigen computer.",
+  "hulp": "de lessen van de route machine learning (fase A tot en met F) en van de python-cursus",
+  "route": "machine-learning",
+  "basis": ["shopping", "tic-tac-toe"],
+  "keuze": { "onderwerpen": ["project-pagerank", "nim", "degrees", "traffic"], "basis": 1, "gevorderd": 1, "dubbel": ["traffic"] },
+  "start": { "shopping": "ml-afstand/04-klaar-voor-shopping/07-aan-de-slag-met-shopping" }
+}
+```
+
+- `basis` en `keuze.onderwerpen` noemen onderwerpen: elk is één project, en
+  zijn rijen zijn de concepten van dat project.
+- `keuze.basis`: hoeveel keuzeprojecten je voor basis maakt, naast de
+  projecten die iedereen maakt (0 als de keuze alleen voor gevorderd is).
+  `keuze.gevorderd`: hoeveel je er voor gevorderd nog bij maakt. Een project
+  in `dubbel` telt voor twee: bij één voor basis en één voor gevorderd heb je
+  met zo'n project gevorderd.
+- De moeilijkheid van een rij volgt het project: een rij van een project dat
+  iedereen maakt is `basis`, een rij van een keuzeproject `gevorderd` (of
+  `expert`), ook al maak je er één van voor basis: geen ervan is voor iedereen
+  verplicht. Anders stopt de build.
+- `hulp`: wat de leerling naar een project helpt, als deel van een zin (de
+  pagina zet er een hoofdletter voor en een punt achter). `route`: de pagina
+  met de weg naar de projecten (een doc-id; de plugin zoekt titel en adres
+  op). Het overzicht en de pagina van het niveau zeggen in één vak
+  (`ProjectenUitleg`) wat je maakt voor basis en voor gevorderd, waar je op
+  beoordeeld wordt (de concepten van de projecten, met Python erbij) en dat
+  de lessen de weg naar een project zijn en geen leerdoel op zich.
+- `start`: per project de les waar je het project start (een doc-id, zoals
+  `les`). De plugin zoekt titel en adres op; een les die niet bestaat stopt
+  de build.
+- De pagina van het niveau (`projectenOpNiveau`) toont blokken: eerst het
+  onderwerp dat geen project is (Python, "Python waarop je beoordeeld
+  wordt", met zijn concepten in kolommen), dan Basis met de projecten die
+  iedereen maakt, dan Keuze met de projecten waaruit je kiest. De balk van
+  een blok zegt de regel; elk project is een kaart met zijn concepten als
+  lijst, een eigen adres (`#project-<id>`) en het label van zijn blok. Op
+  zo'n niveau staat dus geen tabel, en het overzicht noemt de regel ("drie
+  projecten voor basis, één project erbij voor gevorderd") in plaats van een
+  telling van de rijen.
+- Zo'n rij buiten de projecten zegt met `gebruiktIn` voor welke projecten je
+  het concept nodig hebt: `"gebruiktIn": ["shopping", "nim"]`. Het veld is
+  verplicht voor elke rij op dat niveau die bij geen project hoort, en noemt
+  alleen projecten; anders stopt de build. De pagina zet het bij het concept
+  ("Voor elk project", of "Voor Shopping en Nim"), en een kaart zegt wat dat
+  project erbij heeft ("Wat voor elk project geldt, en ook: …"). Bij
+  Algoritmiek staat een concept bij een project als de lessen van zijn fase
+  het in vijf regels code of meer gebruiken; de test van de cursus telt dat
+  na, zonder tekst en commentaar.
+- De nakijker kent `projecten` niet: `moeilijkheidVoorstel` telt per onderwerp
+  en weet niet hoeveel projecten gevorderd vraagt. Algoritmiek heeft geen
+  nakijker. Krijgt een cursus met projecten er een, bouw die regel er dan bij.
+
 ## Een rij toevoegen
 
 1. Een regel in `src/leerdoelen.json`, met een nieuwe `id`.
