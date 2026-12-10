@@ -86,6 +86,12 @@ export interface Api {
    * dan leeg zonder dat de app er geen heeft.
    */
   zonderSchema?: boolean;
+  /**
+   * De app heeft een limiet (slowapi, app.state.limiter). Het paneel stuurt
+   * dan niets vanzelf: dat verzoek telde mee, en dan gaf een les die "5 van
+   * de 20" belooft er 4.
+   */
+  beperkt?: boolean;
 }
 
 type Schema = Record<string, unknown>;

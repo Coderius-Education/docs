@@ -12,7 +12,10 @@ export interface RunControlsProps {
   sneltoets?: string;
   // Een tweede bestand dat naast het programma kan draaien (Runner.runFile):
   // bij FastAPI een script als tweede bezoeker van de app.
-  naast?: { bestand: string; onRun: () => void };
+  // `bestand` is null als er geen ander .py-bestand open staat: de knop
+  // staat er dan wel (de balk verspringt anders bij elke wissel van tabblad),
+  // maar zegt wat je moet openen. `bezig`: het script draait nu.
+  naast?: { bestand: string | null; onRun: () => void; bezig: boolean };
 }
 
 export default function RunControls({
@@ -35,7 +38,7 @@ export default function RunControls({
         title="Uitvoeren (Ctrl+Enter)"
       >
         <Play aria-hidden="true" size={15} fill="currentColor" strokeWidth={1.5} />
-        {running ? 'Bezig…' : 'Uitvoeren'}
+        {running && !naast?.bezig ? 'Bezig…' : 'Uitvoeren'}
         {sneltoets && <kbd className={styles.sneltoets}>{sneltoets}</kbd>}
       </button>
       {naast && (
@@ -43,11 +46,19 @@ export default function RunControls({
           type="button"
           className={`${styles.button} ${styles.buttonNaast}`}
           onClick={naast.onRun}
-          disabled={busy}
-          title={`Draait ${naast.bestand} naast je app, zoals in een tweede terminal`}
+          disabled={busy || naast.bestand === null}
+          title={
+            naast.bestand
+              ? `Draait ${naast.bestand} naast je app, zoals in een tweede terminal`
+              : 'Open een ander .py-bestand dan het startbestand om het naast je app te draaien'
+          }
         >
           <TerminalSquare aria-hidden="true" size={15} strokeWidth={2} />
-          Draai {naast.bestand.split('/').pop()}
+          {naast.bezig
+            ? 'Bezig…'
+            : naast.bestand
+              ? `Draai ${naast.bestand.split('/').pop()}`
+              : 'Draai een script'}
         </button>
       )}
       {runner?.capabilities.stop && running && (

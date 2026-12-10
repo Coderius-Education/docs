@@ -98,6 +98,19 @@ describe('het paneel API', () => {
     expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/');
   });
 
+  it('een app met een limiet krijgt na Uitvoeren niets vanzelf', async () => {
+    // Het verzoek vanzelf telde mee voor @limiter.limit: de les beloofde
+    // "Gelukt: 5 van de 20", de editor gaf 4.
+    const { stuur, verzoeken } = app({ 'GET /': json(200, {}) });
+    const { rerender } = render(
+      <Paneel stand={stand(1, { ...API, beperkt: true })} stuur={stuur} meld={vi.fn()} />,
+    );
+    rerender(<Paneel stand={stand(2, { ...API, beperkt: true })} stuur={stuur} meld={vi.fn()} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(verzoeken).toEqual([]);
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/');
+  });
+
   it('een endpoint kiezen vult de methode, het adres en de body', async () => {
     const { stuur } = app({ 'GET /': json(200, {}) });
     render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);

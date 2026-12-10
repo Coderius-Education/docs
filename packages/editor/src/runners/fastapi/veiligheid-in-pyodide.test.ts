@@ -5,7 +5,15 @@ import { PYODIDE_DIR } from '@coderius/python-runner/pyodide-in-node';
 import { siteDir } from '@coderius/shared/sites';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { INSTALLEER_BEZOEKER } from './bezoeker';
-import { EXTRA, EXTRA_MAP, INSTALLEER, INSTALLEER_EXTRA, PAKKETTEN } from './server';
+import {
+  EXTRA,
+  EXTRA_MAP,
+  EXTRA_VEILIGHEID,
+  INSTALLEER,
+  INSTALLEER_EXTRA,
+  PAKKETTEN,
+  PAKKETTEN_VEILIGHEID,
+} from './server';
 
 // De route Veiligheid van Fullstack in de editor. Elke les daar eindigt met
 // een groen blok, vaak met de uitvoer van een script dat als tweede bezoeker
@@ -207,9 +215,9 @@ let pyodide: any;
 beforeAll(async () => {
   const mod = await import(/* @vite-ignore */ pathToFileURL(join(PYODIDE_DIR, 'pyodide.mjs')).href);
   pyodide = await mod.loadPyodide({ indexURL: PYODIDE_DIR, packageBaseUrl: `${WHEELS}/` });
-  await pyodide.loadPackage(PAKKETTEN, { messageCallback: () => {} });
+  await pyodide.loadPackage([...PAKKETTEN, ...PAKKETTEN_VEILIGHEID], { messageCallback: () => {} });
   pyodide.FS.mkdirTree(EXTRA_MAP);
-  for (const naam of EXTRA)
+  for (const naam of [...EXTRA, ...EXTRA_VEILIGHEID])
     pyodide.FS.writeFile(`${EXTRA_MAP}/${naam}`, readFileSync(join(WHEELS, naam)));
   pyodide.runPython(INSTALLEER_EXTRA);
   pyodide.runPython(INSTALLEER);
@@ -232,7 +240,8 @@ describe('de groene blokken van Veiligheid in de editor', () => {
     // Elke reeks deed iets: een reeks met 0 blokken is een fout in het harnas.
     expect(uit.regels.filter((r) => / 0 van 0 /.test(r))).toEqual([]);
     expect(uit.totaal).toBeGreaterThanOrEqual(48);
-    expect(uit.gebruikt.zonder_lus).toBeGreaterThan(0);
+    // Zonder JSPI (node 22) gaat het zonder lus, met JSPI (node 24, Chrome) met run_sync.
+    expect(uit.gebruikt.zonder_lus + uit.gebruikt.run_sync).toBeGreaterThan(0);
     expect(
       sleutels.filter((s) => !(s in AFWIJKINGEN)),
       mis.join('\n'),

@@ -294,6 +294,8 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     }
     const vorige = nu.current.getoond ?? voorDeFout.current;
     voorDeFout.current = null;
+    // Een app met een limiet krijgt niets vanzelf: elk verzoek telt mee.
+    const vanzelf = !api.beperkt;
     // Een GET naar een adres dat de nieuwe app niet meer kent (de leerling
     // verving zijn endpoints), herhaalt het paneel niet: het eerste beeld na
     // Uitvoeren was dan een 404 van een app die goed draait.
@@ -301,7 +303,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       vorige?.verzoek.methode === 'GET' &&
       (antwoordSoort(vorige.antwoord) === 'html' ||
         endpointBij(api.endpoints, 'GET', vorige.verzoek.pad) !== null);
-    if (vorige && kanHerhalen) {
+    if (vorige && kanHerhalen && vanzelf) {
       void verstuur(vorige.verzoek, false, true);
       return;
     }
@@ -309,7 +311,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     // Na een reparatie in de template en Uitvoeren wil de leerling weer bij
     // dat formulier staan; er stond POST /groet met een lege body, en wie dan
     // op Verstuur drukte, kreeg 422.
-    if (vorige?.vanPagina && laatstePagina.current) {
+    if (vorige?.vanPagina && laatstePagina.current && vanzelf) {
       void verstuur(laatstePagina.current, false);
       return;
     }
@@ -328,7 +330,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     setMethode(begin.methode);
     setAdres(pad);
     setBody(begin.body ?? '');
-    if (begin.methode === 'GET') void verstuur({ methode: 'GET', pad }, false);
+    if (begin.methode === 'GET' && vanzelf) void verstuur({ methode: 'GET', pad }, false);
   }, [versie, api, verstuur]);
 
   // Berichten van de pagina in het iframe: een klik op een link, een

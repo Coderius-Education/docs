@@ -4,7 +4,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PYODIDE_DIR } from '@coderius/python-runner/pyodide-in-node';
 import { siteDir } from '@coderius/shared/sites';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { EXTRA, INSTALLEER, PAKKETTEN, START, STOP, verzoekCode } from './server';
+import {
+  EXTRA,
+  EXTRA_VEILIGHEID,
+  INSTALLEER,
+  PAKKETTEN,
+  PAKKETTEN_VEILIGHEID,
+  START,
+  STOP,
+  verzoekCode,
+} from './server';
 import { type Antwoord, type Verzoek, endpointsUit } from './verzoek';
 
 // De FastAPI-runner met de echte Pyodide en de wheels die de IDE serveert
@@ -107,7 +116,7 @@ describe('de pakketten van PyPI', () => {
     ) as { bestand: string; licentie?: boolean }[];
     // De licentie van een pakket staat ernaast; die laadt de runner niet.
     const pakketten = lijst.filter((p) => !p.licentie).map((p) => p.bestand);
-    expect(pakketten.sort()).toEqual([...EXTRA].sort());
+    expect(pakketten.sort()).toEqual([...EXTRA, ...EXTRA_VEILIGHEID].sort());
     for (const { bestand } of lijst) expect(existsSync(join(WHEELS, bestand)), bestand).toBe(true);
   });
 });
@@ -118,7 +127,9 @@ describe('de pakketten uit Pyodide', () => {
     // staat de wheel er niet, en loadPackage meldt dat pas in de browser.
     const pkg = JSON.parse(readFileSync(join(ROOT, siteDir('ide'), 'package.json'), 'utf8'));
     const gevraagd = (pkg.scripts['haal:wheels'] as string).split(/\s+/);
-    for (const pakket of PAKKETTEN) expect(gevraagd, pakket).toContain(pakket);
+    for (const pakket of [...PAKKETTEN, ...PAKKETTEN_VEILIGHEID]) {
+      expect(gevraagd, pakket).toContain(pakket);
+    }
   });
 });
 

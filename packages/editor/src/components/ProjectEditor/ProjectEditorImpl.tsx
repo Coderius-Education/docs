@@ -486,11 +486,18 @@ export default function ProjectEditorImpl({
   // Een script naast de app (FastAPI): het open bestand, zonder de app te
   // stoppen en zonder de uitvoer leeg te maken.
   const naast = naastBestand(session.runner, activePath, project?.entry);
+  const [naastBezig, setNaastBezig] = useState(false);
   const handleRunNaast = useCallback(() => {
     const current = projectRef.current;
     if (!current || !naast) return;
     if (sessionRef.current.running && sessionRef.current.runner?.eenRunTegelijk) return;
-    void session.runFile(current.files, naast, { mappen: current.folders });
+    // Het script zoals het nu draait, telt niet als een wijziging aan de app:
+    // de melding "Je code is veranderd" ging anders over het script.
+    setGedraaid((oud) => (oud ? { ...oud, [naast]: current.files[naast] ?? '' } : oud));
+    setNaastBezig(true);
+    void session
+      .runFile(current.files, naast, { mappen: current.folders })
+      .finally(() => setNaastBezig(false));
   }, [naast, session.runFile]);
 
   const runRef = useRef(handleRun);
@@ -605,7 +612,11 @@ export default function ProjectEditorImpl({
               session={session}
               onRun={handleRun}
               sneltoets="Ctrl ↵"
-              naast={naast ? { bestand: naast, onRun: handleRunNaast } : undefined}
+              naast={
+                session.runner?.runFile
+                  ? { bestand: naast, onRun: handleRunNaast, bezig: naastBezig }
+                  : undefined
+              }
             />
           )}
         </div>

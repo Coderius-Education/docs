@@ -7,7 +7,7 @@
 // verbindingen samen (<WaarBenJe overzicht />).
 //
 // Pure gegevens en logica, los van React, zodat vitest ze in node draait.
-// `logica.test.ts` eist dat elke les van de route hier staat, in de volgorde
+// `route.test.ts` eist dat elke les van de route hier staat, in de volgorde
 // van de sidebar, en dat elke les de tag één keer heeft.
 
 export type Plek = 'windows' | 'ubuntu' | 'github' | 'server';
@@ -16,7 +16,7 @@ export const PLEKKEN: readonly Plek[] = ['windows', 'ubuntu', 'github', 'server'
 
 /** Hoe een plek heet, waar hij staat, en waaraan je hem herkent. */
 export const OVER: Record<Plek, { naam: string; waar: string; herken: string }> = {
-  windows: { naam: 'Windows', waar: 'laptop', herken: 'PS C:\\>' },
+  windows: { naam: 'Windows', waar: 'laptop', herken: 'PS C:\\…>' },
   ubuntu: { naam: 'Ubuntu in WSL', waar: 'laptop', herken: 'sam@laptop:~$' },
   github: { naam: 'GitHub', waar: 'internet', herken: 'github.com' },
   server: { naam: 'Je server', waar: 'internet', herken: 'sam@server:~$' },
@@ -42,6 +42,11 @@ export type Les = {
 };
 
 const push = (van: Plek): Stap => ({ van, naar: 'github', met: 'git push' });
+// Inloggen op je server gaat in elke les op de server met ssh vanuit Ubuntu.
+// Als pijl staat het alleen in les 24, waar je het voor het eerst doet: een
+// pijl is iets wat tussen de plekken gaat (code met git, bestanden met scp,
+// een sleutel). Het overzicht op de startpagina noemt ssh bij elke les op de
+// server (verbindingen).
 const SSH: Stap = { van: 'ubuntu', naar: 'server', met: 'ssh' };
 const UITROLLEN: Stap[] = [push('ubuntu'), { van: 'github', naar: 'server', met: 'git pull' }];
 
@@ -71,11 +76,11 @@ export const LESSEN: Les[] = [
   {
     id: 'online/linux/run',
     plek: ['ubuntu'],
-    stappen: [{ van: 'windows', naar: 'ubuntu', wat: 'je browser' }],
   },
   { id: 'online/linux/pushen', plek: ['ubuntu'], stappen: [push('ubuntu')] },
   { id: 'online/docker/installeren', plek: ['ubuntu'] },
-  { id: 'online/docker/toegang', plek: ['ubuntu'] },
+  // wsl --terminate typ je in PowerShell.
+  { id: 'online/docker/toegang', plek: ['ubuntu', 'windows'] },
   { id: 'online/docker/image', plek: ['ubuntu'], stappen: [push('ubuntu')] },
   { id: 'online/docker/container', plek: ['ubuntu'] },
   { id: 'online/docker/achtergrond', plek: ['ubuntu'] },
@@ -85,17 +90,26 @@ export const LESSEN: Les[] = [
   { id: 'online/docker/compose', plek: ['ubuntu'], stappen: [push('ubuntu')] },
   { id: 'online/docker/voordeur', plek: ['ubuntu'] },
   { id: 'online/docker/traefik', plek: ['ubuntu'], stappen: [push('ubuntu')] },
-  { id: 'online/server/huren', plek: ['server'], stappen: [SSH], prompt: 'root@server:~#' },
-  { id: 'online/server/gebruiker', plek: ['server'], stappen: [SSH] },
-  { id: 'online/server/sleutel', plek: ['server'], stappen: [SSH] },
+  {
+    id: 'online/server/huren',
+    plek: ['ubuntu', 'server'],
+    stappen: [SSH],
+    prompt: 'root@server:~#',
+  },
+  // Nog als root: de gebruiker sam bestaat pas aan het eind van de les.
+  { id: 'online/server/gebruiker', plek: ['server'], prompt: 'root@server:~#' },
+  { id: 'online/server/sleutel', plek: ['server'] },
   { id: 'online/server/naam', plek: ['ubuntu'] },
-  { id: 'online/server/dichtzetten', plek: ['server'], stappen: [SSH] },
-  { id: 'online/server/updates', plek: ['server'], stappen: [SSH] },
-  { id: 'online/server/docker', plek: ['server'], stappen: [SSH] },
+  { id: 'online/server/dichtzetten', plek: ['server'] },
+  { id: 'online/server/updates', plek: ['server'] },
+  { id: 'online/server/docker', plek: ['server'] },
   {
     id: 'online/server/ophalen',
     plek: ['server'],
-    stappen: [{ van: 'github', naar: 'server', met: 'git clone' }],
+    stappen: [
+      { van: 'server', naar: 'github', wat: 'een deploy key' },
+      { van: 'github', naar: 'server', met: 'git clone' },
+    ],
   },
   {
     id: 'online/server/voordeur',
@@ -103,7 +117,7 @@ export const LESSEN: Les[] = [
     stappen: [{ van: 'ubuntu', naar: 'server', met: 'scp' }],
   },
   { id: 'online/server/site', plek: ['ubuntu', 'server'], stappen: UITROLLEN },
-  { id: 'online/server/https', plek: ['server'], stappen: [SSH] },
+  { id: 'online/server/https', plek: ['server'] },
   { id: 'online/server/nieuwe-versie', plek: ['ubuntu', 'server'], stappen: UITROLLEN },
   { id: 'online/server/healthcheck', plek: ['ubuntu', 'server'], stappen: UITROLLEN },
   {
@@ -112,18 +126,20 @@ export const LESSEN: Les[] = [
     stappen: [{ van: 'server', naar: 'ubuntu', met: 'scp' }],
   },
   {
+    // De les zet terug in WSL. Op de server alleen in nood (## Op een server):
+    // daar gooi je alles weg wat na de back-up kwam. Geen pijl die dat als
+    // stap van de les toont.
     id: 'online/server/terugzetten',
-    plek: ['ubuntu', 'server'],
-    stappen: [{ van: 'ubuntu', naar: 'server', met: 'scp' }],
+    plek: ['ubuntu'],
   },
-  { id: 'online/server/bijwerken', plek: ['server'], stappen: [SSH] },
+  { id: 'online/server/bijwerken', plek: ['server'] },
   {
     id: 'online/extra/portainer',
     plek: ['ubuntu', 'server'],
     stappen: [{ van: 'ubuntu', naar: 'server', wat: 'een tunnel met', met: 'ssh -L' }],
   },
-  { id: 'online/extra/script', plek: ['server'], stappen: [SSH] },
-  { id: 'online/extra/nachtelijke-backup', plek: ['server'], stappen: [SSH] },
+  { id: 'online/extra/script', plek: ['server'] },
+  { id: 'online/extra/nachtelijke-backup', plek: ['server'] },
   {
     id: 'online/extra/ophalen',
     plek: ['ubuntu'],
@@ -149,28 +165,13 @@ function standOp(plek: Plek, nr: number): Exclude<Stand, 'hier'> {
   return vanaf(SERVER_PROJECT) ? 'project' : 'leeg';
 }
 
-/** De zin onder een plek die niet de plek is waar je typt. */
-export const STAND_ZIN: Record<Exclude<Stand, 'hier'>, Record<Plek, string>> = {
-  project: {
-    windows: 'je project',
-    ubuntu: 'je project',
-    github: 'je project',
-    server: 'je project',
-  },
-  leeg: {
-    windows: 'nog niets',
-    ubuntu: 'nog geen project',
-    github: 'nog niets',
-    server: 'nog geen project',
-  },
-  oud: {
-    windows: 'oude kopie',
-    ubuntu: 'oude kopie',
-    github: 'oude kopie',
-    server: 'oude kopie',
-  },
-  geen: { windows: '', ubuntu: '', github: '', server: 'nog geen server' },
-};
+/** De zin bij een plek die niet de plek is waar je typt. */
+export function standZin(plek: Plek, stand: Exclude<Stand, 'hier'>): string {
+  if (stand === 'project') return 'je project';
+  if (stand === 'oud') return 'niet meer gebruiken';
+  if (stand === 'geen') return 'nog geen server';
+  return 'nog geen project';
+}
 
 export type Vak = { plek: Plek; stand: Stand; zin: string };
 
@@ -188,7 +189,7 @@ export function kaartVoor(id: string): { les: Les; vakken: Vak[] } | null {
       };
     }
     const stand = standOp(plek, nr);
-    return { plek, stand, zin: STAND_ZIN[stand][plek] };
+    return { plek, stand, zin: standZin(plek, stand) };
   });
   return { les, vakken };
 }
@@ -222,6 +223,12 @@ export function verbindingen(): { stap: Stap; lessen: number[] }[] {
       if (bestaand) bestaand.lessen.push(nr);
       else lijst.push({ stap, lessen: [nr] });
     }
+  }
+  // Inloggen met ssh staat als pijl alleen in les 24; in het overzicht staat
+  // het bij elke les waarin je op de server typt.
+  const ssh = lijst.find((v) => v.stap.met === SSH.met && v.stap.naar === 'server');
+  if (ssh) {
+    ssh.lessen = LESSEN.filter((l) => l.plek.includes('server')).map((l) => nummerVan(l.id));
   }
   return lijst;
 }

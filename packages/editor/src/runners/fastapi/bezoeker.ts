@@ -26,7 +26,7 @@ export const GEEN_APP_VOOR_SCRIPT =
   'Je app draait niet: druk eerst op Uitvoeren. Je script draait toch, en krijgt dan geen verbinding.';
 
 const BRON = `
-import asyncio, contextlib, json, sys
+import asyncio, base64, contextlib, http, json, sys
 from urllib.parse import quote, unquote
 
 import httpx
@@ -39,13 +39,22 @@ except ImportError:
     def can_run_sync():
         return False
 
-EIGEN = {('127.0.0.1', 8000), ('localhost', 8000)}
+HOSTS = {'127.0.0.1', 'localhost'}
+POORT = 8000
 
-# Wat de app print terwijl hij een verzoek van een script beantwoordt. Op de
-# eigen computer staat dat in de terminal van de server, niet tussen de regels
-# van het script. De runner zet hier iets met write(); None laat het staan
-# waar het staat.
+# Wat de app print terwijl hij een verzoek van een script beantwoordt. None
+# laat het staan waar het staat (de editor: in de uitvoer, zoals een verzoek
+# uit het paneel); een test zet hier iets met write().
 server_uit = None
+
+# Na elk verzoek: een functie die JSON krijgt met methode, pad, status, en de
+# fout en de nieuwe databases als die er zijn. De editor zet er de logregel
+# van in de uitvoer, zoals bij een verzoek uit het paneel.
+meld = None
+
+# Een functie die True geeft als de leerling op Stop drukte. Het volgende
+# verzoek van het script stopt dan met KeyboardInterrupt, zoals Ctrl+C.
+gestopt = None
 
 # Hoe de verzoeken gingen: voor de tests.
 gebruikt = {'run_sync': 0, 'zonder_lus': 0}
@@ -99,6 +108,7 @@ def _scope(methode, pad, headers, body):
 
 
 def _verzoek_zonder_lus(methode, pad, headers, body):
+    """Geeft (status, headers, body, fout)."""
     uit = {'status': None, 'headers': [], 'body': b''}
     gelezen = False
 
@@ -116,36 +126,38 @@ def _verzoek_zonder_lus(methode, pad, headers, body):
         elif bericht['type'] == 'http.response.body':
             uit['body'] += bytes(bericht.get('body', b''))
 
+    fout = None
     try:
-        gestopt = _zonder_lus(_server._roep(_server._app, _scope(methode, pad, headers, body), receive, send))
-    except Exception:
-        # Zoals uvicorn: de fout staat bij de server, de bezoeker krijgt 500.
-        import traceback
-        traceback.print_exc()
-        gestopt = None
-    if gestopt is not None or uit['status'] is None:
-        return 500, [(b'content-type', b'text/plain; charset=utf-8')], b'Internal Server Error'
-    return uit['status'], uit['headers'], uit['body']
+        gestopt_ = _zonder_lus(_server._roep(_server._app, _scope(methode, pad, headers, body), receive, send))
+        if gestopt_ is not None:
+            fout = _server._fout_van(gestopt_)
+    except Exception as e:
+        fout = _server._fout_van(e)
+    if uit['status'] is None:
+        return 500, [(b'content-type', b'text/plain; charset=utf-8')], b'Internal Server Error', fout
+    return uit['status'], uit['headers'], uit['body'], fout
 
 
-def _verzoek_met_run_sync(methode, pad, headers, body):
-    import base64
-    v = {
+def _verzoek_json(methode, pad, headers, body):
+    """Het verzoek voor verzoek() van de runner: de body als base64, en het antwoord als bytes."""
+    return json.dumps({
         'methode': methode,
         'pad': pad,
         'headers': [[k.decode('latin-1'), w.decode('latin-1')] for k, w in headers],
-        'body': body.decode('utf-8', 'replace'),
-    }
-    a = json.loads(run_sync(_server.verzoek(json.dumps(v))))
-    if a.get('fout'):
-        f = a['fout']
-        waar = '' if f.get('regel') is None else ' op regel %s van %s' % (f['regel'], f.get('bestand') or _server._startbestand)
-        print('Fout in je app%s\\n%s' % (waar, f['tekst']), file=sys.stderr)
-    inhoud = base64.b64decode(a['base64']) if 'base64' in a else a.get('tekst', '').encode('utf-8')
-    return a['status'], [(k.encode('latin-1'), w.encode('latin-1')) for k, w in a['headers']], inhoud
+        'body_b64': base64.b64encode(body).decode(),
+        'ruw': True,
+    })
+
+
+def _uit_json(a):
+    """Het antwoord van verzoek() als (status, headers, body, fout)."""
+    inhoud = base64.b64decode(a.get('base64', ''))
+    return a['status'], [(k.encode('latin-1'), w.encode('latin-1')) for k, w in a['headers']], inhoud, a.get('fout')
 
 
 def _naar_de_app(request):
+    if gestopt is not None and gestopt():
+        raise KeyboardInterrupt('Gestopt')
     if _server._app is None:
         # Zoals op de eigen computer als de server niet draait.
         raise httpx.ConnectError('[Errno 111] Connection refused', request=request)
@@ -154,25 +166,45 @@ def _naar_de_app(request):
     headers = [(k.lower(), w) for k, w in request.headers.raw]
     omleiding = contextlib.redirect_stdout(server_uit) if server_uit is not None else contextlib.nullcontext()
     fouten = contextlib.redirect_stderr(server_uit) if server_uit is not None else contextlib.nullcontext()
+    databases = []
     with omleiding, fouten:
         if can_run_sync():
             gebruikt['run_sync'] += 1
-            status, kop, inhoud = _verzoek_met_run_sync(request.method, pad, headers, body)
+            a = json.loads(run_sync(_server.verzoek(_verzoek_json(request.method, pad, headers, body))))
+            status, kop, inhoud, fout = _uit_json(a)
+            databases = a.get('databases', [])
         else:
             gebruikt['zonder_lus'] += 1
-            status, kop, inhoud = _verzoek_zonder_lus(request.method, pad, headers, body)
+            status, kop, inhoud, fout = _verzoek_zonder_lus(request.method, pad, headers, body)
+            databases = _server._nieuwe_databases()
+    if meld is not None:
+        meld(json.dumps({'methode': request.method, 'pad': pad, 'status': status, 'fout': fout, 'databases': databases}))
+    elif fout is not None:
+        print(fout['tekst'], file=sys.stderr)
     # Een stream, geen content: dan meet httpx zelf de tijd (antwoord.elapsed).
     return httpx.Response(status, headers=kop, stream=httpx.ByteStream(inhoud), request=request)
 
 
+def _waarom_niet(url):
+    """Waarom een adres niet bij de app komt, in een zin; None als het wel kan."""
+    host = (url.host or '').rstrip('.')
+    if not host:
+        return 'Zet http:// voor het adres: http://127.0.0.1:8000/'
+    if host not in HOSTS:
+        return 'Vanuit de editor bereik je alleen je eigen app op http://127.0.0.1:8000, niet %s.' % host
+    if url.scheme != 'http':
+        return 'Je app spreekt hier http, geen %s: gebruik http://127.0.0.1:8000/' % url.scheme
+    poort = url.port or 80
+    if poort != POORT:
+        return 'Je app luistert op poort %d, niet op poort %d: gebruik http://127.0.0.1:8000/' % (POORT, poort)
+    return None
+
+
 def _handle_request(self, request):
-    poort = request.url.port or (443 if request.url.scheme == 'https' else 80)
-    if (request.url.host, poort) in EIGEN:
+    waarom = _waarom_niet(request.url)
+    if waarom is None:
         return _naar_de_app(request)
-    raise httpx.ConnectError(
-        'Vanuit de editor bereik je alleen je eigen app op http://127.0.0.1:8000, niet %s.' % request.url.host,
-        request=request,
-    )
+    raise httpx.ConnectError(waarom, request=request)
 
 
 httpx.HTTPTransport.handle_request = _handle_request

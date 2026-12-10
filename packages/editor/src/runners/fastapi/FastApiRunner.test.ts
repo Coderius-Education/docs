@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { setPyodideLoader } from '@coderius/python-runner/PyodideProvider';
+import { getPyodide, setPyodideLoader } from '@coderius/python-runner/PyodideProvider';
 import { PYODIDE_DIR } from '@coderius/python-runner/pyodide-in-node';
 import { siteDir } from '@coderius/shared/sites';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -26,6 +26,14 @@ const tekst = () =>
   uitvoer.map((ev) => ('text' in ev ? `[${ev.kind}] ${ev.text}` : `[${ev.kind}]`)).join('');
 
 let laatste: Record<string, string> = {};
+
+/** Python in dezelfde Pyodide als de runner, voor wat alleen de brug doet. */
+const runnerPython = async (code: string): Promise<unknown> =>
+  // biome-ignore lint/suspicious/noExplicitAny: Pyodide levert hier geen types.
+  ((await getPyodide()) as any).runPythonAsync(code);
+
+const KLEINE_APP =
+  'from fastapi import FastAPI\napp = FastAPI()\n\n@app.get("/")\ndef home():\n    return 1\n';
 
 async function voerUit(files: Record<string, string>, entry = 'main.py'): Promise<Stand> {
   laatste = files;
@@ -64,10 +72,10 @@ afterAll(() => {
 describe('de runner van FastAPI', () => {
   const startproject = BUILTIN_TEMPLATES.find((t) => t.runnerId === 'fastapi');
 
-  it('noemt zijn paneel API en kan niet gestopt worden', () => {
+  it('noemt zijn paneel API, en Stop is er voor een script naast de app', () => {
     expect(runner.previewLabel).toBe('API');
     expect(runner.capabilities).toEqual({
-      stop: false,
+      stop: true,
       preview: true,
       connect: false,
       autoRun: false,
@@ -805,10 +813,14 @@ def kapot():
     const script =
       'import httpx\nantwoord = httpx.get("http://127.0.0.1:8000/")\nprint(antwoord.status_code)\nprint(antwoord.json())\nprint(antwoord.elapsed.total_seconds() >= 0)\n';
     const evs = await draaiNaast('bezoeker.py', { 'main.py': APP, 'bezoeker.py': script });
-    expect(soort(evs, 'stdout')).toBe("200\n{'bericht': 'Hallo'}\nTrue\n");
+    // Wat de app print, staat in de uitvoer zoals bij een verzoek uit het paneel.
+    expect(soort(evs, 'stdout')).toBe(
+      "de server zag een verzoek\n200\n{'bericht': 'Hallo'}\nTrue\n",
+    );
     // Wat de app print, staat grijs in de uitvoer, niet tussen de regels van het script.
     expect(soort(evs, 'system')).toContain('bezoeker.py draait naast je app.');
-    expect(soort(evs, 'system')).toContain('de server zag een verzoek');
+    // Elk verzoek van het script heeft een regel, zoals in de terminal van de server.
+    expect(soort(evs, 'system')).toContain('GET / → 200 OK');
     expect((await runner.stuur({ methode: 'GET', pad: '/' }))?.status).toBe(200);
   });
 
@@ -823,7 +835,11 @@ def kapot():
     const script = 'import httpx\nprint(httpx.get("http://127.0.0.1:8000/kapot").status_code)\n';
     const evs = await draaiNaast('kapot.py', { 'main.py': APP, 'kapot.py': script });
     expect(soort(evs, 'stdout')).toBe('500\n');
-    expect(soort(evs, 'system')).toContain('ZeroDivisionError');
+    // De korte vorm, zoals bij een verzoek uit het paneel, met de regel in main.py.
+    expect(soort(evs, 'stderr')).toMatch(
+      /Fout op regel \d+ van main\.py \(in kapot\)\nZeroDivisionError/,
+    );
+    expect(soort(evs, 'stderr')).not.toContain('starlette');
   });
 
   it('een ander adres bereikt het script niet', async () => {
@@ -874,6 +890,14 @@ def home(request: Request):
     expect(soort(evs, 'stdout')).toBe('[200, 200, 429]\n');
   });
 
+  it('na een script staan de pakketten er nog', async () => {
+    // sys.path.pop(0) vanuit JavaScript haalde het laatste element weg:
+    // site-packages. Daarna gaf elke import van argon2 ModuleNotFoundError.
+    await draaiNaast('x.py', { 'main.py': 'print(1)\n', 'x.py': 'x = 1\n' });
+    expect(await runnerPython('import sys\nsys.path[-1]')).toMatch(/site-packages$/);
+    expect(await runnerPython('import argon2, slowapi\n"ok"')).toBe('ok');
+  });
+
   it('Argon2 werkt in de app', async () => {
     const app =
       'from argon2 import PasswordHasher\nfrom fastapi import FastAPI\n\nph = PasswordHasher()\napp = FastAPI()\n\n\n@app.get("/")\ndef home():\n    h = ph.hash("geheim")\n    return [h.startswith("$argon2id$"), ph.verify(h, "geheim")]\n';
@@ -881,13 +905,182 @@ def home(request: Request):
     expect((await runner.stuur({ methode: 'GET', pad: '/' }))?.tekst).toBe('[true,true]');
   });
 
-  it('zonder JSPI zegt een script dat het niet kan wachten', async () => {
+  // Node 22 heeft geen JSPI: dan draait de brug de app zelf af. Node 24 en
+  // Chrome hebben het wel, en dan wacht run_sync gewoon.
+  const jspi =
+    typeof (WebAssembly as unknown as { Suspending?: unknown }).Suspending === 'function';
+  it.skipIf(jspi)('zonder JSPI zegt een script dat het niet kan wachten', async () => {
     const app =
       'import asyncio\nfrom fastapi import FastAPI\napp = FastAPI()\n\n\n@app.get("/")\nasync def traag():\n    await asyncio.sleep(0.05)\n    return 1\n';
     await voerUit({ 'main.py': app });
     const script = 'import httpx\nprint(httpx.get("http://127.0.0.1:8000/").status_code)\n';
     const evs = await draaiNaast('wacht.py', { 'main.py': app, 'wacht.py': script });
     expect(soort(evs, 'stdout')).toBe('500\n');
-    expect(soort(evs, 'system')).toContain('In Chrome en Edge kan het wel.');
+    expect(soort(evs, 'stderr')).toContain('In Chrome en Edge kan het wel.');
+  });
+
+  it('na het script blijft de uitvoer van de app aangesloten', async () => {
+    // runPythonStream zette stdout terug op de standaard: wat een taak van
+    // de app daarna printte, verdween in de console van de browser.
+    const app = `import asyncio
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+
+
+@asynccontextmanager
+async def leven(app):
+    async def tik():
+        for i in range(40):
+            await asyncio.sleep(0.01)
+            print(f"tik {i}")
+    taak = asyncio.create_task(tik())
+    yield
+    taak.cancel()
+
+
+app = FastAPI(lifespan=leven)
+`;
+    await voerUit({ 'main.py': app });
+    await draaiNaast('niets.py', { 'main.py': app, 'niets.py': 'x = 1\n' });
+    const voor = tekst()
+      .split('\n')
+      .filter((r) => r.includes('tik')).length;
+    await new Promise((r) => setTimeout(r, 200));
+    const na = tekst()
+      .split('\n')
+      .filter((r) => r.includes('tik')).length;
+    expect(na).toBeGreaterThan(voor);
+  });
+
+  it('een bestand met gegevens houdt wat de app erin schreef', async () => {
+    // Elke Draai schreef de projectbestanden opnieuw, ook data.json onder de
+    // app die erin bewaarde: twee keer POST gaf twee keer 1.
+    const app = `import json
+from fastapi import FastAPI
+
+app = FastAPI()
+
+
+@app.post("/tel")
+def tel():
+    with open("data.json") as f:
+        n = json.load(f)["n"] + 1
+    with open("data.json", "w") as f:
+        json.dump({"n": n}, f)
+    return n
+`;
+    const files = {
+      'main.py': app,
+      'data.json': '{"n": 0}',
+      'tel.py': 'import httpx\nprint(httpx.post("http://127.0.0.1:8000/tel").json())\n',
+    };
+    await voerUit(files);
+    expect(soort(await draaiNaast('tel.py', files), 'stdout')).toBe('1\n');
+    expect(soort(await draaiNaast('tel.py', files), 'stdout')).toBe('2\n');
+  });
+
+  it('zegt het als de app een oude versie is', async () => {
+    await voerUit({ 'main.py': APP });
+    const script = 'import httpx\nprint(httpx.get("http://127.0.0.1:8000/geheim").status_code)\n';
+    const evs = await draaiNaast('b.py', { 'main.py': `${APP}\n# nieuw\n`, 'b.py': script });
+    expect(soort(evs, 'system')).toContain('main.py is veranderd sinds Uitvoeren');
+    expect(soort(evs, 'stdout')).toBe('404\n');
+  });
+
+  it('een script in een map importeert zijn buurbestand', async () => {
+    const files = {
+      'main.py': APP,
+      'scripts/meet.py': 'import hulp\nprint(hulp.x)\n',
+      'scripts/hulp.py': 'x = 5\n',
+    };
+    expect(soort(await draaiNaast('scripts/meet.py', files), 'stdout')).toBe('5\n');
+  });
+
+  it('zegt welk deel van een verkeerd adres niet klopt', async () => {
+    await voerUit({ 'main.py': APP });
+    const script = `import httpx
+for adres in ["http://127.0.0.1:8080/", "https://127.0.0.1:8000/", "http://localhost./", "http://localhost.:8000/"]:
+    try:
+        print(httpx.get(adres).status_code)
+    except httpx.ConnectError as e:
+        print(e)
+`;
+    const evs = await draaiNaast('adres.py', { 'main.py': APP, 'adres.py': script });
+    expect(soort(evs, 'stdout').split('\n')).toEqual([
+      'Je app luistert op poort 8000, niet op poort 8080: gebruik http://127.0.0.1:8000/',
+      'Je app spreekt hier http, geen https: gebruik http://127.0.0.1:8000/',
+      'Je app luistert op poort 8000, niet op poort 80: gebruik http://127.0.0.1:8000/',
+      'de server zag een verzoek',
+      '200',
+      '',
+    ]);
+  });
+
+  it('Stop laat het volgende verzoek van het script stoppen, zoals Ctrl+C', async () => {
+    await voerUit({ 'main.py': APP });
+    const uit = await runner.stop?.();
+    expect(uit).toBeUndefined();
+    // Een volgende Draai begint weer zonder stop.
+    const evs = await draaiNaast('b.py', {
+      'main.py': APP,
+      'b.py': 'import httpx\nprint(httpx.get("http://127.0.0.1:8000/").status_code)\n',
+    });
+    expect(soort(evs, 'stdout')).toContain('200');
+  });
+});
+
+describe('de brug geeft de bytes heel door', () => {
+  // Met JSPI (Chrome) ging de body als tekst mee: bytes die geen UTF-8 zijn,
+  // werden �, en een antwoord in latin-1 kwam verminkt terug. Node heeft
+  // geen JSPI; hier gaat hetzelfde verzoek door verzoek() van de runner, zoals
+  // run_sync het doet.
+  it('heen en terug, ook in latin-1', async () => {
+    const app = `from fastapi import FastAPI, Request
+from fastapi.responses import Response
+
+app = FastAPI()
+
+
+@app.post("/echo")
+async def echo(request: Request):
+    return Response(content=await request.body(), media_type="application/octet-stream")
+
+
+@app.get("/cafe")
+def cafe():
+    return Response(content="café".encode("latin-1"), media_type="text/plain; charset=latin-1")
+`;
+    await voerUit({ 'main.py': app });
+    const uit = await runnerPython(`
+import json
+import _coderius_bezoeker as b
+import _coderius_fastapi as s
+a = json.loads(await s.verzoek(b._verzoek_json("POST", "/echo", [], bytes([255, 0, 128, 65]))))
+echo = b._uit_json(a)[2].hex()
+a = json.loads(await s.verzoek(b._verzoek_json("GET", "/cafe", [], b"")))
+cafe = b._uit_json(a)[2].decode("latin-1")
+echo + " " + cafe
+`);
+    expect(uit).toBe('ff008041 café');
+  });
+});
+
+describe('een stop in de brug', () => {
+  it('geeft KeyboardInterrupt bij het volgende verzoek', async () => {
+    await voerUit({ 'main.py': KLEINE_APP });
+    const uit = await runnerPython(`
+import httpx
+import _coderius_bezoeker as b
+b.gestopt = lambda: True
+try:
+    httpx.get("http://127.0.0.1:8000/")
+    uit = "geen stop"
+except KeyboardInterrupt:
+    uit = "gestopt"
+finally:
+    b.gestopt = None
+uit
+`);
+    expect(uit).toBe('gestopt');
   });
 });

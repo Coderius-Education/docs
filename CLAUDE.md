@@ -2454,7 +2454,8 @@ uitvoeren is de server opnieuw starten.
   (`CONTROLE`). Anders zei de uitvoer bij elke run dat de editor het pakket
   niet kent.
 - **De wheels** (fastapi, starlette, pydantic, jinja2, sqlite3 en wat erbij
-  hoort, 4,7 MB met de twee pakketten van PyPI) staan in `static/pyodide/` van
+  hoort, 4,7 MB met de twee pakketten van PyPI; met wat de route Veiligheid
+  erbij nodig heeft 5,2 MB) staan in `static/pyodide/` van
   de IDE, uit `haal:wheels`. Een derde daarvan is ssl met OpenSSL, alleen
   omdat anyio het bovenaan importeert.
   Daarbij is één zip: libopenssl, een gedeelde bibliotheek waar ssl van
@@ -2466,7 +2467,8 @@ uitvoeren is de server opnieuw starten.
   op GitHub (`pyodide-<versie>.tar.bz2`), serveer die map lokaal en geef
   `haal:wheels` het adres met `--basis`; de checksums uit de lock gelden dan
   ook.
-- **Twee pakketten komen van PyPI**: python-multipart (zonder dat weigert
+- **Twee pakketten komen van PyPI** (en voor Veiligheid nog twee, zie Een
+  script als tweede bezoeker): python-multipart (zonder dat weigert
   FastAPI een endpoint met `Form` al bij het starten) en sqlitedict, de
   database van de cursus Fullstack. Ze staan niet in de lock van Pyodide. De
   IDE noemt ze in `pyodide-pypi.json` met versie, bestandsnaam en sha256;
@@ -2503,20 +2505,26 @@ opdrachtgever: kan de route Veiligheid van Fullstack ook in de editor?). In die
 route draait de leerling een script met `httpx` in een tweede terminal, dat
 aanklopt bij `http://127.0.0.1:8000` terwijl de server loopt. In de editor
 staat naast Uitvoeren de knop **Draai `bezoeker.py`** als het open bestand een
-ander `.py`-bestand is dan het startbestand (`Runner.runFile`, `naastBestand`).
+ander `.py`-bestand is dan het startbestand (`Runner.runFile`, `naastBestand`);
+anders staat hij er uit, als Draai een script, zodat de leerling ziet dat hij
+bestaat.
 Het script draait in eigen globals naast de app, die blijft lopen.
 `bezoeker.ts` laat `httpx` een verzoek naar `127.0.0.1:8000` of
 `localhost:8000` aan die app geven, en weigert elk ander adres met een eigen
 melding; zonder app is het `[Errno 111] Connection refused`, zoals thuis. De
 code uit de les draait zo ongewijzigd: `httpx.get`, een `Client` die cookies
-onthoudt en omleidingen volgt, `antwoord.elapsed`. Wat de app bij een verzoek
-van het script print, staat grijs in de uitvoer. Wachten op het antwoord gaat
+onthoudt en omleidingen volgt, `antwoord.elapsed`. Een verzoek van het script
+staat in de uitvoer zoals een verzoek uit het paneel (`GET / → 200 OK`, met wat
+de app print en de zin over de database), en een fout in de app in dezelfde
+korte vorm. Wachten op het antwoord gaat
 met `run_sync` van Pyodide (JSPI, Chrome en Edge vanaf 137, zoals `input()`);
-zonder JSPI (node, Safari) draait de brug de coroutine van de app zelf af, wat
+zonder JSPI (node 22 en dus CI, Safari) draait de brug de coroutine van de app zelf af, wat
 lukt zolang de app nergens echt wacht (een `asyncio.sleep`, een stream), en
 anders zegt een melding dat het in Chrome of Edge wel kan. Wat erbij kwam:
 `argon2-cffi`, `slowapi` en `limits` (van PyPI, in `pyodide-pypi.json`), en de
-wheels waar die van afhangen (520 kB). limits ruimt zijn tellers op met een
+wheels waar die van afhangen (520 kB). Ze zijn niet nodig voor een gewoon
+FastAPI-project: laden ze niet, dan start de app toch (`PAKKETTEN_VEILIGHEID`,
+`EXTRA_VEILIGHEID`). limits ruimt zijn tellers op met een
 `threading.Timer`, en elk endpoint met `@limiter.limit` gaf "can't start new
 thread"; `server.ts` vervangt die timer, zoals de verbinding van sqlitedict.
 `veiligheid-in-pyodide.test.ts` speelt de groene blokken van Veiligheid na met
@@ -2531,6 +2539,36 @@ app, en met een limiet die na drie verzoeken 429 geeft. De lessen zelf zeggen
 nog "tweede terminal" en "`fastapi dev`"; een variant voor de editor is niet
 geschreven, en de groene blokken met de Console, App of git (twaalf) gaan in de
 editor niet.
+
+Een review van drie lezers (de code, de map naast de les, een doorloop in
+Chromium) vond daarna, elk nu met een test in `FastApiRunner.test.ts` of
+`Paneel.test.tsx`:
+
+- **Na het script is de uitvoer weer van de app**: zonder `zetUitvoer` printte
+  de lifespan van de app na een script in het niets.
+- **Alleen de `.py`-bestanden gaan opnieuw naar Pyodide**: een `data.json` die
+  de app net schreef, werd anders overschreven door de versie in de editor.
+- **Is `main.py` veranderd sinds Uitvoeren, dan zegt het script dat**: het
+  praat met de oude app. Een gewijzigd script zet de melding "Je code is
+  veranderd" niet aan.
+- **Een script in een map** (`scripts/meet.py`) importeert naast zichzelf, en
+  het pad gaat er in Python weer af: `pop(0)` op de PyProxy van `sys.path`
+  vanuit JavaScript haalde het laatste element weg, site-packages, en daarna
+  vond `import argon2` niets meer.
+- **Een fout adres zegt wat er mis is**: `http://` vergeten, een andere poort,
+  `https`, een andere site. `localhost.:8000` werkt, zoals in een browser.
+- **Stop werkt ook voor een script**, en een volgend script draait daarna
+  gewoon.
+- **Bytes komen heel aan** langs de weg zonder JSPI (`body_b64`, `ruw`).
+- **Een app met een limiet krijgt na Uitvoeren geen verzoek vanzelf**
+  (`beperkt` in het schema van de start): de herhaalde GET telde anders mee,
+  en de proef van de les gaf een verzoek te vroeg 429.
+
+Bekend en niet opgelost: `timeout=` van httpx telt niet (de grens van tien
+seconden wel), `httpx.AsyncClient` gaat niet langs de brug, het script en de
+app delen hun modules (`import hulp` is hetzelfde object), en de weg met
+`run_sync` draait alleen lokaal in de tests (`/opt/node24`), want CI heeft node
+22.
 
 **Wat een doorloop als leerling vond** (december 2026; een lezer die in
 Chromium de lessen van Fullstack in de editor naspeelde). Het paneel werkte,

@@ -51,30 +51,87 @@ describe('de gegevens van Waar ben je?', () => {
     }
   });
 
-  // Een commando op het kaartje staat ook in de les, en omgekeerd: een les
-  // die kloont, pusht, pullt of kopieert met scp, heeft die stap op het
-  // kaartje. Alleen `ssh` naar de server staat er ook als de les hem niet
-  // opnieuw typt: zo kom je er. Wat onder Er gaat iets mis staat (een
-  // `git pull` als je push geweigerd wordt), is geen stap van de les.
-  // Healthcheck zegt "zet de nieuwe versie op de server met de twee stappen"
-  // (git pull en docker compose up, uit les 35), zonder het commando.
+  // Wat de les zegt, tot Er gaat iets mis, en zonder een deel dat de les zelf
+  // "alleen in nood" noemt: terugzetten op de server gooit alles weg wat na
+  // de back-up kwam, en hoort niet als stap van de les op het kaartje.
+  const NOOD: Record<string, string> = { 'online/server/terugzetten': '\n## Op een server' };
+  const lesTekst = (id: string): string => {
+    let tekst = bron(id).split('\n## Er gaat iets mis')[0];
+    const nood = NOOD[id];
+    if (nood) {
+      const i = tekst.indexOf(nood);
+      expect(i, `${id}: ${nood}`).toBeGreaterThan(0);
+      const j = tekst.indexOf('\n## ', i + nood.length);
+      tekst = tekst.slice(0, i) + (j < 0 ? '' : tekst.slice(j));
+    }
+    return tekst;
+  };
+
+  // Een commando op het kaartje staat ook in de les, als regel van een
+  // codeblok (een commando dat de tekst alleen noemt, zoals `git pull` in Git
+  // in Ubuntu, is geen stap), en omgekeerd: een les die kloont, pusht,
+  // pullt of kopieert met scp, heeft die stap op het kaartje. Healthcheck zegt
+  // "zet de nieuwe versie op de server met de twee stappen" (git pull en
+  // docker compose up, uit les 35), zonder het commando.
+  // "Commit en push" in een zin is ook een push.
   const IN_WOORDEN: Record<string, RegExp> = {
-    'online/server/healthcheck': /nieuwe versie op de server met de twee stappen/,
+    'git push': /[Cc]ommit en push/,
+    'git pull': /nieuwe versie op de server met de twee stappen/,
   };
   const COMMANDOS = ['git clone', 'git push', 'git pull', 'scp', 'ssh -T', 'ssh -L'];
   it('toont de commando’s die de les gebruikt, en geen andere', () => {
     for (const les of LESSEN) {
-      const tekst = bron(les.id).split('\n## Er gaat iets mis')[0];
+      const tekst = lesTekst(les.id);
       const opKaart = new Set((les.stappen ?? []).map((s) => s.met));
       for (const commando of COMMANDOS) {
-        const inLes = new RegExp(`^${commando}\\b`, 'm').test(tekst);
-        expect(opKaart.has(commando), `${les.id}: ${commando}`).toBe(
-          inLes ||
-            (opKaart.has(commando) &&
-              (tekst.includes(commando.split(' ').at(-1) ?? '') ||
-                (IN_WOORDEN[les.id]?.test(tekst) ?? false))),
-        );
+        const inLes =
+          new RegExp(`^${commando}\\b`, 'm').test(tekst) ||
+          (IN_WOORDEN[commando]?.test(tekst) ?? false);
+        expect(opKaart.has(commando), `${les.id}: ${commando}`).toBe(inLes);
       }
+    }
+  });
+
+  it('wijst de pijl de goede kant op', () => {
+    for (const les of LESSEN) {
+      for (const stap of les.stappen ?? []) {
+        const waar = `${les.id}: ${stap.met ?? stap.wat}`;
+        // Je pusht van waar je typt naar GitHub, en haalt van GitHub naar waar je typt.
+        if (stap.met === 'git push') {
+          expect(les.plek, waar).toContain(stap.van);
+          expect(stap.naar, waar).toBe('github');
+        }
+        if (stap.met === 'git clone' || stap.met === 'git pull' || stap.met === 'Git: Clone') {
+          expect(stap.van, waar).toBe('github');
+          expect(les.plek, waar).toContain(stap.naar);
+        }
+        // scp: staat het adres van de server vooraan, dan haal je van de server.
+        if (stap.met === 'scp') {
+          const regel = /^scp .*$/m.exec(lesTekst(les.id))?.[0] ?? '';
+          const bron = regel.split(/\s+/).filter((d) => !d.startsWith('-'))[1] ?? '';
+          expect(stap.van, `${waar}: ${regel}`).toBe(bron.includes('@') ? 'server' : 'ubuntu');
+        }
+      }
+    }
+  });
+
+  // Inloggen met ssh staat als pijl alleen in les 24, waar je het voor het
+  // eerst doet (route.ts). In de andere lessen op de server zou hij ontbreken
+  // waar de les hem niet opnieuw typt, en dat was niet te volgen.
+  it('toont ssh als pijl alleen waar je voor het eerst inlogt', () => {
+    const metSsh = LESSEN.filter((l) => l.stappen?.some((s) => s.met === 'ssh')).map((l) => l.id);
+    expect(metSsh).toEqual(['online/server/huren']);
+    expect(lesTekst('online/server/huren')).toMatch(/^ssh root@/m);
+    const deploy = LESSEN.filter((l) => l.stappen?.some((s) => s.wat?.includes('deploy key')));
+    expect(deploy.map((l) => l.id)).toEqual(['online/server/ophalen']);
+  });
+
+  // De prompt van root alleen waar de les zegt dat je als root werkt; in les
+  // 25 bestaat de gebruiker sam pas aan het eind.
+  it('toont de prompt van root waar je als root werkt', () => {
+    for (const les of LESSEN.filter((l) => l.plek.includes('server'))) {
+      const alsRoot = /ingelogd als `root`|begint met `root@`/.test(lesTekst(les.id));
+      expect(les.prompt === 'root@server:~#', les.id).toBe(alsRoot);
     }
   });
 
@@ -89,8 +146,9 @@ describe('de gegevens van Waar ben je?', () => {
     });
     expect(stand('online/linux/klonen')).toMatchObject({ ubuntu: 'hier', windows: 'project' });
     expect(stand('online/linux/pushen')).toMatchObject({ ubuntu: 'hier', windows: 'oud' });
-    expect(stand('online/server/huren')).toMatchObject({ server: 'hier', ubuntu: 'project' });
-    expect(stand('online/server/gebruiker')).toMatchObject({ server: 'hier' });
+    expect(stand('online/server/huren')).toMatchObject({ server: 'hier', ubuntu: 'hier' });
+    expect(stand('online/server/gebruiker')).toMatchObject({ server: 'hier', ubuntu: 'project' });
+    expect(stand('online/server/terugzetten')).toMatchObject({ ubuntu: 'hier', server: 'project' });
     expect(stand('online/server/naam')).toMatchObject({ ubuntu: 'hier', server: 'leeg' });
     expect(stand('online/server/voordeur')).toMatchObject({ ubuntu: 'hier', server: 'hier' });
     expect(stand('online/extra/ophalen')).toMatchObject({ server: 'project' });
@@ -100,7 +158,8 @@ describe('de gegevens van Waar ben je?', () => {
   it('toont als root de prompt van root', () => {
     const zin = (id: string) => kaartVoor(id)?.vakken.find((v) => v.plek === 'server')?.zin;
     expect(zin('online/server/huren')).toBe('root@server:~#');
-    expect(zin('online/server/gebruiker')).toBe('sam@server:~$');
+    expect(zin('online/server/gebruiker')).toBe('root@server:~#');
+    expect(zin('online/server/sleutel')).toBe('sam@server:~$');
   });
 
   it('zegt een stap in woorden', () => {

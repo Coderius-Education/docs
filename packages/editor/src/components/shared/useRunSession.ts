@@ -167,6 +167,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
 
   const stop = useCallback(async () => {
     abortRef.current?.abort();
+    naastRef.current?.abort();
     await runnerRef.current?.stop?.();
   }, []);
 

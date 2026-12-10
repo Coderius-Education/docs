@@ -13,12 +13,16 @@ export const PAKKETTEN = [
   'sqlite3',
   // Een script als tweede bezoeker (bezoeker.ts); fastapi hangt er ook van af.
   'httpx',
-  // Wachtwoorden met Argon2, uit de route Veiligheid van Fullstack.
-  'argon2-cffi',
-  // Waar limits (van slowapi) van afhangt; die twee komen van PyPI (EXTRA).
-  'deprecated',
-  'packaging',
 ];
+
+/**
+ * Pakketten voor de route Veiligheid van Fullstack: wachtwoorden met Argon2,
+ * en waar limits (van slowapi) van afhangt. Ze laden met de rest, maar een
+ * die niet aankomt (een schoolnetwerk dat één bestand tegenhoudt), houdt
+ * FastAPI niet tegen: een project dat ze niet gebruikt, start gewoon, en een
+ * project dat ze wel gebruikt, krijgt een ModuleNotFoundError bij zijn import.
+ */
+export const PAKKETTEN_VEILIGHEID = ['argon2-cffi', 'deprecated', 'packaging'];
 
 /**
  * Pakketten van PyPI die niet in de distributie van Pyodide zitten. De
@@ -32,7 +36,10 @@ export const EXTRA = [
   // De database van de cursus Fullstack. PyPI heeft alleen de bron; het
   // pakket is één bestand, dat het ophaalscript eruit haalt.
   'sqlitedict-2.1.0.py',
-  // Een limiet op een endpoint (@limiter.limit), uit de route Veiligheid.
+] as const;
+
+/** Van PyPI, voor de route Veiligheid: een limiet op een endpoint (@limiter.limit). Niet nodig om te starten. */
+export const EXTRA_VEILIGHEID = [
   'slowapi-0.1.10-py3-none-any.whl',
   'limits-5.8.0-py3-none-any.whl',
 ] as const;
@@ -364,7 +371,8 @@ async def start(ruimte, startbestand='main.py'):
         schema = app.openapi()
     except Exception as e:
         return json.dumps({'naam': naam, 'schema': None, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases(), 'fout_schema': f'{type(e).__name__}: {e}'})
-    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases()})
+    beperkt = getattr(getattr(app, 'state', None), 'limiter', None) is not None
+    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases(), 'beperkt': beperkt})
 
 
 async def stop():
@@ -421,7 +429,8 @@ async def verzoek(tekst):
         return json.dumps({'geen_app': True})
     v = json.loads(tekst)
     pad, _, query = v['pad'].partition('?')
-    body = (v.get('body') or '').encode()
+    # Een script als bezoeker (bezoeker.ts) stuurt bytes, als base64.
+    body = base64.b64decode(v['body_b64']) if 'body_b64' in v else (v.get('body') or '').encode()
     headers = [(str(k).lower().encode('latin-1', 'replace'), str(w).encode('latin-1', 'replace')) for k, w in v.get('headers') or []]
     namen = {k for k, _ in headers}
     if b'host' not in namen:
@@ -516,7 +525,10 @@ async def verzoek(tekst):
             uit['body'] = b'Internal Server Error'
     soort = next((w for k, w in uit['headers'] if k.lower() == 'content-type'), '')
     antwoord = {'status': uit['status'], 'headers': uit['headers'], 'ms': ms, 'bytes': len(uit['body'])}
-    if not uit['body'] or soort.startswith(_TEKST) or '+json' in soort:
+    if v.get('ruw'):
+        # Voor een script: de bytes zoals de app ze stuurde, ook in latin-1.
+        antwoord['base64'] = base64.b64encode(uit['body']).decode()
+    elif not uit['body'] or soort.startswith(_TEKST) or '+json' in soort:
         antwoord['tekst'] = uit['body'].decode('utf-8', 'replace')
     else:
         try:
@@ -557,7 +569,7 @@ del _sys, _types
  * valt hier om in plaats van later, bij de leerling.
  */
 export const CONTROLE =
-  'import fastapi, jinja2, pydantic, sqlite3, starlette, python_multipart, sqlitedict, httpx, argon2, slowapi';
+  'import fastapi, jinja2, pydantic, sqlite3, starlette, python_multipart, sqlitedict, httpx';
 
 /** Na het startbestand, in zijn globals: zoek de app en start hem. Geeft JSON. */
 export const START = `await __import__(${JSON.stringify(MODULE)}).start(globals())`;

@@ -8,7 +8,7 @@ import {
   sluitVerseMain,
 } from '@coderius/python-runner/PyodideProvider';
 import type { ReactNode } from 'react';
-import { RESET_USER_MODULES, schrijfProject } from '../python/project';
+import { PROJECTMAP, RESET_USER_MODULES, schrijfProject } from '../python/project';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps, RunnerState } from '../types';
 import Paneel, { type Stand } from './Paneel';
 import { BEZOEKER_MODULE, DRAAIT_APP, GEEN_APP_VOOR_SCRIPT, INSTALLEER_BEZOEKER } from './bezoeker';
@@ -16,10 +16,12 @@ import {
   CONTROLE,
   EXTRA,
   EXTRA_MAP,
+  EXTRA_VEILIGHEID,
   INSTALLEER,
   INSTALLEER_EXTRA,
   OPRUIMEN,
   PAKKETTEN,
+  PAKKETTEN_VEILIGHEID,
   STOP,
   startCode,
   verzoekCode,
@@ -48,6 +50,8 @@ interface Lopend {
   emit(ev: OutputEvent): void;
   setData(key: string, value: unknown): void;
   entry: string;
+  /** Het startbestand zoals de app het draait: een script naast de app ziet zo dat het veranderd is. */
+  code: string;
 }
 
 /** De zin bij een database die de app aanmaakte: waar hij staat en hoe lang. */
@@ -77,19 +81,28 @@ async function leesVanSite(naam: string): Promise<Uint8Array> {
   return new Uint8Array(await antwoord.arrayBuffer());
 }
 
-// Een stroom met write() die naar de uitvoer van de editor schrijft: wat de
-// app print terwijl hij een verzoek van een script beantwoordt.
-const SCHRIJVER = `
-class _NaarDeUitvoer:
-    def __init__(self, schrijf):
-        self.schrijf = schrijf
-    def write(self, tekst):
-        if tekst:
-            self.schrijf(tekst)
-        return len(tekst)
-    def flush(self):
-        pass
-_NaarDeUitvoer`;
+/** Wat de editor zegt als het script praat met een app waarvan de code veranderd is. */
+export const oudeApp = (entry: string): string =>
+  `Let op: ${entry} is veranderd sinds Uitvoeren. Je script praat met de oude versie van je app. Druk eerst op Uitvoeren als je de nieuwe wilt.`;
+
+/**
+ * Schrijft de .py-bestanden van het project naar Pyodide, voor een script
+ * naast de app: een import van een buurbestand werkt dan. Wat de app zelf
+ * schreef (een database, een .json), blijft staan.
+ */
+function schrijfCode(
+  // biome-ignore lint/suspicious/noExplicitAny: Pyodide levert geen TypeScript-types.
+  pyodide: any,
+  files: Readonly<Record<string, string>>,
+  entry: string,
+): void {
+  for (const [pad, inhoud] of Object.entries(files)) {
+    if (pad === entry || !pad.endsWith('.py')) continue;
+    const delen = pad.split('/');
+    if (delen.length > 1) pyodide.FS.mkdirTree(`${PROJECTMAP}/${delen.slice(0, -1).join('/')}`);
+    pyodide.FS.writeFile(`${PROJECTMAP}/${pad}`, inhoud);
+  }
+}
 
 // Telt over alle runners heen. Per runner tellen gaf na FastAPI, een ander
 // soort project en weer FastAPI opnieuw versie 1: het paneel zag geen nieuwe
@@ -109,6 +122,8 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
   // Eén ding tegelijk in Python: een verzoek wacht op de run of het verzoek
   // ervoor, anders loopt de uitvoer van twee door elkaar.
   let rij: Promise<unknown> = Promise.resolve();
+  // Stop gedrukt terwijl een script naast de app draait.
+  let stopNaast = false;
 
   const naElkaar = <T,>(werk: () => Promise<T>): Promise<T> => {
     const taak = rij.then(werk);
@@ -221,7 +236,10 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
       txt: 'plaintext',
       csv: 'plaintext',
     },
-    capabilities: { stop: false, preview: true, connect: false, autoRun: false },
+    // Stop werkt voor een script naast de app: zijn volgende verzoek stopt
+    // met KeyboardInterrupt, zoals Ctrl+C (bezoeker.ts). Een lus zonder
+    // verzoeken houdt de browser bezig, net als bij een Python-project.
+    capabilities: { stop: true, preview: true, connect: false, autoRun: false },
 
     async init(onState: (state: RunnerState, detail?: string) => void) {
       if (klaar) {
@@ -233,6 +251,15 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         pyodide = await getPyodide();
         onState('loading', 'FastAPI laden…');
         const extra = Promise.all(EXTRA.map(async (naam) => [naam, await lees(naam)] as const));
+        // Wat alleen de route Veiligheid nodig heeft, mag ontbreken.
+        const extraVeiligheid = Promise.all(
+          EXTRA_VEILIGHEID.map((naam) =>
+            lees(naam).then(
+              (bytes) => [naam, bytes] as const,
+              () => null,
+            ),
+          ),
+        );
         // loadPackage gooit niet als een wheel niet aankomt (een schoolnetwerk
         // dat één bestand tegenhoudt): het meldt dat alleen. Zonder deze
         // controle was de runner "klaar" en zei de uitvoer daarna bij elke
@@ -243,9 +270,17 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           errorCallback: (melding: string) => mislukt.push(melding),
         });
         if (mislukt.length > 0) throw new Error(mislukt.join('\n'));
+        await pyodide.loadPackage(PAKKETTEN_VEILIGHEID, {
+          messageCallback: () => {},
+          errorCallback: () => {},
+        });
         pyodide.FS.mkdirTree(EXTRA_MAP);
-        for (const [naam, bytes] of await extra) {
-          pyodide.FS.writeFile(`${EXTRA_MAP}/${naam}`, bytes);
+        const bestanden: (readonly [string, Uint8Array] | null)[] = [
+          ...(await extra),
+          ...(await extraVeiligheid),
+        ];
+        for (const bestand of bestanden) {
+          if (bestand) pyodide.FS.writeFile(`${EXTRA_MAP}/${bestand[0]}`, bestand[1]);
         }
         pyodide.runPython(INSTALLEER_EXTRA);
         pyodide.runPython(INSTALLEER);
@@ -265,7 +300,12 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         // Afgebroken voordat hij aan de beurt was: de leerling opende een
         // ander project, of een nieuwere run staat al achter deze in de rij.
         if (ctx.signal?.aborted) return;
-        const doel: Lopend = { emit: ctx.emit, setData: ctx.setData, entry: ctx.entry };
+        const doel: Lopend = {
+          emit: ctx.emit,
+          setData: ctx.setData,
+          entry: ctx.entry,
+          code: ctx.files[ctx.entry] ?? '',
+        };
         lopend = doel;
         const zet = (stand: Omit<Stand, 'versie'>) => {
           versie += 1;
@@ -315,6 +355,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             ruim?: Record<string, string[]>;
             databases?: string[];
             fout_schema?: string;
+            beperkt?: boolean;
           };
 
           if (gestart.fout === 'geen-app') {
@@ -371,6 +412,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
               naam: gestart.naam ?? 'app',
               endpoints,
               ...(gestart.fout_schema ? { zonderSchema: true } : {}),
+              ...(gestart.beperkt ? { beperkt: true } : {}),
             },
             melding: null,
           });
@@ -391,21 +433,50 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
       return naElkaar(async () => {
         if (!klaar) throw new Error('Runner is niet geïnitialiseerd');
         if (ctx.signal?.aborted) return;
-        schrijfProject(pyodide, ctx.files, ctx.entry, ctx.mappen);
+        stopNaast = false;
+        // Alleen de code: een bestand met gegevens (een .json, een database)
+        // houdt wat de app erin schreef, zoals op de eigen computer.
+        schrijfCode(pyodide, ctx.files, ctx.entry);
+        const app = lopend;
+        const draait = Boolean(pyodide.runPython(DRAAIT_APP));
         ctx.emit({
           kind: 'system',
-          text: pyodide.runPython(DRAAIT_APP)
-            ? `${ctx.entry} draait naast je app.\n`
-            : `${GEEN_APP_VOOR_SCRIPT}\n`,
+          text: draait ? `${ctx.entry} draait naast je app.\n` : `${GEEN_APP_VOOR_SCRIPT}\n`,
         });
+        if (draait && app && (ctx.files[app.entry] ?? '') !== app.code) {
+          ctx.emit({ kind: 'system', text: `${oudeApp(app.entry)}\n` });
+        }
         const bezoeker = pyodide.pyimport(BEZOEKER_MODULE);
-        const Schrijver = pyodide.runPython(SCHRIJVER);
-        const uitvoer = Schrijver((tekst: string) => ctx.emit({ kind: 'system', text: tekst }));
-        Schrijver.destroy();
-        bezoeker.server_uit = uitvoer;
+        bezoeker.meld = (tekst: string) => {
+          const v = JSON.parse(tekst) as {
+            methode: string;
+            pad: string;
+            status: number;
+            fout: Fout | null;
+            databases: string[];
+          };
+          ctx.emit({
+            kind: 'system',
+            text: logRegel({ methode: v.methode, pad: v.pad } as Verzoek, v.status),
+          });
+          for (const naam of v.databases) ctx.emit({ kind: 'system', text: databaseZin(naam) });
+          if (v.fout) {
+            ctx.emit({ kind: 'stderr', text: foutTekst(v.fout, app?.entry ?? 'main.py') });
+            const hint = browserHint(v.fout.tekst);
+            if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
+          }
+        };
+        bezoeker.gestopt = () => stopNaast;
+        const pad = `${PROJECTMAP}/${ctx.entry}`;
+        const map = pad.slice(0, pad.lastIndexOf('/'));
         const globals = pyodide.runPython('dict()');
         globals.set('__name__', '__main__');
-        globals.set('__file__', ctx.entry);
+        globals.set('__file__', pad);
+        // Zoals python scripts/meet.py: de map van het script staat vooraan in
+        // sys.path. In Python zelf: pop(0) op de lijst vanuit JavaScript is de
+        // pop van JavaScript, en haalde het laatste weg (site-packages).
+        const mapPy = JSON.stringify(map);
+        pyodide.runPython(`import sys as _sys\n_sys.path.insert(0, ${mapPy})\ndel _sys`);
         try {
           const result = await runPythonStream(pyodide, ctx.files[ctx.entry] ?? '', {
             onStdout: (text: string) => ctx.emit({ kind: 'stdout', text }),
@@ -424,12 +495,24 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
           }
         } finally {
-          bezoeker.server_uit = null;
-          uitvoer.destroy();
+          pyodide.runPython(
+            `import sys as _sys\nif ${mapPy} in _sys.path: _sys.path.remove(${mapPy})\ndel _sys`,
+          );
+          bezoeker.meld = null;
+          bezoeker.gestopt = null;
           bezoeker.destroy();
           globals.destroy();
+          // runPythonStream zet de uitvoer van Python terug op de standaard.
+          // Wat de app daarna print (een taak, een BackgroundTask), hoort
+          // weer in de uitvoer van de editor, zolang hij draait.
+          if (lopend) zetUitvoer(lopend);
         }
       });
+    },
+
+    stop() {
+      stopNaast = true;
+      return Promise.resolve();
     },
 
     dispose() {

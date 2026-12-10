@@ -134,13 +134,7 @@ function InDeLes(): ReactElement | null {
         <Groepen />
         <ul className={styles.vakken}>
           {vakken.map(({ plek, stand, zin }) => (
-            <li
-              key={plek}
-              className={styles.vak}
-              data-plek={plek}
-              data-stand={stand}
-              title={stand === 'hier' ? 'Hier typ je in deze les' : undefined}
-            >
+            <li key={plek} className={styles.vak} data-plek={plek} data-stand={stand}>
               <span className={styles.naam}>
                 <Naam plek={plek} />
                 {stand === 'hier' && <span className={styles.srOnly}> hier typ je,</span>}
