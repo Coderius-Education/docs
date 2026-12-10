@@ -3859,4 +3859,23 @@ describe('een korte inleiding zonder kop opent het scherm erna (volScherm)', () 
     const uit = groepeer(les([voorkennis, ...tweeAlineas]));
     expect(stappenIn(uit, 'uitleg')[0].label).not.toBe('Installatie');
   });
+
+  // Het kaartje Waar ben je? van Online zetten staat bij de voorkennis. Als
+  // onbekend onderdeel maakte het van de inleiding een eigen tabblad Uitleg,
+  // en telde het voor 300 pixels; dan stond het in elke les op een eigen
+  // scherm.
+  const kaartje: Knoop = { type: 'mdxJsxFlowElement', name: 'WaarBenJe', children: [] };
+
+  it('het kaartje Waar ben je? opent met de inleiding het eerste scherm', () => {
+    const uit = groepeer(les([voorkennis, kaartje, tweeAlineas[0]]), { volScherm: true });
+    expect(stappenIn(uit, 'uitleg').map((st) => st.label)).toEqual(['Installatie', 'Data opslaan']);
+    const stap = eersteStap(uit);
+    expect(stap.indexOf('WaarBenJe')).toBeLessThan(stap.indexOf('Installeer de module'));
+  });
+
+  it('past het niet, dan is het kaartje met de voorkennis de stap Vooraf', () => {
+    const lang = Array.from({ length: 12 }, (_, i) => alinea(`Alinea ${i} `.repeat(30)));
+    const uit = groepeer(les([voorkennis, kaartje], lang), { volScherm: true });
+    expect(stappenIn(uit, 'uitleg')[0].label).toBe('Vooraf');
+  });
 });

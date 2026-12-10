@@ -34,6 +34,7 @@ const ZICHTBAAR = [
   'NetwerkTabel',
   'ConsoleRegels',
   'Routekaart',
+  'WaarBenJe',
   'Gastenboek',
   'Gelukt',
 ];

@@ -9,6 +9,8 @@ description: Docker Engine in Ubuntu in WSL, met apt, en controleren dat de dien
 
 <Voorkennis items={[{site: 'linux', to: '/docs/wsl/apt', label: 'Installeren met sudo apt'}, {site: 'linux', to: '/docs/wsl/diensten', label: 'Een dienst met systemctl'}]} />
 
+<WaarBenJe />
+
 Je site draait in Ubuntu ([les 11](site:fullstack/docs/online/linux/run)), met jouw Python en jouw virtual environment. Een server heeft een andere Python en geen virtual environment van jou. Elk verschil is een kans dat iets bij jou werkt en op de server niet.
 
 **Docker** haalt die verschillen weg. Je pakt je site in, samen met Linux, Python en alle packages, in één pakket: een **image**. Dat image draait overal hetzelfde, op je laptop en op de server. Een draaiend image heet een **container**. Van één image kun je meer containers starten, net zoals je één programma twee keer kunt openen.

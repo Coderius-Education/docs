@@ -133,11 +133,12 @@ const basisLabel = (nodes, kop) => {
   const inhoud = nodes.filter((node) => !zetNietsNeer(node));
   if (inhoud.some(isBlok) && inhoud.every((node) => isBlok(node) || isAlinea(node))) return VOORAF;
   // Ook <Voorkennis> met één alinea: wat je al moet kennen, en waar de les
-  // over gaat.
+  // over gaat. Met het kaartje Waar ben je? erbij mag de alinea ontbreken.
   if (
-    inhoud.some(isVoorkennis) &&
-    inhoud.filter(isAlinea).length === 1 &&
-    inhoud.every((node) => isVoorkennis(node) || isAlinea(node))
+    inhoud.some(isOpeningsblok) &&
+    (inhoud.filter(isAlinea).length === 1 ||
+      (inhoud.some(isWaarBenJe) && inhoud.filter(isAlinea).length === 0)) &&
+    inhoud.every((node) => isOpeningsblok(node) || isAlinea(node))
   )
     return VOORAF;
   // Een kop met een dubbele punt heeft het stuk ervoor als label van zijn
@@ -148,9 +149,7 @@ const basisLabel = (nodes, kop) => {
   if (naDubbelePunt) return naDubbelePunt[0].toUpperCase() + naDubbelePunt.slice(1);
   // Opent de les met de voorspelvraag (de code met <Voorspel> ernaast), dan
   // heet die stap Voorspel, zoals in de lessen waar de vraag verderop staat.
-  const eerste = inhoud.find(
-    (node) => !isBlok(node) && !isAlinea(node) && node.name !== 'Voorkennis',
-  );
+  const eerste = inhoud.find((node) => !isBlok(node) && !isAlinea(node) && !isOpeningsblok(node));
   return eerste?.name === 'LesVoorbeeld' && eerste.attributes.some((a) => a.name === 'vraag')
     ? VOORSPEL
     : BASIS;
@@ -158,6 +157,11 @@ const basisLabel = (nodes, kop) => {
 
 const isAlinea = (node) => node.type === 'paragraph';
 const isVoorkennis = (node) => node.type === 'mdxJsxFlowElement' && node.name === 'Voorkennis';
+// Wat net als <Voorkennis> bovenaan een les staat, vóór de inleiding: het
+// kaartje Waar ben je? van Online zetten (fullstack). Het opent met de
+// inleiding het eerste scherm als dat past, en is anders de stap Vooraf.
+const isWaarBenJe = (node) => node.type === 'mdxJsxFlowElement' && node.name === 'WaarBenJe';
+const isOpeningsblok = (node) => isVoorkennis(node) || isWaarBenJe(node);
 const isLeerdoel = (node) => node.name === 'LesLeerdoel';
 const isStap = (node) => node.name === 'LesStap';
 const isStappen = (node) => node.name === 'LesStappen';
@@ -467,6 +471,10 @@ function hoogteScherm(nodes) {
     else if (node.type !== 'mdxJsxFlowElement') hoogte += hoogteTekst([node], KOLOM);
     else if (isVoorkennis(node) || isUitklapblok(node)) hoogte += 60;
     else if (isBestandLabel(node)) hoogte += 40;
+    // Het kaartje Waar ben je? van Online zetten (fullstack): de vier plekken
+    // en een pijl. Als onbekend onderdeel telde het voor 300 pixels, en
+    // opende de inleiding het scherm erna dan bijna nergens meer.
+    else if (isWaarBenJe(node)) hoogte += WAAR_BEN_JE;
     else if (isVoorspel(node)) hoogte += 300;
     else if (node.name === 'LesVoorbeeld')
       // Kolommen naast elkaar: zo hoog als de hoogste.
@@ -481,6 +489,15 @@ function hoogteScherm(nodes) {
   }
   return hoogte;
 }
+
+/**
+ * Het kaartje Waar ben je?: gemeten 51 pixels zonder pijl, 72 met één en 94
+ * met twee. De schatting is lager, omdat hoogteScherm tekst ruim telt: met 72
+ * stond in twaalf lessen het kaartje op een eigen scherm Vooraf, en in drie
+ * daarvan paste het in de browser bij het scherm erna. Met 50 is in de
+ * meting geen scherm te lang (online/, 1280×720 en 1366×768).
+ */
+const WAAR_BEN_JE = 50;
 
 /** Wat er op 1280×720 in een paneel past, onder de titel, de tabbladen en een rij stappen. */
 const SCHERM = 470;
@@ -1648,8 +1665,8 @@ function openingVan(uitleg, secties, aantal = secties.length, { volScherm = fals
   const metVoorkennis =
     secties.length >= 2 &&
     alineas === 1 &&
-    uitleg.some(isVoorkennis) &&
-    uitleg.every((node) => isVoorkennis(node) || isAlinea(node) || zetNietsNeer(node)) &&
+    uitleg.some(isOpeningsblok) &&
+    uitleg.every((node) => isOpeningsblok(node) || isAlinea(node) || zetNietsNeer(node)) &&
     hoogteScherm(uitleg) + hoogteScherm(eersteScherm(secties[0].kinderen)) <= SCHERM;
   // Met `lesTabs: { volScherm: true }` geldt dat ook voor een inleiding van
   // twee alinea's, en voor <Voorkennis> zonder alinea: in fullstack was dat
@@ -1661,7 +1678,7 @@ function openingVan(uitleg, secties, aantal = secties.length, { volScherm = fals
     secties.length >= 2 &&
     uitleg.length > 0 &&
     alineas <= 2 &&
-    uitleg.every((node) => isVoorkennis(node) || isAlinea(node) || zetNietsNeer(node)) &&
+    uitleg.every((node) => isOpeningsblok(node) || isAlinea(node) || zetNietsNeer(node)) &&
     hoogteScherm(uitleg) + hoogteScherm(eersteScherm(secties[0].kinderen)) <= SCHERM;
   const kort =
     metVoorkennis ||
@@ -1693,7 +1710,7 @@ function openingVan(uitleg, secties, aantal = secties.length, { volScherm = fals
   const samen =
     volScherm &&
     metLeerdoel &&
-    uitleg.every((node) => isAlinea(node) || isVoorkennis(node) || zetNietsNeer(node)) &&
+    uitleg.every((node) => isAlinea(node) || isOpeningsblok(node) || zetNietsNeer(node)) &&
     hoogteScherm(uitleg) +
       hoogteScherm(secties[0].kinderen) +
       hoogteScherm(eersteScherm(secties[1].kinderen)) <=
