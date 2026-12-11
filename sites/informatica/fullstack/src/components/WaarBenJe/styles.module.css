@@ -253,9 +253,17 @@
   font-weight: 400;
 }
 
+/* De tint van de cursus, uit --ifm-color-primary van de huisstijl. De
+   contrast-kleuren van Infima zet de huisstijl niet: daarmee was het vak in
+   elke cursus het blauw van Infima. */
 .kaart:not(#\#):not(#\#) .nu {
-  background: var(--ifm-color-primary-contrast-background);
-  color: var(--ifm-color-primary-contrast-foreground);
+  background: color-mix(in srgb, var(--ifm-color-primary) 12%, var(--ifm-background-surface-color));
+  box-shadow: inset 3px 0 0 var(--ifm-color-primary);
+  color: var(--ifm-color-content);
+}
+
+[data-theme="dark"] .kaart:not(#\#):not(#\#) .nu {
+  background: color-mix(in srgb, var(--ifm-color-primary) 18%, var(--ifm-background-surface-color));
 }
 
 .kaart:not(#\#):not(#\#) .nu .label {

@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sleutel } from '../Gelukt/opslag';
+import WaarBenJe from './index';
+import { VOORTGANG } from './voortgang';
+
+// Het kaartje bovenaan een stap van Online zetten, met Al gelukt en Nu erbij.
+// De gegevens staan in voortgang.ts (voortgang.test.ts); hier wat de leerling
+// ziet: de link naar elke stap waar deze op bouwt, het vinkje uit het
+// groene blok van die stap, en wat de HTML van de build zegt vóór het laden.
+
+const DATABASES = '/fullstack/docs/online/docker/databases';
+
+vi.mock('@docusaurus/plugin-content-docs/client', () => ({
+  useDoc: () => ({ metadata: { id: 'online/docker/volume' } }),
+  useDocsSidebar: () => ({
+    items: [
+      {
+        type: 'category',
+        items: [
+          { type: 'link', href: DATABASES, docId: 'online/docker/databases' },
+          {
+            type: 'link',
+            href: '/fullstack/docs/online/docker/niet-als-root',
+            docId: 'online/docker/niet-als-root',
+          },
+        ],
+      },
+    ],
+  }),
+}));
+
+vi.mock('@docusaurus/Link', () => ({
+  default: ({ to, children }: { to: string; children: React.ReactNode }) => (
+    <a href={to}>{children}</a>
+  ),
+}));
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe('Al gelukt en Nu erbij in het kaartje', () => {
+  it('noemt de stappen waar deze op bouwt, met een link en het vinkje uit Gelukt', () => {
+    localStorage.setItem(sleutel(DATABASES), 'ja');
+    render(<WaarBenJe />);
+    const items = screen.getAllByRole('listitem').filter((li) => li.closest('dd'));
+    expect(items).toHaveLength(2);
+    expect(items[0].textContent).toContain(VOORTGANG['online/docker/databases'].werkt);
+    expect(items[0].textContent).toContain('✓');
+    expect(items[0].textContent).toContain(', afgevinkt');
+    expect(items[1].textContent).toContain('○');
+    expect(items[1].textContent).toContain(', nog niet afgevinkt');
+    expect(screen.getByRole('link', { name: 'les 18' }).getAttribute('href')).toBe(DATABASES);
+    expect(screen.getByText(VOORTGANG['online/docker/volume'].erbij)).toBeTruthy();
+  });
+
+  it('een vinkje dat de leerling in een ander tabblad zet, komt erbij', () => {
+    render(<WaarBenJe />);
+    expect(screen.queryByText('✓')).toBeNull();
+    localStorage.setItem(sleutel(DATABASES), 'ja');
+    act(() => {
+      window.dispatchEvent(new Event('storage'));
+    });
+    expect(screen.getByText('✓')).toBeTruthy();
+  });
+
+  it('de HTML van de build zegt niet dat een stap nog niet is afgevinkt', () => {
+    // De build weet niet wat de leerling afvinkte; een schermlezer hoorde
+    // eerst bij iedereen "nog niet afgevinkt" tot de pagina geladen was.
+    const html = renderToString(<WaarBenJe />);
+    expect(html).toContain('Al gelukt');
+    expect(html).not.toContain('afgevinkt');
+  });
+});

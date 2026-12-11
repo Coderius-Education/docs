@@ -177,15 +177,26 @@ function Voortgang({ id }: { id: string }): ReactElement | null {
                     <span
                       className={styles.teken}
                       aria-hidden="true"
-                      title={af ? 'Afgevinkt bij Gelukt' : 'Nog niet afgevinkt bij Gelukt'}
+                      title={
+                        geladen
+                          ? af
+                            ? 'Afgevinkt bij Gelukt'
+                            : 'Nog niet afgevinkt bij Gelukt'
+                          : undefined
+                      }
                     >
                       {af ? '✓' : '○'}
                     </span>
                     {VOORTGANG[eerder].werkt}{' '}
                     {href && <Link to={href}>les {nummerVan(eerder)}</Link>}
-                    <span className={styles.srOnly}>
-                      {af ? ', afgevinkt' : ', nog niet afgevinkt'}
-                    </span>
+                    {/* Pas na het laden: de HTML van de build weet niet wat
+                        de leerling afvinkte, en zei anders bij iedereen
+                        "nog niet afgevinkt". */}
+                    {geladen && (
+                      <span className={styles.srOnly}>
+                        {af ? ', afgevinkt' : ', nog niet afgevinkt'}
+                      </span>
+                    )}
                   </li>
                 );
               })}
