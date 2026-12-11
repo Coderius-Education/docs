@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sleutel } from '../Gelukt/opslag';
 import WaarBenJe from './index';
 import { VOORTGANG } from './voortgang';
+
+// react-dom/server heeft hier geen types (zoals in LesTabs/Naast.test.tsx).
+const { renderToString } = (await import('react-dom/server' as string)) as {
+  renderToString: (el: React.ReactElement) => string;
+};
 
 // Het kaartje bovenaan een stap van Online zetten, met Al gelukt en Nu erbij.
 // De gegevens staan in voortgang.ts (voortgang.test.ts); hier wat de leerling
