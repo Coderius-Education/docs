@@ -2,11 +2,11 @@
 sidebar_position: 15
 ---
 
-# Draai het zelf — buiten de browser
+# Draai het zelf — in één bestand
 
-**Leerdoel:** je verzamelt je negen functies in één lokaal
-Python-bestand, zodat je daar straks de laatste functie (`minimax`) bij
-kunt schrijven in een echte editor in plaats van in een PyRunner.
+**Leerdoel:** je verzamelt je negen functies in één Python-bestand,
+zodat je daar straks de laatste functie (`minimax`) bij kunt schrijven in
+een echte editor in plaats van in een PyRunner.
 
 ## Wat heb je nu?
 
@@ -21,18 +21,18 @@ winner, terminal, utility, max_value, min_value
 functies in acht bouwstenen. De laatste bouwsteen, `minimax`, komt op de
 volgende pagina; eerst breng je die negen bij elkaar.
 
-#### Waarom lokaal?
+#### Waarom één bestand?
 
 Tot nu toe stonden je functies op losse pagina's. Om te leren werkt dat
 prima, maar `minimax` heeft alle negen nodig, en in de PyRunner betekent
 dat elke keer opnieuw plakken. De browser kan een lange minimax-run
 bovendien niet onderbreken, en je hebt geen echt bestand met je werk.
-Twee opties lossen dat op; kies wat bij jou past.
+Drie opties lossen dat op; kies wat bij jou past.
 
 ## Optie A, in de browser
 
-Dit is alleen een noodoplossing, voor wie écht geen Python lokaal kan installeren (bv. op een
-Chromebook waar je geen software mag installeren). Plak je negen functies
+Dit is alleen een noodoplossing, voor wie geen Python kan installeren en
+ook de Online Editor van optie B niet kan gebruiken. Plak je negen functies
 in de PyRunner hieronder en print een sanity-check: zo zie je dat ze
 samen werken. Op de volgende pagina staat voor deze route een eigen
 PyRunner (in een `<details>` blok onderaan) waarin de negen functies al
@@ -92,7 +92,30 @@ print("Aantal mogelijke zetten:", len(actions(bord)))`} />
 Als die output klopt (3×3 None, "X" aan zet, 9 zetten), zijn je negen
 functies klaar voor minimax.
 
-## Optie B, in VS Code
+## Optie B, in de Online Editor
+
+### Het project van CS50
+
+In de [Online Editor](site:ide/) heb je een echt bestand, zonder iets te
+installeren. Kies bij **Nieuw project** de kaart Tic-Tac-Toe (CS50 AI). Daar
+staan de bestanden van CS50 klaar: `tictactoe.py` met lege functies, en
+`runner.py`, dat het spel tekent.
+
+### Je negen functies plakken
+
+Vervang in `tictactoe.py` elke lege functie door jouw oplossing uit de
+bouwstenen, in dezelfde volgorde. De imports en de namen `X`, `O` en
+`EMPTY` staan er al. `minimax` laat je nog staan zoals hij is.
+
+### Het spel starten
+
+Druk op **Uitvoeren**. In het paneel Spel staat het startscherm. Kies Play
+as X en klik op een vakje: het spel stopt dan met een
+`NotImplementedError` in `minimax`. Dat klopt, want die functie schrijf je
+op de volgende pagina. Stopt het eerder, dan noemt de uitvoer de functie
+en de regel in `tictactoe.py`.
+
+## Optie C, in VS Code
 
 ### Python en VS Code installeren
 
@@ -173,4 +196,4 @@ Werkt het? Haal de sanity-check straks weer weg, want `minimax` komt op
 die plek.
 
 Je hebt nu alles bij elkaar. Op de volgende pagina schrijf je `minimax`,
-direct in je lokale `tictactoe.py` of in de noodoplossing van optie A.
+in je `tictactoe.py` of in de noodoplossing van optie A.

@@ -8,7 +8,8 @@ sidebar_label: "7. Aan de slag met Shopping"
 Je hebt nu alle stukken, en je hebt ze in een eigen Shopping samen laten
 werken. Tijd voor het echte project:
 [Shopping](https://cs50.harvard.edu/ai/projects/4/shopping/) van CS50 AI. Je
-maakt het op je eigen computer, met het bestand van CS50 en met scikit-learn.
+maakt het in de Online Editor of op je eigen computer, met het bestand van
+CS50 en met scikit-learn.
 
 ## Voorspel
 
@@ -56,18 +57,45 @@ soort getal het moet worden, en welke tekst een 1 wordt.
 
 ## Aan de slag met Shopping
 
+Je maakt Shopping in de [Online Editor](site:ide/). Daar staan Python,
+scikit-learn en de bestanden van CS50 al klaar.
+
+1. Kies in de Online Editor bij **Nieuw project** de kaart Shopping (CS50 AI),
+   en lees de [opdracht](https://cs50.harvard.edu/ai/projects/4/shopping/)
+   helemaal door voordat je begint.
+2. Schrijf eerst de functie die de gegevens inleest, en print een paar rijen
+   om te zien of de getallen kloppen. Kijk in het bestand zelf hoe de maanden
+   geschreven zijn: één letter anders, en je dictionary vindt de maand niet.
+3. Schrijf daarna de andere twee, en druk op **Uitvoeren**. De eerste keer
+   laadt de editor scikit-learn, en dat duurt even.
+
+<details>
+<summary>Op je eigen computer</summary>
+
 1. Installeer Python op je computer, als je dat nog niet hebt.
 2. Installeer scikit-learn met `pip3 install scikit-learn` in een terminal.
 3. Download de bestanden van Shopping via de
-   [projectpagina](https://cs50.harvard.edu/ai/projects/4/shopping/), en lees
-   de opdracht helemaal door voordat je begint.
-4. Schrijf eerst de functie die de gegevens inleest, en print een paar rijen
-   om te zien of de getallen kloppen. Kijk in het bestand zelf hoe de maanden
-   geschreven zijn: één letter anders, en je dictionary vindt de maand niet.
-5. Schrijf daarna de andere twee, en draai het geheel met
-   `python3 shopping.py shopping.csv`.
+   [projectpagina](https://cs50.harvard.edu/ai/projects/4/shopping/).
+4. Draai het geheel met `python3 shopping.py shopping.csv`.
+
+</details>
 
 ## Er gaat iets mis
+
+### scikit-learn laadt niet in de Online Editor
+
+{/* foutmelding-los: een melding van de Online Editor, geen fout van Python */}
+```
+scikit-learn kon niet geladen worden. Misschien houdt het netwerk het bestand tegen.
+```
+
+**Oorzaak:** de editor haalt scikit-learn de eerste keer op, en het netwerk
+liet dat bestand niet door. Op een schoolnetwerk gebeurt dat soms.
+
+**Oplossing:** druk nog een keer op **Uitvoeren**. Lukt het dan nog niet,
+probeer het op een ander netwerk of op je eigen computer.
+
+### Geen sklearn op je computer
 
 {/* foutmelding-los: hangt af van wat er op de computer van de leerling staat; in CI kan scikit-learn wel of niet geïnstalleerd zijn */}
 ```

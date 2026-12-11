@@ -2964,6 +2964,11 @@ PageRank en Shopping in Python. Wat vastligt, elk met een test
   de uitvoer dat het laden even duurt. Komt een wheel niet aan, dan zegt hij
   dat het netwerk het tegenhield, en draait de code niet. De wheels staan in
   `static/pyodide/` (`scikit-learn` in `haal:wheels`).
+- **De lessen van Algoritmes wijzen erheen**: Aan de slag met Shopping en met
+  PageRank, Draai het zelf bij minimax (optie B), de routepagina en de
+  inleiding van de leerdoelen noemen de Online Editor en de kaart zoals hij
+  daar heet. Hernoem je een kaart in `templates.ts`, dan valt
+  `online-editor.test.ts` van algoritmes om.
 
 ## Leerdoelen
 
