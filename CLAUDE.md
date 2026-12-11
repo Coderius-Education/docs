@@ -2932,6 +2932,39 @@ wheel-commit er is, net als `pyodide-kopie.test.ts`; loop daarna in de preview
 ook een FastAPI-project na, want een nieuwe lock brengt een andere fastapi,
 starlette en anyio mee, en de runner hangt aan `anyio.to_thread.run_sync`.
 
+## CS50-projecten in de Online Editor
+
+Op niveau 1 van Algoritmes maakt iedereen Shopping en Tic-Tac-Toe van CS50 AI,
+en PageRank is een van de keuzeprojecten. De opdrachtgever wilde ze zonder
+installatie kunnen maken (december 2026). De IDE heeft daarom drie
+startprojecten met de bestanden van CS50 (`sites/informatica/ide/src/cs50/`):
+Tic-Tac-Toe in de speler van play (`runner.py` met pygame, zoals bij CS50), en
+PageRank en Shopping in Python. Wat vastligt, elk met een test
+(`cs50.test.ts`, `bron.test.ts`, `pakketten.test.ts`, `cs50-in-pyodide.test.ts`):
+
+- **De bestanden staan in `static/cs50/` van de IDE, niet in de bundel**:
+  `shopping.csv` is een megabyte. Een startproject met een `bron`
+  (`TemplateBron` in `vfs/types.ts`) haalt ze op als de leerling hem kiest
+  (`haalBron`). Wat geen tekst is (het lettertype), wordt een data:-URL. Komt
+  één bestand niet aan, dan is er geen project, maar een melding.
+- **Ze zijn letterlijk CS50, op één aanpassing na.** `pnpm haal:cs50` haalt
+  de drie zips bij cdn.cs50.net, legt ze tegen een vaste sha256 en schrijft
+  per bestand de sha256 naar `src/cs50/bestanden.json`. De editor geeft geen
+  argument op de opdrachtregel mee, dus `pagerank.py` en `shopping.py` krijgen
+  bovenaan `main()` vier regels die `corpus0` of `shopping.csv` invullen, en
+  bovenaan een regel met de bron (`aanpassing.mjs`). De test haalt die
+  aanpassing er weer af en legt het resultaat tegen het origineel.
+- **De licentie is CC BY-NC-SA 4.0, niet die van de site**: `static/cs50/LEESMIJ.md`
+  noemt de bron, de dataset van UCI achter `shopping.csv` (CC BY 4.0) en het
+  lettertype (Apache 2.0). De oplossing van een project staat nergens: de
+  uitwerking in `cs50-in-pyodide.test.ts` staat alleen in de test.
+- **De Python-runner laadt scikit-learn als het project het importeert**
+  (`pakketten.ts`: `sklearn`, `numpy` en `scipy`). Daarvoor stond er niets,
+  en gaf `import numpy` in de IDE `ModuleNotFoundError`. De eerste keer zegt
+  de uitvoer dat het laden even duurt. Komt een wheel niet aan, dan zegt hij
+  dat het netwerk het tegenhield, en draait de code niet. De wheels staan in
+  `static/pyodide/` (`scikit-learn` in `haal:wheels`).
+
 ## Leerdoelen
 
 Een cursus met leerdoelen heeft één bestand, `src/leerdoelen.json`: de tabel

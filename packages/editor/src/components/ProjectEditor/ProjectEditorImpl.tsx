@@ -1,6 +1,7 @@
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import { bevestig, meld, vraag } from '@coderius/shared/dialoog';
 import { PREFIX } from '@coderius/shared/projectlink';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import clsx from 'clsx';
 import {
   Check,
@@ -41,6 +42,7 @@ import {
   uploadPad,
   veiligeBestandsnaam,
 } from '../../vfs/bestanden';
+import { haalBron } from '../../vfs/bron';
 import {
   deleteProject,
   listProjects,
@@ -84,6 +86,7 @@ export default function ProjectEditorImpl({
 }: ProjectEditorProps): ReactNode {
   // Standaard de database van deze site (projectOpslag), niet één voor het hele vak.
   const siteId = useSiteId();
+  const basisUrl = useBaseUrl('/');
   const storagePrefix = eigenPrefix ?? projectOpslag(siteId);
   const allTemplates = useMemo(
     () => [...BUILTIN_TEMPLATES, ...(templates ?? [])].filter((t) => runners.includes(t.runnerId)),
@@ -225,6 +228,20 @@ export default function ProjectEditorImpl({
         bevestigLabel: 'Maken',
       });
       if (name === null) return;
+      // Bestanden die het startproject pas nu ophaalt (de CS50-projecten).
+      let opgehaald: Record<string, string> = {};
+      if (template.bron) {
+        try {
+          opgehaald = await haalBron(basisUrl, template.bron);
+        } catch (err) {
+          console.error('Startproject ophalen mislukt:', err);
+          await meld(
+            'De bestanden van dit project konden niet opgehaald worden. Controleer je internetverbinding en probeer het opnieuw.',
+            { titel: 'Project niet gemaakt' },
+          );
+          return;
+        }
+      }
       // Openstaande wijzigingen van het huidige project niet kwijtraken.
       if (projectRef.current) void persist(projectRef.current);
       const now = Date.now();
@@ -233,7 +250,7 @@ export default function ProjectEditorImpl({
         name: name || template.name,
         runnerId: template.runnerId,
         entry: template.entry,
-        files: { ...template.files },
+        files: { ...template.files, ...opgehaald },
         folders: [],
         createdAt: now,
         updatedAt: now,
@@ -241,7 +258,7 @@ export default function ProjectEditorImpl({
       switchToProject(next);
       void persist(next);
     },
-    [persist, switchToProject],
+    [basisUrl, persist, switchToProject],
   );
 
   const openProject = useCallback(

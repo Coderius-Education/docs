@@ -1,0 +1,102 @@
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { KOP, pasAan, wordtAangepast, zonderAanpassing } from './aanpassing.mjs';
+import bestanden from './bestanden.json';
+import { CS50_TEMPLATES } from './templates';
+
+// De bestanden van CS50 AI in static/cs50/ (scripts/haal-cs50.mjs). Ze vallen
+// onder CC BY-NC-SA 4.0 en zijn op één aanpassing na letterlijk CS50.
+
+const SITE = fileURLToPath(new URL('../..', import.meta.url));
+const STATIC = join(SITE, 'static', 'cs50');
+const sha256 = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
+
+function alleBestanden(map: string): string[] {
+  return readdirSync(map).flatMap((naam) => {
+    const pad = join(map, naam);
+    return statSync(pad).isDirectory() ? alleBestanden(pad) : [relative(STATIC, pad)];
+  });
+}
+
+describe('de bestanden van CS50', () => {
+  it('in static/cs50/ staat precies wat bestanden.json noemt, en LEESMIJ.md', () => {
+    expect(alleBestanden(STATIC).sort()).toEqual(
+      [...bestanden.map((b) => b.pad), 'LEESMIJ.md'].sort(),
+    );
+  });
+
+  it.each(bestanden.map((b) => [b.pad, b] as const))(
+    '%s heeft de sha256 uit bestanden.json',
+    (pad, b) => {
+      expect(sha256(readFileSync(join(STATIC, pad)))).toBe(b.sha256);
+    },
+  );
+
+  it.each(bestanden.map((b) => [b.pad, b] as const))(
+    '%s is letterlijk CS50, op de afgesproken aanpassing na',
+    (pad, b) => {
+      const inhoud = readFileSync(join(STATIC, pad));
+      expect(Boolean((b as { aangepast?: boolean }).aangepast)).toBe(wordtAangepast(pad));
+      const origineel = wordtAangepast(pad)
+        ? zonderAanpassing(pad, inhoud.toString('utf8'))
+        : inhoud;
+      expect(origineel).not.toBeNull();
+      expect(sha256(origineel as Buffer | string)).toBe(b.bron.sha256);
+    },
+  );
+
+  it('alleen pagerank.py en shopping.py zijn aangepast, met de bron bovenaan', () => {
+    const aangepast = bestanden.filter((b) => wordtAangepast(b.pad)).map((b) => b.pad);
+    expect(aangepast).toEqual(['pagerank/pagerank.py', 'shopping/shopping.py']);
+    for (const pad of aangepast) {
+      expect(readFileSync(join(STATIC, pad), 'utf8').startsWith(KOP)).toBe(true);
+      expect(KOP).toContain('CC BY-NC-SA 4.0');
+    }
+  });
+
+  it('de aanpassing weigert een main() die anders begint dan verwacht', () => {
+    // Een nieuwe versie van CS50 die main() verandert, valt in het script om
+    // in plaats van stil een bestand zonder aanpassing te leveren.
+    expect(() => pasAan('shopping/shopping.py', 'def main():\n    pass\n')).toThrow('main()');
+  });
+
+  it('LEESMIJ.md noemt de bron, de licentie, de dataset en het lettertype', () => {
+    const tekst = readFileSync(join(STATIC, 'LEESMIJ.md'), 'utf8');
+    for (const woord of ['cs50.harvard.edu/ai', 'CC BY-NC-SA 4.0', 'UCI', 'Apache License 2.0']) {
+      expect(tekst).toContain(woord);
+    }
+  });
+});
+
+describe('de startprojecten', () => {
+  const opId = Object.fromEntries(CS50_TEMPLATES.map((t) => [t.id, t]));
+
+  it('Tic-Tac-Toe draait in de speler van play, PageRank en Shopping in Python', () => {
+    expect(opId['cs50-tictactoe'].runnerId).toBe('play');
+    expect(opId['cs50-pagerank'].runnerId).toBe('python');
+    expect(opId['cs50-shopping'].runnerId).toBe('python');
+  });
+
+  it.each(CS50_TEMPLATES.map((t) => [t.id, t] as const))(
+    '%s haalt bestanden op die bestaan, met het startbestand erbij',
+    (_id, t) => {
+      expect(t.bron).toBeDefined();
+      if (!t.bron) return;
+      expect(t.bron.paden.length).toBeGreaterThan(1);
+      expect(t.bron.paden).toContain(t.entry);
+      for (const pad of t.bron.paden) {
+        expect(existsSync(join(SITE, 'static', t.bron.map, pad)), pad).toBe(true);
+      }
+    },
+  );
+
+  it('de pagina van de IDE biedt ze aan, met de runners die ze nodig hebben', () => {
+    const pagina = readFileSync(join(SITE, 'src', 'content', 'homepage.mdx'), 'utf8');
+    expect(pagina).toContain('templates={CS50_TEMPLATES}');
+    const runners = JSON.parse(/runners=\{(\[[^\]]*\])\}/.exec(pagina)?.[1] ?? '[]');
+    for (const t of CS50_TEMPLATES) expect(runners).toContain(t.runnerId);
+  });
+});

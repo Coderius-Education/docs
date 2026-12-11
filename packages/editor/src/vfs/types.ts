@@ -20,6 +20,15 @@ export interface ProjectSummary {
   updatedAt: number;
 }
 
+// Bestanden die een startproject pas ophaalt als je hem kiest: te groot voor
+// de bundel van de editor (een dataset van een megabyte, een lettertype).
+export interface TemplateBron {
+  // Map onder de baseUrl van de site, zonder slash ervoor of erachter.
+  map: string;
+  // Paden binnen die map; ze komen onder dezelfde naam in het project.
+  paden: string[];
+}
+
 export interface ProjectTemplate {
   id: string;
   runnerId: RunnerId;
@@ -27,4 +36,5 @@ export interface ProjectTemplate {
   description: string;
   entry: string;
   files: Record<string, string>;
+  bron?: TemplateBron;
 }

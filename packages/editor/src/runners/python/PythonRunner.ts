@@ -6,6 +6,7 @@ import {
   sluitVerseMain,
 } from '@coderius/python-runner/PyodideProvider';
 import type { RunContext, Runner, RunnerState } from '../types';
+import { laadPakketten, teLaden } from './pakketten';
 import { RESET_USER_MODULES, schrijfProject } from './project';
 
 export function createPythonRunner(): Runner {
@@ -45,6 +46,10 @@ export function createPythonRunner(): Runner {
 
       schrijfProject(pyodide, ctx.files, ctx.entry, ctx.mappen);
       pyodide.runPython(RESET_USER_MODULES);
+
+      // scikit-learn en wat het nodig heeft, alleen als het project ze importeert.
+      const melding = (text: string) => ctx.emit({ kind: 'system', text });
+      if (!(await laadPakketten(pyodide, teLaden(ctx.files), melding))) return;
 
       // Elke run start met schone globals, zodat variabelen van een vorige
       // run niet stiekem blijven bestaan: een verse module __main__, zodat
