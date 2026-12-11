@@ -92,7 +92,7 @@ export function remarkEditorLinks(opties: Opties) {
     // hetzelfde bestand als tabblad main.py) zijn één project: met een eigen
     // nummer maakte de editor er twee, "voorbeeld 1" en "voorbeeld 2".
     const verschillend = [...new Set(apps.map(([k]) => code(k)))];
-    apps.forEach(([k]) => {
+    for (const [k] of apps) {
       const i = verschillend.indexOf(code(k));
       zet(
         k,
@@ -104,7 +104,7 @@ export function remarkEditorLinks(opties: Opties) {
           ...metBibliotheken({ ...bestanden, 'main.py': code(k) }),
         }),
       );
-    });
+    }
     for (const [k, script] of metScript) {
       zet(
         k,
