@@ -9,6 +9,8 @@ interface Deel {
   sleutel: string;
   regels: string[];
   isImport: boolean;
+  /** De eerste decorator van een functie: zo zijn een GET en een POST met dezelfde naam twee. */
+  deco?: string;
 }
 
 /**
@@ -53,11 +55,22 @@ function regelsMetStand(code: string): { regel: string; diepte: number; inString
   return uit;
 }
 
-function sleutelVan(regels: string[]): { sleutel: string; isImport: boolean } {
+const DEF = /^(?:async\s+)?(?:def|class)\s+(\w+)/;
+
+function sleutelVan(regels: string[]): { sleutel: string; isImport: boolean; deco?: string } {
+  // De kop van een functie is de regel met def, ook na een decorator over meer
+  // regels: daar was de eerste regel zonder @ de regel ")", en had elke zo'n
+  // functie dezelfde sleutel.
+  const metDef = regels.find((r) => DEF.test(r));
   const kop =
-    regels.find((r) => !r.startsWith('@') && !r.startsWith('#') && /^\S/.test(r)) ?? regels[0];
-  const def = /^(?:async\s+)?(?:def|class)\s+(\w+)/.exec(kop);
-  if (def) return { sleutel: `def ${def[1]}`, isImport: false };
+    metDef ??
+    regels.find((r) => !r.startsWith('@') && !r.startsWith('#') && /^[^\s)\]}]/.test(r)) ??
+    regels[0];
+  const def = DEF.exec(kop);
+  if (def) {
+    const deco = regels.find((r) => r.startsWith('@'));
+    return { sleutel: `def ${def[1]}`, isImport: false, ...(deco ? { deco } : {}) };
+  }
   const van = /^from\s+([\w.]+)\s+import\b/.exec(kop);
   if (van) return { sleutel: `from ${van[1]}`, isImport: true };
   if (/^import\s/.test(kop)) return { sleutel: kop.trim(), isImport: true };
@@ -94,14 +107,19 @@ export function delen(code: string): Deel[] {
   return uit;
 }
 
-/** De namen achter `from x import`, ook tussen haakjes over meer regels. */
+/**
+ * De namen achter `from x import`, ook tussen haakjes over meer regels, zonder
+ * commentaar: `import FastAPI  # de app` gaf eerst `# de app, Form`, en Form
+ * stond dan in het commentaar. Een naam met `as` blijft één naam.
+ */
 const namenVan = (regels: string[]) =>
   regels
+    .map((r) => r.replace(/#.*$/, ''))
     .join(' ')
     .replace(/^from\s+\S+\s+import\s+/, '')
     .replace(/[()]/g, '')
     .split(',')
-    .map((n) => n.trim())
+    .map((n) => n.trim().replace(/\s+/g, ' '))
     .filter(Boolean);
 
 /**
@@ -130,7 +148,10 @@ export function voegIn(main: string, stuk: string): string {
   const hoofd = delen(main);
   for (const deel of delen(stuk)) {
     if (deel.sleutel === 'commentaar') continue;
-    const i = hoofd.findIndex((h) => h.sleutel === deel.sleutel);
+    // Twee functies met dezelfde naam (een GET en een POST die allebei
+    // `pagina` heten): de functie met dezelfde decorator gaat voor.
+    const zelfde = hoofd.flatMap((h, k) => (h.sleutel === deel.sleutel ? [k] : []));
+    const i = zelfde.find((k) => hoofd[k].deco === deel.deco) ?? zelfde[0] ?? -1;
     if (i >= 0) hoofd[i] = deel.isImport ? samenImport(hoofd[i], deel) : deel;
     else if (deel.isImport) {
       const laatste = hoofd.map((h) => h.isImport).lastIndexOf(true);
@@ -140,10 +161,22 @@ export function voegIn(main: string, stuk: string): string {
       const slot = hoofd.findIndex((h) => /^if\s+__name__\b/.test(h.regels[0]));
       hoofd.splice(slot < 0 ? hoofd.length : slot, 0, deel);
     } else {
-      // Een toewijzing of een regel als app.state.x = …: vóór de eerste functie,
-      // want een decorator als @limiter.limit heeft hem al nodig.
-      const eersteDef = hoofd.findIndex((h) => h.sleutel.startsWith('def '));
-      hoofd.splice(eersteDef < 0 ? hoofd.length : eersteDef, 0, deel);
+      // Een toewijzing of een regel als app.state.x = …: vóór de eerste
+      // endpoint, want een decorator als @limiter.limit heeft hem al nodig,
+      // maar na wat ervoor al wordt toegewezen (app = FastAPI() kan na een
+      // hulpfunctie staan, en app.state.limiter ervoor gaf een NameError).
+      const eersteDeco = hoofd.findIndex((h) => h.regels[0].startsWith('@'));
+      const tot =
+        eersteDeco < 0 ? hoofd.findIndex((h) => h.sleutel.startsWith('def ')) : eersteDeco;
+      const grens = tot < 0 ? hoofd.length : tot;
+      let plek = grens;
+      for (let k = grens - 1; k >= 0; k--) {
+        if (hoofd[k].isImport || !hoofd[k].sleutel.startsWith('def ')) {
+          plek = k + 1;
+          break;
+        }
+      }
+      hoofd.splice(plek, 0, deel);
     }
   }
   // Imports onder elkaar, de rest met een lege regel ertussen, zoals in de lessen.

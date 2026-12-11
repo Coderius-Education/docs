@@ -166,12 +166,17 @@ def vervang(oud: str, blok: str) -> str:
     """Zet `blok` in `oud` op de plek van de functie of regel die het vervangt."""
     regels = oud.split("\n")
     nieuw = blok.rstrip("\n").split("\n")
-    if nieuw[0].startswith(("@app.", "def ")):
+    if nieuw[0].startswith(("@", "def ", "async def ")):
         begin = [i for i, r in enumerate(regels) if r == nieuw[0]]
         if len(begin) != 1:
             raise ValueError(f"vervang: {nieuw[0]!r} staat {len(begin)} keer in het bestand")
-        eind = begin[0] + 1
-        while eind < len(regels) and not regels[eind].startswith(("@app.", "def ")):
+        # De functie loopt tot de eerste regel op het hoogste niveau na zijn
+        # def: een lus onder een hulpfunctie ging eerst mee weg.
+        eind = begin[0]
+        while eind < len(regels) and not re.match(r"(async\s+)?def\s", regels[eind]):
+            eind += 1
+        eind += 1
+        while eind < len(regels) and not re.match(r"[^\s)\]}]", regels[eind]):
             eind += 1
         while eind > begin[0] + 1 and regels[eind - 1].strip() == "":
             eind -= 1

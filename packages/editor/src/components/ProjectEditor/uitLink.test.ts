@@ -112,6 +112,13 @@ describe('wat een link van buiten mag', () => {
     const nogEens = await projectUitLink(metHtmx, 'proef-8:', 3, async () => null);
     expect(nogEens?.project.id).toBe(uit?.project.id);
     expect(nogEens?.project.files['static/js/htmx.min.js']).toBe('/* htmx */');
+    // Andersom: opgeslagen zonder (het ophalen lukte toen niet) en nu wel. Ook
+    // dan hetzelfde project, met de bibliotheek erbij.
+    const eerstZonder = await projectUitLink(metHtmx, 'proef-8b:', 1, async () => null);
+    const nuMet = await projectUitLink(metHtmx, 'proef-8b:', 2, async () => '/* htmx */');
+    expect(nuMet?.project.id).toBe(eerstZonder?.project.id);
+    expect(nuMet?.project.files['static/js/htmx.min.js']).toBe('/* htmx */');
+    expect(await listProjects('proef-8b:')).toHaveLength(1);
   });
 
   it('een HTML-pagina is geen bibliotheek', () => {

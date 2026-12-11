@@ -504,8 +504,13 @@ describe('het paneel API', () => {
     await waitFor(() => expect(stuur).toHaveBeenCalledTimes(2));
     expect(verzoeken[1]).toMatchObject({ methode: 'GET', pad: '/static/formulier.html' });
     expect(screen.queryByRole('alert')).toBeNull();
-    // Een pad van de app met een andere methode blijft wat de leerling koos: zo ziet hij een 405.
+    // Een methode die de leerling zelf in de lijst kiest, blijft: zo ziet hij een 405.
+    Element.prototype.scrollIntoView ??= () => {};
     fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    for (const m of ['GET', 'POST']) {
+      fireEvent.click(screen.getByRole('combobox', { name: 'Methode' }));
+      fireEvent.click(screen.getByRole('option', { name: m }));
+    }
     fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/' } });
     fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
     await waitFor(() => expect(stuur).toHaveBeenCalledTimes(3));
@@ -536,6 +541,45 @@ describe('het paneel API', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
     await waitFor(() => expect(stuur).toHaveBeenCalledTimes(2));
     expect(verzoeken[1]).toMatchObject({ methode: 'GET', pad: '/bericht' });
+  });
+
+  it('een adres bij het endpoint dat klaarstaat, houdt zijn methode', async () => {
+    // Review: wie in POST /bericht/{sleutel} de sleutel invulde, stuurde een
+    // GET; en na een klik op een POST bleef een getypt /boeken een POST.
+    const met: Api = {
+      naam: 'app',
+      endpoints: [
+        {
+          methode: 'DELETE',
+          pad: '/bericht/{sleutel}',
+          titel: 'Weg',
+          parameters: [
+            { naam: 'sleutel', plek: 'path', verplicht: true, soort: 'str', voorbeeld: 'tekst' },
+          ],
+          body: null,
+          bodySoort: null,
+        },
+        API.endpoints[1],
+        API.endpoints[3],
+      ],
+    };
+    const { stuur, verzoeken } = app({
+      'DELETE /bericht/17': json(200, {}),
+      'GET /boeken': json(200, []),
+    });
+    render(<Paneel stand={stand(1, met)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() =>
+      expect(screen.getByLabelText('Adres')).toHaveProperty('value', '/bericht/tekst'),
+    );
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/bericht/17' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(1));
+    expect(verzoeken[0]).toMatchObject({ methode: 'DELETE', pad: '/bericht/17' });
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/bericht/ }));
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/boeken' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(2));
+    expect(verzoeken[1]).toMatchObject({ methode: 'GET', pad: '/boeken' });
   });
 
   it('wat na Uitvoeren klaarstaat, gaat zoals het staat', async () => {

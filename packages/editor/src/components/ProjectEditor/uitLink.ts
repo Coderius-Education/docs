@@ -90,15 +90,22 @@ export async function projectUitLink(
   for (const s of lijst) {
     if (kaleNaam(s.name) !== uit.naam || s.runnerId !== uit.runnerId) continue;
     const bestaand = await loadProject(prefix, s.id);
-    // Een bibliotheek die deze keer niet aankwam, telt niet mee: anders werd
-    // het bij elke klik op de link een nieuw project met (2), (3) ….
-    const vergelijk = bestaand && { ...bestaand.files };
-    if (vergelijk)
-      for (const pad of Object.keys(uit.haal)) if (!(pad in files)) delete vergelijk[pad];
-    if (bestaand && vergelijk && bestaand.entry === uit.entry && zelfde(vergelijk, files)) {
+    if (!bestaand) continue;
+    // Een bibliotheek die de ene of de andere keer niet aankwam, telt niet
+    // mee: anders werd het bij elke klik op de link een nieuw project met
+    // (2), (3) …. Kwam hij nu wel en toen niet, dan komt hij er nu bij.
+    const ontbreekt = Object.keys(uit.haal).filter((p) => !(p in files) || !(p in bestaand.files));
+    const zonder = (f: Readonly<Record<string, string>>) =>
+      Object.fromEntries(Object.entries(f).filter(([p]) => !ontbreekt.includes(p)));
+    if (bestaand.entry === uit.entry && zelfde(zonder(bestaand.files), zonder(files))) {
       // Bovenaan de lijst: herladen opent het nieuwste project, en dat is
       // dit. Zonder opende herladen het project van daarvoor.
-      const project = { ...bestaand, updatedAt: nu };
+      const erbij = Object.fromEntries(
+        Object.keys(uit.haal)
+          .filter((p) => p in files && !(p in bestaand.files))
+          .map((p) => [p, files[p]]),
+      );
+      const project = { ...bestaand, files: { ...bestaand.files, ...erbij }, updatedAt: nu };
       await saveProject(prefix, project);
       return { project, open: uit.open };
     }

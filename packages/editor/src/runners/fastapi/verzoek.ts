@@ -399,19 +399,29 @@ export function isBestandZonderEndpoint(api: Api, methode: string, adres: string
 }
 
 /**
- * De methode waarmee Verstuur gaat. Een adres dat de leerling zelf typte,
- * terwijl hij de methode niet koos (na Uitvoeren staat het eerste endpoint
- * klaar, vaak een POST), is een adresbalk: een GET. In Wie mag wat gaf "open
- * /berichten" anders een melding over JSON, en "open /bericht in je browser"
- * een 422 waar de les 405 belooft.
+ * De methode waarmee Verstuur gaat. Na Uitvoeren staat het eerste endpoint
+ * klaar, vaak een POST. Een adres dat bij het klaargezette endpoint hoort
+ * (een sleutel ingevuld, een query erbij), houdt zijn methode. Een ander adres
+ * is een GET, zoals in een adresbalk, tenzij de leerling de methode zelf in de
+ * lijst koos: in Wie mag wat gaf "open /berichten" na POST /registreer een
+ * melding over JSON, en "open /bericht in je browser" een 422 waar de les 405
+ * belooft.
  */
 export function methodeBijVerstuur(
   api: Api,
   methode: string,
   adres: string,
-  keuze: { adresGetypt: boolean; methodeGekozen: boolean },
+  keuze: { klaar: { methode: string; pad: string } | null; methodeGekozen: boolean },
 ): string {
-  if (methode !== 'GET' && keuze.adresGetypt && !keuze.methodeGekozen) return 'GET';
+  if (methode !== 'GET' && !keuze.methodeGekozen) {
+    const nu = endpointBij(api.endpoints, methode, adres);
+    const { klaar } = keuze;
+    const toen =
+      klaar && klaar.methode === methode
+        ? endpointBij(api.endpoints, klaar.methode, klaar.pad)
+        : null;
+    if (!nu || nu !== toen) return 'GET';
+  }
   return isBestandZonderEndpoint(api, methode, adres) ? 'GET' : methode;
 }
 

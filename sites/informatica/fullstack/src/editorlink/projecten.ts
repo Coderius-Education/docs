@@ -100,30 +100,33 @@ function scriptUitZin(alinea: string): string | undefined {
  * Een stuk in een bestand dat geen main.py is, zoals src/gelukt/draai.py het
  * doet: erbij onderaan, bovenaan, en vervang de functie met dezelfde eerste
  * regel of de regel die tot de eerste ( gelijk is. Past het stuk nergens, dan
- * blijft het bestand zoals het was.
+ * null: draai.py stopt dan ook (projectenPerLes noemt het in `nietIngevoegd`).
  */
 export function zetStukIn(
   oud: string,
   code: string,
   soort: 'erbij' | 'bovenaan' | 'vervang',
-): string {
+): string | null {
   if (soort === 'erbij') return `${oud}\n${code}`;
   if (soort === 'bovenaan') return `${code}${oud}`;
   const regels = oud.split('\n');
   const nieuw = code.replace(/\n+$/, '').split('\n');
-  const kop = (r: string) => r.startsWith('@app.') || r.startsWith('def ');
-  if (kop(nieuw[0])) {
+  if (/^(@|def |async def )/.test(nieuw[0])) {
     const begin = regels.flatMap((r, i) => (r === nieuw[0] ? [i] : []));
-    if (begin.length !== 1) return oud;
-    let eind = begin[0] + 1;
-    while (eind < regels.length && !kop(regels[eind])) eind++;
+    if (begin.length !== 1) return null;
+    // De functie loopt tot de eerste regel op het hoogste niveau na zijn
+    // def: een lus onder een hulpfunctie in een script ging eerst mee weg.
+    let eind = begin[0];
+    while (eind < regels.length && !/^(async\s+)?def\s/.test(regels[eind])) eind++;
+    eind++;
+    while (eind < regels.length && !/^[^\s)\]}]/.test(regels[eind])) eind++;
     while (eind > begin[0] + 1 && regels[eind - 1].trim() === '') eind--;
     return [...regels.slice(0, begin[0]), ...nieuw, ...regels.slice(eind)].join('\n');
   }
-  if (nieuw.length !== 1 || !nieuw[0].includes('(')) return oud;
+  if (nieuw.length !== 1 || !nieuw[0].includes('(')) return null;
   const voor = nieuw[0].slice(0, nieuw[0].indexOf('('));
   const plek = regels.flatMap((r, i) => (r.startsWith(`${voor}(`) ? [i] : []));
-  if (plek.length !== 1) return oud;
+  if (plek.length !== 1) return null;
   regels[plek[0]] = nieuw[0];
   return regels.join('\n');
 }
@@ -273,6 +276,12 @@ export interface LesProject {
   na: Record<string, string>;
   /** De scripts van de les (Veiligheid), elk met het project om hem te draaien. */
   scripts: Script[];
+  /**
+   * Stukken die nergens pasten (erbij op een bestand dat er niet is, vervang
+   * zonder functie of regel). draai.py stopt daarop; lessen.test.ts eist dat
+   * deze lijst leeg is.
+   */
+  nietIngevoegd: string[];
 }
 
 function leesLes(docsDir: string, id: string): string | null {
@@ -319,6 +328,7 @@ export function projectenPerLes(docsDir: string, sidebars: Sidebars): Map<string
       const mainVoor = (plek: number) =>
         onvolledig && plek > laatsteWijziging ? (app ?? mainHier) : mainHier;
       const scripts: Script[] = [];
+      const nietIngevoegd: string[] = [];
       alles.forEach((b, plek) => {
         const script = veiligheid && b.pad.endsWith('.py') && b.pad !== 'main.py';
         if (b.hoofdtekst && b.pad === 'main.py') {
@@ -334,7 +344,9 @@ export function projectenPerLes(docsDir: string, sidebars: Sidebars): Map<string
         }
         if (b.hoofdtekst && b.soort) {
           const vorige = stand[b.pad];
-          if (vorige !== undefined) stand[b.pad] = zetStukIn(vorige, b.code, b.soort);
+          const nieuw = vorige === undefined ? null : zetStukIn(vorige, b.code, b.soort);
+          if (nieuw === null) nietIngevoegd.push(`${b.soort}: ${b.pad}`);
+          else stand[b.pad] = nieuw;
           return;
         }
         if (b.soort) return;
@@ -368,7 +380,7 @@ export function projectenPerLes(docsDir: string, sidebars: Sidebars): Map<string
       });
       const main = app ?? mainHier;
       if (main) stand['main.py'] = main;
-      uit.set(id, { na: { ...stand }, scripts });
+      uit.set(id, { na: { ...stand }, scripts, nietIngevoegd });
     }
   }
   return uit;

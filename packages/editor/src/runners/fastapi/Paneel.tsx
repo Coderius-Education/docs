@@ -245,6 +245,7 @@ export default function Paneel({
           setMethode(vanPagina ? 'GET' : g.verzoek.methode);
           setAdres(g.verzoek.pad);
           if (vanPagina) methodeGekozen.current = false;
+          klaar.current = vanPagina ? null : { methode: g.verzoek.methode, pad: g.verzoek.pad };
         }
         setTab('body');
       } finally {
@@ -255,8 +256,10 @@ export default function Paneel({
   );
 
   const kies = (e: Endpoint) => {
-    methodeGekozen.current = true;
-    adresGetypt.current = false;
+    // Een endpoint aanklikken is geen keuze voor de methode: wie daarna een
+    // ander adres typt, krijgt een GET, zoals in een adresbalk.
+    methodeGekozen.current = false;
+    klaar.current = { methode: e.methode, pad: padVan(adresVoor(e)) };
     setMethode(e.methode);
     setAdres(padVan(adresVoor(e)));
     setBody(e.body ?? '');
@@ -279,7 +282,7 @@ export default function Paneel({
     // een bestand (een naam met een extensie), en alleen als het paneel de
     // endpoints kent: een POST naar een verborgen route blijft een POST.
     const m = methodeBijVerstuur(api, methode, adres, {
-      adresGetypt: adresGetypt.current,
+      klaar: klaar.current,
       methodeGekozen: methodeGekozen.current,
     });
     if (m !== methode) setMethode(m);
@@ -299,11 +302,12 @@ export default function Paneel({
   // gaf een fout, of er was nog geen app), dan staat na een run die lukt het
   // eerste endpoint klaar, zoals bij een eerste run zonder fout.
   const aangeraakt = useRef(false);
-  // Koos de leerling de methode zelf (de lijst of een endpoint), en typte hij
-  // het adres? Een getypt adres met een methode die hij niet koos, is een GET
-  // (methodeBijVerstuur).
+  // Koos de leerling de methode zelf in de lijst, en welk verzoek stond er
+  // klaar (na Uitvoeren, een klik op een endpoint, een antwoord)? Een adres
+  // dat bij dat endpoint hoort, houdt zijn methode; een ander adres is een
+  // GET, tenzij de leerling de methode zelf koos (methodeBijVerstuur).
   const methodeGekozen = useRef(false);
-  const adresGetypt = useRef(false);
+  const klaar = useRef<{ methode: string; pad: string } | null>(null);
   // Wat er in beeld stond toen een run mislukte. Na een tikfout en de
   // reparatie staat dezelfde pagina er dan weer, in plaats van "Kies een
   // endpoint en druk op Verstuur".
@@ -319,7 +323,7 @@ export default function Paneel({
     gezien.current = undefined;
     aangeraakt.current = false;
     methodeGekozen.current = false;
-    adresGetypt.current = false;
+    klaar.current = null;
     voorDeFout.current = null;
     laatstePagina.current = null;
     token.current = '';
@@ -380,6 +384,7 @@ export default function Paneel({
     if (!vanzelf && terug) {
       setGetoond(null);
       setPagina(null);
+      klaar.current = { methode: terug.methode, pad: terug.pad };
       setMethode(terug.methode);
       setAdres(terug.pad);
       setBody(terug.body ?? '');
@@ -402,7 +407,7 @@ export default function Paneel({
     if (!begin || klaargezet) return;
     const pad = padVan(adresVoor(begin));
     methodeGekozen.current = false;
-    adresGetypt.current = false;
+    klaar.current = { methode: begin.methode, pad };
     setMethode(begin.methode);
     setAdres(pad);
     setBody(begin.body ?? '');
@@ -545,7 +550,6 @@ export default function Paneel({
           autoComplete="off"
           onChange={(e) => {
             aangeraakt.current = true;
-            adresGetypt.current = true;
             setAdres(e.target.value);
           }}
         />

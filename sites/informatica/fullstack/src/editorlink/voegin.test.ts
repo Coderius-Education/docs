@@ -111,6 +111,41 @@ async def zoek(term: str):
     expect(uit).toContain('try:\n    import x\nexcept ImportError:\n    x = None');
   });
 
+  it('twee functies met een decorator over meer regels: het stuk vervangt de goede', () => {
+    // De sleutel was de regel ")", en dan verving een stuk voor b de functie a.
+    const met = `app = 1\n\n@app.get(\n    "/a",\n)\nasync def a():\n    return 1\n\n@app.get(\n    "/b",\n)\nasync def b():\n    return 2\n`;
+    const uit = voegIn(met, '@app.get(\n    "/b",\n)\nasync def b():\n    return 3\n');
+    expect(uit).toContain('async def a():\n    return 1');
+    expect(uit).toContain('async def b():\n    return 3');
+    expect(uit).not.toContain('return 2');
+    expect(isStukVanMain('@app.get(\n    "/b",\n)\nasync def b():\n    return 3\n')).toBe(true);
+  });
+
+  it('twee functies met dezelfde naam: de decorator beslist', () => {
+    const met = `app = 1\n\n@app.get("/p")\ndef pagina():\n    return 1\n\n@app.post("/p")\ndef pagina():\n    return 2\n`;
+    const uit = voegIn(met, '@app.post("/p")\ndef pagina():\n    return 3\n');
+    expect(uit).toContain('return 1');
+    expect(uit).toContain('return 3');
+    expect(uit).not.toContain('return 2');
+  });
+
+  it('commentaar achter een import gaat niet over de namen heen', () => {
+    const met = 'from fastapi import FastAPI  # de app\n\napp = FastAPI()\n';
+    const uit = voegIn(met, 'from fastapi import FastAPI, Form\n');
+    expect(uit).toMatch(/^from fastapi import FastAPI, Form$/m);
+    const haakjes = 'from fastapi import (\n    FastAPI,  # app\n    Form,\n)\n\napp = FastAPI()\n';
+    expect(voegIn(haakjes, 'from fastapi import Cookie\n')).toMatch(
+      /^from fastapi import FastAPI, Form, Cookie$/m,
+    );
+  });
+
+  it('een toewijzing komt na app = FastAPI(), ook als er een hulpfunctie boven staat', () => {
+    const met = `from fastapi import FastAPI\n\ndef hulp():\n    return 1\n\napp = FastAPI()\n\n@app.get("/")\ndef home():\n    return hulp()\n`;
+    const uit = voegIn(met, 'app.state.limiter = limiter\n');
+    expect(uit.indexOf('app = FastAPI()')).toBeLessThan(uit.indexOf('app.state.limiter'));
+    expect(uit.indexOf('app.state.limiter')).toBeLessThan(uit.indexOf('@app.get'));
+  });
+
   it('een import met één naam erbij gooit de namen die er al stonden niet weg', () => {
     const uit = voegIn(main, 'from fastapi import Cookie\n');
     expect(uit).toContain('from fastapi import FastAPI, Form, Cookie');

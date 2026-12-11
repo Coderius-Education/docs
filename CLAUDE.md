@@ -2598,6 +2598,27 @@ Een tweede doorloop als leerling in Chromium vond, elk nu met een test:
   kreeg een link naar een app zonder endpoints: een 404 waar de les een
   blauwe kop belooft.
 
+Een derde review van de code vond, elk nu met een test:
+
+- **Een adres bij het endpoint dat klaarstaat, houdt zijn methode**
+  (`klaar` in `Paneel.tsx`, `methodeBijVerstuur`): een ingevulde sleutel
+  (`/bericht/17` bij DELETE) werd eerst een GET. Een klik op een endpoint is
+  geen keuze voor de methode; alleen de lijst Methode is dat. Na een klik op
+  een POST werd een getypt `/berichten` eerst nog een POST.
+- **`voegin.ts`**: de sleutel van een functie is de regel met `def`, ook na
+  een decorator over meer regels (die heette eerst `regel )`, en een stuk
+  voor `/b` verving `/a`); van twee functies met dezelfde naam gaat die met
+  dezelfde decorator voor; commentaar achter een import gaat niet over de
+  namen heen; en een nieuwe toewijzing komt na `app = FastAPI()`, ook als
+  daar een hulpfunctie boven staat.
+- **`vervang` stopt bij de eerste regel op het hoogste niveau na de functie**,
+  in `zetStukIn` en in `draai.py` (een lus onder een hulpfunctie ging mee
+  weg), en kent `async def`. `projecten.test.ts` legt de twee naast elkaar;
+  een stuk dat nergens past, staat in `nietIngevoegd`, en `lessen.test.ts`
+  eist dat die lijst leeg is, zoals `draai.py` dan stopt.
+- **Een bibliotheek die de eerste keer niet aankwam, geeft geen "(2)"**: ook
+  in die richting telt hij niet mee, en hij komt er bij het heropenen bij.
+
 De uitbreidingen, Afronden en Online zetten hebben geen link: daar staat
 geen hele app in, alleen wat erbij komt. De leerling werkt er verder in zijn
 project uit de laatste link; de doorloop deed Cookies, `/vergeet` en de

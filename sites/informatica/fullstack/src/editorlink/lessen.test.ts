@@ -37,6 +37,11 @@ describe('de stand van een les', () => {
     expect(fout).toEqual([]);
   });
 
+  it('elk stuk van een script past ergens, zoals in draai.py', () => {
+    const fout = [...projecten].flatMap(([id, p]) => p.nietIngevoegd.map((x) => `${id}: ${x}`));
+    expect(fout).toEqual([]);
+  });
+
   it('een script krijgt de stukken die de les erbij of ervoor in de plaats zet', () => {
     const na = (id: string) => projecten.get(id)?.na ?? {};
     expect(na('veiligheid/toegang/controle')['test_verwijderen.py']).toContain(

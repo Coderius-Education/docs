@@ -1,4 +1,6 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { editorAdres } from '../theme/CodeBlock/adres';
 import { getoond, isHeleApp, titelVan, zetStukIn } from './projecten';
@@ -167,8 +169,56 @@ describe('een stuk van een script', () => {
     expect(zetStukIn(app, 'def a():\n    return 3\n', 'vervang')).toBe(
       'def a():\n    return 3\n\n\ndef b():\n    return 2\n',
     );
-    // Past het nergens, dan blijft het bestand staan.
-    expect(zetStukIn(script, 'iets(1)\n', 'vervang')).toBe(script);
+    // Past het nergens, dan null, zoals draai.py dan stopt.
+    expect(zetStukIn(script, 'iets(1)\n', 'vervang')).toBeNull();
+    // Een functie loopt tot de volgende regel op het hoogste niveau: de lus
+    // onder een hulpfunctie ging eerst mee weg. En async def is ook een functie.
+    const metLus = 'def hulp():\n    return 1\n\n\nfor i in range(3):\n    print(hulp())\n';
+    expect(zetStukIn(metLus, 'def hulp():\n    return 2\n', 'vervang')).toBe(
+      'def hulp():\n    return 2\n\n\nfor i in range(3):\n    print(hulp())\n',
+    );
+    const asyncApp = '@app.get("/")\nasync def home():\n    return 1\n\n\nprint(2)\n';
+    expect(zetStukIn(asyncApp, 'async def home():\n    return 3\n', 'vervang')).toBe(
+      '@app.get("/")\nasync def home():\n    return 3\n\n\nprint(2)\n',
+    );
+    expect(zetStukIn(asyncApp, '@app.get("/")\nasync def home():\n    return 3\n', 'vervang')).toBe(
+      '@app.get("/")\nasync def home():\n    return 3\n\n\nprint(2)\n',
+    );
+  });
+
+  it('vervang doet hetzelfde als vervang() in src/gelukt/draai.py', () => {
+    // CI doet de groene blokken na met draai.py; de link moet dezelfde stand geven.
+    const gevallen: [string, string][] = [
+      [
+        'def hulp():\n    return 1\n\n\nfor i in range(3):\n    print(hulp())\n',
+        'def hulp():\n    return 2\n',
+      ],
+      [
+        '@app.get("/")\nasync def home():\n    return 1\n\n\nprint(2)\n',
+        '@app.get("/")\nasync def home():\n    return 3\n',
+      ],
+      ['x = 1\nfor s in y:\n    a = b.c(1)\n    print(a)\n', '    a = b.c(2)\n'],
+      [
+        '@app.get(\n    "/a",\n)\ndef a():\n    return 1\n\n@app.get("/b")\ndef b():\n    return 2\n',
+        '@app.get(\n    "/a",\n)\ndef a():\n    return 9\n',
+      ],
+    ];
+    const map = join(process.cwd(), 'sites/informatica/fullstack/src/gelukt');
+    const py = spawnSync(
+      'python3',
+      [
+        '-I',
+        '-c',
+        `import json, sys\nsys.path.insert(0, ${JSON.stringify(map)})\nfrom draai import vervang\nprint(json.dumps([vervang(o, b) for o, b in json.load(sys.stdin)]))`,
+      ],
+      {
+        input: JSON.stringify(gevallen),
+        encoding: 'utf8',
+        env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' },
+      },
+    );
+    expect(py.stderr).toBe('');
+    expect(gevallen.map(([o, b]) => zetStukIn(o, b, 'vervang'))).toEqual(JSON.parse(py.stdout));
   });
 
   it('getoond kent het stuk en zijn soort', () => {
