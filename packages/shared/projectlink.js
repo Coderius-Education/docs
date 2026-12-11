@@ -46,7 +46,9 @@ function geldigPad(pad) {
 
 /**
  * Het #-deel van een link met dit project.
- * @param {{ naam: string, runnerId: string, entry: string, files: Record<string, string> }} project
+ * `open` is het bestand dat de editor laat zien (een script naast de app, zoals
+ * `bezoeker.py` in Veiligheid); zonder is dat het startbestand.
+ * @param {{ naam: string, runnerId: string, entry: string, files: Record<string, string>, open?: string }} project
  */
 function maakProjectHash(project) {
   const json = JSON.stringify({
@@ -54,6 +56,7 @@ function maakProjectHash(project) {
     runnerId: project.runnerId,
     entry: project.entry,
     files: project.files,
+    ...(project.open && project.open !== project.entry ? { open: project.open } : {}),
   });
   return `${PREFIX}${encodeURIComponent(naarBase64(json))}`;
 }
@@ -73,7 +76,7 @@ function leesProjectHash(hash, runners) {
     return null;
   }
   if (typeof data !== 'object' || data === null) return null;
-  const { naam, runnerId, entry, files } = data;
+  const { naam, runnerId, entry, files, open } = data;
   if (typeof naam !== 'string' || naam.trim() === '' || naam.length > 120) return null;
   if (typeof runnerId !== 'string' || !runners.includes(runnerId)) return null;
   if (typeof files !== 'object' || files === null || Array.isArray(files)) return null;
@@ -86,7 +89,8 @@ function leesProjectHash(hash, runners) {
   }
   if (tekens > MAX_TEKENS) return null;
   if (typeof entry !== 'string' || !(entry in files)) return null;
-  return { naam: naam.trim(), runnerId, entry, files: { ...files } };
+  if (open !== undefined && (typeof open !== 'string' || !(open in files))) return null;
+  return { naam: naam.trim(), runnerId, entry, files: { ...files }, open: open ?? entry };
 }
 
 module.exports = {

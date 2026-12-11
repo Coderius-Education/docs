@@ -15,19 +15,25 @@ const zelfde = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, 
   return sleutels.length === Object.keys(b).length && sleutels.every((k) => a[k] === b[k]);
 };
 
-/** Het project voor deze link, al opgeslagen; null als de link geen project draagt. */
+/** Wat een link opent: het project, al opgeslagen, en het bestand dat open komt. */
+export interface UitLink {
+  project: Project;
+  open: string;
+}
+
+/** Het project voor deze link; null als de link geen project draagt. */
 export async function projectUitLink(
   hash: string,
   prefix: string,
   nu = Date.now(),
-): Promise<Project | null> {
+): Promise<UitLink | null> {
   const uit = leesProjectHash(hash, Object.keys(RUNNER_META));
   if (!uit) return null;
   for (const s of await listProjects(prefix)) {
     if (s.name !== uit.naam || s.runnerId !== uit.runnerId) continue;
     const bestaand = await loadProject(prefix, s.id);
     if (bestaand && bestaand.entry === uit.entry && zelfde(bestaand.files, uit.files)) {
-      return bestaand;
+      return { project: bestaand, open: uit.open };
     }
   }
   const project: Project = {
@@ -41,7 +47,7 @@ export async function projectUitLink(
     updatedAt: nu,
   };
   await saveProject(prefix, project);
-  return project;
+  return { project, open: uit.open };
 }
 
 /**
@@ -54,15 +60,15 @@ export async function projectUitLink(
  */
 export function luisterNaarLinks(
   prefix: string,
-  acties: { bewaar: () => Promise<void>; open: (project: Project) => void | Promise<void> },
+  acties: { bewaar: () => Promise<void>; open: (link: UitLink) => void | Promise<void> },
 ): () => void {
   const opLink = async () => {
     const hash = window.location.hash;
     if (!hash.startsWith(PREFIX)) return;
     window.history.replaceState(null, '', window.location.pathname + window.location.search);
     await acties.bewaar();
-    const project = await projectUitLink(hash, prefix);
-    if (project) await acties.open(project);
+    const link = await projectUitLink(hash, prefix);
+    if (link) await acties.open(link);
   };
   const luister = () => void opLink();
   window.addEventListener('hashchange', luister);

@@ -2524,7 +2524,9 @@ vanzelf: de leerling drukt zelf op Uitvoeren. Elke link opent in hetzelfde tabbl
 het #-deel, en opent de editor het project zonder te herladen
 (`luisterNaarLinks` in `uitLink.ts`, die eerst het open project bewaart).
 Python en FastAPI blijven zo geladen: de eerste link kostte in Chromium vijf
-seconden tot de app draaide, een tweede een kwart seconde. De controle van de links
+seconden tot de app draaide, een tweede een kwart seconde. Een link kan
+een ander bestand dan het startbestand openen (`open`): onder een script uit
+Veiligheid opent hij het script naast de app, met de knop Draai erbij. De controle van de links
 (`cross-links`) slaat een fragment met `=` over, zoals `#code=` van robotica.
 
 **Een script als tweede bezoeker** (december 2026, op een vraag van de

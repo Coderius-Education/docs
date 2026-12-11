@@ -32,7 +32,7 @@ const link = maakProjectHash({
 
 describe('een project uit een link', () => {
   it('maakt een project en bewaart het', async () => {
-    const p = await projectUitLink(link, 'proef-1:', 1000);
+    const p = (await projectUitLink(link, 'proef-1:', 1000))?.project;
     expect(p).toMatchObject({
       name: 'Een formulier versturen',
       runnerId: 'fastapi',
@@ -43,14 +43,28 @@ describe('een project uit een link', () => {
   });
 
   it('dezelfde link opent hetzelfde project, een veranderd project geeft een nieuw', async () => {
-    const eerst = await projectUitLink(link, 'proef-2:');
-    const weer = await projectUitLink(link, 'proef-2:');
+    const eerst = (await projectUitLink(link, 'proef-2:'))?.project;
+    const weer = (await projectUitLink(link, 'proef-2:'))?.project;
     expect(weer?.id).toBe(eerst?.id);
     if (!eerst) throw new Error('geen project');
     await saveProject('proef-2:', { ...eerst, files: { ...eerst.files, 'main.py': 'app = 2\n' } });
-    const nieuw = await projectUitLink(link, 'proef-2:');
+    const nieuw = (await projectUitLink(link, 'proef-2:'))?.project;
     expect(nieuw?.id).not.toBe(eerst.id);
     expect(await listProjects('proef-2:')).toHaveLength(2);
+  });
+
+  it('een link naar een script opent het script, naast het startbestand', async () => {
+    const naarScript = maakProjectHash({
+      naam: 'Een script als bezoeker: bezoeker.py',
+      runnerId: 'fastapi',
+      entry: 'main.py',
+      files: { 'main.py': 'app = 1\n', 'bezoeker.py': 'import httpx\n' },
+      open: 'bezoeker.py',
+    });
+    const uit = await projectUitLink(naarScript, 'proef-6:');
+    expect(uit?.open).toBe('bezoeker.py');
+    expect(uit?.project.entry).toBe('main.py');
+    expect((await projectUitLink(link, 'proef-6:'))?.open).toBe('main.py');
   });
 
   it('zonder project in de link gebeurt er niets', async () => {
@@ -79,7 +93,7 @@ describe('een tweede link in het open tabblad', () => {
       bewaar: async () => {
         gebeurd.push('bewaar');
       },
-      open: (p) => {
+      open: ({ project: p }) => {
         gebeurd.push('open');
         geopend?.resolve(p.name);
       },

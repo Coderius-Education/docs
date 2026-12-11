@@ -8,6 +8,7 @@ import { leesProjectHash } from '@coderius/shared/projectlink';
 import { siteDir } from '@coderius/shared/sites';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import sidebars from '../../../../../sites/informatica/fullstack/sidebars';
+import { reeksen } from '../../../../../sites/informatica/fullstack/src/editorlink/projecten';
 import { remarkEditorLinks } from '../../../../../sites/informatica/fullstack/src/editorlink/remark';
 import type { OutputEvent } from '../types';
 import { type FastApiRunner, createFastApiRunner } from './FastApiRunner';
@@ -19,6 +20,11 @@ import type { Stand } from './Paneel';
 // zoals de leerling op Uitvoeren drukt, en gaat er een GET naar elk endpoint
 // zonder plekhouder. Een template of map die de link vergat, gaf in de editor
 // TemplateNotFound of "Directory 'static' does not exist".
+//
+// Een link onder een script uit Veiligheid (bezoeker.py) opent het project met
+// het script open. Dat script draait hier naast de app, zoals de leerling op
+// Draai bezoeker.py drukt: het mag niet missen wat het importeert of leest,
+// en de app moet er zijn om op te antwoorden.
 
 const ROOT = fileURLToPath(new URL('../../../../..', import.meta.url));
 const DOCS = join(ROOT, siteDir('fullstack'), 'docs');
@@ -45,6 +51,8 @@ interface Link {
   les: string;
   naam: string;
   files: Record<string, string>;
+  /** Het bestand dat open komt: een script naast de app, of main.py. */
+  open: string;
 }
 
 async function links(): Promise<Link[]> {
@@ -60,7 +68,12 @@ async function links(): Promise<Link[]> {
       if (!hash) continue;
       const project = leesProjectHash(hash, ['fastapi']);
       if (!project) throw new Error(`${pad}: een link zonder geldig project`);
-      uit.push({ les: pad.slice(DOCS.length + 1), naam: project.naam, files: project.files });
+      uit.push({
+        les: pad.slice(DOCS.length + 1),
+        naam: project.naam,
+        files: project.files,
+        open: project.open,
+      });
     }
   }
   return uit;
@@ -92,9 +105,40 @@ describe('de links Open in de editor van fullstack', () => {
   it('elk project start, en geen endpoint mist een template of bestand', async () => {
     const alle = await links();
     // Elke hele app in de lessen: wie er een weghaalt of toevoegt, ziet het hier.
-    expect(alle.length).toBeGreaterThanOrEqual(70);
+    expect(alle.filter((l) => l.open === 'main.py').length).toBeGreaterThanOrEqual(70);
+    expect(alle.filter((l) => l.open !== 'main.py').length).toBeGreaterThanOrEqual(35);
+    // In de volgorde van de route, en elke reeks met een lege map: een script
+    // rekent op de database die de lessen ervoor maakten (src/gelukt doet
+    // hetzelfde). Op alfabet liet de les over een oude hash een gebruiker
+    // achter waar Wachtwoord wijzigen op omviel.
+    const volgorde = reeksen(sidebars as never);
+    const reeksVan = (les: string) =>
+      volgorde.findIndex((r) => r.includes(les.replace(/\.mdx?$/, '')));
+    const plek = (les: string) => volgorde.flat().indexOf(les.replace(/\.mdx?$/, ''));
+    alle.sort((a, b) => plek(a.les) - plek(b.les));
     const fout: string[] = [];
+    let reeks = -2;
+    let vorigeLes = '';
+    const draai = (files: Record<string, string>, bestand: string) =>
+      runner.runFile?.({
+        files,
+        entry: bestand,
+        emit: () => {},
+        setData: () => {},
+        signal: new AbortController().signal,
+      });
+    const gooiWeg = (patroon: string) =>
+      draai(
+        {
+          'leeg.py': `import glob, os\nfor f in glob.glob(${JSON.stringify(patroon)}):\n    os.remove(f)\n`,
+        },
+        'leeg.py',
+      );
     for (const link of alle) {
+      if (reeksVan(link.les) !== reeks) {
+        reeks = reeksVan(link.les);
+        await gooiWeg('*.db');
+      }
       uitvoer.length = 0;
       await runner.run({
         files: link.files,
@@ -109,6 +153,34 @@ describe('de links Open in de editor van fullstack', () => {
       const tekst = uitvoer.map((ev) => ('text' in ev ? ev.text : '')).join('');
       if (!stand?.api) {
         fout.push(`${link.les} (${link.naam}): start niet: ${tekst.slice(0, 300)}`);
+        continue;
+      }
+      // Wat de les eerst laat doen (src/gelukt): een database weggooien, of
+      // een script draaien dat de gebruikers registreert. Dat
+      // gaat naar de app van die les, dus na de start.
+      if (link.les !== vorigeLes) {
+        const bron = readFileSync(join(DOCS, link.les), 'utf8');
+        for (const [, soort, wat] of bron.matchAll(
+          /\{\/\*\s*(weg|draai-ook):\s*([^*]+?)\s*\*\/\}/g,
+        )) {
+          if (soort === 'weg') await gooiWeg(wat);
+          else if (wat in link.files) await draai(link.files, wat);
+        }
+      }
+      vorigeLes = link.les;
+      if (link.open !== 'main.py') {
+        uitvoer.length = 0;
+        await runner.runFile?.({
+          files: link.files,
+          entry: link.open,
+          emit: (ev) => uitvoer.push(ev),
+          setData: () => {},
+          signal: new AbortController().signal,
+        });
+        const log = uitvoer.map((ev) => ('text' in ev ? ev.text : '')).join('');
+        if (/Error|Connection refused|No such file|geen app|Traceback/.test(log)) {
+          fout.push(`${link.les} (${link.open}): ${log.slice(0, 400)}`);
+        }
         continue;
       }
       for (const e of stand.api.endpoints) {

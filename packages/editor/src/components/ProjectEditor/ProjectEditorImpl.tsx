@@ -117,10 +117,12 @@ export default function ProjectEditorImpl({
   const projectRef = useRef(project);
   projectRef.current = project;
 
-  const switchToProject = useCallback((next: Project) => {
+  // `open`: het bestand dat de leerling ziet; een link naar een script uit
+  // Veiligheid opent dat script naast het startbestand.
+  const switchToProject = useCallback((next: Project, open = next.entry) => {
     setProject(next);
-    setOpenTabs([next.entry]);
-    setActivePath(next.entry);
+    setOpenTabs(open === next.entry ? [next.entry] : [next.entry, open]);
+    setActivePath(open);
     setShowTemplates(false);
     setSaveState('idle');
     // Console-output hoort bij het vorige project.
@@ -146,7 +148,7 @@ export default function ProjectEditorImpl({
       if (cancelled) return;
       setSummaries(list);
       if (uitLink) {
-        switchToProject(uitLink);
+        switchToProject(uitLink.project, uitLink.open);
       } else if (list.length > 0) {
         const latest = await loadProject(storagePrefix, list[0].id);
         if (!cancelled && latest) switchToProject(latest);
@@ -253,9 +255,16 @@ export default function ProjectEditorImpl({
         bewaar: async () => {
           if (projectRef.current) await persist(projectRef.current);
         },
-        open: async (next) => {
+        open: async ({ project: next, open }) => {
           setSummaries(await listProjects(storagePrefix));
-          if (projectRef.current?.id !== next.id) switchToProject(next);
+          if (projectRef.current?.id !== next.id) {
+            switchToProject(next, open);
+            return;
+          }
+          // Hetzelfde project staat al open: alleen het bestand erbij, zodat
+          // een app die draait blijft draaien.
+          setOpenTabs((tabs) => (tabs.includes(open) ? tabs : [...tabs, open]));
+          setActivePath(open);
         },
       }),
     [persist, storagePrefix, switchToProject],

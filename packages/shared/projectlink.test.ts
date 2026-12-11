@@ -14,7 +14,7 @@ describe('een project in een link', () => {
   it('komt heel terug, ook met tekens buiten ASCII', () => {
     const hash = maakProjectHash(project);
     expect(hash.startsWith('#project=')).toBe(true);
-    expect(leesProjectHash(hash, ['fastapi'])).toEqual(project);
+    expect(leesProjectHash(hash, ['fastapi'])).toEqual({ ...project, open: 'main.py' });
   });
 
   it('heeft geen spatie: hij staat in de metastring van een codeblok', () => {
@@ -38,5 +38,16 @@ describe('een project in een link', () => {
       Array.from({ length: MAX_BESTANDEN + 1 }, (_, i) => [`b${i}.py`, '']),
     );
     expect(met({ ...veel, 'main.py': '' })).toBeNull();
+  });
+
+  it('kan een ander bestand dan het startbestand openen, als het in het project staat', () => {
+    // Een script uit Veiligheid (bezoeker.py) draait naast de app: de editor
+    // laat het script zien, zodat de knop Draai bezoeker.py er meteen staat.
+    const files = { 'main.py': 'app = 1\n', 'bezoeker.py': 'import httpx\n' };
+    const hash = maakProjectHash({ ...project, files, open: 'bezoeker.py' });
+    expect(leesProjectHash(hash, ['fastapi'])?.open).toBe('bezoeker.py');
+    expect(
+      leesProjectHash(maakProjectHash({ ...project, files, open: 'weg.py' }), ['fastapi']),
+    ).toBeNull();
   });
 });

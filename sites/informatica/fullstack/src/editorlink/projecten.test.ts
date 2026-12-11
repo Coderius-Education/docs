@@ -73,6 +73,78 @@ describe('een hele app', () => {
   });
 });
 
+describe('een script uit Veiligheid', () => {
+  // bezoeker.py en teller.py hebben geen marker: hun naam staat in de zin
+  // erboven. De andere scripts hebben {/* bestand: … */}, vaak met
+  // <CodeUitleg> ertussen, en die nam de naam eerst weg.
+  const les = [
+    'Maak naast `main.py` een bestand `bezoeker.py`:',
+    '',
+    '<CodeUitleg>',
+    '',
+    '```python showLineNumbers',
+    'import httpx',
+    '```',
+    '',
+    '</CodeUitleg>',
+    '',
+    'Een bezoeker die onthoudt. Maak',
+    '`teller.py`:',
+    '',
+    '```python',
+    'import httpx  # teller',
+    '```',
+    '',
+    '{/* bestand: meet.py */}',
+    '',
+    '<CodeUitleg>',
+    '',
+    '```python showLineNumbers',
+    'import time',
+    '```',
+    '',
+    'Zet dit erbij in `bezoeker.py`:',
+    '',
+    '{/* erbij: bezoeker.py */}',
+    '',
+    '```python',
+    'print("stuk")',
+    '```',
+    '',
+    'Draai `meet.py` opnieuw:',
+    '',
+    '```python',
+    'print("geen naam")',
+    '```',
+    '',
+    '## Opdrachten',
+    '',
+    '<details><summary>Zo ziet je `main.py` er nu uit</summary>',
+    '',
+    '```python {2}',
+    'from fastapi import FastAPI',
+    'app = FastAPI()',
+    '```',
+    '',
+    '</details>',
+  ].join('\n');
+
+  it('vindt de naam in de zin of de marker, niet bij een stuk of een zin zonder Maak', () => {
+    expect(getoond(les).map((b) => [b.pad, b.hoofdtekst])).toEqual([
+      ['bezoeker.py', true],
+      ['teller.py', true],
+      ['meet.py', true],
+      ['main.py', true],
+    ]);
+  });
+
+  it('het hele main.py na de les telt, ook onder de opdrachten', () => {
+    const main = getoond(les).find((b) => b.pad === 'main.py');
+    expect(main?.stand).toBe(true);
+    expect(main?.code).toContain('app = FastAPI()');
+  });
+});
+
 describe('het adres van de link', () => {
   it('wijst naar de Online Editor, met het project in het #-deel', () => {
     expect(editorAdres('{2-3} ide=#project=abc')).toBe('/ide/#project=abc');

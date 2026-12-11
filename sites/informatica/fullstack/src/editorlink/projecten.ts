@@ -23,6 +23,10 @@ export interface Getoond {
   pad: string;
   code: string;
   hoofdtekst: boolean;
+  /** In het uitklapblok "Zo ziet je … er nu uit": het hele bestand na de les. */
+  stand: boolean;
+  /** In een opdracht, niet in een uitklapblok (een tip of antwoord). */
+  opdracht: boolean;
 }
 
 const plat = (items: Item[]): string[] =>
@@ -47,18 +51,30 @@ export function reeksen(sidebars: Sidebars): string[][] {
 
 const LABEL = /<Bestand\s+pad="([^"]+)"\s*\/>|\{\/\*\s*bestand:\s*([^*]+?)\s*\*\/\}/;
 const OPEN = /^([ \t]*)(`{3,})(\w*)/;
+/** Een marker van src/gelukt die een stuk in een bestaand bestand zet: geen heel bestand. */
+const STUK = /^\s*\{\/\*\s*(erbij|bovenaan|vervang):/;
+/** "Maak naast `main.py` een bestand `bezoeker.py`:": de naam van het script eronder. */
+const MAAK = /\bMaak\b(?:[^.`]|`[^`]*`)*`([\w/]+\.py)`:\s*$/;
+/** Regels tussen de naam en het codeblok die de naam niet wegnemen. */
+const TUSSEN = /^\s*(<\/?CodeUitleg>|\{\/\*.*\*\/\})\s*$/;
 
 /** De bestanden die een les laat zien, in volgorde, met hun plek in de les. */
 export function getoond(bron: string): Getoond[] {
   const regels = bron.split('\n');
   const uit: Getoond[] = [];
   let label: string | null = null;
+  let stuk = false;
+  let alinea = '';
   let buitenHoofd = false;
+  let inOpdracht = false;
   let uitklap = 0;
   let stand = false;
   for (let i = 0; i < regels.length; i++) {
     const r = regels[i];
-    if (/^##\s/.test(r)) buitenHoofd = /^##\s+(Er gaat iets mis|Opdracht)/.test(r);
+    if (/^##\s/.test(r)) {
+      buitenHoofd = /^##\s+(Er gaat iets mis|Opdracht)/.test(r);
+      inOpdracht = /^##\s+Opdracht/.test(r);
+    }
     if (/<details\b/.test(r)) {
       uitklap++;
       // De summary staat op dezelfde regel of de regel erna.
@@ -75,24 +91,45 @@ export function getoond(bron: string): Getoond[] {
     }
     const open = OPEN.exec(r);
     if (!open) {
-      if (r.trim() !== '' && !/^\s*\{\/\*.*\*\/\}\s*$/.test(r)) label = null;
+      if (STUK.test(r)) stuk = true;
+      if (r.trim() === '') {
+        if (alinea) alinea = `${alinea}\n`;
+      } else if (!TUSSEN.test(r)) {
+        label = null;
+        stuk = false;
+        // Een nieuwe alinea na een lege regel; anders loopt de zin door.
+        alinea = alinea.endsWith('\n') || !alinea ? r.trim() : `${alinea} ${r.trim()}`;
+      }
       continue;
     }
-    const [, inspring, streepjes] = open;
+    const [, inspring, streepjes, taal] = open;
     const code: string[] = [];
     let j = i + 1;
     for (; j < regels.length; j++) {
       if (regels[j].startsWith(`${inspring}${streepjes}`) && regels[j].trim() === streepjes) break;
       code.push(regels[j].startsWith(inspring) ? regels[j].slice(inspring.length) : regels[j]);
     }
-    if (label) {
+    const tekst = `${code.join('\n')}\n`;
+    const python = taal === 'python';
+    const uitZin = python && !stuk ? MAAK.exec(alinea.trim())?.[1] : undefined;
+    const pad =
+      label ??
+      (python && isHeleApp(tekst) ? 'main.py' : null) ??
+      (uitZin && uitZin !== 'main.py' ? uitZin : null);
+    if (pad) {
       uit.push({
-        pad: label,
-        code: `${code.join('\n')}\n`,
-        hoofdtekst: !buitenHoofd && (uitklap === 0 || stand),
+        pad,
+        code: tekst,
+        // Het hele bestand na de les telt altijd, ook onder de opdrachten:
+        // daar staat hij in Veiligheid vaak, aan het eind van de pagina.
+        hoofdtekst: (uitklap > 0 && stand) || (!buitenHoofd && uitklap === 0),
+        stand: uitklap > 0 && stand,
+        opdracht: inOpdracht && uitklap === 0,
       });
     }
     label = null;
+    stuk = false;
+    alinea = '';
     i = j;
   }
   return uit;
@@ -104,36 +141,87 @@ const eersteRegel = (code: string) =>
     .find((r) => r.trim() !== '')
     ?.trim() ?? '';
 
+/** Een script naast de app in Veiligheid, met het project zoals het dan is. */
+export interface Script {
+  pad: string;
+  code: string;
+  files: Record<string, string>;
+}
+
+export interface LesProject {
+  /** De bestanden na de hoofdtekst van de les, main.py meegeteld. */
+  na: Record<string, string>;
+  /** De scripts van de les (Veiligheid), elk met het project om hem te draaien. */
+  scripts: Script[];
+}
+
+function leesLes(docsDir: string, id: string): string | null {
+  for (const ext of ['mdx', 'md']) {
+    try {
+      return readFileSync(join(docsDir, `${id}.${ext}`), 'utf8');
+    } catch {}
+  }
+  return null;
+}
+
 /**
- * Per les de bestanden naast main.py zoals ze na de hoofdtekst van die les
- * zijn. Een les die in geen reeks staat (de cheatsheet), heeft er geen.
+ * Per les de bestanden zoals ze na de hoofdtekst van die les zijn, en de
+ * scripts van die les. Een script (bezoeker.py) draait naast de app: zijn
+ * project is main.py zoals de les hem laat staan (het uitklapblok "Zo ziet
+ * je main.py er nu uit", ook als dat onder het script staat; src/gelukt doet
+ * hetzelfde), met de bestanden en scripts van eerder in de reeks. Een les die
+ * in geen reeks staat (de cheatsheet), heeft er geen.
  */
+export function projectenPerLes(docsDir: string, sidebars: Sidebars): Map<string, LesProject> {
+  const uit = new Map<string, LesProject>();
+  for (const reeks of reeksen(sidebars)) {
+    const stand: Record<string, string> = {};
+    for (const id of reeks) {
+      const bron = leesLes(docsDir, id);
+      if (bron === null) continue;
+      const hoofd = getoond(bron).filter((b) => b.hoofdtekst);
+      const app = hoofd.filter((b) => b.stand && b.pad === 'main.py').at(-1)?.code;
+      const scripts: Script[] = [];
+      for (const b of hoofd) {
+        if (b.pad === 'main.py') {
+          stand['main.py'] = b.code;
+          continue;
+        }
+        const vorige = stand[b.pad];
+        if (vorige !== undefined && eersteRegel(vorige) !== eersteRegel(b.code)) continue;
+        stand[b.pad] = b.code;
+        const main = app ?? stand['main.py'];
+        if (id.startsWith('veiligheid/') && b.pad.endsWith('.py') && main) {
+          scripts.push({ pad: b.pad, code: b.code, files: { ...stand, 'main.py': main } });
+        }
+      }
+      // Een script met een naam in een opdracht (dief.py) draait ook naast de
+      // app; het komt niet in de stand, want de opdracht is niet verplicht.
+      for (const b of getoond(bron)) {
+        const main = app ?? stand['main.py'];
+        if (!b.opdracht || !b.pad.endsWith('.py') || b.pad === 'main.py' || !main) continue;
+        if (!id.startsWith('veiligheid/')) continue;
+        scripts.push({
+          pad: b.pad,
+          code: b.code,
+          files: { ...stand, 'main.py': main, [b.pad]: b.code },
+        });
+      }
+      uit.set(id, { na: { ...stand }, scripts });
+    }
+  }
+  return uit;
+}
+
+/** Per les de bestanden naast main.py zoals ze na de hoofdtekst van die les zijn. */
 export function standenPerLes(
   docsDir: string,
   sidebars: Sidebars,
 ): Map<string, Record<string, string>> {
   const uit = new Map<string, Record<string, string>>();
-  for (const reeks of reeksen(sidebars)) {
-    const stand: Record<string, string> = {};
-    for (const id of reeks) {
-      let bron: string;
-      try {
-        bron = readFileSync(join(docsDir, `${id}.mdx`), 'utf8');
-      } catch {
-        try {
-          bron = readFileSync(join(docsDir, `${id}.md`), 'utf8');
-        } catch {
-          continue;
-        }
-      }
-      for (const b of getoond(bron)) {
-        if (!b.hoofdtekst || b.pad === 'main.py') continue;
-        const vorige = stand[b.pad];
-        if (vorige !== undefined && eersteRegel(vorige) !== eersteRegel(b.code)) continue;
-        stand[b.pad] = b.code;
-      }
-      uit.set(id, { ...stand });
-    }
+  for (const [id, { na }] of projectenPerLes(docsDir, sidebars)) {
+    const { 'main.py': _, ...rest } = na;
+    uit.set(id, rest);
   }
   return uit;
 }
