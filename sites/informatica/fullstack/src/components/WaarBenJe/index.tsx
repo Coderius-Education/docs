@@ -1,17 +1,22 @@
-import { useDoc } from '@docusaurus/plugin-content-docs/client';
+import Link from '@docusaurus/Link';
+import { useDoc, useDocsSidebar } from '@docusaurus/plugin-content-docs/client';
 import clsx from 'clsx';
 import type { CSSProperties, ReactElement } from 'react';
+import { useEffect, useState } from 'react';
+import { isGelukt } from '../Gelukt/opslag';
 import {
   OVER,
   PLEKKEN,
   type Plek,
   type Stap,
   kaartVoor,
+  nummerVan,
   reeks,
   richting,
   verbindingen,
 } from './route';
 import styles from './styles.module.css';
+import { START, VOORTGANG } from './voortgang';
 
 // "Waar ben je?": de vier plekken van de route Online zetten (Windows en
 // Ubuntu op je laptop, GitHub en je server op internet). In een les staat
@@ -122,6 +127,85 @@ function Overzicht(): ReactElement {
   );
 }
 
+type Item = { type: string; href?: string; docId?: string; items?: Item[] };
+
+/** Het adres van elke les in de sidebar, op doc-id. */
+function adressen(items: Item[], uit = new Map<string, string>()): Map<string, string> {
+  for (const item of items) {
+    if (item.docId && item.href) uit.set(item.docId, item.href);
+    if (item.items) adressen(item.items, uit);
+  }
+  return uit;
+}
+
+/**
+ * Wat er al werkt en wat deze stap erbij legt (voortgang.ts). Een stap waar
+ * deze op bouwt, krijgt een vinkje als de leerling hem bij Gelukt afvinkte;
+ * pas na het laden, zodat de HTML van de build en de eerste render gelijk zijn.
+ */
+function Voortgang({ id }: { id: string }): ReactElement | null {
+  const sidebar = useDocsSidebar();
+  const [, ververs] = useState(0);
+  const [geladen, zetGeladen] = useState(false);
+  useEffect(() => {
+    zetGeladen(true);
+    const opnieuw = () => ververs((n) => n + 1);
+    window.addEventListener('coderius-gelukt', opnieuw);
+    window.addEventListener('storage', opnieuw);
+    return () => {
+      window.removeEventListener('coderius-gelukt', opnieuw);
+      window.removeEventListener('storage', opnieuw);
+    };
+  }, []);
+  const v = VOORTGANG[id];
+  if (!v) return null;
+  const adres = adressen((sidebar?.items ?? []) as unknown as Item[]);
+  return (
+    <dl className={styles.voortgang}>
+      <div className={styles.regel}>
+        <dt className={styles.label}>Al gelukt</dt>
+        <dd className={styles.waarde}>
+          {v.bouwtOp.length === 0 ? (
+            START
+          ) : (
+            <ul className={styles.gelukt}>
+              {v.bouwtOp.map((eerder) => {
+                const href = adres.get(eerder);
+                const af = geladen && href !== undefined && isGelukt(href);
+                return (
+                  <li key={eerder} data-af={af ? 'ja' : 'nee'}>
+                    <span
+                      className={styles.teken}
+                      aria-hidden="true"
+                      title={af ? 'Afgevinkt bij Gelukt' : 'Nog niet afgevinkt bij Gelukt'}
+                    >
+                      {af ? '✓' : '○'}
+                    </span>
+                    {VOORTGANG[eerder].werkt}{' '}
+                    {href && <Link to={href}>les {nummerVan(eerder)}</Link>}
+                    <span className={styles.srOnly}>
+                      {af ? ', afgevinkt' : ', nog niet afgevinkt'}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </dd>
+      </div>
+      <div className={clsx(styles.regel, styles.nu)}>
+        <dt className={styles.label}>Nu erbij</dt>
+        <dd className={styles.waarde}>
+          <span className={styles.plus} aria-hidden="true">
+            +
+          </span>{' '}
+          {v.erbij}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
 function InDeLes(): ReactElement | null {
   const { metadata } = useDoc();
   const kaart = kaartVoor(metadata.id);
@@ -129,7 +213,11 @@ function InDeLes(): ReactElement | null {
   const { les, vakken } = kaart;
   const stappen = les.stappen ?? [];
   return (
-    <section className={styles.kaart} aria-label="Waar ben je?">
+    <section
+      className={styles.kaart}
+      aria-label="Deze stap: wat al werkt, wat erbij komt, waar je typt"
+    >
+      <Voortgang id={metadata.id} />
       <div className={styles.raster}>
         <Groepen />
         <ul className={styles.vakken}>

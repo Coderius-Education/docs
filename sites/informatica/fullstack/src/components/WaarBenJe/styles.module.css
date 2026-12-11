@@ -181,6 +181,101 @@
   margin: 0.3rem 0 0;
 }
 
+/* Boven de plekken: wat er al werkt (de stappen waar deze op bouwt) en wat
+   deze stap erbij legt. Naast elkaar op een breed scherm, onder elkaar op een
+   telefoon. Nu erbij heeft de tint van de cursus: dat is wat de leerling in
+   deze stap maakt, en wat het groene blok onderaan belooft. */
+.kaart:not(#\#):not(#\#) .voortgang {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 0.6rem;
+  row-gap: 0.25rem;
+  margin: 0 0 0.35rem;
+}
+
+.kaart:not(#\#):not(#\#) .regel {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.2rem 0.45rem;
+  border-radius: 6px;
+  background: var(--ifm-color-emphasis-100);
+}
+
+.kaart:not(#\#):not(#\#) .label {
+  flex: none;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kaart:not(#\#):not(#\#) .waarde {
+  min-width: 0;
+  margin: 0;
+}
+
+.kaart:not(#\#):not(#\#) .gelukt {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Een stap blijft bij elkaar, met "les 18" erachter: de regel breekt tussen
+   twee stappen, niet midden in een zin of tussen "les" en het nummer. */
+.kaart:not(#\#):not(#\#) .gelukt li {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 0.5rem 0 0;
+}
+
+.kaart:not(#\#):not(#\#) .gelukt a {
+  white-space: nowrap;
+}
+
+.kaart:not(#\#):not(#\#) .teken {
+  display: inline-block;
+  width: 1em;
+  color: var(--ifm-color-success-darker);
+  font-weight: 700;
+}
+
+[data-theme="dark"] .kaart:not(#\#):not(#\#) .teken {
+  color: var(--ifm-color-success-lighter);
+}
+
+.kaart:not(#\#):not(#\#) [data-af="nee"] .teken {
+  color: var(--ifm-color-emphasis-600);
+  font-weight: 400;
+}
+
+.kaart:not(#\#):not(#\#) .nu {
+  background: var(--ifm-color-primary-contrast-background);
+  color: var(--ifm-color-primary-contrast-foreground);
+}
+
+.kaart:not(#\#):not(#\#) .nu .label {
+  color: inherit;
+}
+
+.kaart:not(#\#):not(#\#) .nu .waarde {
+  font-weight: 600;
+}
+
+.kaart:not(#\#):not(#\#) .plus {
+  font-weight: 700;
+}
+
+@media (max-width: 599.98px) {
+  .kaart:not(#\#):not(#\#) .voortgang {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .srOnly {
   position: absolute;
   width: 1px;
