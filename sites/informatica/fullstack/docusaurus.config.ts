@@ -1,7 +1,10 @@
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { createConfig } from '@coderius/shared/config';
 import { REPO_URL } from '@coderius/shared/sites';
+import sidebars from './sidebars';
 import { omleidingen } from './src/data/omleidingen';
+import { remarkEditorLinks } from './src/editorlink/remark';
 
 // <Routekaart> leest de sidebar met useDocsSidebar() uit
 // '@docusaurus/plugin-content-docs/client'. pnpm heeft meerdere kopieën van dat
@@ -53,6 +56,13 @@ export default createConfig({
       {
         docs: {
           sidebarPath: './sidebars.ts',
+          // "Open in de editor" onder elke hele FastAPI-app (src/editorlink).
+          beforeDefaultRemarkPlugins: [
+            [
+              remarkEditorLinks,
+              { docsDir: fileURLToPath(new URL('./docs', import.meta.url)), sidebars },
+            ],
+          ],
         },
         blog: false,
         theme: { customCss: './src/css/custom.css' },

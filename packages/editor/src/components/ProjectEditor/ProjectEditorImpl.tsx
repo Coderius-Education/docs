@@ -67,6 +67,7 @@ import {
   renamedPath,
 } from './paths';
 import styles from './styles.module.css';
+import { projectUitLink } from './uitLink';
 import { isVerouderd } from './verouderd';
 
 const AUTOSAVE_DEBOUNCE_MS = 500;
@@ -131,10 +132,22 @@ export default function ProjectEditorImpl({
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Een link uit een les ("Open in de editor") gaat voor het laatste
+      // project. Het #-deel gaat daarna uit de adresbalk: herladen opent dan
+      // gewoon het project, en de link maakt geen tweede.
+      const uitLink =
+        typeof window !== 'undefined'
+          ? await projectUitLink(window.location.hash, storagePrefix)
+          : null;
+      if (uitLink) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
       const list = await listProjects(storagePrefix);
       if (cancelled) return;
       setSummaries(list);
-      if (list.length > 0) {
+      if (uitLink) {
+        switchToProject(uitLink);
+      } else if (list.length > 0) {
         const latest = await loadProject(storagePrefix, list[0].id);
         if (!cancelled && latest) switchToProject(latest);
       } else {

@@ -2510,6 +2510,18 @@ uitvoeren is de server opnieuw starten.
   endpoint dat eindeloos loopt, laat het tabblad van de browser hangen, net
   als bij een Python-project.
 
+**Een project uit een link** (december 2026). "Open in de editor" onder een
+hele app in fullstack (zie `sites/informatica/fullstack/CLAUDE.md`) opent de
+IDE met een project in het #-deel (`#project=`, base64 van JSON; het formaat
+in `packages/shared/projectlink.js`, voor beide kanten). De editor maakt er een
+project van en opent het (`ProjectEditor/uitLink.ts`), en haalt het #-deel uit
+de adresbalk. Dezelfde link nog eens opent hetzelfde project, als het niet
+veranderd is; anders een nieuw. Een link kan van iedereen komen: alleen een
+bekende runner, paden binnen het project, een startbestand dat bestaat, en
+hooguit 40 bestanden en 400.000 tekens (`projectlink.test.ts`). Niets draait
+vanzelf: de leerling drukt zelf op Uitvoeren. De controle van de links
+(`cross-links`) slaat een fragment met `=` over, zoals `#code=` van robotica.
+
 **Een script als tweede bezoeker** (december 2026, op een vraag van de
 opdrachtgever: kan de route Veiligheid van Fullstack ook in de editor?). In die
 route draait de leerling een script met `httpx` in een tweede terminal, dat
