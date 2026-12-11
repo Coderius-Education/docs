@@ -48,7 +48,7 @@ export const VOORTGANG: Record<string, Voortgang> = {
   [p('adres')]: {
     bouwtOp: [p('run')],
     erbij: 'Kiezen waar je server luistert, met --host',
-    werkt: 'Je server luistert waar jij het kiest',
+    werkt: 'Je site luistert alleen op 127.0.0.1',
   },
   [p('requirements')]: {
     bouwtOp: [p('run')],
@@ -56,12 +56,14 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'requirements.txt staat op GitHub',
   },
   [p('repository')]: {
-    bouwtOp: [p('requirements')],
+    bouwtOp: [p('requirements'), p('adres')],
     erbij: 'Een README die zegt hoe je je project start',
     werkt: 'Je repository heeft een README',
   },
   [p('proef')]: {
-    bouwtOp: [p('repository')],
+    // Eén stap: met twee was het eerste scherm 2 pixels te lang. De les draait
+    // op pip install -r; de README komt alleen in een opdracht terug.
+    bouwtOp: [p('requirements')],
     erbij: 'De proef: je project starten uit een verse map',
     werkt: 'Je project start uit een verse kloon',
   },
@@ -81,9 +83,9 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'Je project staat in Ubuntu',
   },
   [l('venv')]: {
-    bouwtOp: [l('klonen')],
-    erbij: 'Een venv in Ubuntu met je packages',
-    werkt: 'Je packages staan in een venv in Ubuntu',
+    bouwtOp: [l('klonen'), p('requirements')],
+    erbij: 'Een virtual environment in Ubuntu met je packages',
+    werkt: 'Je packages staan in Ubuntu, in .venv',
   },
   [l('run')]: {
     bouwtOp: [l('venv')],
@@ -91,7 +93,7 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'Je site draait in Ubuntu',
   },
   [l('pushen')]: {
-    bouwtOp: [l('klonen')],
+    bouwtOp: [l('git'), l('klonen')],
     erbij: 'Een wijziging vanuit Ubuntu naar GitHub',
     werkt: 'Je pusht vanuit Ubuntu naar GitHub',
   },
@@ -106,7 +108,7 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'docker werkt zonder sudo',
   },
   [d('image')]: {
-    bouwtOp: [d('toegang')],
+    bouwtOp: [d('toegang'), p('requirements')],
     erbij: 'Een Dockerfile en een image van je site',
     werkt: 'Je site zit in een image',
   },
@@ -122,13 +124,13 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [d('databases')]: {
     bouwtOp: [d('achtergrond')],
-    erbij: 'Alle databases in één map, data',
+    erbij: 'Al je databases samen in één map: data',
     werkt: 'Je databases staan in /app/data',
   },
   [d('niet-als-root')]: {
     bouwtOp: [d('databases')],
     erbij: 'Je site als gewone gebruiker, niet als root',
-    werkt: 'Je site draait niet als root',
+    werkt: 'Je site draait als app, niet als root',
   },
   [d('volume')]: {
     bouwtOp: [d('databases'), d('niet-als-root')],
@@ -151,14 +153,14 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'Je site draait achter Traefik',
   },
   [s('huren')]: {
-    bouwtOp: [d('traefik')],
+    bouwtOp: [d('traefik'), l('sleutel')],
     erbij: 'Een server op internet, en inloggen als root',
     werkt: 'Je hebt een server en logt erop in',
   },
   [s('gebruiker')]: {
     bouwtOp: [s('huren')],
     erbij: 'Een eigen gebruiker met sudo',
-    werkt: 'Je logt in als sam, met sudo',
+    werkt: 'Je logt in als jezelf en mag sudo',
   },
   [s('sleutel')]: {
     bouwtOp: [s('gebruiker')],
@@ -181,18 +183,18 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'Ubuntu installeert updates vanzelf',
   },
   [s('docker')]: {
-    bouwtOp: [s('gebruiker')],
+    bouwtOp: [d('toegang'), s('gebruiker')],
     erbij: 'Docker op de server, met een grens aan logboeken',
     werkt: 'Docker draait op de server',
   },
   [s('ophalen')]: {
-    bouwtOp: [s('docker')],
-    erbij: 'Je project op de server, met een deploy key',
+    bouwtOp: [l('klonen'), d('traefik')],
+    erbij: 'Je project op de server, gekloond van GitHub',
     werkt: 'Je project staat op de server',
   },
   [s('voordeur')]: {
-    bouwtOp: [s('docker'), s('dichtzetten')],
-    erbij: 'Traefik op de server, achter de firewall',
+    bouwtOp: [s('ophalen'), s('dichtzetten')],
+    erbij: 'Traefik op de server, als enige met een open poort',
     werkt: 'Traefik staat op je server',
   },
   [s('site')]: {
@@ -206,7 +208,7 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'Je site opent met https',
   },
   [s('nieuwe-versie')]: {
-    bouwtOp: [s('https')],
+    bouwtOp: [s('ophalen'), s('site')],
     erbij: 'Een nieuwe versie uitrollen met git pull',
     werkt: 'Je rolt een nieuwe versie uit',
   },
@@ -216,28 +218,28 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'Docker weet of je site gezond is',
   },
   [s('backup')]: {
-    bouwtOp: [s('site')],
+    bouwtOp: [s('voordeur'), s('site')],
     erbij: 'Een back-up van databases en instellingen',
-    werkt: 'Je back-up staat op je laptop',
+    werkt: 'Je eerste back-up staat in WSL',
   },
   [s('terugzetten')]: {
-    bouwtOp: [s('backup'), d('traefik')],
+    bouwtOp: [s('backup'), d('niet-als-root')],
     erbij: 'Een back-up terugzetten in een volume',
-    werkt: 'Je kunt een back-up terugzetten',
+    werkt: 'De berichten van je server staan in WSL',
   },
   [s('bijwerken')]: {
-    bouwtOp: [s('healthcheck')],
+    bouwtOp: [s('updates'), s('healthcheck')],
     erbij: 'De images bijwerken en oude opruimen',
     werkt: 'Je images zijn bijgewerkt',
   },
   [e('portainer')]: {
-    bouwtOp: [s('docker')],
+    bouwtOp: [s('voordeur'), s('docker')],
     erbij: 'Portainer, via een ssh-tunnel',
     werkt: 'Portainer opent via een tunnel',
   },
   [e('script')]: {
     bouwtOp: [s('backup')],
-    erbij: 'De back-up als script dat er zeven bewaart',
+    erbij: 'Je back-up als script, dat de laatste zeven bewaart',
     werkt: 'Een script maakt je back-up',
   },
   [e('nachtelijke-backup')]: {
@@ -248,6 +250,6 @@ export const VOORTGANG: Record<string, Voortgang> = {
   [e('ophalen')]: {
     bouwtOp: [e('nachtelijke-backup')],
     erbij: 'De back-ups van cron naar je laptop',
-    werkt: 'De back-ups staan op je laptop',
+    werkt: 'De back-ups van cron staan in WSL',
   },
 };
