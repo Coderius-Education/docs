@@ -81,6 +81,13 @@ export function plaatjeHoogte(
 
 const zichtbaar = (el: Element) => !el.closest('[hidden], details:not([open])');
 
+/** Het kind van `rij` waar `el` in staat: de kolom van de code of de uitleg. */
+function kolomVan(rij: HTMLElement, el: HTMLElement): HTMLElement {
+  let kolom = el;
+  while (kolom.parentElement && kolom.parentElement !== rij) kolom = kolom.parentElement;
+  return kolom.parentElement === rij ? kolom : el;
+}
+
 /** Wat de vorige keer is aangepast, per wortel: dat gaat eerst terug. */
 const aangepast = new WeakMap<HTMLElement, HTMLElement[]>();
 
@@ -156,13 +163,19 @@ export function verdeelSpeling(wortel: HTMLElement): void {
         (el): el is HTMLElement => el !== null,
       );
       if (!delen.some(schuift)) continue;
-      const nu = Math.max(...delen.map((el) => el.offsetHeight));
+      // Wat er in de kolom onder het vak staat (de link Open in de editor),
+      // telt mee voor de hoogte van de rij: met de code en de uitleg op
+      // dezelfde hoogte bleef de rij precies zo veel te lang (fullstack,
+      // Veiligheid: 21 pixels).
+      const onder = (el: HTMLElement) =>
+        Math.max(0, kolomVan(rij, el).offsetHeight - el.offsetHeight);
+      const nu = Math.max(...delen.map((el) => el.offsetHeight + onder(el)));
       // Code die helemaal te zien is, blijft heel; de uitleg ernaast mag
       // schuiven (dat doet hij al boven 45vh).
-      const vast = code && !schuift(code) ? code.offsetHeight : 0;
+      const vast = code && !schuift(code) ? code.offsetHeight + onder(code) : 0;
       const doel = Math.max(vast, vakHoogte(nu, tekort));
       if (doel >= nu) continue;
-      for (const el of delen) zet(el, doel);
+      for (const el of delen) zet(el, doel - onder(el));
       tekort -= nu - doel;
     }
     const vakken = Array.from(paneel.querySelectorAll<HTMLElement>('pre'))
