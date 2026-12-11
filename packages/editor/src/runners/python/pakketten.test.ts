@@ -47,7 +47,8 @@ function nep(opties: { geladen?: string[]; kapot?: string[] } = {}) {
         geladen.push(namen);
       },
       runPython(code: string) {
-        const naam = code.replace('import ', '');
+        const naam = /^__import__\('(\w+)'\)$/.exec(code)?.[1];
+        if (!naam) throw new Error(`onverwachte code: ${code}`);
         if (opties.kapot?.includes(naam)) throw new Error(`No module named '${naam}'`);
       },
     },

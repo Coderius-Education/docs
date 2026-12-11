@@ -21,7 +21,7 @@ export const CS50_TEMPLATES: ProjectTemplate[] = [
     runnerId: 'play',
     name: 'Tic-Tac-Toe (CS50 AI)',
     description:
-      'Een computer die nooit verliest, met minimax. De bestanden van CS50: jij vult tictactoe.py aan en speelt in runner.py.',
+      'Een computer die nooit verliest, met minimax. De bestanden van CS50: jij vult tictactoe.py aan, en runner.py tekent het spel.',
     entry: 'runner.py',
     files: {},
     bron: bron('tictactoe'),

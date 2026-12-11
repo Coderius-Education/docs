@@ -42,7 +42,7 @@ import {
   uploadPad,
   veiligeBestandsnaam,
 } from '../../vfs/bestanden';
-import { haalBron } from '../../vfs/bron';
+import { bestandenVan } from '../../vfs/bron';
 import {
   deleteProject,
   listProjects,
@@ -98,6 +98,8 @@ export default function ProjectEditorImpl({
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  // De naam van het startproject waarvan de bestanden nu worden opgehaald.
+  const [ophalen, setOphalen] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   const sessionResetRef = useRef<() => void>(() => {});
@@ -228,19 +230,22 @@ export default function ProjectEditorImpl({
         bevestigLabel: 'Maken',
       });
       if (name === null) return;
-      // Bestanden die het startproject pas nu ophaalt (de CS50-projecten).
-      let opgehaald: Record<string, string> = {};
-      if (template.bron) {
-        try {
-          opgehaald = await haalBron(basisUrl, template.bron);
-        } catch (err) {
-          console.error('Startproject ophalen mislukt:', err);
-          await meld(
-            'De bestanden van dit project konden niet opgehaald worden. Controleer je internetverbinding en probeer het opnieuw.',
-            { titel: 'Project niet gemaakt' },
-          );
-          return;
-        }
+      // Bestanden die het startproject pas nu ophaalt (de CS50-projecten). Zolang
+      // dat duurt, zegt de kiezer het en staan de kaarten uit: een tweede klik
+      // gaf anders een tweede project.
+      let files: Record<string, string>;
+      if (template.bron) setOphalen(template.name);
+      try {
+        files = await bestandenVan(template, basisUrl);
+      } catch (err) {
+        console.error('Startproject ophalen mislukt:', err);
+        await meld(
+          'De bestanden van dit project konden niet opgehaald worden. Controleer je internetverbinding en probeer het opnieuw.',
+          { titel: 'Project niet gemaakt' },
+        );
+        return;
+      } finally {
+        setOphalen(null);
       }
       // Openstaande wijzigingen van het huidige project niet kwijtraken.
       if (projectRef.current) void persist(projectRef.current);
@@ -250,7 +255,7 @@ export default function ProjectEditorImpl({
         name: name || template.name,
         runnerId: template.runnerId,
         entry: template.entry,
-        files: { ...template.files, ...opgehaald },
+        files,
         folders: [],
         createdAt: now,
         updatedAt: now,
@@ -683,12 +688,18 @@ export default function ProjectEditorImpl({
           <h2 className={styles.templateTitle}>
             {project ? 'Nieuw project' : 'Waar wil je mee aan de slag?'}
           </h2>
+          {ophalen && (
+            <p className={styles.templateOphalen} role="status">
+              Bestanden van {ophalen} ophalen…
+            </p>
+          )}
           <div className={styles.templateGrid}>
             {allTemplates.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 className={styles.templateCard}
+                disabled={ophalen !== null}
                 onClick={() => void createFromTemplate(t)}
               >
                 <span className={styles.templateName}>{t.name}</span>

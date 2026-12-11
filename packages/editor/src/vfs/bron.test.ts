@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { inhoudNaarBytes } from './bestanden';
-import { haalBron } from './bron';
+import { bestandenVan, haalBron } from './bron';
 
 // Een startproject met een bron (de CS50-projecten van de IDE) haalt zijn
 // bestanden pas op als de leerling hem kiest.
@@ -55,5 +55,39 @@ describe('haalBron', () => {
     await expect(
       haalBron('/', { map: 'cs50/s', paden: ['shopping.py', 'shopping.csv'] }, haal),
     ).rejects.toThrow('shopping.csv: 404');
+  });
+});
+
+describe('bestandenVan', () => {
+  const basis = {
+    id: 't',
+    runnerId: 'python' as const,
+    name: 'T',
+    description: '',
+    entry: 'main.py',
+    files: {},
+  };
+
+  it('voegt de vaste bestanden en de opgehaalde samen', async () => {
+    const { haal } = server({ '/cs50/s/main.py': 'print(1)\n' });
+    const files = await bestandenVan(
+      { ...basis, files: { 'leesmij.txt': 'hoi' }, bron: { map: 'cs50/s', paden: ['main.py'] } },
+      '/',
+      haal,
+    );
+    expect(files).toEqual({ 'leesmij.txt': 'hoi', 'main.py': 'print(1)\n' });
+  });
+
+  it('haalt niets op zonder bron', async () => {
+    const { gevraagd, haal } = server({});
+    await bestandenVan({ ...basis, files: { 'main.py': '' } }, '/', haal);
+    expect(gevraagd).toEqual([]);
+  });
+
+  it('weigert een project zonder zijn startbestand', async () => {
+    const { haal } = server({ '/cs50/s/hulp.py': '' });
+    await expect(
+      bestandenVan({ ...basis, bron: { map: 'cs50/s', paden: ['hulp.py'] } }, '/', haal),
+    ).rejects.toThrow('main.py ontbreekt');
   });
 });

@@ -206,8 +206,18 @@
   cursor: pointer;
 }
 
-.templateCard:hover {
+.templateCard:hover:not(:disabled) {
   border-color: var(--ifm-color-primary);
+}
+
+.templateCard:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.templateOphalen {
+  margin: 0 0 0.8rem;
+  color: var(--ifm-color-emphasis-700);
 }
 
 .templateName {

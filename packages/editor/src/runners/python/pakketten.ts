@@ -61,7 +61,8 @@ export async function laadPakketten(
   }
   for (const naam of namen) {
     try {
-      pyodide.runPython(`import ${naam}`);
+      // __import__ en geen import: de naam komt zo niet in de gedeelde globals.
+      pyodide.runPython(`__import__('${naam}')`);
     } catch {
       meld(
         `${PAKKETTEN_PYTHON[naam]} kon niet geladen worden. Misschien houdt het netwerk het bestand tegen. Probeer het opnieuw, of op een ander netwerk.\n`,
