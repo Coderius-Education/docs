@@ -8,7 +8,21 @@
 export const MODULE = '_coderius_fastapi';
 
 /** De pakketten die de runner laadt (uit <baseUrl>pyodide/, zie haal:wheels van de IDE). */
-export const PAKKETTEN = ['fastapi', 'sqlite3'];
+export const PAKKETTEN = [
+  'fastapi',
+  'sqlite3',
+  // Een script als tweede bezoeker (bezoeker.ts); fastapi hangt er ook van af.
+  'httpx',
+];
+
+/**
+ * Pakketten voor de route Veiligheid van Fullstack: wachtwoorden met Argon2,
+ * en waar limits (van slowapi) van afhangt. Ze laden met de rest, maar een
+ * die niet aankomt (een schoolnetwerk dat één bestand tegenhoudt), houdt
+ * FastAPI niet tegen: een project dat ze niet gebruikt, start gewoon, en een
+ * project dat ze wel gebruikt, krijgt een ModuleNotFoundError bij zijn import.
+ */
+export const PAKKETTEN_VEILIGHEID = ['argon2-cffi', 'deprecated', 'packaging'];
 
 /**
  * Pakketten van PyPI die niet in de distributie van Pyodide zitten. De
@@ -22,6 +36,12 @@ export const EXTRA = [
   // De database van de cursus Fullstack. PyPI heeft alleen de bron; het
   // pakket is één bestand, dat het ophaalscript eruit haalt.
   'sqlitedict-2.1.0.py',
+] as const;
+
+/** Van PyPI, voor de route Veiligheid: een limiet op een endpoint (@limiter.limit). Niet nodig om te starten. */
+export const EXTRA_VEILIGHEID = [
+  'slowapi-0.1.10-py3-none-any.whl',
+  'limits-5.8.0-py3-none-any.whl',
 ] as const;
 
 /** Waar de runner een bestand uit EXTRA neerzet voordat INSTALLEER_EXTRA draait. */
@@ -138,6 +158,33 @@ if _sqlitedict is not None:
 
     _sqlitedict.SqliteMultithread = _Direct
 
+# slowapi bewaart zijn tellers in limits, en dat ruimt verlopen tellers op met
+# een threading.Timer: een endpoint met @limiter.limit gaf "can't start new
+# thread". get() van limits gooit een verlopen teller zelf al weg; deze timer
+# ruimt dus direct op, zonder thread.
+try:
+    import limits.storage.memory as _limits_geheugen
+except ImportError:
+    _limits_geheugen = None
+
+if _limits_geheugen is not None:
+    import threading
+
+    class _Timer:
+        def __init__(self, interval, functie):
+            self.functie = functie
+
+        def start(self):
+            self.functie()
+
+        def is_alive(self):
+            return False
+
+        def cancel(self):
+            pass
+
+    _limits_geheugen.threading = types.SimpleNamespace(Timer=_Timer, RLock=threading.RLock)
+
 
 # De oude schrijfwijze van TemplateResponse (eerst de naam, de request in de
 # context) werkt in de Starlette van de editor nog, met een waarschuwing die
@@ -178,6 +225,37 @@ def _nieuwe_databases():
                 _db_gemeld.add(pad)
                 uit.append(pad[len(_PROJECT):])
     return uit
+
+def _databases():
+    """
+    Alle SQLite-bestanden in de map van het project, voor het paneel. De
+    bestandenlijst van de editor toont ze niet, en een les zegt soms: gooi
+    gebruikers.db weg.
+    """
+    uit = []
+    for map_, _, namen in os.walk(_PROJECT):
+        for naam in sorted(namen):
+            pad = os.path.join(map_, naam)
+            try:
+                with open(pad, 'rb') as f:
+                    if f.read(15) == b'SQLite format 3':
+                        uit.append(pad[len(_PROJECT):])
+            except OSError:
+                pass
+    return uit
+
+def gooi_weg(naam):
+    """Gooit een database weg, met wat SQLite ernaast zet. Alleen in het project."""
+    pad = os.path.normpath(os.path.join(_PROJECT, naam))
+    if not pad.startswith(_PROJECT) or naam not in _databases():
+        return False
+    for extra in ('', '-journal', '-wal', '-shm'):
+        try:
+            os.remove(pad + extra)
+        except OSError:
+            pass
+    _db_gemeld.discard(pad)
+    return True
 
 _app = None
 _startbestand = 'main.py'
@@ -324,7 +402,11 @@ async def start(ruimte, startbestand='main.py'):
         schema = app.openapi()
     except Exception as e:
         return json.dumps({'naam': naam, 'schema': None, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases(), 'fout_schema': f'{type(e).__name__}: {e}'})
-    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases()})
+    beperkt = getattr(getattr(app, 'state', None), 'limiter', None) is not None
+    # FastAPI(openapi_url=None): de app geeft zijn lijst niet meer. Het paneel
+    # krijgt hem wel (om een formulier goed te versturen), maar toont hem niet.
+    verborgen = getattr(app, 'openapi_url', '') is None
+    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases(), 'beperkt': beperkt, 'verborgen': verborgen})
 
 
 async def stop():
@@ -381,7 +463,8 @@ async def verzoek(tekst):
         return json.dumps({'geen_app': True})
     v = json.loads(tekst)
     pad, _, query = v['pad'].partition('?')
-    body = (v.get('body') or '').encode()
+    # Een script als bezoeker (bezoeker.ts) stuurt bytes, als base64.
+    body = base64.b64decode(v['body_b64']) if 'body_b64' in v else (v.get('body') or '').encode()
     headers = [(str(k).lower().encode('latin-1', 'replace'), str(w).encode('latin-1', 'replace')) for k, w in v.get('headers') or []]
     namen = {k for k, _ in headers}
     if b'host' not in namen:
@@ -476,7 +559,10 @@ async def verzoek(tekst):
             uit['body'] = b'Internal Server Error'
     soort = next((w for k, w in uit['headers'] if k.lower() == 'content-type'), '')
     antwoord = {'status': uit['status'], 'headers': uit['headers'], 'ms': ms, 'bytes': len(uit['body'])}
-    if not uit['body'] or soort.startswith(_TEKST) or '+json' in soort:
+    if v.get('ruw'):
+        # Voor een script: de bytes zoals de app ze stuurde, ook in latin-1.
+        antwoord['base64'] = base64.b64encode(uit['body']).decode()
+    elif not uit['body'] or soort.startswith(_TEKST) or '+json' in soort:
         antwoord['tekst'] = uit['body'].decode('utf-8', 'replace')
     else:
         try:
@@ -517,7 +603,14 @@ del _sys, _types
  * valt hier om in plaats van later, bij de leerling.
  */
 export const CONTROLE =
-  'import fastapi, jinja2, pydantic, sqlite3, starlette, python_multipart, sqlitedict';
+  'import fastapi, jinja2, pydantic, sqlite3, starlette, python_multipart, sqlitedict, httpx';
+
+/** De databases in het project, als JSON. */
+export const DATABASES = `__import__('json').dumps(__import__(${JSON.stringify(MODULE)})._databases())`;
+
+/** Gooit één database weg; `naam` is het pad in het project. */
+export const gooiWegCode = (naam: string): string =>
+  `__import__(${JSON.stringify(MODULE)}).gooi_weg(${JSON.stringify(naam)})`;
 
 /** Na het startbestand, in zijn globals: zoek de app en start hem. Geeft JSON. */
 export const START = `await __import__(${JSON.stringify(MODULE)}).start(globals())`;

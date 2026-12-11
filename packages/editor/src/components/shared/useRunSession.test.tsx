@@ -28,8 +28,15 @@ const nepRunner = (id: string): Runner => ({
     ctx.setData('stand', `${id} draait`);
     ctx.emit({ kind: 'stdout', text: 'hallo\n' });
   },
+  runFile: async () => {
+    await wachtBijRun;
+  },
+  reset: () => {
+    gereset.push(id);
+  },
   dispose: () => {},
 });
+const gereset: string[] = [];
 
 vi.mock('../../runners/registry', () => ({
   createRunner: async (id: string) => nepRunner(id),
@@ -42,6 +49,28 @@ afterEach(() => {
 });
 
 describe('useRunSession', () => {
+  // Na een wissel van project bleef de knop van het script op Bezig… staan,
+  // en praatte een script met de app van het vorige project.
+  it('reset stopt een script naast het programma, en zegt het de runner', async () => {
+    let klaar = () => {};
+    const { result } = renderHook(() => useRunSession('fastapi'));
+    await waitFor(() => expect(result.current.runner).not.toBeNull());
+    wachtBijRun = new Promise<void>((r) => {
+      klaar = r;
+    });
+    let loopt: Promise<void> = Promise.resolve();
+    act(() => {
+      loopt = result.current.runFile({ 'b.py': '' }, 'b.py');
+    });
+    await waitFor(() => expect(result.current.naastRunning).toBe(true));
+    act(() => result.current.reset());
+    expect(result.current.naastRunning).toBe(false);
+    expect(gereset).toContain('fastapi');
+    klaar();
+    await act(() => loopt);
+    expect(result.current.naastRunning).toBe(false);
+  });
+
   it('reset leegt de console en de data van de runner', async () => {
     const { result } = renderHook(() => useRunSession('fastapi'));
     await waitFor(() => expect(result.current.runner).not.toBeNull());

@@ -1,5 +1,6 @@
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import { bevestig, meld, vraag } from '@coderius/shared/dialoog';
+import { PREFIX } from '@coderius/shared/projectlink';
 import clsx from 'clsx';
 import {
   Check,
@@ -57,6 +58,7 @@ import BalkKnop from './BalkKnop';
 import BestandVoorbeeld from './BestandVoorbeeld';
 import FileTree from './FileTree';
 import type { ProjectEditorProps } from './index';
+import { naastBestand } from './naast';
 import {
   deleteFromProject,
   isDeletedPath,
@@ -66,6 +68,7 @@ import {
   renamedPath,
 } from './paths';
 import styles from './styles.module.css';
+import { luisterNaarLinks, projectUitLink } from './uitLink';
 import { isVerouderd } from './verouderd';
 
 const AUTOSAVE_DEBOUNCE_MS = 500;
@@ -115,10 +118,12 @@ export default function ProjectEditorImpl({
   const projectRef = useRef(project);
   projectRef.current = project;
 
-  const switchToProject = useCallback((next: Project) => {
+  // `open`: het bestand dat de leerling ziet; een link naar een script uit
+  // Veiligheid opent dat script naast het startbestand.
+  const switchToProject = useCallback((next: Project, open = next.entry) => {
     setProject(next);
-    setOpenTabs([next.entry]);
-    setActivePath(next.entry);
+    setOpenTabs(open === next.entry ? [next.entry] : [next.entry, open]);
+    setActivePath(open);
     setShowTemplates(false);
     setSaveState('idle');
     // Console-output hoort bij het vorige project.
@@ -126,16 +131,34 @@ export default function ProjectEditorImpl({
     setGedraaid(null);
   }, []);
 
+  // Telt de projecten die een link in een open tabblad opende.
+  const linkVersieRef = useRef(0);
+
   // Bij het openen: projectlijst laden en het meest recente project openen.
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Een link uit een les ("Open in de editor") gaat voor het laatste
+      // project. Het #-deel gaat daarna uit de adresbalk: herladen opent dan
+      // gewoon het project, en de link maakt geen tweede.
+      const hash = typeof window !== 'undefined' ? window.location.hash : '';
+      if (hash.startsWith(PREFIX)) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      // Een tweede link die binnenkomt terwijl dit nog laadt, gaat voor
+      // (luisterNaarLinks): dit project zette anders het zijne eroverheen.
+      const versie = linkVersieRef.current;
+      const uitLink = hash ? await projectUitLink(hash, storagePrefix) : null;
       const list = await listProjects(storagePrefix);
       if (cancelled) return;
       setSummaries(list);
-      if (list.length > 0) {
+      if (linkVersieRef.current !== versie) return;
+      if (uitLink) {
+        switchToProject(uitLink.project, uitLink.open);
+      } else if (list.length > 0) {
         const latest = await loadProject(storagePrefix, list[0].id);
-        if (!cancelled && latest) switchToProject(latest);
+        // Ook hier: een link die tijdens het laden kwam, staat al open.
+        if (!cancelled && latest && linkVersieRef.current === versie) switchToProject(latest);
       } else {
         setShowTemplates(true);
       }
@@ -228,6 +251,30 @@ export default function ProjectEditorImpl({
       const next = await loadProject(storagePrefix, id);
       if (next) switchToProject(next);
     },
+    [persist, storagePrefix, switchToProject],
+  );
+
+  // Een tweede link uit een les komt in hetzelfde tabblad: alleen het #-deel
+  // verandert, en Python en FastAPI hoeven niet opnieuw te laden (uitLink.ts).
+  useEffect(
+    () =>
+      luisterNaarLinks(storagePrefix, {
+        bewaar: async () => {
+          if (projectRef.current) await persist(projectRef.current);
+        },
+        open: async ({ project: next, open }) => {
+          linkVersieRef.current += 1;
+          setSummaries(await listProjects(storagePrefix));
+          if (projectRef.current?.id !== next.id) {
+            switchToProject(next, open);
+            return;
+          }
+          // Hetzelfde project staat al open: alleen het bestand erbij, zodat
+          // een app die draait blijft draaien.
+          setOpenTabs((tabs) => (tabs.includes(open) ? tabs : [...tabs, open]));
+          setActivePath(open);
+        },
+      }),
     [persist, storagePrefix, switchToProject],
   );
 
@@ -482,6 +529,16 @@ export default function ProjectEditorImpl({
     void session.run(current.files, current.entry, { mappen: current.folders });
   }, [session.run, session.clear]);
 
+  // Een script naast de app (FastAPI): het open bestand, zonder de app te
+  // stoppen en zonder de uitvoer leeg te maken.
+  const naast = naastBestand(session.runner, activePath, project?.entry);
+  const handleRunNaast = useCallback(() => {
+    const current = projectRef.current;
+    if (!current || !naast) return;
+    if (sessionRef.current.running && sessionRef.current.runner?.eenRunTegelijk) return;
+    void session.runFile(current.files, naast, { mappen: current.folders });
+  }, [naast, session.runFile]);
+
   const runRef = useRef(handleRun);
   runRef.current = handleRun;
 
@@ -589,7 +646,18 @@ export default function ProjectEditorImpl({
               onClick={volledig.wissel}
             />
           )}
-          {project && <RunControls session={session} onRun={handleRun} sneltoets="Ctrl ↵" />}
+          {project && (
+            <RunControls
+              session={session}
+              onRun={handleRun}
+              sneltoets="Ctrl ↵"
+              naast={
+                session.runner?.runFile
+                  ? { bestand: naast, onRun: handleRunNaast, bezig: session.naastRunning }
+                  : undefined
+              }
+            />
+          )}
         </div>
       </div>
 
@@ -807,7 +875,7 @@ export default function ProjectEditorImpl({
                 <Preview
                   session={session}
                   apparaten
-                  verouderd={isVerouderd(gedraaid, project?.files)}
+                  verouderd={isVerouderd(gedraaid, project?.files, project?.entry)}
                 />
               </div>
             )}

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Paneel, { type Stand } from './Paneel';
 import type { Antwoord, Api, Verzoek } from './verzoek';
@@ -96,6 +96,55 @@ describe('het paneel API', () => {
     expect(verzoeken).toEqual([{ methode: 'GET', pad: '/' }]);
     expect(screen.getByText(/"bericht": "Hallo"/)).toBeTruthy();
     expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/');
+  });
+
+  it('een app met een limiet krijgt na Uitvoeren niets vanzelf', async () => {
+    // Het verzoek vanzelf telde mee voor @limiter.limit: de les beloofde
+    // "Gelukt: 5 van de 20", de editor gaf 4.
+    const { stuur, verzoeken } = app({ 'GET /': json(200, {}) });
+    const { rerender } = render(
+      <Paneel stand={stand(1, { ...API, beperkt: true })} stuur={stuur} meld={vi.fn()} />,
+    );
+    rerender(<Paneel stand={stand(2, { ...API, beperkt: true })} stuur={stuur} meld={vi.fn()} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(verzoeken).toEqual([]);
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/');
+  });
+
+  it('een app met een limiet houdt na Uitvoeren het adres waar je was', async () => {
+    // Het paneel zette de balk terug op het eerste endpoint van de nieuwe app:
+    // wie op /boeken stond, stond na een reparatie op /.
+    const { stuur, verzoeken } = app({ 'GET /': json(200, {}), 'GET /boeken': json(200, []) });
+    const eerst = { ...API, endpoints: [API.endpoints[1], API.endpoints[0]] };
+    const { rerender } = render(<Paneel stand={stand(1, eerst)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(verzoeken).toHaveLength(1));
+    expect(verzoeken[0].pad).toBe('/boeken');
+    rerender(<Paneel stand={stand(2, { ...API, beperkt: true })} stuur={stuur} meld={vi.fn()} />);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(verzoeken).toHaveLength(1);
+    expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/boeken');
+  });
+
+  it('een app zonder handleiding (openapi_url=None) toont zijn endpoints niet', async () => {
+    // De les Handleiding uitzetten zegt dat er niets meer te vinden is; het
+    // paneel liet de lijst gewoon staan.
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1, { ...API, verborgen: true })} stuur={stuur} meld={vi.fn()} />);
+    expect(screen.queryByRole('list', { name: 'Endpoints' })).toBeNull();
+    expect(screen.getByText(/openapi_url=None/)).toBeTruthy();
+    // Alleen de voorpagina staat klaar, zoals in een browser.
+    await waitFor(() =>
+      expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/'),
+    );
+  });
+
+  it('zonder lijst zegt het paneel niet dat je een endpoint kiest', async () => {
+    // Doorloop als leerling (Handleiding uitzetten): onder "Typ zelf een adres"
+    // stond nog "Kies een endpoint en druk op Verstuur".
+    const zonderVoorpagina: Api = { ...API, endpoints: API.endpoints.slice(1), verborgen: true };
+    render(<Paneel stand={stand(1, zonderVoorpagina)} stuur={vi.fn()} meld={vi.fn()} />);
+    expect(screen.getByText('Typ een adres en druk op Verstuur.')).toBeTruthy();
+    expect(screen.queryByText('Kies een endpoint en druk op Verstuur.')).toBeNull();
   });
 
   it('een endpoint kiezen vult de methode, het adres en de body', async () => {
@@ -387,6 +436,169 @@ describe('het paneel API', () => {
     rerender(<Paneel stand={stand(2)} stuur={stuur} meld={vi.fn()} />);
     await waitFor(() => expect(screen.getByText('200 OK')).toBeTruthy());
     expect(verzoeken).toEqual([{ methode: 'GET', pad: '/' }]);
+  });
+
+  it('toont de databases van het project, met Gooi weg', async () => {
+    // De bestandenlijst toont geen database, en Wachtwoorden laat de leerling
+    // gebruikers.db weggooien.
+    let lijst = ['gastenboek.db', 'gebruikers.db'];
+    const databases = {
+      lijst: vi.fn(async () => lijst),
+      weg: vi.fn(async (naam: string) => {
+        lijst = lijst.filter((n) => n !== naam);
+      }),
+    };
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} databases={databases} />);
+    const vak = await screen.findByRole('region', { name: 'Databases' });
+    expect(vak.textContent).toContain('gebruikers.db');
+    const knoppen = screen.getAllByRole('button', { name: 'Gooi weg' });
+    fireEvent.click(knoppen[1]);
+    await waitFor(() => expect(databases.weg).toHaveBeenCalledWith('gebruikers.db'));
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Databases' }).textContent).not.toContain(
+        'gebruikers.db',
+      ),
+    );
+  });
+
+  it('ververst de databases na een script', async () => {
+    // Doorloop als leerling: na een script zei de uitvoer "Weggooien kan
+    // onderaan het paneel API", en daar stond niets.
+    let namen: string[] = [];
+    let gemeld = () => {};
+    const databases = {
+      lijst: async () => namen,
+      weg: async () => {},
+      luister: (f: () => void) => {
+        gemeld = f;
+        return () => {};
+      },
+    };
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} databases={databases} />);
+    await waitFor(() => expect(stuur).toHaveBeenCalled());
+    expect(screen.queryByRole('region', { name: 'Databases' })).toBeNull();
+    namen = ['gastenboek.db'];
+    act(() => gemeld());
+    const vak = await screen.findByRole('region', { name: 'Databases' });
+    expect(vak.textContent).toContain('gastenboek.db');
+  });
+
+  it('zonder databases staat er niets', async () => {
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(
+      <Paneel
+        stand={stand(1)}
+        stuur={stuur}
+        meld={vi.fn()}
+        databases={{ lijst: async () => [], weg: async () => {} }}
+      />,
+    );
+    await waitFor(() => expect(stuur).toHaveBeenCalled());
+    expect(screen.queryByRole('region', { name: 'Databases' })).toBeNull();
+  });
+
+  it('een adres dat geen endpoint is, is een GET, zoals in een adresbalk', async () => {
+    // Doorloop als leerling: in een project dat met een POST begint, gaf
+    // "open /static/formulier.html" een melding over JSON, en ging er niets.
+    const { stuur, verzoeken } = app({ 'GET /static/formulier.html': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/bericht/ }));
+    fireEvent.change(screen.getByLabelText('Adres'), {
+      target: { value: '/static/formulier.html' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(2));
+    expect(verzoeken[1]).toMatchObject({ methode: 'GET', pad: '/static/formulier.html' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    // Een methode die de leerling zelf in de lijst kiest, blijft: zo ziet hij een 405.
+    Element.prototype.scrollIntoView ??= () => {};
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    for (const m of ['GET', 'POST']) {
+      fireEvent.click(screen.getByRole('combobox', { name: 'Methode' }));
+      fireEvent.click(screen.getByRole('option', { name: m }));
+    }
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(3));
+    expect(verzoeken[2]).toMatchObject({ methode: 'POST', pad: '/' });
+  });
+
+  it('een getypt adres in een app die met een POST begint, is een GET', async () => {
+    // Doorloop als leerling (Wie mag wat): na Uitvoeren stond POST /bericht
+    // klaar, en "open /berichten" gaf een melding over JSON; "open /bericht in
+    // je browser" een 422 waar de les 405 belooft.
+    const metPost: Api = {
+      naam: 'app',
+      endpoints: API.endpoints.slice(3, 4).concat(API.endpoints[1]),
+    };
+    const { stuur, verzoeken } = app({
+      'GET /boeken': json(200, {}),
+      'GET /bericht': json(405, { detail: 'Method Not Allowed' }),
+    });
+    render(<Paneel stand={stand(1, metPost)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByLabelText('Adres')).toHaveProperty('value', '/bericht'));
+    expect(stuur).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/boeken' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(1));
+    expect(verzoeken[0]).toMatchObject({ methode: 'GET', pad: '/boeken' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/bericht' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(2));
+    expect(verzoeken[1]).toMatchObject({ methode: 'GET', pad: '/bericht' });
+  });
+
+  it('een adres bij het endpoint dat klaarstaat, houdt zijn methode', async () => {
+    // Review: wie in POST /bericht/{sleutel} de sleutel invulde, stuurde een
+    // GET; en na een klik op een POST bleef een getypt /boeken een POST.
+    const met: Api = {
+      naam: 'app',
+      endpoints: [
+        {
+          methode: 'DELETE',
+          pad: '/bericht/{sleutel}',
+          titel: 'Weg',
+          parameters: [
+            { naam: 'sleutel', plek: 'path', verplicht: true, soort: 'str', voorbeeld: 'tekst' },
+          ],
+          body: null,
+          bodySoort: null,
+        },
+        API.endpoints[1],
+        API.endpoints[3],
+      ],
+    };
+    const { stuur, verzoeken } = app({
+      'DELETE /bericht/17': json(200, {}),
+      'GET /boeken': json(200, []),
+    });
+    render(<Paneel stand={stand(1, met)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() =>
+      expect(screen.getByLabelText('Adres')).toHaveProperty('value', '/bericht/tekst'),
+    );
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/bericht/17' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(1));
+    expect(verzoeken[0]).toMatchObject({ methode: 'DELETE', pad: '/bericht/17' });
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/bericht/ }));
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/boeken' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(2));
+    expect(verzoeken[1]).toMatchObject({ methode: 'GET', pad: '/boeken' });
+  });
+
+  it('wat na Uitvoeren klaarstaat, gaat zoals het staat', async () => {
+    const metPost: Api = { naam: 'app', endpoints: API.endpoints.slice(3, 4) };
+    const { stuur, verzoeken } = app({ 'POST /bericht': json(200, {}) });
+    render(<Paneel stand={stand(1, metPost)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByLabelText('Adres')).toHaveProperty('value', '/bericht'));
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(1));
+    expect(verzoeken[0]).toMatchObject({ methode: 'POST', pad: '/bericht' });
   });
 
   it('een adres van een andere site gaat niet naar de app', async () => {

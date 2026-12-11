@@ -7,6 +7,8 @@ description: Een kopie van je databases en de instellingen van de server, op je 
 
 <Voorkennis items={[{site: 'linux', to: '/docs/wsl/scp', label: 'Bestanden kopiëren met scp'}]} />
 
+<WaarBenJe />
+
 Het volume is het enige op je server dat je niet opnieuw kunt maken: je code staat op GitHub, maar de berichten en accounts van je bezoekers staan alleen in `gastenboek_data`. Hetzelfde geldt voor de instellingen van de server, `.env` en de map `~/traefik`. Een kapotte schijf, een `docker compose down -v` of een opgezegde server, en ze zijn weg. Maak er daarom een kopie van, op een andere computer.
 
 ## Een kopie maken

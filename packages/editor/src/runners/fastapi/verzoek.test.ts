@@ -9,6 +9,7 @@ import {
   foutTekst,
   heeftQuery,
   isAndereSite,
+  isBestandZonderEndpoint,
   logRegel,
   metBody,
   metQuery,
@@ -286,6 +287,19 @@ describe('het adres', () => {
     expect(endpointBij(endpoints, 'POST', '/boeken')?.methode).toBe('POST');
     expect(endpointBij(endpoints, 'DELETE', '/boeken')).toBeNull();
     expect(endpointBij(endpoints, 'GET', '/boeken/7/extra')).toBeNull();
+  });
+
+  it('maakt alleen van een bestand dat geen endpoint is een GET', () => {
+    const api = { naam: 'app', endpoints };
+    expect(isBestandZonderEndpoint(api, 'POST', '/static/formulier.html')).toBe(true);
+    expect(isBestandZonderEndpoint(api, 'GET', '/static/formulier.html')).toBe(false);
+    // Een pad zonder extensie is een route: een POST blijft een POST, ook als
+    // het paneel hem niet kent (de leerling typt een endpoint dat hij net schreef).
+    expect(isBestandZonderEndpoint(api, 'POST', '/inloggen')).toBe(false);
+    expect(isBestandZonderEndpoint(api, 'DELETE', '/bericht/3')).toBe(false);
+    // Zonder schema of met de handleiding uit kent het paneel de endpoints niet.
+    expect(isBestandZonderEndpoint({ ...api, zonderSchema: true }, 'POST', '/a.html')).toBe(false);
+    expect(isBestandZonderEndpoint({ ...api, verborgen: true }, 'POST', '/a.html')).toBe(false);
   });
 
   it('kiest zoals de app: het eerste endpoint dat past, in de volgorde van de code', () => {

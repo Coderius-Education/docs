@@ -86,6 +86,18 @@ export interface Api {
    * dan leeg zonder dat de app er geen heeft.
    */
   zonderSchema?: boolean;
+  /**
+   * De app heeft een limiet (slowapi, app.state.limiter). Het paneel stuurt
+   * dan niets vanzelf: dat verzoek telde mee, en dan gaf een les die "5 van
+   * de 20" belooft er 4.
+   */
+  beperkt?: boolean;
+  /**
+   * De app zette zijn handleiding uit (FastAPI(openapi_url=None)). Het paneel
+   * toont de endpoints dan niet: de les zegt dat er niets meer te vinden is,
+   * en thuis typt de leerling het adres zelf in de browser.
+   */
+  verborgen?: boolean;
 }
 
 type Schema = Record<string, unknown>;
@@ -368,6 +380,49 @@ export function padVan(adres: string): string {
 /** Of het adres deze query-parameter al heeft. */
 export function heeftQuery(adres: string, naam: string): boolean {
   return new URLSearchParams(bijVraagteken(adres)[1].replace(/#.*$/, '')).has(naam);
+}
+
+/**
+ * Een adres dat een bestand is (een naam met een extensie, zoals
+ * /static/formulier.html) en geen endpoint: Verstuur maakt er een GET van,
+ * zoals een adresbalk. Alleen als het paneel de endpoints kent: zonder schema
+ * of met de handleiding uit is de lijst leeg, en een POST naar /inloggen werd
+ * dan stil een GET.
+ */
+export function isBestandZonderEndpoint(api: Api, methode: string, adres: string): boolean {
+  if (methode === 'GET' || api.zonderSchema || api.verborgen) return false;
+  const laatste = padVan(adres).split('?')[0].split('/').pop() ?? '';
+  if (!/\.[a-z0-9]+$/i.test(laatste)) return false;
+  return !['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].some((m) =>
+    endpointBij(api.endpoints, m, adres),
+  );
+}
+
+/**
+ * De methode waarmee Verstuur gaat. Na Uitvoeren staat het eerste endpoint
+ * klaar, vaak een POST. Een adres dat bij het klaargezette endpoint hoort
+ * (een sleutel ingevuld, een query erbij), houdt zijn methode. Een ander adres
+ * is een GET, zoals in een adresbalk, tenzij de leerling de methode zelf in de
+ * lijst koos: in Wie mag wat gaf "open /berichten" na POST /registreer een
+ * melding over JSON, en "open /bericht in je browser" een 422 waar de les 405
+ * belooft.
+ */
+export function methodeBijVerstuur(
+  api: Api,
+  methode: string,
+  adres: string,
+  keuze: { klaar: { methode: string; pad: string } | null; methodeGekozen: boolean },
+): string {
+  if (methode !== 'GET' && !keuze.methodeGekozen) {
+    const nu = endpointBij(api.endpoints, methode, adres);
+    const { klaar } = keuze;
+    const toen =
+      klaar && klaar.methode === methode
+        ? endpointBij(api.endpoints, klaar.methode, klaar.pad)
+        : null;
+    if (!nu || nu !== toen) return 'GET';
+  }
+  return isBestandZonderEndpoint(api, methode, adres) ? 'GET' : methode;
 }
 
 /** Het endpoint waar een verzoek bij hoort, of null: voor de markering in de lijst. */

@@ -21,6 +21,7 @@ import Antwoorden from '@site/src/components/Antwoorden';
 import Bestand from '@site/src/components/Bestand';
 import Gelukt from '@site/src/components/Gelukt';
 import Vakje from '@site/src/components/Vakje';
+import WaarBenJe from '@site/src/components/WaarBenJe';
 import MDXComponents from '@theme-original/MDXComponents';
 
 // Maakt deze componenten globaal beschikbaar in alle .md/.mdx zonder import:
@@ -35,6 +36,9 @@ export default {
   Antwoordblad,
   Bestand,
   Gelukt,
+  // Bovenaan elke les van Online zetten: waar je typt en wat er tussen je
+  // laptop, GitHub en je server gaat.
+  WaarBenJe,
   CodeUitleg,
   Handout,
   Keuze,

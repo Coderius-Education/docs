@@ -33,6 +33,17 @@ interface MetFS {
 // template die weg was, bestond nog. Ook over projecten heen.
 const geschreven = new WeakMap<object, Set<string>>();
 
+/**
+ * Wat een ander pad dan schrijfProject in Pyodide zette (een script naast de
+ * app): de volgende schrijfProject ruimt het mee op als het uit het project
+ * verdween.
+ */
+export function onthoudGeschreven(pyodide: object, paden: Iterable<string>): void {
+  const set = geschreven.get(pyodide) ?? new Set<string>();
+  for (const pad of paden) set.add(pad);
+  geschreven.set(pyodide, set);
+}
+
 /** De mappen boven een bestand, de diepste eerst. */
 function mappenVan(pad: string): string[] {
   const delen = pad.split('/').slice(0, -1);

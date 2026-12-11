@@ -1,0 +1,255 @@
+/* "Waar ben je?" Infima zet zijn maten voor p, ul, li, code en table op een
+   opgehoogde selector (`:not(#\#):not(#\#)`, de layer-polyfill); een kale
+   module-klasse verliest daar stil van. Daarom staat elke maat onder .kaart
+   op dezelfde ophoging. */
+
+.kaart:not(#\#):not(#\#) {
+  --gap: 0.4rem;
+  margin: 0 0 0.6rem;
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+/* Vier kolommen: Windows en Ubuntu onder Je laptop, GitHub en je server
+   onder Op internet. De pijlen van de les staan eronder, elk op een eigen
+   rij, van de kolom waar iets vandaan komt naar die waar het heen gaat. */
+.kaart:not(#\#):not(#\#) .raster {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--gap);
+  row-gap: 0.15rem;
+}
+
+.kaart:not(#\#):not(#\#) .vakken {
+  display: contents;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kaart:not(#\#):not(#\#) .groep {
+  grid-row: 1;
+  border-bottom: 2px solid var(--ifm-color-emphasis-300);
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kaart:not(#\#):not(#\#) .laptop {
+  grid-column: 1 / 3;
+}
+
+.kaart:not(#\#):not(#\#) .internet {
+  grid-column: 3 / 5;
+}
+
+/* Eén regel per vak: de naam en wat er staat, of de prompt. Is de kolom te
+   smal (tussen 997 en 1200 pixels breed), dan breekt hij op twee regels. */
+.kaart:not(#\#):not(#\#) .vak {
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--ifm-color-emphasis-400);
+  border-radius: 6px;
+}
+
+.kaart:not(#\#):not(#\#) .vak[data-plek="windows"] {
+  grid-column: 1;
+}
+
+.kaart:not(#\#):not(#\#) .vak[data-plek="ubuntu"] {
+  grid-column: 2;
+}
+
+.kaart:not(#\#):not(#\#) .vak[data-plek="github"] {
+  grid-column: 3;
+}
+
+.kaart:not(#\#):not(#\#) .vak[data-plek="server"] {
+  grid-column: 4;
+}
+
+.kaart:not(#\#):not(#\#) .naam {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.4rem;
+  font-weight: 700;
+}
+
+.kaart:not(#\#):not(#\#) .zin {
+  color: var(--ifm-color-emphasis-700);
+  overflow-wrap: anywhere;
+}
+
+.kaart:not(#\#):not(#\#) code {
+  padding: 0 0.2rem;
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+/* De plek waar je typt. */
+.kaart:not(#\#):not(#\#) .vak[data-stand="hier"] {
+  border-color: var(--ifm-color-primary);
+  background: var(--ifm-color-primary);
+  color: var(--coderius-on-primary);
+}
+
+.kaart:not(#\#):not(#\#) .vak[data-stand="hier"] .zin {
+  color: inherit;
+}
+
+.kaart:not(#\#):not(#\#) .vak[data-stand="hier"] code {
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+/* Waar (nog) geen project staat, of een kopie waar je niet meer werkt. */
+.kaart:not(#\#):not(#\#) .vak[data-stand="leeg"],
+.kaart:not(#\#):not(#\#) .vak[data-stand="geen"],
+.kaart:not(#\#):not(#\#) .vak[data-stand="oud"] {
+  border-style: dashed;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.kaart:not(#\#):not(#\#) .vak[data-stand="oud"] .naam {
+  font-weight: 600;
+}
+
+.kaart:not(#\#):not(#\#) .pijl {
+  --links: calc((100% - (var(--k) - 1) * var(--gap)) / (2 * var(--k)));
+  position: relative;
+  min-height: 1.15rem;
+  color: var(--ifm-color-primary-darker);
+}
+
+.kaart:not(#\#):not(#\#) .pijl::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 1px);
+  left: var(--links);
+  right: var(--links);
+  border-top: 2px solid var(--ifm-color-primary);
+}
+
+.kaart:not(#\#):not(#\#) .pijl::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 5px);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+
+.kaart:not(#\#):not(#\#) .pijl[data-richting="rechts"]::after {
+  right: calc(var(--links) - 2px);
+  border-left: 9px solid var(--ifm-color-primary);
+}
+
+.kaart:not(#\#):not(#\#) .pijl[data-richting="links"]::after {
+  left: calc(var(--links) - 2px);
+  border-right: 9px solid var(--ifm-color-primary);
+}
+
+.kaart:not(#\#):not(#\#) .pijlTekst {
+  position: relative;
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0 0.4rem;
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  line-height: 1.15rem;
+}
+
+[data-theme="dark"] .kaart:not(#\#):not(#\#) .pijl {
+  color: var(--ifm-color-primary-lighter);
+}
+
+/* De pijlen in woorden: voor een schermlezer, en op een telefoon, waar de
+   vakken in twee rijen staan en een pijl niet past. */
+.kaart:not(#\#):not(#\#) .stappen {
+  margin: 0.3rem 0 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 600px) {
+  .kaart:not(#\#):not(#\#) .stappen {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .kaart:not(#\#):not(#\#) .raster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kaart:not(#\#):not(#\#) .laptop,
+  .kaart:not(#\#):not(#\#) .internet {
+    grid-column: 1 / 3;
+  }
+
+  .kaart:not(#\#):not(#\#) .internet {
+    grid-row: 3;
+  }
+
+  .kaart:not(#\#):not(#\#) .vak[data-plek="github"] {
+    grid-row: 4;
+    grid-column: 1;
+  }
+
+  .kaart:not(#\#):not(#\#) .vak[data-plek="server"] {
+    grid-row: 4;
+    grid-column: 2;
+  }
+
+  .kaart:not(#\#):not(#\#) .pijl {
+    display: none;
+  }
+}
+
+/* Het overzicht op de startpagina: de vier plekken, en eronder elke
+   verbinding van de route met de lessen waarin hij voorkomt. */
+.overzicht:not(#\#):not(#\#) {
+  margin: 1rem 0 1.5rem;
+  font-size: 0.875rem;
+}
+
+.overzicht:not(#\#):not(#\#) .verbindingen {
+  display: table;
+  width: 100%;
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+}
+
+.overzicht:not(#\#):not(#\#) .verbindingen th,
+.overzicht:not(#\#):not(#\#) .verbindingen td {
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+}

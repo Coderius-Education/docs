@@ -10,7 +10,7 @@
     "serve": "docusaurus serve",
     "clear": "docusaurus clear",
     "typecheck": "tsc",
-    "haal:wheels": "node ../../../packages/python-runner/scripts/haal-pyodide-wheels.mjs fastapi sqlite3"
+    "haal:wheels": "node ../../../packages/python-runner/scripts/haal-pyodide-wheels.mjs fastapi sqlite3 httpx argon2-cffi deprecated packaging"
   },
   "dependencies": {
     "@coderius/editor": "workspace:*",

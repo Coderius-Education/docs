@@ -2422,8 +2422,19 @@ uitvoeren is de server opnieuw starten.
   - **`fetch` geeft door wat een browser stuurt**: tekst, `URLSearchParams`,
     `FormData` zonder bestand, een `Request`; een plaatje komt terug als
     bytes, en 204 en 205 zonder body.
-  - `location.href = …` in een script komt niet bij de app: in een zandbak
-    is dat niet af te vangen (de Navigation API meldt het daar niet).
+  - **De pagina heeft een adres** (`metLocatie` in `pagina.ts`). In een
+    zandbak is `location` `about:srcdoc` en niet te vervangen; de editor
+    schrijft `location` in de scripts van de app (en in een `onclick`) om
+    naar een object met het adres bij de app. `location.search` geeft zo de
+    query (de link `?bericht=` uit de les over DOM-XSS), en `location.href =
+    …`, `assign` en `reload` gaan naar de app zoals een klik. Een script dat
+    later in de pagina komt (een fragment van htmx), houdt de echte location.
+  - **XMLHttpRequest gaat via dezelfde weg als `fetch`** (`NepXHR`): htmx
+    gebruikt XHR. Het viel eerst al bij het laden om (`new URL(…,
+    window.origin)` met de oorsprong `null`), en `hx-post` deed daarna stil
+    niets. `history.pushState` met een adres van de app verandert alleen het
+    adres van de pagina. `pagina-script.test.ts` draait de pagina met htmx in
+    jsdom; in Chromium nagespeeld met de lessen van XSS (htmx, `?bericht=`).
 - **Pyodide kent geen threads.** Starlette draait een endpoint zonder `async`,
   een gewone dependency en het lezen van een bestand in een threadpool; elk
   zo'n endpoint gaf "can't start new thread". `server.ts` laat
@@ -2454,7 +2465,8 @@ uitvoeren is de server opnieuw starten.
   (`CONTROLE`). Anders zei de uitvoer bij elke run dat de editor het pakket
   niet kent.
 - **De wheels** (fastapi, starlette, pydantic, jinja2, sqlite3 en wat erbij
-  hoort, 4,7 MB met de twee pakketten van PyPI) staan in `static/pyodide/` van
+  hoort, 4,7 MB met de twee pakketten van PyPI; met wat de route Veiligheid
+  erbij nodig heeft 5,2 MB) staan in `static/pyodide/` van
   de IDE, uit `haal:wheels`. Een derde daarvan is ssl met OpenSSL, alleen
   omdat anyio het bovenaan importeert.
   Daarbij is één zip: libopenssl, een gedeelde bibliotheek waar ssl van
@@ -2466,7 +2478,8 @@ uitvoeren is de server opnieuw starten.
   op GitHub (`pyodide-<versie>.tar.bz2`), serveer die map lokaal en geef
   `haal:wheels` het adres met `--basis`; de checksums uit de lock gelden dan
   ook.
-- **Twee pakketten komen van PyPI**: python-multipart (zonder dat weigert
+- **Twee pakketten komen van PyPI** (en voor Veiligheid nog twee, zie Een
+  script als tweede bezoeker): python-multipart (zonder dat weigert
   FastAPI een endpoint met `Form` al bij het starten) en sqlitedict, de
   database van de cursus Fullstack. Ze staan niet in de lock van Pyodide. De
   IDE noemt ze in `pyodide-pypi.json` met versie, bestandsnaam en sha256;
@@ -2490,13 +2503,276 @@ uitvoeren is de server opnieuw starten.
   regel (`naam=Sam`); de waarden gaan gecodeerd mee, zoals een browser ze
   stuurt. Een formulier met POST in een pagina komt zo ook bij de app uit.
 - **Wat niet kan**: een bestand uploaden (het paneel en de pagina sturen geen
-  multipart), WebSockets, verzoeken van htmx vanuit de pagina (htmx gebruikt
-  XMLHttpRequest; alleen `fetch` is doorgegeven), `location.href = …` in een
-  script, pip, en een pakket dat niet
+  multipart), WebSockets, een synchrone XMLHttpRequest, pip, en een pakket
+  dat niet
   in de lock of in `pyodide-pypi.json` staat. `browserHint` zegt het bij de
   fout, in plaats van "pip install". Pyodide draait op de hoofdthread: een
   endpoint dat eindeloos loopt, laat het tabblad van de browser hangen, net
   als bij een Python-project.
+
+**Een project uit een link** (december 2026). "Open in de editor" onder een
+hele app in fullstack (zie `sites/informatica/fullstack/CLAUDE.md`) opent de
+IDE met een project in het #-deel (`#project=`, base64 van JSON; het formaat
+in `packages/shared/projectlink.js`, voor beide kanten). De editor maakt er een
+project van en opent het (`ProjectEditor/uitLink.ts`), en haalt het #-deel uit
+de adresbalk. Dezelfde link nog eens opent hetzelfde project, als het niet
+veranderd is; anders een nieuw. Een link kan van iedereen komen: alleen een
+bekende runner, paden binnen het project, een startbestand dat bestaat, en
+hooguit 40 bestanden en 400.000 tekens (`projectlink.test.ts`). Niets draait
+vanzelf: de leerling drukt zelf op Uitvoeren. Elke link opent in hetzelfde tabblad
+(`EDITOR_TAB`, geen `_blank`): staat de editor al open, dan verandert alleen
+het #-deel, en opent de editor het project zonder te herladen
+(`luisterNaarLinks` in `uitLink.ts`, die eerst het open project bewaart).
+Python en FastAPI blijven zo geladen: de eerste link kostte in Chromium vijf
+seconden tot de app draaide, een tweede een kwart seconde. Een link kan
+een ander bestand dan het startbestand openen (`open`): onder een script uit
+Veiligheid opent hij het script naast de app, met de knop Draai erbij.
+Een review van twee lezers (de code, en een doorloop als leerling in
+Chromium) vond daarna, elk nu met een test (`projectlink.test.ts`,
+`uitLink.test.ts`, `lessen.test.ts` en `voegin.test.ts` van fullstack,
+`fullstack-links.test.ts`, `Paneel.test.tsx`, `FastApiRunner.test.ts`):
+
+- **Een link met `entry: "toString"` crashte de editor bij elk volgend
+  bezoek**: `in` keek ook in het prototype. Nu eigen sleutels, en een link
+  opent alleen een FastAPI-project (`LINK_RUNNERS`): een web-project draait
+  zijn voorbeeld meteen, en dan toonde een link van een ander willekeurige
+  HTML onder de site.
+- **Een bibliotheek reist bij naam** (`haal`, `BIBLIOTHEKEN`): htmx.min.js
+  haalt de editor van de cursus zelf. In de XSS-reeks deed elk formulier
+  anders een gewone GET.
+- **Twee links vlak na elkaar gaan na elkaar, en de laatste wint**; een link
+  die tijdens het laden binnenkomt, gaat voor. Een project dat een link
+  opnieuw opent, komt bovenaan (herladen opende anders het vorige), en een
+  nieuw project naast een veranderd project heet "(2)": twee projecten met
+  dezelfde naam waren niet uit elkaar te houden.
+- **Het paneel stuurt een adres dat geen endpoint is als GET**, zoals een
+  adresbalk. In een project dat met een POST begon, gaf "open
+  `/static/formulier.html`" een melding over JSON.
+- **Het paneel toont de databases van het project, met Gooi weg**: de
+  bestandenlijst toont ze niet, en de lessen van Wachtwoorden laten de
+  leerling `gebruikers.db` weggooien. De uitvoer zegt waar dat kan.
+
+Een tweede review vond, elk nu met een test:
+
+- **`main.py` naast een script is wat CI naast zijn groene blok legt, als
+  dat blok direct volgt** (`direct` in `projecten.ts`: tussen het script en
+  `{/* draai: … */}` staat geen codeblok, behalve het hele bestand na de
+  les). In Inlogpogingen beperken krijgen `/registreer` en `/wijzig` hun
+  limiet alleen in woorden, en gaf `pogingen.py` zes keer 200 waar de les
+  429 belooft. Volgt er eerst een reparatie (`zoek.py`, `dicht.py`), dan
+  blijft het de stand op de plek van het script.
+- **`voegin.ts` leest Python zoals Python**: een `#` in een string is geen
+  commentaar, een string met drie aanhalingstekens en een decorator over
+  meer regels houden hun functie bij elkaar, `try` en `except` zijn één
+  stuk, een nieuwe import van dezelfde module voegt namen toe in plaats van
+  de regel te vervangen, en een nieuwe functie komt vóór `if __name__`.
+- **Het paneel maakt alleen van een bestand een GET**
+  (`isBestandZonderEndpoint`): een naam met een extensie die geen endpoint
+  is. Een POST naar `/inloggen` werd stil een GET als de app zijn
+  handleiding uit had of zijn schema niet lukte.
+- **Een HTML-pagina is geen bibliotheek** (`alsBibliotheek`): een server die
+  bij een onbekend adres de startpagina geeft, leverde anders een
+  `htmx.min.js` met HTML erin. Een bibliotheek die niet aankwam, telt niet
+  mee bij het vergelijken: elke klik gaf anders een project met "(2)".
+- **Een link die binnenkomt terwijl het laatste project laadt, wint ook
+  daar**: de controle stond alleen vóór het laden. Die race is in node niet
+  na te spelen; de controle is dezelfde als de regel ervoor.
+
+Een tweede doorloop als leerling in Chromium vond, elk nu met een test:
+
+- **Een adres dat de leerling typt, is een GET als hij de methode niet koos**
+  (`methodeBijVerstuur`). Na Uitvoeren staat het eerste endpoint klaar, in
+  Wie mag wat een POST: "open `/berichten`" gaf een melding over JSON, en
+  "open `/bericht` in je browser" een 422 waar de les 405 belooft. Wat na
+  Uitvoeren klaarstaat, gaat zoals het staat; een endpoint of een methode
+  die de leerling zelf kiest, blijft gekozen.
+- **Na een script ververst de lijst met databases** (`luister` op
+  `databases`): de uitvoer zei "Weggooien kan onderaan het paneel API", en
+  daar stond niets tot het volgende verzoek uit het paneel.
+- **Een stuk van een script gaat mee** (`zetStukIn`, zoals
+  `src/gelukt/draai.py`): `erbij`, `bovenaan` en `vervang` op
+  `test_verwijderen.py` of `test_verzoeken.py`. Zonder gaf het script in
+  de link van Wie mag wat twee regels waar het groene blok er vier belooft.
+- **Een hele app heeft een endpoint** (`isHeleApp`). De bovenkant van
+  `main.py` in CSS in een eigen bestand (de imports, `app` en `app.mount`)
+  kreeg een link naar een app zonder endpoints: een 404 waar de les een
+  blauwe kop belooft.
+
+Een derde review van de code vond, elk nu met een test:
+
+- **Een adres bij het endpoint dat klaarstaat, houdt zijn methode**
+  (`klaar` in `Paneel.tsx`, `methodeBijVerstuur`): een ingevulde sleutel
+  (`/bericht/17` bij DELETE) werd eerst een GET. Een klik op een endpoint is
+  geen keuze voor de methode; alleen de lijst Methode is dat. Na een klik op
+  een POST werd een getypt `/berichten` eerst nog een POST.
+- **`voegin.ts`**: de sleutel van een functie is de regel met `def`, ook na
+  een decorator over meer regels (die heette eerst `regel )`, en een stuk
+  voor `/b` verving `/a`); van twee functies met dezelfde naam gaat die met
+  dezelfde decorator voor; commentaar achter een import gaat niet over de
+  namen heen; en een nieuwe toewijzing komt na `app = FastAPI()`, ook als
+  daar een hulpfunctie boven staat.
+- **`vervang` stopt bij de eerste regel op het hoogste niveau na de functie**,
+  in `zetStukIn` en in `draai.py` (een lus onder een hulpfunctie ging mee
+  weg), en kent `async def`. `projecten.test.ts` legt de twee naast elkaar;
+  een stuk dat nergens past, staat in `nietIngevoegd`, en `lessen.test.ts`
+  eist dat die lijst leeg is, zoals `draai.py` dan stopt.
+- **Een bibliotheek die de eerste keer niet aankwam, geeft geen "(2)"**: ook
+  in die richting telt hij niet mee, en hij komt er bij het heropenen bij.
+
+Een derde doorloop als leerling in Chromium vond, elk nu met een test:
+
+- **Twee blokken met dezelfde app in één les zijn één project** (`remark.ts`):
+  het startbestand van een reeks en het tabblad `main.py` gaven "voorbeeld 1"
+  en "voorbeeld 2", twee projecten met dezelfde server
+  (`fullstack-links.test.ts`).
+- **Een bestand dat de les alleen in woorden noemt, gaat niet mee.** In
+  Invoer > paden stond "Maak `over.html` net zo", en `/pagina?naam=over.html`
+  gaf in de editor een 500. De les toont het bestand nu, naast `home.html`.
+- **"Je app draait niet" komt pas als het script aanklopt** (`geen_app` in
+  `bezoeker.ts`): `maak_hash.py` en `lees_sessies.py` kregen hem ook, terwijl
+  de les zegt dat de server niet hoeft te draaien.
+- **Zonder lijst met endpoints zegt het paneel "Typ een adres"**, niet "Kies
+  een endpoint".
+
+Niet opgelost: XSS les 7 en 8 hebben geen link (alleen stukken), en een
+uitkomst uit `AFWIJKINGEN` (een te groot of leeg veld) staat in de editor
+zonder uitleg in de uitvoer.
+
+De uitbreidingen, Afronden en Online zetten hebben geen link: daar staat
+geen hele app in, alleen wat erbij komt. De leerling werkt er verder in zijn
+project uit de laatste link; de doorloop deed Cookies, `/vergeet` en de
+eigen 404-pagina zo met de hand, en dat werkte.
+
+De controle van de links
+(`cross-links`) slaat een fragment met `=` over, zoals `#code=` van robotica.
+
+**Een script als tweede bezoeker** (december 2026, op een vraag van de
+opdrachtgever: kan de route Veiligheid van Fullstack ook in de editor?). In die
+route draait de leerling een script met `httpx` in een tweede terminal, dat
+aanklopt bij `http://127.0.0.1:8000` terwijl de server loopt. In de editor
+staat naast Uitvoeren de knop **Draai `bezoeker.py`** als het open bestand een
+ander `.py`-bestand is dan het startbestand (`Runner.runFile`, `naastBestand`);
+anders staat hij er uit, als Draai een script, zodat de leerling ziet dat hij
+bestaat.
+Het script draait in eigen globals naast de app, die blijft lopen.
+`bezoeker.ts` laat `httpx` een verzoek naar `127.0.0.1:8000` of
+`localhost:8000` aan die app geven, en weigert elk ander adres met een eigen
+melding; zonder app is het `[Errno 111] Connection refused`, zoals thuis. De
+code uit de les draait zo ongewijzigd: `httpx.get`, een `Client` die cookies
+onthoudt en omleidingen volgt, `antwoord.elapsed`. Een verzoek van het script
+staat in de uitvoer zoals een verzoek uit het paneel (`GET / → 200 OK`, met wat
+de app print en de zin over de database), en een fout in de app in dezelfde
+korte vorm. Wachten op het antwoord gaat
+met `run_sync` van Pyodide (JSPI, Chrome en Edge vanaf 137, zoals `input()`);
+zonder JSPI (node 22 en dus CI, Safari) draait de brug de coroutine van de app zelf af, wat
+lukt zolang de app nergens echt wacht (een `asyncio.sleep`, een stream), en
+anders zegt een melding dat het in Chrome of Edge wel kan. Wat erbij kwam:
+`argon2-cffi`, `slowapi` en `limits` (van PyPI, in `pyodide-pypi.json`), en de
+wheels waar die van afhangen (520 kB). Ze zijn niet nodig voor een gewoon
+FastAPI-project: laden ze niet, dan start de app toch (`PAKKETTEN_VEILIGHEID`,
+`EXTRA_VEILIGHEID`). limits ruimt zijn tellers op met een
+`threading.Timer`, en elk endpoint met `@limiter.limit` gaf "can't start new
+thread"; `server.ts` vervangt die timer, zoals de verbinding van sqlitedict.
+`veiligheid-in-pyodide.test.ts` speelt de groene blokken van Veiligheid na met
+`src/gelukt/draai.py` van fullstack (dezelfde markers en vergelijking) en deze
+runner: 44 van de 48 kloppen. De vier andere staan in `AFWIJKINGEN` met hun
+reden: Pyodide 0.29 heeft FastAPI 0.116 en Starlette 0.47, die een veld van
+meer dan een megabyte nog toelaten en een leeg veld niet als ontbrekend zien,
+en argon2-cffi kiest in WebAssembly `p=1` waar de les `p=4` toont. Na een
+upgrade van Pyodide kan die lijst korter worden; de test eist dat hij precies
+klopt. Nagespeeld in Chromium op de gebouwde IDE: een script zonder app, met
+app, en met een limiet die na drie verzoeken 429 geeft. De lessen zelf zeggen
+nog "tweede terminal" en "`fastapi dev`"; een variant voor de editor is niet
+geschreven, en de groene blokken met de Console, App of git (twaalf) gaan in de
+editor niet.
+
+Een review van drie lezers (de code, de map naast de les, een doorloop in
+Chromium) vond daarna, elk nu met een test in `FastApiRunner.test.ts` of
+`Paneel.test.tsx`:
+
+- **Na het script is de uitvoer weer van de app**: zonder `zetUitvoer` printte
+  de lifespan van de app na een script in het niets.
+- **Alleen de `.py`-bestanden gaan opnieuw naar Pyodide**: een `data.json` die
+  de app net schreef, werd anders overschreven door de versie in de editor.
+- **Is `main.py` veranderd sinds Uitvoeren, dan zegt het script dat**: het
+  praat met de oude app. Een gewijzigd script zet de melding "Je code is
+  veranderd" niet aan.
+- **Een script in een map** (`scripts/meet.py`) importeert naast zichzelf, en
+  het pad gaat er in Python weer af: `pop(0)` op de PyProxy van `sys.path`
+  vanuit JavaScript haalde het laatste element weg, site-packages, en daarna
+  vond `import argon2` niets meer.
+- **Een fout adres zegt wat er mis is**: `http://` vergeten, een andere poort,
+  `https`, een andere site. `localhost.:8000` werkt, zoals in een browser.
+- **Stop werkt ook voor een script**, en een volgend script draait daarna
+  gewoon.
+- **Bytes komen heel aan** langs de weg met JSPI (`body_b64`, `ruw`).
+- **Een app met een limiet krijgt na Uitvoeren geen verzoek vanzelf**
+  (`beperkt` in het schema van de start): de herhaalde GET telde anders mee,
+  en de proef van de les gaf een verzoek te vroeg 429. De balk houdt
+  het adres waar de leerling was; Verstuur haalt het op.
+
+Een tweede review van die reparaties vond, elk nu met een test:
+
+- **Een los script maakt de app niet verouderd** (`losseScripts` in
+  `ProjectEditor/verouderd.ts`): een `.py`-bestand dat geen ander bestand
+  importeert. Eerst gold dat pas nadat het script gedraaid had, en zei het
+  paneel bij elke wijziging aan `bezoeker.py` dat de leerling op Uitvoeren
+  moest drukken; dan begonnen de tellers van de limiet opnieuw.
+- **Stop staat er alleen zolang een script draait** (`naast.bezig` in
+  `RunControls`). Tijdens Uitvoeren deed hij niets.
+- **Een ander project stopt de app van het vorige** (`reset` van de runner,
+  aangeroepen door `reset` van de sessie). Een script in project B kreeg
+  anders antwoord van de app van A. Ook "Bezig…" op de knop van het script
+  hoort bij de sessie (`naastRunning`) en gaat weg bij een wissel.
+- **Zonder JSPI is een app die wacht geen 500**: het script krijgt de
+  `RuntimeError` met de uitleg, en de uitvoer zegt geen `→ 500`.
+- **Het script staat zelf ook in Pyodide**, zodat `__file__` bestaat.
+
+Een derde review vond, elk nu met een test:
+
+- **httpx gaat alleen naar de app zolang een script draait** (`actief` in
+  `bezoeker.ts`). De brug zit in de Pyodide die elke editor op de pagina deelt:
+  na het eerste FastAPI-project kreeg een gewoon Python-project dat een site
+  op internet vroeg de melding "Vanuit de editor bereik je alleen je eigen
+  app". Daarbuiten krijgt httpx zijn eigen transport terug.
+- **Het script heeft eigen modules, zoals een eigen proces** (`scheid` en
+  `herstel`): de modules van het project die de app laadde, gaan opzij zolang
+  het script draait, en komen daarna terug. Een gewijzigd `hulp.py` kwam
+  anders bij een tweede run van het script uit de cache, en de app kreeg de
+  versie van het script.
+- **"Je app is veranderd sinds Uitvoeren"** kijkt naar alles wat de app laadt
+  (`isVerouderd`), niet alleen naar `main.py`.
+- **`losseScripts` kent `from routers import boeken`, `from . import hulp`
+  en `__init__.py`**, en een los script weghalen of hernoemen zet de melding
+  "Je code is veranderd" ook niet aan.
+- **Een bestand dat alleen via een script in Pyodide kwam, ruimt Uitvoeren
+  op** (`onthoudGeschreven`).
+- **Een verzoek van een script dat de tijdgrens haalt, zegt dat**
+  (`afgebrokenZin`), zoals een verzoek uit het paneel.
+
+**Kan heel Veiligheid in de editor?** (december 2026, een doorloop van alle 64
+pagina's.) Van de 263 dingen die de lessen laten doen, kan 123 zoals de tekst
+het zegt, 89 anders (Uitvoeren in plaats van `fastapi dev`, Draai in plaats
+van een tweede terminal, het paneel in plaats van de browser), en 29 niet; 22
+andere zijn een fout die in de editor niet voorkomt (een bezette poort). De
+fouten van de editor die hij vond, zijn opgelost, elk met een test: htmx en
+`location` (hierboven); de pot met cookies volgt de browser (`SameSite=None`
+zonder `Secure` gaat weg, `Max-Age` en `Expires` verlopen echt, en een script
+kan een HttpOnly-cookie niet zetten, overschrijven of weghalen, ook niet met
+`document.cookie` in de pagina); en een app met `openapi_url=None` toont in het
+paneel geen endpoints meer (`verborgen`), zoals de les Handleiding uitzetten
+belooft. Wat niet kan: de tabbladen App, Netwerk en Elementen (de cookies zitten
+in het paneel), een privévenster en een tweede site (SameSite), een browser die
+antwoord krijgt terwijl een script loopt (er is één Python; DoS), git, en `/docs` (Swagger UI haalt zijn script van
+een CDN). Drie uitkomsten verschillen door de oudere FastAPI en Starlette van
+Pyodide 0.29: een te groot veld, een leeg veld en een `.jinja`-template die
+toch escapet; Argon2 rekent met `p=1`. De lessen zelf noemen nog `fastapi dev`,
+een tweede terminal en "open in je browser".
+
+Bekend en niet opgelost: `timeout=` van httpx telt niet (de grens van tien
+seconden wel), `httpx.AsyncClient` gaat niet langs de brug, en de weg met
+`run_sync` draait alleen lokaal in de tests (`/opt/node24`), want CI heeft node
+22.
 
 **Wat een doorloop als leerling vond** (december 2026; een lezer die in
 Chromium de lessen van Fullstack in de editor naspeelde). Het paneel werkte,
@@ -2529,9 +2805,10 @@ test (`verzoek.test.ts`, `Paneel.test.tsx`, `FastApiRunner.test.ts`):
 - **Het antwoord is minstens 240 pixels hoog en schuift in beeld.** Met
   parameters, een body en een hint erboven bleven er op 1280×720 twee regels
   van over; het paneel schuift nu, niet het antwoord.
-- **WebSockets en XMLHttpRequest zeggen dat ze hier niet werken**: de uitvoer
-  noemt bij het starten elk websocket-endpoint, en de pagina meldt de eerste
-  XMLHttpRequest (htmx) in de console.
+- **WebSockets zeggen dat ze hier niet werken**: de uitvoer noemt bij het
+  starten elk websocket-endpoint. (XMLHttpRequest meldde dat eerst ook; die
+  melding kwam in de praktijk nooit, want htmx viel al eerder om. XHR werkt nu,
+  zie Een HTML-antwoord is een pagina.)
 
 Niet opgelost, en bekend: een rij met veel endpoints schuift zonder dat je
 dat ziet; in een pagina is er geen Terug na een 404 of 500; het veld Body
@@ -2636,7 +2913,7 @@ met een eigen `import` laadt niet; `sqlite3.connect` bovenaan `main.py` werkt
 hier in een `def`-endpoint en thuis niet (geen threads); Nieuw project en
 dan Annuleren zet het paneel terug naar het begin; twee projecten delen één
 werkmap in Pyodide, dus een `gastenboek.db` van het ene project is ook die
-van het andere; Uitvoeren draait altijd het startbestand, niet het bestand
+van het andere (weggooien kan onderaan het paneel); Uitvoeren draait altijd het startbestand, niet het bestand
 dat open staat; `sqlitedict` in een gewoon Python-project werkt alleen als er
 in dezelfde sessie een FastAPI-project draaide; op een telefoon is het paneel
 klein tot je het op volledig scherm zet; en Tab komt niet uit de editor

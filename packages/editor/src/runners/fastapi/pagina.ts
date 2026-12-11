@@ -88,10 +88,18 @@ function metCssBronnen(
 
 // Het script in de pagina. Het staat vóór alles van de leerling, zodat ook
 // een fetch in zijn eerste script al bij de app uitkomt.
-function tussenpersoon(token: string, cookies: string): string {
+function tussenpersoon(
+  token: string,
+  cookies: string,
+  pagina: string,
+  beschermd: readonly string[],
+): string {
+  const adres = SERVER + (pagina.startsWith('/') ? pagina : `/${pagina}`);
   return `<script>
 (function(){
   var S = ${JSON.stringify(BRON)}, T = ${JSON.stringify(token)};
+  var ADRES = ${JSON.stringify(adres).replace(/</g, '\\u003c')};
+  var BESCHERMD = ${JSON.stringify(beschermd).replace(/</g, '\\u003c')};
   var stuur = function(b) { b.source = S; b.token = T; window.parent.postMessage(b, '*'); };
   // document.cookie gooit in een zandbak een SecurityError. Hier leest een
   // script de cookies van de app (zonder HttpOnly), en wat het zet, gaat naar
@@ -104,6 +112,9 @@ function tussenpersoon(token: string, cookies: string): string {
       set: function(tekst) {
         tekst = String(tekst);
         var paar = tekst.split(';')[0], naam = paar.split('=')[0].trim();
+        // Een script kan geen HttpOnly-cookie zetten of overschrijven: de
+        // browser negeert het stil.
+        if (BESCHERMD.indexOf(naam) >= 0 || /;\\s*httponly\\s*(;|$)/i.test(tekst)) return;
         var rest = koekjes.split('; ').filter(function(k) { return k && k.split('=')[0] !== naam; });
         if (!/max-age\\s*=\\s*(0|-)|expires\\s*=\\s*thu, 01 jan 1970/i.test(tekst)) rest.push(paar.trim());
         koekjes = rest.join('; ');
@@ -175,16 +186,57 @@ function tussenpersoon(token: string, cookies: string): string {
   });
   // form.submit() vanuit JavaScript geeft geen submit-event.
   HTMLFormElement.prototype.submit = function() { verzend(this, null); };
-  // XMLHttpRequest (en dus htmx) komt hier niet bij de app: alleen fetch is
-  // doorgegeven. Zonder melding mislukte zo'n verzoek stil.
-  var xhrOpen = XMLHttpRequest.prototype.open, gemeld = false;
-  XMLHttpRequest.prototype.open = function(methode, adres) {
-    if (!gemeld && !extern(String(adres))) {
-      gemeld = true;
-      stuur({ type: 'console', level: 'warn', text: 'XMLHttpRequest (ook htmx) komt in de online editor niet bij je app. Gebruik fetch.' });
+  // Het adres van de pagina. Een pagina in een zandbak heeft geen echt adres
+  // (about:srcdoc): location.search was leeg, en htmx viel bij het laden om
+  // op new URL(…, window.origin). De editor schrijft location in de scripts
+  // van de app om naar dit adres (metLocatie), en wat een script ermee doet
+  // (location.href = …, reload) gaat naar de app, zoals een klik op een link.
+  var plek = new URL(ADRES);
+  var ga = function(doel) {
+    var naar = new URL(String(doel), plek.href);
+    if (naar.origin !== plek.origin) { stuur({ type: 'extern', href: naar.href }); return; }
+    if (naar.pathname === plek.pathname && naar.search === plek.search && naar.hash && String(doel).indexOf('#') >= 0) {
+      plek.hash = naar.hash;
+      var el = document.getElementById(naar.hash.slice(1));
+      if (el) el.scrollIntoView();
+      return;
     }
-    return xhrOpen.apply(this, arguments);
+    stuur({ type: 'ga', href: naar.pathname + naar.search });
   };
+  var locatie = {
+    assign: ga, replace: ga,
+    reload: function() { stuur({ type: 'ga', href: plek.pathname + plek.search }); },
+    toString: function() { return plek.href; }
+  };
+  ['href', 'origin', 'protocol', 'host', 'hostname', 'port', 'pathname', 'search', 'hash'].forEach(function(k) {
+    Object.defineProperty(locatie, k, {
+      enumerable: true,
+      get: function() { return plek[k]; },
+      set: function(w) {
+        if (k === 'origin') return;
+        // href mag relatief zijn (location.href = '/uit'), een onderdeel niet.
+        if (k === 'href') { ga(w); return; }
+        var nieuw = new URL(plek.href);
+        nieuw[k] = w;
+        ga(k === 'hash' ? nieuw.hash : nieuw.href);
+      }
+    });
+  });
+  var metLocatie = { configurable: true, get: function() { return locatie; }, set: function(w) { ga(w); } };
+  Object.defineProperty(window, '__coderius_locatie', metLocatie);
+  // history.pushState met een adres van de app (htmx met hx-push-url) gooit
+  // in about:srcdoc een SecurityError. Het adres van de pagina verandert dan
+  // alleen hier, zoals in de adresbalk van een browser.
+  ['pushState', 'replaceState'].forEach(function(k) {
+    var echt = history[k];
+    history[k] = function(staat, titel, url) {
+      if (url != null) {
+        var naar = new URL(String(url), plek.href);
+        if (naar.origin === plek.origin) plek = naar;
+      }
+      try { return echt.call(history, staat, titel); } catch (e) {}
+    };
+  });
   var wacht = {}, teller = 0, echt = window.fetch;
   var LEEG = { 101: 1, 103: 1, 204: 1, 205: 1, 304: 1 };
   window.fetch = function(input, init) {
@@ -230,6 +282,91 @@ function tussenpersoon(token: string, cookies: string): string {
       });
     });
   };
+  // XMLHttpRequest via dezelfde weg als fetch: htmx gebruikt XHR, en kwam
+  // zo niet bij de app. Wat htmx en een les gebruiken: open, send, de
+  // headers, de events (ook op upload), timeout, abort, response(Text),
+  // responseURL. Synchroon kan niet.
+  var NepXHR = function() {
+    var xhr = new EventTarget();
+    Object.setPrototypeOf(xhr, NepXHR.prototype);
+    xhr.readyState = 0; xhr.status = 0; xhr.statusText = '';
+    xhr.response = ''; xhr.responseText = ''; xhr.responseURL = ''; xhr.responseType = '';
+    xhr.timeout = 0; xhr.withCredentials = false;
+    xhr.upload = new EventTarget();
+    xhr._kop = {}; xhr._antwoord = null; xhr._sein = null;
+    return xhr;
+  };
+  NepXHR.prototype = Object.create(EventTarget.prototype);
+  NepXHR.UNSENT = 0; NepXHR.OPENED = 1; NepXHR.HEADERS_RECEIVED = 2; NepXHR.LOADING = 3; NepXHR.DONE = 4;
+  NepXHR.prototype._vuur = function(soort) {
+    var ev = new ProgressEvent(soort);
+    var h = this['on' + soort];
+    if (typeof h === 'function') h.call(this, ev);
+    this.dispatchEvent(ev);
+  };
+  NepXHR.prototype.open = function(methode, adres, async) {
+    if (async === false) console.warn('Een synchrone XMLHttpRequest kan in de online editor niet.');
+    this._methode = String(methode).toUpperCase();
+    this._adres = new URL(String(adres), plek.href).href;
+    this._kop = {};
+    this.readyState = 1;
+    this._vuur('readystatechange');
+  };
+  NepXHR.prototype.setRequestHeader = function(k, w) {
+    var n = String(k).toLowerCase();
+    this._kop[n] = this._kop[n] ? this._kop[n] + ', ' + w : String(w);
+  };
+  NepXHR.prototype.overrideMimeType = function() {};
+  NepXHR.prototype.getResponseHeader = function(k) {
+    return this._antwoord ? this._antwoord.headers.get(k) : null;
+  };
+  NepXHR.prototype.getAllResponseHeaders = function() {
+    if (!this._antwoord) return '';
+    var r = '';
+    this._antwoord.headers.forEach(function(w, k) { r += k + ': ' + w + '\\r\\n'; });
+    return r;
+  };
+  NepXHR.prototype.abort = function() {
+    if (this._sein) this._sein.abort();
+  };
+  NepXHR.prototype.send = function(body) {
+    var xhr = this, sein = new AbortController(), klok = null, uit = null;
+    xhr._sein = sein;
+    var einde = function(soort) {
+      if (klok) clearTimeout(klok);
+      xhr.readyState = 4;
+      xhr._vuur('readystatechange');
+      xhr._vuur(soort);
+      xhr._vuur('loadend');
+      xhr.upload.dispatchEvent(new ProgressEvent('loadend'));
+    };
+    if (xhr.timeout > 0) klok = setTimeout(function() { uit = 'timeout'; sein.abort(); }, xhr.timeout);
+    xhr._vuur('loadstart');
+    var leeg = xhr._methode === 'GET' || xhr._methode === 'HEAD';
+    window.fetch(xhr._adres, {
+      method: xhr._methode, headers: xhr._kop, body: leeg ? undefined : body, signal: sein.signal
+    }).then(function(r) {
+      xhr._antwoord = r;
+      xhr.status = r.status; xhr.statusText = r.statusText;
+      xhr.responseURL = r.url || xhr._adres;
+      xhr.readyState = 2; xhr._vuur('readystatechange');
+      return xhr.responseType === 'arraybuffer' || xhr.responseType === 'blob'
+        ? r[xhr.responseType === 'blob' ? 'blob' : 'arrayBuffer']()
+        : r.text();
+    }).then(function(inhoud) {
+      if (typeof inhoud === 'string') {
+        xhr.responseText = inhoud;
+        xhr.response = xhr.responseType === 'json' ? JSON.parse(inhoud || 'null') : inhoud;
+      } else {
+        xhr.response = inhoud;
+      }
+      einde('load');
+    }).catch(function() {
+      xhr.status = 0;
+      einde(uit === 'timeout' ? 'timeout' : sein.signal.aborted ? 'abort' : 'error');
+    });
+  };
+  window.XMLHttpRequest = NepXHR;
   // Een plaatje dat een script later in de pagina zet (innerHTML na een
   // fetch): de editor haalde alleen op wat bij het laden in de HTML stond, en
   // het adres van de pagina is niet echt. Zo'n plaatje gaat alsnog via de
@@ -289,14 +426,46 @@ function tussenpersoon(token: string, cookies: string): string {
  * cssVerwijzingen(); een hulpbron die de app niet gaf (404), blijft staan
  * zoals hij stond.
  */
+// Een script leest location zoals het in de browser staat. In de pagina van het
+// paneel is dat about:srcdoc, en location is niet te vervangen. De editor
+// schrijft het daarom om naar het adres van de pagina bij de app
+// (__coderius_locatie, in tussenpersoon): window.location, document.location,
+// self.location en een kale location. Niet: een eigenschap van iets anders
+// (obj.location), en een sleutel in een object ({ location: … }).
+const LOCATIE =
+  /(^|[^\w$.])(?:(?:window|self|globalThis|document)\s*\.\s*)?location(?![\w$])(?!\s*:(?!:))/g;
+
+/** Een script met location omgeschreven naar het adres van de pagina bij de app. */
+export function metLocatie(code: string): string {
+  return code.replace(LOCATIE, '$1__coderius_locatie');
+}
+
+/** Of een <script> JavaScript is (geen JSON, geen template). */
+const isJs = (el: Element) => {
+  const soort = (el.getAttribute('type') ?? '').trim().toLowerCase();
+  return (
+    soort === '' || soort === 'module' || /^(text|application)\/(java|ecma)script$/.test(soort)
+  );
+};
+
 export function bouwPagina(
   html: string,
   pagina: string,
   bronnen: Readonly<Record<string, Antwoord>>,
   token: string,
   cookies = '',
+  beschermd: readonly string[] = [],
 ): string {
   const doc = new DOMParser().parseFromString(html, 'text/html');
+  // Een script in de pagina en een onclick="location.href=…" ook.
+  for (const el of Array.from(doc.querySelectorAll('script:not([src])'))) {
+    if (isJs(el) && el.textContent) el.textContent = metLocatie(el.textContent);
+  }
+  for (const el of Array.from(doc.querySelectorAll('*'))) {
+    for (const attr of Array.from(el.attributes)) {
+      if (/^on/i.test(attr.name)) el.setAttribute(attr.name, metLocatie(attr.value));
+    }
+  }
   for (const el of Array.from(doc.querySelectorAll(HULPBRONNEN))) {
     const pad = eigenPad(adresVan(el), pagina);
     const bron = pad ? bronnen[pad] : undefined;
@@ -326,7 +495,11 @@ export function bouwPagina(
       // Een script blijft een script met een src: defer, async en
       // type="module" doen alleen dan wat de les zegt. Als tekst in de pagina
       // draaide een script met defer in de <head> vóór de <body> er was.
-      const data = alsDataUrl(bron);
+      const omgeschreven =
+        el.tagName === 'SCRIPT' && isJs(el) && bron.tekst !== undefined
+          ? { ...bron, tekst: metLocatie(bron.tekst) }
+          : bron;
+      const data = alsDataUrl(omgeschreven);
       if (data) el.setAttribute('src', data);
     }
   }
@@ -334,16 +507,17 @@ export function bouwPagina(
     if (stijl.textContent) stijl.textContent = metCssBronnen(stijl.textContent, pagina, bronnen);
   }
   // Voor de pagina zelf is haar adres dat van de app: een relatief adres in
-  // een script (new Image().src, location.href) wijst dan niet naar de site
-  // van de editor. Bij de app komt zo'n adres niet uit: location.href = ...
-  // is in een zandbak niet af te vangen (de Navigation API meldt het daar
-  // niet, in Chromium geprobeerd). Een <base> van de leerling gaat voor.
+  // een script (new Image().src) wijst dan niet naar de site van de editor.
+  // location.href = … in een script van de app gaat via metLocatie naar de
+  // app; in een script dat later in de pagina komt (een fragment van htmx)
+  // niet: de echte location is in een zandbak niet af te vangen. Een <base>
+  // van de leerling gaat voor.
   if (!doc.querySelector('base')) {
     const basis = doc.createElement('base');
     basis.setAttribute('href', SERVER + (pagina.startsWith('/') ? pagina : `/${pagina}`));
     doc.head.prepend(basis);
   }
-  return `<!DOCTYPE html>${tussenpersoon(token, cookies)}${doc.documentElement.outerHTML}`;
+  return `<!DOCTYPE html>${tussenpersoon(token, cookies, pagina, beschermd)}${doc.documentElement.outerHTML}`;
 }
 
 /** Een bericht van de pagina aan de editor. */

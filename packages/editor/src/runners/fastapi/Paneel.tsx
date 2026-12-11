@@ -2,7 +2,7 @@ import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import clsx from 'clsx';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import type { OutputEvent } from '../types';
-import { type Pot, bewaarCookies, cookieHeader, metCookies } from './cookies';
+import { type Pot, bewaarCookies, cookieHeader, httpOnlyNamen, metCookies } from './cookies';
 import {
   BRON,
   bouwPagina,
@@ -26,6 +26,7 @@ import {
   kop,
   metBody,
   metQuery,
+  methodeBijVerstuur,
   mooieJson,
   padVan,
   statusNaam,
@@ -52,6 +53,13 @@ export interface PaneelProps {
   meld(ev: OutputEvent): void;
   /** De code is veranderd sinds de laatste run. */
   verouderd?: boolean;
+  /** De databases in het project, en ze weggooien (de bestandenlijst toont ze niet). */
+  databases?: {
+    lijst(): Promise<string[]>;
+    weg(naam: string): Promise<void>;
+    /** Zegt wanneer de databases veranderd kunnen zijn buiten het paneel om (een script). */
+    luister?(f: () => void): () => void;
+  };
 }
 
 const METHODES = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -74,11 +82,33 @@ function Methode({ methode }: { methode: string }): ReactNode {
  * het antwoord op het laatste verzoek. Een HTML-antwoord is te zien als
  * pagina, waarin links, formulieren en fetch bij de app uitkomen.
  */
-export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): ReactNode {
+export default function Paneel({
+  stand,
+  stuur,
+  meld,
+  verouderd,
+  databases,
+}: PaneelProps): ReactNode {
   const [methode, setMethode] = useState('GET');
+  const [dbs, setDbs] = useState<string[]>([]);
   const [adres, setAdres] = useState('/');
   const [body, setBody] = useState('');
   const [getoond, setGetoond] = useState<Getoond | null>(null);
+  // Na elke run en elk antwoord: welke databases er nu zijn.
+  const versieNu = stand?.versie;
+  // Na een script: dat maakte misschien een database.
+  const [naScript, setNaScript] = useState(0);
+  useEffect(() => databases?.luister?.(() => setNaScript((n) => n + 1)), [databases]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: versie en antwoord zeggen alleen wanneer.
+  useEffect(() => {
+    let weg = false;
+    void databases?.lijst().then((l) => {
+      if (!weg) setDbs(l);
+    });
+    return () => {
+      weg = true;
+    };
+  }, [databases, versieNu, getoond, naScript]);
   const [pagina, setPagina] = useState<string | null>(null);
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
@@ -169,7 +199,10 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       }
       const nieuw = Math.random().toString(36).slice(2);
       const zichtbaar = cookieHeader(pot.current, true) ?? '';
-      return { doc: bouwPagina(html, g.verzoek.pad, bronnen, nieuw, zichtbaar), token: nieuw };
+      return {
+        doc: bouwPagina(html, g.verzoek.pad, bronnen, nieuw, zichtbaar, httpOnlyNamen(pot.current)),
+        token: nieuw,
+      };
     },
     [metVolgen],
   );
@@ -211,6 +244,8 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           // want het adres stond er al en Verstuur stuurde de POST opnieuw.
           setMethode(vanPagina ? 'GET' : g.verzoek.methode);
           setAdres(g.verzoek.pad);
+          if (vanPagina) methodeGekozen.current = false;
+          klaar.current = vanPagina ? null : { methode: g.verzoek.methode, pad: g.verzoek.pad };
         }
         setTab('body');
       } finally {
@@ -221,6 +256,10 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
   );
 
   const kies = (e: Endpoint) => {
+    // Een endpoint aanklikken is geen keuze voor de methode: wie daarna een
+    // ander adres typt, krijgt een GET, zoals in een adresbalk.
+    methodeGekozen.current = false;
+    klaar.current = { methode: e.methode, pad: padVan(adresVoor(e)) };
     setMethode(e.methode);
     setAdres(padVan(adresVoor(e)));
     setBody(e.body ?? '');
@@ -236,8 +275,19 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       setFout('Dit paneel bereikt alleen je eigen app. Typ een pad, zoals /boeken.');
       return;
     }
-    const soort = endpointBij(api.endpoints, methode, adres)?.bodySoort;
-    const gemaakt = metBody(methode, padVan(adres), body, soort === 'formulier' ? soort : 'json');
+    // Een adres dat geen endpoint is (een pagina uit static/), is een GET,
+    // zoals in de adresbalk van een browser. In een project waarvan het eerste
+    // endpoint een POST is, stond de methode nog op POST, en kreeg de leerling
+    // bij "open /static/formulier.html" een melding over JSON. Alleen voor
+    // een bestand (een naam met een extensie), en alleen als het paneel de
+    // endpoints kent: een POST naar een verborgen route blijft een POST.
+    const m = methodeBijVerstuur(api, methode, adres, {
+      klaar: klaar.current,
+      methodeGekozen: methodeGekozen.current,
+    });
+    if (m !== methode) setMethode(m);
+    const soort = endpointBij(api.endpoints, m, adres)?.bodySoort;
+    const gemaakt = metBody(m, padVan(adres), body, soort === 'formulier' ? soort : 'json');
     if ('fout' in gemaakt) setFout(gemaakt.fout);
     else void verstuur(gemaakt.verzoek, false);
   };
@@ -252,6 +302,12 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
   // gaf een fout, of er was nog geen app), dan staat na een run die lukt het
   // eerste endpoint klaar, zoals bij een eerste run zonder fout.
   const aangeraakt = useRef(false);
+  // Koos de leerling de methode zelf in de lijst, en welk verzoek stond er
+  // klaar (na Uitvoeren, een klik op een endpoint, een antwoord)? Een adres
+  // dat bij dat endpoint hoort, houdt zijn methode; een ander adres is een
+  // GET, tenzij de leerling de methode zelf koos (methodeBijVerstuur).
+  const methodeGekozen = useRef(false);
+  const klaar = useRef<{ methode: string; pad: string } | null>(null);
   // Wat er in beeld stond toen een run mislukte. Na een tikfout en de
   // reparatie staat dezelfde pagina er dan weer, in plaats van "Kies een
   // endpoint en druk op Verstuur".
@@ -266,6 +322,8 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     beurt.current++;
     gezien.current = undefined;
     aangeraakt.current = false;
+    methodeGekozen.current = false;
+    klaar.current = null;
     voorDeFout.current = null;
     laatstePagina.current = null;
     token.current = '';
@@ -294,6 +352,8 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     }
     const vorige = nu.current.getoond ?? voorDeFout.current;
     voorDeFout.current = null;
+    // Een app met een limiet krijgt niets vanzelf: elk verzoek telt mee.
+    const vanzelf = !api.beperkt;
     // Een GET naar een adres dat de nieuwe app niet meer kent (de leerling
     // verving zijn endpoints), herhaalt het paneel niet: het eerste beeld na
     // Uitvoeren was dan een 404 van een app die goed draait.
@@ -301,7 +361,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       vorige?.verzoek.methode === 'GET' &&
       (antwoordSoort(vorige.antwoord) === 'html' ||
         endpointBij(api.endpoints, 'GET', vorige.verzoek.pad) !== null);
-    if (vorige && kanHerhalen) {
+    if (vorige && kanHerhalen && vanzelf) {
       void verstuur(vorige.verzoek, false, true);
       return;
     }
@@ -309,8 +369,25 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     // Na een reparatie in de template en Uitvoeren wil de leerling weer bij
     // dat formulier staan; er stond POST /groet met een lege body, en wie dan
     // op Verstuur drukte, kreeg 422.
-    if (vorige?.vanPagina && laatstePagina.current) {
+    if (vorige?.vanPagina && laatstePagina.current && vanzelf) {
       void verstuur(laatstePagina.current, false);
+      return;
+    }
+    // Met een limiet blijft in de balk staan waar de leerling was: Verstuur
+    // haalt het op, als één verzoek dat hij zelf telt.
+    const terug =
+      vorige?.vanPagina && laatstePagina.current
+        ? laatstePagina.current
+        : kanHerhalen
+          ? vorige?.verzoek
+          : undefined;
+    if (!vanzelf && terug) {
+      setGetoond(null);
+      setPagina(null);
+      klaar.current = { methode: terug.methode, pad: terug.pad };
+      setMethode(terug.methode);
+      setAdres(terug.pad);
+      setBody(terug.body ?? '');
       return;
     }
     setGetoond(null);
@@ -322,13 +399,19 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     const klaargezet =
       aangeraakt.current &&
       endpointBij(api.endpoints, nu.current.methode, nu.current.adres) !== null;
-    const begin = api.endpoints[0];
+    // Zonder lijst (openapi_url=None) zet het paneel geen endpoint klaar dat
+    // de leerling niet zelf kent: alleen de voorpagina, zoals een browser.
+    const begin = api.verborgen
+      ? api.endpoints.find((e) => e.methode === 'GET' && e.pad === '/')
+      : api.endpoints[0];
     if (!begin || klaargezet) return;
     const pad = padVan(adresVoor(begin));
+    methodeGekozen.current = false;
+    klaar.current = { methode: begin.methode, pad };
     setMethode(begin.methode);
     setAdres(pad);
     setBody(begin.body ?? '');
-    if (begin.methode === 'GET') void verstuur({ methode: 'GET', pad }, false);
+    if (begin.methode === 'GET' && vanzelf) void verstuur({ methode: 'GET', pad }, false);
   }, [versie, api, verstuur]);
 
   // Berichten van de pagina in het iframe: een klik op een link, een
@@ -347,7 +430,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       if (bericht.type === 'cookie') {
         // document.cookie = "..." in een script van de pagina.
         if (typeof bericht.tekst === 'string') {
-          bewaarCookies(pot.current, [['set-cookie', bericht.tekst]]);
+          bewaarCookies(pot.current, [['set-cookie', bericht.tekst]], true);
         }
         return;
       }
@@ -455,6 +538,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           opties={METHODES.map((m) => ({ waarde: m, label: m }))}
           onKies={(m) => {
             aangeraakt.current = true;
+            methodeGekozen.current = true;
             setMethode(m);
           }}
         />
@@ -491,7 +575,12 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
             <code>"{zonderStreep.pad}"</code>.
           </p>
         )}
-        {api.zonderSchema ? (
+        {api.verborgen ? (
+          <p className={styles.hint}>
+            Je app geeft zijn lijst met endpoints niet meer (<code>openapi_url=None</code>). Typ
+            zelf een adres, zoals thuis in de browser, en druk op Verstuur.
+          </p>
+        ) : api.zonderSchema ? (
           <p className={styles.hint}>
             Je app draait, maar de lijst met endpoints kon niet gemaakt worden; de fout staat in de
             uitvoer. Typ zelf een adres en druk op Verstuur.
@@ -520,7 +609,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           </ul>
         )}
 
-        {(inPad.length > 0 || query.length > 0) && (
+        {!api.verborgen && (inPad.length > 0 || query.length > 0) && (
           <ul className={styles.parameters} aria-label="Parameters van dit endpoint">
             {inPad.map((p) => (
               <li key={p.naam}>
@@ -592,7 +681,12 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
         <section ref={antwoordRef} className={styles.antwoord} aria-label="Antwoord">
           {!getoond ? (
             <p className={styles.leeg}>
-              {bezig ? 'Wachten op je app…' : 'Kies een endpoint en druk op Verstuur.'}
+              {bezig
+                ? 'Wachten op je app…'
+                : api && (api.verborgen || api.zonderSchema || api.endpoints.length === 0)
+                  ? // Zonder lijst valt er niets te kiezen (Handleiding uitzetten).
+                    'Typ een adres en druk op Verstuur.'
+                  : 'Kies een endpoint en druk op Verstuur.'}
             </p>
           ) : (
             <>
@@ -712,6 +806,27 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
             </>
           )}
         </section>
+        {dbs.length > 0 && databases && (
+          <section className={styles.databases} aria-label="Databases">
+            <span>Databases in de browser:</span>
+            {dbs.map((naam) => (
+              <span key={naam} className={styles.database}>
+                <code>{naam}</code>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void databases
+                      .weg(naam)
+                      .then(() => databases.lijst())
+                      .then(setDbs)
+                  }
+                >
+                  Gooi weg
+                </button>
+              </span>
+            ))}
+          </section>
+        )}
       </div>
     </div>
   );

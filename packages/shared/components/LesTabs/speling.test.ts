@@ -270,6 +270,29 @@ describe('verdeelSpeling', () => {
     expect(uitleg.style.maxHeight).toBe('288px');
     expect(vak.style.maxHeight).toBe('');
   });
+
+  it('wat onder de code staat, telt mee voor de hoogte van de rij', () => {
+    // Fullstack, Veiligheid: onder de code staat de link Open in de editor
+    // (21 pixels). Code en uitleg kregen dezelfde hoogte, de kolom van de
+    // code werd zo 21 pixels hoger dan de uitleg, en het scherm bleef 11 tot
+    // 12 pixels te lang.
+    const wortel = les(
+      '<div data-code-uitleg><div id="kolom"><pre id="vak"></pre><p>link</p></div><ol id="uitleg"></ol></div>',
+    );
+    const vak = document.getElementById('vak') as HTMLElement;
+    const kolom = document.getElementById('kolom') as HTMLElement;
+    const uitleg = document.getElementById('uitleg') as HTMLElement;
+    const paneel = wortel.querySelector('[data-les-tab="a"]') as Element;
+    maat(vak, { scrollHeight: 990, clientHeight: 300, offsetHeight: 300 });
+    maat(kolom, { offsetHeight: 321 });
+    maat(uitleg, { scrollHeight: 323, clientHeight: 323, offsetHeight: 323 });
+    onderkant(paneel, 801);
+    verdeelSpeling(wortel);
+    // 801 + 12 - 720 = 93 te lang; de rij is 323 en wordt 230: de uitleg
+    // 230, de code 21 pixels lager, met de link eronder ook 230.
+    expect(uitleg.style.maxHeight).toBe('230px');
+    expect(vak.style.maxHeight).toBe('209px');
+  });
 });
 
 // Een open tip of antwoord viel onder de rand: in de route machine learning

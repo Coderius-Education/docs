@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type Pot, bewaarCookies, cookieHeader, metCookies } from './cookies';
+import { type Pot, bewaarCookies, cookieHeader, httpOnlyNamen, metCookies } from './cookies';
 
 // Inloggen uit de cursus Fullstack: POST /inloggen zet een cookie en stuurt
 // door, GET / leest hem. In de editor kwam de cookie nooit terug bij de app.
@@ -22,7 +22,7 @@ describe('de cookies van de app', () => {
   it('een lege pot verandert het verzoek niet, en een eigen Cookie-header blijft', () => {
     const verzoek = { methode: 'GET', pad: '/' };
     expect(metCookies(verzoek, new Map())).toBe(verzoek);
-    const pot: Pot = new Map([['naam', { waarde: 'Sam', httpOnly: false }]]);
+    const pot: Pot = new Map([['naam', { waarde: 'Sam', httpOnly: false, tot: null }]]);
     const eigen = {
       methode: 'GET',
       pad: '/',
@@ -58,6 +58,62 @@ describe('de cookies van de app', () => {
       ['set-cookie', 'thema=donker'],
       ['set-cookie', 'sessie_id=geheim; HttpOnly'],
     ]);
+    expect(cookieHeader(pot, true)).toBe('thema=donker');
+  });
+});
+
+// Een doorloop van de route Veiligheid in de editor: de pot hield zich niet
+// aan de regels van de browser, en wat de les laat zien gebeurde niet.
+describe('de regels van de browser', () => {
+  it('SameSite=None zonder Secure gooit de browser weg, met Secure niet', () => {
+    const pot: Pot = new Map();
+    bewaarCookies(pot, [
+      ['set-cookie', 'a=1; SameSite=None'],
+      ['set-cookie', 'b=2; SameSite=None; Secure'],
+    ]);
+    expect(cookieHeader(pot)).toBe('b=2');
+  });
+
+  it('een cookie met Max-Age of Expires verloopt ook als die tijd voorbij is', () => {
+    const pot: Pot = new Map();
+    const nu = Date.parse('2026-12-11T10:00:00Z');
+    bewaarCookies(
+      pot,
+      [
+        ['set-cookie', 'kort=1; Max-Age=60'],
+        ['set-cookie', 'datum=2; Expires=Fri, 11 Dec 2026 10:05:00 GMT'],
+        ['set-cookie', 'sessie=3'],
+      ],
+      false,
+      nu,
+    );
+    expect(cookieHeader(pot, false, nu + 30_000)).toBe('kort=1; datum=2; sessie=3');
+    expect(cookieHeader(pot, false, nu + 120_000)).toBe('datum=2; sessie=3');
+    expect(cookieHeader(pot, false, nu + 600_000)).toBe('sessie=3');
+  });
+
+  it('Max-Age gaat voor Expires', () => {
+    const pot: Pot = new Map();
+    const nu = Date.parse('2026-12-11T10:00:00Z');
+    bewaarCookies(
+      pot,
+      [['set-cookie', 'a=1; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=60']],
+      false,
+      nu,
+    );
+    expect(cookieHeader(pot, false, nu)).toBe('a=1');
+  });
+
+  it('een script kan een HttpOnly-cookie niet zetten, overschrijven of weghalen', () => {
+    const pot: Pot = new Map();
+    bewaarCookies(pot, [['set-cookie', 'sessie_id=geheim; HttpOnly']]);
+    expect(httpOnlyNamen(pot)).toEqual(['sessie_id']);
+    bewaarCookies(pot, [['set-cookie', 'sessie_id=van-het-script']], true);
+    bewaarCookies(pot, [['set-cookie', 'sessie_id=; Max-Age=0']], true);
+    bewaarCookies(pot, [['set-cookie', 'nep=1; HttpOnly']], true);
+    expect(cookieHeader(pot)).toBe('sessie_id=geheim');
+    // Een gewone cookie mag een script wel zetten.
+    bewaarCookies(pot, [['set-cookie', 'thema=donker']], true);
     expect(cookieHeader(pot, true)).toBe('thema=donker');
   });
 });
