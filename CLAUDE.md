@@ -2519,7 +2519,12 @@ de adresbalk. Dezelfde link nog eens opent hetzelfde project, als het niet
 veranderd is; anders een nieuw. Een link kan van iedereen komen: alleen een
 bekende runner, paden binnen het project, een startbestand dat bestaat, en
 hooguit 40 bestanden en 400.000 tekens (`projectlink.test.ts`). Niets draait
-vanzelf: de leerling drukt zelf op Uitvoeren. De controle van de links
+vanzelf: de leerling drukt zelf op Uitvoeren. Elke link opent in hetzelfde tabblad
+(`EDITOR_TAB`, geen `_blank`): staat de editor al open, dan verandert alleen
+het #-deel, en opent de editor het project zonder te herladen
+(`luisterNaarLinks` in `uitLink.ts`, die eerst het open project bewaart).
+Python en FastAPI blijven zo geladen: de eerste link kostte in Chromium vijf
+seconden tot de app draaide, een tweede een kwart seconde. De controle van de links
 (`cross-links`) slaat een fragment met `=` over, zoals `#code=` van robotica.
 
 **Een script als tweede bezoeker** (december 2026, op een vraag van de

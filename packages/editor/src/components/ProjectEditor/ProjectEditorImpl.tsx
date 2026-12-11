@@ -67,7 +67,7 @@ import {
   renamedPath,
 } from './paths';
 import styles from './styles.module.css';
-import { projectUitLink } from './uitLink';
+import { luisterNaarLinks, projectUitLink } from './uitLink';
 import { isVerouderd } from './verouderd';
 
 const AUTOSAVE_DEBOUNCE_MS = 500;
@@ -242,6 +242,22 @@ export default function ProjectEditorImpl({
       const next = await loadProject(storagePrefix, id);
       if (next) switchToProject(next);
     },
+    [persist, storagePrefix, switchToProject],
+  );
+
+  // Een tweede link uit een les komt in hetzelfde tabblad: alleen het #-deel
+  // verandert, en Python en FastAPI hoeven niet opnieuw te laden (uitLink.ts).
+  useEffect(
+    () =>
+      luisterNaarLinks(storagePrefix, {
+        bewaar: async () => {
+          if (projectRef.current) await persist(projectRef.current);
+        },
+        open: async (next) => {
+          setSummaries(await listProjects(storagePrefix));
+          if (projectRef.current?.id !== next.id) switchToProject(next);
+        },
+      }),
     [persist, storagePrefix, switchToProject],
   );
 

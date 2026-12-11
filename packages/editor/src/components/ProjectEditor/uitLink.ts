@@ -1,4 +1,4 @@
-import { leesProjectHash } from '@coderius/shared/projectlink';
+import { PREFIX, leesProjectHash } from '@coderius/shared/projectlink';
 import { RUNNER_META } from '../../runners/registry';
 import { listProjects, loadProject, newProjectId, saveProject } from '../../vfs/store';
 import type { Project } from '../../vfs/types';
@@ -42,4 +42,29 @@ export async function projectUitLink(
   };
   await saveProject(prefix, project);
   return project;
+}
+
+/**
+ * Een tweede link "Open in de editor" komt in het tabblad waar de editor al
+ * open staat (de link heeft een vaste target, EDITOR_TAB): alleen het #-deel
+ * verandert, de pagina laadt niet opnieuw, en Python en FastAPI hoeven niet
+ * nog eens te laden. Eerst gaat het werk in het open project naar de opslag
+ * (`bewaar`), dan opent de editor het project uit de link (`open`), en het
+ * #-deel gaat uit de adresbalk. Geeft de functie terug die het luisteren stopt.
+ */
+export function luisterNaarLinks(
+  prefix: string,
+  acties: { bewaar: () => Promise<void>; open: (project: Project) => void | Promise<void> },
+): () => void {
+  const opLink = async () => {
+    const hash = window.location.hash;
+    if (!hash.startsWith(PREFIX)) return;
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    await acties.bewaar();
+    const project = await projectUitLink(hash, prefix);
+    if (project) await acties.open(project);
+  };
+  const luister = () => void opLink();
+  window.addEventListener('hashchange', luister);
+  return () => window.removeEventListener('hashchange', luister);
 }

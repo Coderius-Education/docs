@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { maakProjectHash } from '@coderius/shared/projectlink';
 import { describe, expect, it, vi } from 'vitest';
 import { listProjects, saveProject } from '../../vfs/store';
-import { projectUitLink } from './uitLink';
+import { luisterNaarLinks, projectUitLink } from './uitLink';
 
 // Zonder IndexedDB in node: een Map per store, zoals in vfs/store.test.ts.
 vi.mock('idb-keyval', () => {
@@ -56,5 +57,52 @@ describe('een project uit een link', () => {
     expect(await projectUitLink('', 'proef-3:')).toBeNull();
     expect(await projectUitLink('#boeken', 'proef-3:')).toBeNull();
     expect(await listProjects('proef-3:')).toEqual([]);
+  });
+});
+
+describe('een tweede link in het open tabblad', () => {
+  // Elke link opende een nieuw tabblad, en elk tabblad laadde Python en
+  // FastAPI opnieuw. Nu komt een link in het tabblad van de editor; alleen het
+  // #-deel verandert, en de editor opent het project zonder te herladen.
+  const naar = (hash: string) => {
+    window.location.hash = hash;
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  };
+
+  it('bewaart eerst het open project, opent dan het project uit de link', async () => {
+    const gebeurd: string[] = [];
+    let geopend: { resolve: (naam: string) => void } | null = null;
+    const klaar = new Promise<string>((resolve) => {
+      geopend = { resolve };
+    });
+    const stop = luisterNaarLinks('proef-4:', {
+      bewaar: async () => {
+        gebeurd.push('bewaar');
+      },
+      open: (p) => {
+        gebeurd.push('open');
+        geopend?.resolve(p.name);
+      },
+    });
+    naar(link);
+    expect(await klaar).toBe('Een formulier versturen');
+    expect(gebeurd).toEqual(['bewaar', 'open']);
+    // Het #-deel is weg: herladen opent het project, en maakt geen tweede.
+    expect(window.location.hash).toBe('');
+    expect(await listProjects('proef-4:')).toHaveLength(1);
+    stop();
+  });
+
+  it('een gewoon anker of een gestopte luisteraar doet niets', async () => {
+    const open = vi.fn();
+    const bewaar = vi.fn(async () => {});
+    const stop = luisterNaarLinks('proef-5:', { bewaar, open });
+    naar('#boeken');
+    stop();
+    naar(link);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(bewaar).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    expect(await listProjects('proef-5:')).toEqual([]);
   });
 });

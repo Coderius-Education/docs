@@ -6,6 +6,12 @@
 // formaat, dan veranderen ze samen.
 
 const PREFIX = '#project=';
+/**
+ * De naam van het tabblad waarin een link "Open in de editor" opent. Een
+ * tweede link komt in hetzelfde tabblad: alleen het #-deel verandert, dus de
+ * editor laadt niet opnieuw, en Python en FastAPI ook niet.
+ */
+const EDITOR_TAB = 'coderius-editor';
 
 /** Hoeveel een link hoogstens meedraagt: een les, geen heel project met plaatjes. */
 const MAX_BESTANDEN = 40;
@@ -83,4 +89,11 @@ function leesProjectHash(hash, runners) {
   return { naam: naam.trim(), runnerId, entry, files: { ...files } };
 }
 
-module.exports = { PREFIX, MAX_BESTANDEN, MAX_TEKENS, maakProjectHash, leesProjectHash };
+module.exports = {
+  PREFIX,
+  EDITOR_TAB,
+  MAX_BESTANDEN,
+  MAX_TEKENS,
+  maakProjectHash,
+  leesProjectHash,
+};

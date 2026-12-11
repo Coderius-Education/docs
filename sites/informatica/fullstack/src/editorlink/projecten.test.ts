@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { editorAdres } from '../theme/CodeBlock/adres';
 import { getoond, isHeleApp, titelVan } from './projecten';
@@ -77,5 +78,14 @@ describe('het adres van de link', () => {
     expect(editorAdres('{2-3} ide=#project=abc')).toBe('/ide/#project=abc');
     expect(editorAdres('{2-3}')).toBeNull();
     expect(editorAdres(undefined)).toBeNull();
+  });
+
+  it('opent elke keer in hetzelfde tabblad, niet in een nieuw', () => {
+    // Met target="_blank" laadde elk tabblad Python en FastAPI opnieuw. Met
+    // een vaste naam komt een tweede link in de editor die al open staat
+    // (luisterNaarLinks in de editor opent dan het project).
+    const bron = readFileSync(new URL('../theme/CodeBlock/index.tsx', import.meta.url), 'utf8');
+    expect(bron).toContain('target={EDITOR_TAB}');
+    expect(bron).not.toMatch(/_blank|noopener/);
   });
 });
