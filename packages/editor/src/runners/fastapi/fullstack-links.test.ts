@@ -98,6 +98,8 @@ const BELOOFD: Record<string, string[]> = {
   'veiligheid/xss/url:zoek.py': ['<p>Je zocht naar: <b>vet</b></p>'],
   'veiligheid/invoer/inhoud:spaties.py': ["200 {'lengte': 3}"],
   'veiligheid/zichtbaar/uitzetten:dicht.py': ['/docs 404', '/sessies 200'],
+  // De limiet op /wijzig staat in de les alleen in woorden.
+  'veiligheid/wachtwoorden/pogingen:pogingen.py': ['/wijzig: [200, 200, 200, 200, 200, 429]'],
 };
 
 let runner: FastApiRunner;

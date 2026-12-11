@@ -68,4 +68,57 @@ describe('wat een stuk van main.py is', () => {
     expect(isStukVanMain('import httpx\n\nfor i in range(3):\n    print(i)\n')).toBe(false);
     expect(isStukVanMain('print("hoi")\n')).toBe(false);
   });
+
+  it('een # in een string of een string over meer regels breekt het opdelen niet', () => {
+    // Review: met "color:#c00" stond de rest van main.py in één deel, en kwam
+    // een vervangen /zoek er als tweede route bij; FastAPI nam de eerste.
+    const met = `from fastapi import FastAPI
+
+app = FastAPI()
+
+@app.get("/kleur")
+async def kleur():
+    return "<p style='color:#c00'>hoi</p>"
+
+@app.get("/tekst")
+async def tekst():
+    return \"\"\"
+eerste regel
+tweede (regel
+\"\"\"
+
+@app.get("/zoek")
+async def zoek(term: str):
+    return term
+`;
+    const uit = voegIn(
+      met,
+      '@app.get("/zoek")\nasync def zoek(term: str):\n    return escape(term)\n',
+    );
+    expect(uit.match(/async def zoek/g)).toHaveLength(1);
+    expect(uit).toContain('return escape(term)');
+    expect(uit).toContain('eerste regel\ntweede (regel\n');
+  });
+
+  it('een decorator over meer regels, try/except en commentaar bovenaan blijven bij hun deel', () => {
+    const met = `import json\n\napp = 1\n\n@app.get(\n    "/a",\n)\nasync def a():\n    return 1\n\ntry:\n    import x\nexcept ImportError:\n    x = None\n`;
+    const uit = voegIn(
+      met,
+      '# de nieuwe versie\n@app.get(\n    "/a",\n)\nasync def a():\n    return 2\n',
+    );
+    expect(uit.match(/@app\.get\(/g)).toHaveLength(1);
+    expect(uit).toContain('return 2');
+    expect(uit).toContain('try:\n    import x\nexcept ImportError:\n    x = None');
+  });
+
+  it('een import met één naam erbij gooit de namen die er al stonden niet weg', () => {
+    const uit = voegIn(main, 'from fastapi import Cookie\n');
+    expect(uit).toContain('from fastapi import FastAPI, Form, Cookie');
+  });
+
+  it('een nieuwe functie komt vóór if __name__', () => {
+    const met = `${main}\nif __name__ == "__main__":\n    print(1)\n`;
+    const uit = voegIn(met, '@app.get("/nieuw")\nasync def nieuw():\n    return 1\n');
+    expect(uit.indexOf('def nieuw')).toBeLessThan(uit.indexOf('if __name__'));
+  });
 });

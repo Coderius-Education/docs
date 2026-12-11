@@ -25,10 +25,21 @@ export function bibliotheekAdres(naam: string): string {
   return `${new URL(site.url).pathname.replace(/\/?$/, '/')}${b.pad}`;
 }
 
+/**
+ * De tekst als bibliotheek, of null als hij er geen is. Een server of service
+ * worker die bij een onbekend adres de startpagina geeft, antwoordt met 200 en
+ * HTML; dat werd anders htmx.min.js, en elk formulier deed dan een gewone GET.
+ */
+export function alsBibliotheek(tekst: string, soort: string | null): string | null {
+  if (soort?.includes('text/html') || tekst.trimStart().startsWith('<')) return null;
+  return tekst;
+}
+
 async function haalVanSite(naam: string): Promise<string | null> {
   try {
     const antwoord = await fetch(bibliotheekAdres(naam));
-    return antwoord.ok ? await antwoord.text() : null;
+    if (!antwoord.ok) return null;
+    return alsBibliotheek(await antwoord.text(), antwoord.headers.get('content-type'));
   } catch {
     return null;
   }
@@ -79,7 +90,12 @@ export async function projectUitLink(
   for (const s of lijst) {
     if (kaleNaam(s.name) !== uit.naam || s.runnerId !== uit.runnerId) continue;
     const bestaand = await loadProject(prefix, s.id);
-    if (bestaand && bestaand.entry === uit.entry && zelfde(bestaand.files, files)) {
+    // Een bibliotheek die deze keer niet aankwam, telt niet mee: anders werd
+    // het bij elke klik op de link een nieuw project met (2), (3) ….
+    const vergelijk = bestaand && { ...bestaand.files };
+    if (vergelijk)
+      for (const pad of Object.keys(uit.haal)) if (!(pad in files)) delete vergelijk[pad];
+    if (bestaand && vergelijk && bestaand.entry === uit.entry && zelfde(vergelijk, files)) {
       // Bovenaan de lijst: herladen opent het nieuwste project, en dat is
       // dit. Zonder opende herladen het project van daarvoor.
       const project = { ...bestaand, updatedAt: nu };

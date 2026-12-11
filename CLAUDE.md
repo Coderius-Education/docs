@@ -2552,6 +2552,32 @@ Chromium) vond daarna, elk nu met een test (`projectlink.test.ts`,
   bestandenlijst toont ze niet, en de lessen van Wachtwoorden laten de
   leerling `gebruikers.db` weggooien. De uitvoer zegt waar dat kan.
 
+Een tweede review vond, elk nu met een test:
+
+- **`main.py` naast een script is wat CI naast zijn groene blok legt, als
+  dat blok direct volgt** (`direct` in `projecten.ts`: tussen het script en
+  `{/* draai: … */}` staat geen codeblok, behalve het hele bestand na de
+  les). In Inlogpogingen beperken krijgen `/registreer` en `/wijzig` hun
+  limiet alleen in woorden, en gaf `pogingen.py` zes keer 200 waar de les
+  429 belooft. Volgt er eerst een reparatie (`zoek.py`, `dicht.py`), dan
+  blijft het de stand op de plek van het script.
+- **`voegin.ts` leest Python zoals Python**: een `#` in een string is geen
+  commentaar, een string met drie aanhalingstekens en een decorator over
+  meer regels houden hun functie bij elkaar, `try` en `except` zijn één
+  stuk, een nieuwe import van dezelfde module voegt namen toe in plaats van
+  de regel te vervangen, en een nieuwe functie komt vóór `if __name__`.
+- **Het paneel maakt alleen van een bestand een GET**
+  (`isBestandZonderEndpoint`): een naam met een extensie die geen endpoint
+  is. Een POST naar `/inloggen` werd stil een GET als de app zijn
+  handleiding uit had of zijn schema niet lukte.
+- **Een HTML-pagina is geen bibliotheek** (`alsBibliotheek`): een server die
+  bij een onbekend adres de startpagina geeft, leverde anders een
+  `htmx.min.js` met HTML erin. Een bibliotheek die niet aankwam, telt niet
+  mee bij het vergelijken: elke klik gaf anders een project met "(2)".
+- **Een link die binnenkomt terwijl het laatste project laadt, wint ook
+  daar**: de controle stond alleen vóór het laden. Die race is in node niet
+  na te spelen; de controle is dezelfde als de regel ervoor.
+
 De controle van de links
 (`cross-links`) slaat een fragment met `=` over, zoals `#code=` van robotica.
 

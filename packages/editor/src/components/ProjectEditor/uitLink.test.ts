@@ -2,7 +2,7 @@
 import { maakProjectHash } from '@coderius/shared/projectlink';
 import { describe, expect, it, vi } from 'vitest';
 import { listProjects, saveProject } from '../../vfs/store';
-import { luisterNaarLinks, projectUitLink } from './uitLink';
+import { alsBibliotheek, luisterNaarLinks, projectUitLink } from './uitLink';
 
 // Zonder IndexedDB in node: een Map per store, zoals in vfs/store.test.ts.
 vi.mock('idb-keyval', () => {
@@ -107,6 +107,19 @@ describe('wat een link van buiten mag', () => {
     // Lukt ophalen niet, dan komt het project er zonder dat bestand.
     const zonder = await projectUitLink(metHtmx, 'proef-9:', 1, async () => null);
     expect(zonder?.project.files['static/js/htmx.min.js']).toBeUndefined();
+    // Een volgende klik waarbij het ophalen weer niet lukt: hetzelfde project,
+    // geen (2). En lukt het wel, dan ook: het bestand ontbrak alleen.
+    const nogEens = await projectUitLink(metHtmx, 'proef-8:', 3, async () => null);
+    expect(nogEens?.project.id).toBe(uit?.project.id);
+    expect(nogEens?.project.files['static/js/htmx.min.js']).toBe('/* htmx */');
+  });
+
+  it('een HTML-pagina is geen bibliotheek', () => {
+    // Een server die bij een onbekend adres de startpagina geeft, antwoordt 200.
+    expect(alsBibliotheek('<!DOCTYPE html><html>…', 'text/html; charset=utf-8')).toBeNull();
+    expect(alsBibliotheek('  <html>', null)).toBeNull();
+    expect(alsBibliotheek('var htmx=1', 'application/javascript')).toBe('var htmx=1');
+    expect(alsBibliotheek('(function(){})()', 'text/javascript')).toBe('(function(){})()');
   });
 
   it('een project dat de link opnieuw opent, komt bovenaan; een nieuw krijgt een nummer', async () => {

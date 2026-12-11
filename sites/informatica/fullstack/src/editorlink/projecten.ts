@@ -35,7 +35,20 @@ export interface Getoond {
   stuk: boolean;
   /** Een stuk dat niet draait (niet-compileren): niet toe te passen, wel een wijziging. */
   nietDraaien?: boolean;
+  /**
+   * Een script waarvan het groene blok direct volgt: tussen het script en
+   * `{/* draai: script.py *\/}` staat geen codeblok, behalve het hele bestand
+   * na de les. CI draait dat blok tegen main.py van na de les.
+   */
+  direct?: boolean;
 }
+
+const zonderLegeRegels = (code: string) =>
+  code
+    .split('\n')
+    .filter((r) => r.trim())
+    .map((r) => r.trimEnd())
+    .join('\n');
 
 const plat = (items: Item[]): string[] =>
   items.flatMap((i) => (typeof i === 'string' ? [i] : plat(i.items)));
@@ -77,6 +90,26 @@ function scriptUitZin(alinea: string): string | undefined {
   return [...na.matchAll(/`([\w/]+\.py)`/g)].map((m) => m[1]).find((n) => n !== 'main.py');
 }
 /** Regels tussen de naam en het codeblok die de naam niet wegnemen. */
+/** Volgt het groene blok van `pad` direct op het codeblok dat eindigt op regel `na`? */
+function draaitDirect(regels: string[], na: number, pad: string): boolean {
+  let stand = false;
+  for (let k = na + 1; k < regels.length; k++) {
+    const r = regels[k];
+    if (/<details\b/.test(r)) stand = /Zo ziet je/.test(`${r} ${regels[k + 1] ?? ''}`);
+    if (/<\/details>/.test(r)) stand = false;
+    const draai = /\{\/\*\s*draai:\s*([^;*\s]+)/.exec(r);
+    if (draai) return draai[1] === pad;
+    const open = OPEN.exec(r);
+    if (!open) continue;
+    if (!stand) return false;
+    // Sla het hele bestand na de les over.
+    for (k++; k < regels.length; k++) {
+      if (regels[k].startsWith(`${open[1]}${open[2]}`) && regels[k].trim() === open[2]) break;
+    }
+  }
+  return false;
+}
+
 const TUSSEN = /^\s*(<\/?CodeUitleg>|\{\/\*.*\*\/\})\s*$/;
 
 /** De bestanden die een les laat zien, in volgorde, met hun plek in de les. */
@@ -162,6 +195,7 @@ export function getoond(bron: string): Getoond[] {
         opdracht: inOpdracht && uitklap === 0,
         stuk: isStuk,
         ...(isStuk && nietDraaien ? { nietDraaien: true } : {}),
+        ...(python && pad !== 'main.py' && draaitDirect(regels, j, pad) ? { direct: true } : {}),
       });
     }
     label = null;
@@ -264,7 +298,12 @@ export function projectenPerLes(docsDir: string, sidebars: Sidebars): Map<string
           if (!vervangt) return;
           stand[b.pad] = b.code;
         } else if (!b.opdracht) return;
-        const main = mainVoor(plek);
+        // Volgt het groene blok direct, dan is main.py van na de les wat CI
+        // naast dat blok legt (pogingen.py: de limiet op /wijzig staat alleen
+        // in woorden). Is de stand op plek gelijk aan die van na de les, dan
+        // ook die: dezelfde regelnummers als in het tabblad main.py.
+        let main = b.direct && app ? app : mainVoor(plek);
+        if (app && main && zonderLegeRegels(main) === zonderLegeRegels(app)) main = app;
         if (script && main) {
           scripts.push({
             pad: b.pad,

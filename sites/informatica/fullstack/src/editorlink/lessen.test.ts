@@ -66,6 +66,24 @@ describe('main.py naast een script', () => {
     expect(dicht).toContain('"/sessies"');
   });
 
+  it('is main.py van na de les als het groene blok van het script direct volgt', () => {
+    // CI legt dat blok naast main.py van na de les. In pogingen krijgen
+    // /registreer en /wijzig hun limiet alleen in woorden.
+    const fout: string[] = [];
+    let geteld = 0;
+    for (const id of reeksen(sidebars as never).flat()) {
+      const na = projecten.get(id)?.na['main.py'];
+      for (const b of getoond(lees(id)).filter((x) => x.direct)) {
+        geteld++;
+        if (script(id, b.pad).files['main.py'] !== na) fout.push(`${id}: ${b.pad}`);
+      }
+    }
+    expect(fout).toEqual([]);
+    expect(geteld).toBeGreaterThan(10);
+    const pogingen = script('veiligheid/wachtwoorden/pogingen', 'pogingen.py').files['main.py'];
+    expect(pogingen).toMatch(/@app\.post\("\/wijzig"\)\n@limiter\.limit/);
+  });
+
   it('heeft wat de les voor het script veranderde', () => {
     expect(script('veiligheid/invoer/grenzen', 'groot.py').files['main.py']).toContain(
       'max_length',

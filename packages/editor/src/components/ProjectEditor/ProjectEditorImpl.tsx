@@ -157,7 +157,8 @@ export default function ProjectEditorImpl({
         switchToProject(uitLink.project, uitLink.open);
       } else if (list.length > 0) {
         const latest = await loadProject(storagePrefix, list[0].id);
-        if (!cancelled && latest) switchToProject(latest);
+        // Ook hier: een link die tijdens het laden kwam, staat al open.
+        if (!cancelled && latest && linkVersieRef.current === versie) switchToProject(latest);
       } else {
         setShowTemplates(true);
       }

@@ -23,6 +23,7 @@ import {
   endpointBij,
   heeftQuery,
   isAndereSite,
+  isBestandZonderEndpoint,
   kop,
   metBody,
   metQuery,
@@ -266,9 +267,10 @@ export default function Paneel({
     // Een adres dat geen endpoint is (een pagina uit static/), is een GET,
     // zoals in de adresbalk van een browser. In een project waarvan het eerste
     // endpoint een POST is, stond de methode nog op POST, en kreeg de leerling
-    // bij "open /static/formulier.html" een melding over JSON.
-    const bekend = METHODES.some((m) => endpointBij(api.endpoints, m, adres));
-    const m = methode !== 'GET' && !bekend ? 'GET' : methode;
+    // bij "open /static/formulier.html" een melding over JSON. Alleen voor
+    // een bestand (een naam met een extensie), en alleen als het paneel de
+    // endpoints kent: een POST naar een verborgen route blijft een POST.
+    const m = isBestandZonderEndpoint(api, methode, adres) ? 'GET' : methode;
     if (m !== methode) setMethode(m);
     const soort = endpointBij(api.endpoints, m, adres)?.bodySoort;
     const gemaakt = metBody(m, padVan(adres), body, soort === 'formulier' ? soort : 'json');

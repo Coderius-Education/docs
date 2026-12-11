@@ -11,17 +11,51 @@ interface Deel {
   isImport: boolean;
 }
 
-const diepte = (regel: string) => {
+/**
+ * Per regel: hoe diep de haakjes open staan aan het begin, en of de regel in
+ * een string over meer regels begint. Strings gaan eruit vóór commentaar: een
+ * `#` in "color:#c00" is geen commentaar, en telde eerst de rest van het
+ * bestand als één deel.
+ */
+function regelsMetStand(code: string): { regel: string; diepte: number; inString: boolean }[] {
+  const uit: { regel: string; diepte: number; inString: boolean }[] = [];
   let d = 0;
-  for (const t of regel.replace(/#.*$/, '').replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')) {
-    if ('([{'.includes(t)) d++;
-    else if (')]}'.includes(t)) d--;
+  let drie: string | null = null;
+  for (const regel of code.replace(/\n$/, '').split('\n')) {
+    uit.push({ regel, diepte: d, inString: drie !== null });
+    let i = 0;
+    while (i < regel.length) {
+      if (drie) {
+        const eind = regel.indexOf(drie, i);
+        if (eind < 0) break;
+        i = eind + 3;
+        drie = null;
+        continue;
+      }
+      const t = regel[i];
+      if (t === '#') break;
+      if (t === '"' || t === "'") {
+        if (regel.startsWith(t.repeat(3), i)) {
+          drie = t.repeat(3);
+          i += 3;
+          continue;
+        }
+        i++;
+        while (i < regel.length && regel[i] !== t) i += regel[i] === '\\' ? 2 : 1;
+        i++;
+        continue;
+      }
+      if ('([{'.includes(t)) d++;
+      else if (')]}'.includes(t)) d--;
+      i++;
+    }
   }
-  return d;
-};
+  return uit;
+}
 
 function sleutelVan(regels: string[]): { sleutel: string; isImport: boolean } {
-  const kop = regels.find((r) => !r.startsWith('@')) ?? regels[0];
+  const kop =
+    regels.find((r) => !r.startsWith('@') && !r.startsWith('#') && /^\S/.test(r)) ?? regels[0];
   const def = /^(?:async\s+)?(?:def|class)\s+(\w+)/.exec(kop);
   if (def) return { sleutel: `def ${def[1]}`, isImport: false };
   const van = /^from\s+([\w.]+)\s+import\b/.exec(kop);
@@ -29,28 +63,59 @@ function sleutelVan(regels: string[]): { sleutel: string; isImport: boolean } {
   if (/^import\s/.test(kop)) return { sleutel: kop.trim(), isImport: true };
   const toewijzing = /^(\w+)\s*(?::[^=]+)?=/.exec(kop);
   if (toewijzing) return { sleutel: `= ${toewijzing[1]}`, isImport: false };
+  if (kop.startsWith('#')) return { sleutel: 'commentaar', isImport: false };
   return { sleutel: `regel ${kop.trim()}`, isImport: false };
 }
+
+/** Regels op het hoogste niveau die bij het deel ervoor horen. */
+const VERVOLG = /^(except|else|elif|finally)\b/;
 
 /** De delen op het hoogste niveau: een functie met zijn decorators, een import, een toewijzing. */
 export function delen(code: string): Deel[] {
   const uit: Deel[] = [];
   let huidig: string[] = [];
-  let d = 0;
   const sluit = () => {
     while (huidig.length && huidig[huidig.length - 1].trim() === '') huidig.pop();
     if (huidig.length) uit.push({ regels: huidig, ...sleutelVan(huidig) });
     huidig = [];
   };
-  for (const regel of code.replace(/\n$/, '').split('\n')) {
-    const bovenaan = regel !== '' && !/^\s/.test(regel) && !/^[)\]}]/.test(regel);
-    const naDecorator = huidig.length > 0 && huidig[huidig.length - 1].startsWith('@');
-    if (bovenaan && d === 0 && !naDecorator) sluit();
+  // Zolang een deel alleen commentaar en decorators heeft, hoort de regel
+  // erna erbij: een decorator over meer regels raakte anders los.
+  const nogGeenKop = () =>
+    huidig.length > 0 &&
+    huidig.every((r) => r.trim() === '' || /^[@#]/.test(r) || /^\s/.test(r) || /^[)\]}]/.test(r));
+  for (const { regel, diepte, inString } of regelsMetStand(code)) {
+    const bovenaan =
+      regel !== '' && !inString && diepte === 0 && !/^\s/.test(regel) && !/^[)\]}]/.test(regel);
+    if (bovenaan && !VERVOLG.test(regel) && !nogGeenKop()) sluit();
     if (huidig.length || regel.trim() !== '') huidig.push(regel);
-    d += diepte(regel);
   }
   sluit();
   return uit;
+}
+
+/** De namen achter `from x import`, ook tussen haakjes over meer regels. */
+const namenVan = (regels: string[]) =>
+  regels
+    .join(' ')
+    .replace(/^from\s+\S+\s+import\s+/, '')
+    .replace(/[()]/g, '')
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean);
+
+/**
+ * Twee imports van dezelfde module samen. Heeft het stuk alle namen die er al
+ * stonden, dan de regel van het stuk (zo staat hij in de les); anders komen de
+ * nieuwe namen erbij. "from fastapi import Cookie" gooide eerst FastAPI weg.
+ */
+function samenImport(oud: Deel, nieuw: Deel): Deel {
+  if (!oud.sleutel.startsWith('from ')) return nieuw;
+  const oudeNamen = namenVan(oud.regels);
+  const nieuweNamen = namenVan(nieuw.regels);
+  if (oudeNamen.every((n) => nieuweNamen.includes(n))) return nieuw;
+  const alle = [...oudeNamen, ...nieuweNamen.filter((n) => !oudeNamen.includes(n))];
+  return { ...nieuw, regels: [`${oud.sleutel} import ${alle.join(', ')}`] };
 }
 
 /**
@@ -64,13 +129,17 @@ export function voegIn(main: string, stuk: string): string {
   if (/^\s/.test(eerste)) return main;
   const hoofd = delen(main);
   for (const deel of delen(stuk)) {
+    if (deel.sleutel === 'commentaar') continue;
     const i = hoofd.findIndex((h) => h.sleutel === deel.sleutel);
-    if (i >= 0) hoofd[i] = deel;
+    if (i >= 0) hoofd[i] = deel.isImport ? samenImport(hoofd[i], deel) : deel;
     else if (deel.isImport) {
       const laatste = hoofd.map((h) => h.isImport).lastIndexOf(true);
       hoofd.splice(laatste + 1, 0, deel);
-    } else if (deel.sleutel.startsWith('def ')) hoofd.push(deel);
-    else {
+    } else if (deel.sleutel.startsWith('def ')) {
+      // Vóór een `if __name__ == "__main__":`, die hoort onderaan.
+      const slot = hoofd.findIndex((h) => /^if\s+__name__\b/.test(h.regels[0]));
+      hoofd.splice(slot < 0 ? hoofd.length : slot, 0, deel);
+    } else {
       // Een toewijzing of een regel als app.state.x = …: vóór de eerste functie,
       // want een decorator als @limiter.limit heeft hem al nodig.
       const eersteDef = hoofd.findIndex((h) => h.sleutel.startsWith('def '));
@@ -95,8 +164,10 @@ export function voegIn(main: string, stuk: string): string {
 export function isStukVanMain(code: string): boolean {
   const d = delen(code);
   if (d.length === 0) return false;
+  if (d.every((x) => x.sleutel === 'commentaar')) return false;
   return d.every(
     (x) =>
+      x.sleutel === 'commentaar' ||
       x.isImport ||
       x.sleutel.startsWith('def ') ||
       x.sleutel.startsWith('= ') ||
