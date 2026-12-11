@@ -3,7 +3,7 @@ import { useDoc, useDocsSidebar } from '@docusaurus/plugin-content-docs/client';
 import clsx from 'clsx';
 import type { CSSProperties, ReactElement } from 'react';
 import { useEffect, useState } from 'react';
-import { isGelukt } from '../Gelukt/opslag';
+import { ANKER, isGelukt } from '../Gelukt/opslag';
 import {
   OVER,
   PLEKKEN,
@@ -16,7 +16,7 @@ import {
   verbindingen,
 } from './route';
 import styles from './styles.module.css';
-import { START, VOORTGANG } from './voortgang';
+import { VOORTGANG } from './voortgang';
 
 // "Waar ben je?": de vier plekken van de route Online zetten (Windows en
 // Ubuntu op je laptop, GitHub en je server op internet). In een les staat
@@ -127,6 +127,18 @@ function Overzicht(): ReactElement {
   );
 }
 
+/** Tekst uit voortgang.ts: tussen backticks is code, zoals in de les. */
+function MetCode({ tekst }: { tekst: string }): ReactElement {
+  return (
+    <>
+      {tekst.split(/`([^`]+)`/).map((stuk, i) =>
+        // biome-ignore lint/suspicious/noArrayIndexKey: de stukken staan vast.
+        i % 2 ? <code key={i}>{stuk}</code> : stuk,
+      )}
+    </>
+  );
+}
+
 type Item = { type: string; href?: string; docId?: string; items?: Item[] };
 
 /** Het adres van elke les in de sidebar, op doc-id. */
@@ -163,40 +175,39 @@ function Voortgang({ id }: { id: string }): ReactElement | null {
   return (
     <dl className={styles.voortgang}>
       <div className={styles.regel}>
-        <dt className={styles.label}>Al gelukt</dt>
+        {/* "Al gelukt" sprak zichzelf tegen met een ○ ervoor: de meeste
+            leerlingen vinken niets af. */}
+        <dt className={styles.label}>Hier bouw je op</dt>
         <dd className={styles.waarde}>
           {v.bouwtOp.length === 0 ? (
-            START
+            <MetCode tekst={v.vooraf ?? ''} />
           ) : (
             <ul className={styles.gelukt}>
               {v.bouwtOp.map((eerder) => {
                 const href = adres.get(eerder);
                 const af = geladen && href !== undefined && isGelukt(href);
+                const uitleg = af ? 'gelukt' : 'nog niet afgevinkt bij Het werkt';
                 return (
                   <li key={eerder} data-af={af ? 'ja' : 'nee'}>
                     <span
                       className={styles.teken}
                       aria-hidden="true"
-                      title={
-                        geladen
-                          ? af
-                            ? 'Afgevinkt bij Gelukt'
-                            : 'Nog niet afgevinkt bij Gelukt'
-                          : undefined
-                      }
+                      title={geladen ? uitleg : undefined}
                     >
                       {af ? '✓' : '○'}
                     </span>
-                    {VOORTGANG[eerder].werkt}{' '}
-                    {href && <Link to={href}>les {nummerVan(eerder)}</Link>}
+                    <MetCode tekst={VOORTGANG[eerder].werkt} />{' '}
+                    {/* Nog niet afgevinkt: de link gaat naar het groene blok
+                        van die les, waar het vinkje staat. */}
+                    {href && (
+                      <>
+                        (<Link to={af ? href : `${href}#${ANKER}`}>les {nummerVan(eerder)}</Link>)
+                      </>
+                    )}
                     {/* Pas na het laden: de HTML van de build weet niet wat
                         de leerling afvinkte, en zei anders bij iedereen
                         "nog niet afgevinkt". */}
-                    {geladen && (
-                      <span className={styles.srOnly}>
-                        {af ? ', afgevinkt' : ', nog niet afgevinkt'}
-                      </span>
-                    )}
+                    {geladen && <span className={styles.srOnly}>, {uitleg}</span>}
                   </li>
                 );
               })}
@@ -210,7 +221,7 @@ function Voortgang({ id }: { id: string }): ReactElement | null {
           <span className={styles.plus} aria-hidden="true">
             +
           </span>{' '}
-          {v.erbij}
+          <MetCode tekst={v.erbij} />
         </dd>
       </div>
     </dl>

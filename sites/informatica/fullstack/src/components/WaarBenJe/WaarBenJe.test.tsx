@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sleutel } from '../Gelukt/opslag';
+import Gelukt from '../Gelukt';
+import { ANKER, sleutel } from '../Gelukt/opslag';
 import WaarBenJe from './index';
 import { VOORTGANG } from './voortgang';
 
@@ -47,18 +48,25 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('Al gelukt en Nu erbij in het kaartje', () => {
+describe('Hier bouw je op en Nu erbij in het kaartje', () => {
   it('noemt de stappen waar deze op bouwt, met een link en het vinkje uit Gelukt', () => {
     localStorage.setItem(sleutel(DATABASES), 'ja');
     render(<WaarBenJe />);
     const items = screen.getAllByRole('listitem').filter((li) => li.closest('dd'));
     expect(items).toHaveLength(2);
-    expect(items[0].textContent).toContain(VOORTGANG['online/docker/databases'].werkt);
+    expect(screen.getByText('Hier bouw je op')).toBeTruthy();
+    // Tussen backticks is code: `/app/data` staat als code in de regel.
+    expect(items[0].querySelector('code')?.textContent).toBe('/app/data');
     expect(items[0].textContent).toContain('✓');
-    expect(items[0].textContent).toContain(', afgevinkt');
+    expect(items[0].textContent).toContain('(les 18)');
+    expect(items[0].textContent).toContain(', gelukt');
     expect(items[1].textContent).toContain('○');
-    expect(items[1].textContent).toContain(', nog niet afgevinkt');
+    expect(items[1].textContent).toContain(', nog niet afgevinkt bij Het werkt');
+    // Afgevinkt: naar de les; nog niet: naar het groene blok, waar het vinkje staat.
     expect(screen.getByRole('link', { name: 'les 18' }).getAttribute('href')).toBe(DATABASES);
+    expect(screen.getByRole('link', { name: 'les 19' }).getAttribute('href')).toBe(
+      `/fullstack/docs/online/docker/niet-als-root#${ANKER}`,
+    );
     expect(screen.getByText(VOORTGANG['online/docker/volume'].erbij)).toBeTruthy();
   });
 
@@ -76,7 +84,13 @@ describe('Al gelukt en Nu erbij in het kaartje', () => {
     // De build weet niet wat de leerling afvinkte; een schermlezer hoorde
     // eerst bij iedereen "nog niet afgevinkt" tot de pagina geladen was.
     const html = renderToString(<WaarBenJe />);
-    expect(html).toContain('Al gelukt');
+    expect(html).toContain('Hier bouw je op');
     expect(html).not.toContain('afgevinkt');
+    expect(html).not.toContain(', gelukt');
+  });
+
+  it('het groene blok heeft het id waar het kaartje naartoe linkt', () => {
+    render(<Gelukt>Je site draait.</Gelukt>);
+    expect(document.getElementById(ANKER)?.textContent).toContain('Je site draait.');
   });
 });

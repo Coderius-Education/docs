@@ -4,8 +4,9 @@
 // staan …"), elke keer anders, en pas na het begin van de les. Het kaartje
 // bovenaan zet daarom per stap twee regels boven de plekken:
 //
-// - Al gelukt: de stappen waar deze op bouwt, elk met wat er na die stap
+// - Hier bouw je op: de stappen waar deze op bouwt, elk met wat er na die stap
 //   werkt (`werkt`), een link en een vinkje als de leerling hem afvinkte;
+//   tussen backticks is code, zoals in de les;
 // - Nu erbij: wat deze stap toevoegt (`erbij`).
 //
 // `voortgang.test.ts` eist voor elke stap van de route beide zinnen, dat
@@ -13,6 +14,12 @@
 // kaartje staat bovenaan het eerste scherm.
 
 export type Voortgang = {
+  /**
+   * Waar een stap op bouwt als dat geen stap van deze route is (het gastenboek
+   * uit de FastAPI-route, het sleutelpaar uit de Linux-cursus). Alleen bij een
+   * lege `bouwtOp`.
+   */
+  vooraf?: string;
   /**
    * De stappen waar deze stap op voortbouwt (doc-id's, eerder in de route),
    * hooguit twee: elk is een regel in het kaartje, en met drie was het eerste
@@ -25,9 +32,6 @@ export type Voortgang = {
   werkt: string;
 };
 
-/** Wat er voor de eerste stap al is: het gastenboek uit de FastAPI-route. */
-export const START = 'Je gastenboek uit de FastAPI-route draait met fastapi dev';
-
 const p = (naam: string) => `online/project/${naam}`;
 const l = (naam: string) => `online/linux/${naam}`;
 const d = (naam: string) => `online/docker/${naam}`;
@@ -36,24 +40,25 @@ const e = (naam: string) => `online/extra/${naam}`;
 
 export const VOORTGANG: Record<string, Voortgang> = {
   [p('run')]: {
+    vooraf: 'Je gastenboek uit de FastAPI-route draait met `fastapi dev`',
     bouwtOp: [],
-    erbij: 'fastapi run: je site zoals bezoekers hem krijgen',
-    werkt: 'Je site draait met fastapi run',
+    erbij: '`fastapi run` in plaats van `fastapi dev`, zoals op een server',
+    werkt: 'Je site draait met `fastapi run`',
   },
   [p('herstarten')]: {
     bouwtOp: [p('run')],
-    erbij: 'Herstarten na een wijziging in main.py',
+    erbij: 'Herstarten na een wijziging in `main.py`',
     werkt: 'Een wijziging komt door na een herstart',
   },
   [p('adres')]: {
     bouwtOp: [p('run')],
-    erbij: 'Kiezen waar je server luistert, met --host',
-    werkt: 'Je site luistert alleen op 127.0.0.1',
+    erbij: 'Kiezen waar je server luistert, met `--host`',
+    werkt: 'Je site luistert alleen op `127.0.0.1`',
   },
   [p('requirements')]: {
     bouwtOp: [p('run')],
-    erbij: 'requirements.txt met je packages en hun versies',
-    werkt: 'requirements.txt staat op GitHub',
+    erbij: '`requirements.txt` met je packages en hun versies',
+    werkt: '`requirements.txt` staat op GitHub',
   },
   [p('repository')]: {
     bouwtOp: [p('requirements'), p('adres')],
@@ -73,19 +78,20 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'Git in Ubuntu weet wie je bent',
   },
   [l('sleutel')]: {
-    bouwtOp: [l('git')],
-    erbij: 'Je ssh-sleutel uit Ubuntu op GitHub',
+    vooraf: 'Een sleutelpaar in Ubuntu, uit de Linux-cursus',
+    bouwtOp: [],
+    erbij: 'Controleren met `ssh -T` dat GitHub je sleutel kent',
     werkt: 'GitHub kent je sleutel uit Ubuntu',
   },
   [l('klonen')]: {
     bouwtOp: [l('sleutel')],
-    erbij: 'Je project in Ubuntu, geopend in VS Code',
+    erbij: 'Je eigen project in Ubuntu, gekloond met het ssh-adres',
     werkt: 'Je project staat in Ubuntu',
   },
   [l('venv')]: {
     bouwtOp: [l('klonen'), p('requirements')],
     erbij: 'Een virtual environment in Ubuntu met je packages',
-    werkt: 'Je packages staan in Ubuntu, in .venv',
+    werkt: 'Je packages staan in Ubuntu, in `.venv`',
   },
   [l('run')]: {
     bouwtOp: [l('venv')],
@@ -94,18 +100,18 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [l('pushen')]: {
     bouwtOp: [l('git'), l('klonen')],
-    erbij: 'Een wijziging vanuit Ubuntu naar GitHub',
+    erbij: 'Je eerste push vanuit Ubuntu; Windows laat je daarna los',
     werkt: 'Je pusht vanuit Ubuntu naar GitHub',
   },
   [d('installeren')]: {
     bouwtOp: [l('run')],
-    erbij: 'Docker in Ubuntu',
+    erbij: 'Docker Engine met `apt`, en wat een image en een container is',
     werkt: 'Docker draait in Ubuntu',
   },
   [d('toegang')]: {
     bouwtOp: [d('installeren')],
-    erbij: 'Docker gebruiken zonder sudo',
-    werkt: 'docker werkt zonder sudo',
+    erbij: 'Jezelf in de groep `docker`, en een eerste container',
+    werkt: '`docker` werkt zonder `sudo`',
   },
   [d('image')]: {
     bouwtOp: [d('toegang'), p('requirements')],
@@ -119,18 +125,18 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [d('achtergrond')]: {
     bouwtOp: [d('container')],
-    erbij: 'Je container op de achtergrond, met een naam',
+    erbij: '`docker run -d --name`, en beheren met `docker ps`',
     werkt: 'Je container draait op de achtergrond',
   },
   [d('databases')]: {
     bouwtOp: [d('achtergrond')],
-    erbij: 'Al je databases samen in één map: data',
-    werkt: 'Je databases staan in /app/data',
+    erbij: 'Al je databases samen in één map: `data`',
+    werkt: 'Je databases staan in `/app/data`',
   },
   [d('niet-als-root')]: {
     bouwtOp: [d('databases')],
     erbij: 'Je site als gewone gebruiker, niet als root',
-    werkt: 'Je site draait als app, niet als root',
+    werkt: 'Je site draait als `app`, niet als root',
   },
   [d('volume')]: {
     bouwtOp: [d('databases'), d('niet-als-root')],
@@ -139,8 +145,8 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [d('compose')]: {
     bouwtOp: [d('volume')],
-    erbij: 'compose.yaml: alles met één commando',
-    werkt: 'Je site start met docker compose up',
+    erbij: '`compose.yaml`: alles met één commando',
+    werkt: 'Je site start met `docker compose up`',
   },
   [d('voordeur')]: {
     bouwtOp: [d('compose')],
@@ -149,7 +155,7 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [d('traefik')]: {
     bouwtOp: [d('compose'), d('voordeur')],
-    erbij: 'Je site achter Traefik, op gastenboek.localhost',
+    erbij: 'Je site achter Traefik, op `gastenboek.localhost`',
     werkt: 'Je site draait achter Traefik',
   },
   [s('huren')]: {
@@ -159,8 +165,8 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [s('gebruiker')]: {
     bouwtOp: [s('huren')],
-    erbij: 'Een eigen gebruiker met sudo',
-    werkt: 'Je logt in als jezelf en mag sudo',
+    erbij: 'Een eigen gebruiker die `sudo` mag',
+    werkt: 'Je logt in als jezelf en mag `sudo`',
   },
   [s('sleutel')]: {
     bouwtOp: [s('gebruiker')],
@@ -179,7 +185,7 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [s('updates')]: {
     bouwtOp: [s('gebruiker')],
-    erbij: 'Beveiligingsupdates die vanzelf komen',
+    erbij: 'Nakijken dat updates vanzelf komen, en herstarten',
     werkt: 'Ubuntu installeert updates vanzelf',
   },
   [s('docker')]: {
@@ -188,18 +194,18 @@ export const VOORTGANG: Record<string, Voortgang> = {
     werkt: 'Docker draait op de server',
   },
   [s('ophalen')]: {
-    bouwtOp: [l('klonen'), d('traefik')],
+    bouwtOp: [l('sleutel'), l('klonen')],
     erbij: 'Je project op de server, gekloond van GitHub',
     werkt: 'Je project staat op de server',
   },
   [s('voordeur')]: {
-    bouwtOp: [s('ophalen'), s('dichtzetten')],
+    bouwtOp: [d('voordeur'), s('ophalen')],
     erbij: 'Traefik op de server, als enige met een open poort',
     werkt: 'Traefik staat op je server',
   },
   [s('site')]: {
     bouwtOp: [s('voordeur'), s('naam')],
-    erbij: 'Je site op je domein, over http',
+    erbij: 'Een `.env` met je domein, en je site achter Traefik',
     werkt: 'Je site staat op je domein',
   },
   [s('https')]: {
@@ -209,7 +215,7 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [s('nieuwe-versie')]: {
     bouwtOp: [s('ophalen'), s('site')],
-    erbij: 'Een nieuwe versie uitrollen met git pull',
+    erbij: 'Op de server: `git pull`, dan `docker compose up --build`',
     werkt: 'Je rolt een nieuwe versie uit',
   },
   [s('healthcheck')]: {
@@ -229,7 +235,7 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [s('bijwerken')]: {
     bouwtOp: [s('updates'), s('healthcheck')],
-    erbij: 'De images bijwerken en oude opruimen',
+    erbij: 'Nieuwe images van Python en Traefik, met `--pull`',
     werkt: 'Je images zijn bijgewerkt',
   },
   [e('portainer')]: {
@@ -244,12 +250,12 @@ export const VOORTGANG: Record<string, Voortgang> = {
   },
   [e('nachtelijke-backup')]: {
     bouwtOp: [e('script')],
-    erbij: 'Elke nacht een back-up met cron',
-    werkt: 'cron maakt elke nacht een back-up',
+    erbij: 'Een regel in de `crontab`, met hele paden en een log',
+    werkt: '`cron` maakt elke nacht een back-up',
   },
   [e('ophalen')]: {
     bouwtOp: [e('nachtelijke-backup')],
-    erbij: 'De back-ups van cron naar je laptop',
-    werkt: 'De back-ups van cron staan in WSL',
+    erbij: 'De back-ups van `cron` naar je laptop',
+    werkt: 'De back-ups van `cron` staan in WSL',
   },
 };

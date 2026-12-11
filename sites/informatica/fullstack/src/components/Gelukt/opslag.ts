@@ -5,6 +5,13 @@
 // geheugen.
 
 /** De sleutel voor één stap: het pad van de pagina, zonder slash aan het eind. */
+/**
+ * Het id van het groene blok: het kaartje bovenaan een latere stap van Online
+ * zetten linkt ernaartoe als die stap nog niet is afgevinkt (LesTabs opent dan
+ * het tabblad en de stap waarin het staat). Eén blok per les.
+ */
+export const ANKER = 'het-werkt';
+
 export const sleutel = (pad: string): string => `coderius:gelukt:${pad.replace(/\/+$/, '')}`;
 
 type Opslag = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
