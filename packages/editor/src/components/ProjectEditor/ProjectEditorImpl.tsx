@@ -697,9 +697,7 @@ export default function ProjectEditorImpl({
             {project ? 'Nieuw project' : 'Waar wil je mee aan de slag?'}
           </h2>
           {ophalen && (
-            <p className={styles.templateOphalen} role="status">
-              Bestanden van {ophalen} ophalen…
-            </p>
+            <output className={styles.templateOphalen}>Bestanden van {ophalen} ophalen…</output>
           )}
           <div className={styles.templateGrid}>
             {allTemplates.map((t) => (
