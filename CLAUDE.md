@@ -2526,7 +2526,33 @@ het #-deel, en opent de editor het project zonder te herladen
 Python en FastAPI blijven zo geladen: de eerste link kostte in Chromium vijf
 seconden tot de app draaide, een tweede een kwart seconde. Een link kan
 een ander bestand dan het startbestand openen (`open`): onder een script uit
-Veiligheid opent hij het script naast de app, met de knop Draai erbij. De controle van de links
+Veiligheid opent hij het script naast de app, met de knop Draai erbij.
+Een review van twee lezers (de code, en een doorloop als leerling in
+Chromium) vond daarna, elk nu met een test (`projectlink.test.ts`,
+`uitLink.test.ts`, `lessen.test.ts` en `voegin.test.ts` van fullstack,
+`fullstack-links.test.ts`, `Paneel.test.tsx`, `FastApiRunner.test.ts`):
+
+- **Een link met `entry: "toString"` crashte de editor bij elk volgend
+  bezoek**: `in` keek ook in het prototype. Nu eigen sleutels, en een link
+  opent alleen een FastAPI-project (`LINK_RUNNERS`): een web-project draait
+  zijn voorbeeld meteen, en dan toonde een link van een ander willekeurige
+  HTML onder de site.
+- **Een bibliotheek reist bij naam** (`haal`, `BIBLIOTHEKEN`): htmx.min.js
+  haalt de editor van de cursus zelf. In de XSS-reeks deed elk formulier
+  anders een gewone GET.
+- **Twee links vlak na elkaar gaan na elkaar, en de laatste wint**; een link
+  die tijdens het laden binnenkomt, gaat voor. Een project dat een link
+  opnieuw opent, komt bovenaan (herladen opende anders het vorige), en een
+  nieuw project naast een veranderd project heet "(2)": twee projecten met
+  dezelfde naam waren niet uit elkaar te houden.
+- **Het paneel stuurt een adres dat geen endpoint is als GET**, zoals een
+  adresbalk. In een project dat met een POST begon, gaf "open
+  `/static/formulier.html`" een melding over JSON.
+- **Het paneel toont de databases van het project, met Gooi weg**: de
+  bestandenlijst toont ze niet, en de lessen van Wachtwoorden laten de
+  leerling `gebruikers.db` weggooien. De uitvoer zegt waar dat kan.
+
+De controle van de links
 (`cross-links`) slaat een fragment met `=` over, zoals `#code=` van robotica.
 
 **Een script als tweede bezoeker** (december 2026, op een vraag van de
@@ -2646,8 +2672,7 @@ kan een HttpOnly-cookie niet zetten, overschrijven of weghalen, ook niet met
 paneel geen endpoints meer (`verborgen`), zoals de les Handleiding uitzetten
 belooft. Wat niet kan: de tabbladen App, Netwerk en Elementen (de cookies zitten
 in het paneel), een privévenster en een tweede site (SameSite), een browser die
-antwoord krijgt terwijl een script loopt (er is één Python; DoS), git, de
-databases in de bestandenlijst, en `/docs` (Swagger UI haalt zijn script van
+antwoord krijgt terwijl een script loopt (er is één Python; DoS), git, en `/docs` (Swagger UI haalt zijn script van
 een CDN). Drie uitkomsten verschillen door de oudere FastAPI en Starlette van
 Pyodide 0.29: een te groot veld, een leeg veld en een `.jinja`-template die
 toch escapet; Argon2 rekent met `p=1`. De lessen zelf noemen nog `fastapi dev`,
@@ -2797,7 +2822,7 @@ met een eigen `import` laadt niet; `sqlite3.connect` bovenaan `main.py` werkt
 hier in een `def`-endpoint en thuis niet (geen threads); Nieuw project en
 dan Annuleren zet het paneel terug naar het begin; twee projecten delen één
 werkmap in Pyodide, dus een `gastenboek.db` van het ene project is ook die
-van het andere; Uitvoeren draait altijd het startbestand, niet het bestand
+van het andere (weggooien kan onderaan het paneel); Uitvoeren draait altijd het startbestand, niet het bestand
 dat open staat; `sqlitedict` in een gewoon Python-project werkt alleen als er
 in dezelfde sessie een FastAPI-project draaide; op een telefoon is het paneel
 klein tot je het op volledig scherm zet; en Tab komt niet uit de editor

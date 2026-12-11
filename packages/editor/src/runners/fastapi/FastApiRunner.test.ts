@@ -682,12 +682,33 @@ def zet():
     expect(tekst()).not.toContain('De database');
     await runner.stuur({ methode: 'POST', pad: '/zet' });
     expect(tekst()).toContain(
-      '[system] De database melding.sqlite staat in het geheugen van de browser. Hij blijft staan als je opnieuw uitvoert, en is weg als je de pagina herlaadt.\n',
+      '[system] De database melding.sqlite staat in het geheugen van de browser. Hij blijft staan als je opnieuw uitvoert, en is weg als je de pagina herlaadt. Weggooien kan onderaan het paneel API.\n',
     );
     uitvoer.length = 0;
     await runner.stuur({ methode: 'POST', pad: '/zet' });
     await voerUit({ 'main.py': APP });
     expect(tekst()).not.toContain('De database');
+  });
+
+  it('een database weggooien kan, zoals de lessen van Wachtwoorden vragen', async () => {
+    // De bestandenlijst toont geen database. "Gooi gebruikers.db weg" ging in
+    // de editor niet, en dan klopte in die reeks geen groen blok meer.
+    const APP =
+      'from fastapi import FastAPI\nfrom sqlitedict import SqliteDict\napp = FastAPI()\n\n@app.post("/zet")\ndef zet():\n    with SqliteDict("weg.db", autocommit=True) as db:\n        db["a"] = db.get("a", 0) + 1\n        return db["a"]\n';
+    await voerUit({ 'main.py': APP });
+    await runner.stuur({ methode: 'POST', pad: '/zet' });
+    expect(await runner.databases.lijst()).toContain('weg.db');
+    uitvoer.length = 0;
+    await runner.databases.weg('weg.db');
+    expect(await runner.databases.lijst()).not.toContain('weg.db');
+    expect(tekst()).toContain('weg.db is weggegooid.');
+    // Opnieuw: een lege database, en de editor zegt weer waar hij staat.
+    expect((await runner.stuur({ methode: 'POST', pad: '/zet' }))?.tekst).toBe('1');
+    expect(tekst()).toContain('De database weg.db');
+    // Alleen een database uit het project.
+    await runner.databases.weg('main.py');
+    await runner.databases.weg('../../etc/passwd');
+    expect(tekst()).not.toContain('main.py is weggegooid');
   });
 
   it('de oude schrijfwijze van TemplateResponse krijgt een waarschuwing', async () => {

@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { isStukVanMain, voegIn } from './voegin';
+
+// main.py van een script in Veiligheid: de stand van de les ervoor, met wat
+// de les tot het script in main.py liet zetten (voegin.ts).
+
+const main = `from fastapi import FastAPI, Form
+
+app = FastAPI()
+
+@app.get("/")
+async def root():
+    return {"ok": True}
+
+@app.post("/bericht")
+async def bericht(naam: str = Form(...)):
+    return {"lengte": len(naam)}
+`;
+
+describe('een stuk in main.py zetten', () => {
+  it('vervangt een functie met dezelfde naam, met zijn decorator', () => {
+    const uit = voegIn(
+      main,
+      '@app.post("/bericht")\nasync def bericht(naam: str = Form(..., max_length=20)):\n    return {"lengte": len(naam)}\n',
+    );
+    expect(uit).toContain('max_length=20');
+    expect(uit.match(/async def bericht/g)).toHaveLength(1);
+  });
+
+  it('zet een nieuwe functie achteraan en een nieuwe import bij de imports', () => {
+    const uit = voegIn(
+      main,
+      'from html import escape\n\n@app.get("/zoek")\nasync def zoek(term: str):\n    return term\n',
+    );
+    expect(uit.indexOf('from html import escape')).toBeLessThan(uit.indexOf('app = FastAPI()'));
+    expect(uit.trimEnd().endsWith('return term')).toBe(true);
+  });
+
+  it('vervangt de regel met FastAPI(…), ook over meer regels', () => {
+    const uit = voegIn(main, 'app = FastAPI(\n    docs_url=None,\n    openapi_url=None,\n)\n');
+    expect(uit).toContain('docs_url=None');
+    expect(uit).not.toContain('app = FastAPI()\n');
+  });
+
+  it('een import van dezelfde module vervangt de oude', () => {
+    const uit = voegIn(main, 'from fastapi import FastAPI, Form, HTTPException\n');
+    expect(uit.match(/from fastapi import/g)).toHaveLength(1);
+    expect(uit).toContain('HTTPException');
+  });
+
+  it('een regel uit een functie (ingesprongen) verandert niets', () => {
+    expect(voegIn(main, '    return escape(term)\n')).toBe(main);
+  });
+
+  it('zet een nieuwe toewijzing vóór de eerste functie: een decorator heeft hem nodig', () => {
+    const uit = voegIn(main, 'from slowapi import Limiter\n\nlimiter = Limiter(key_func=print)\n');
+    expect(uit.indexOf('limiter = Limiter')).toBeLessThan(uit.indexOf('@app.get("/")'));
+    const met = voegIn(uit, 'app.state.limiter = limiter\n');
+    expect(met.indexOf('app.state.limiter')).toBeLessThan(met.indexOf('@app.get("/")'));
+  });
+});
+
+describe('wat een stuk van main.py is', () => {
+  it('imports, toewijzingen, functies en app.-regels; geen print of lus', () => {
+    expect(isStukVanMain('from slowapi import Limiter\n\nlimiter = Limiter()\n')).toBe(true);
+    expect(isStukVanMain('app.state.limiter = limiter\n')).toBe(true);
+    expect(isStukVanMain('@app.get("/")\nasync def root():\n    return 1\n')).toBe(true);
+    expect(isStukVanMain('import httpx\n\nfor i in range(3):\n    print(i)\n')).toBe(false);
+    expect(isStukVanMain('print("hoi")\n')).toBe(false);
+  });
+});

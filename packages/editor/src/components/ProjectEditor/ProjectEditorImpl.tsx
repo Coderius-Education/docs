@@ -1,5 +1,6 @@
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import { bevestig, meld, vraag } from '@coderius/shared/dialoog';
+import { PREFIX } from '@coderius/shared/projectlink';
 import clsx from 'clsx';
 import {
   Check,
@@ -130,6 +131,9 @@ export default function ProjectEditorImpl({
     setGedraaid(null);
   }, []);
 
+  // Telt de projecten die een link in een open tabblad opende.
+  const linkVersieRef = useRef(0);
+
   // Bij het openen: projectlijst laden en het meest recente project openen.
   useEffect(() => {
     let cancelled = false;
@@ -137,16 +141,18 @@ export default function ProjectEditorImpl({
       // Een link uit een les ("Open in de editor") gaat voor het laatste
       // project. Het #-deel gaat daarna uit de adresbalk: herladen opent dan
       // gewoon het project, en de link maakt geen tweede.
-      const uitLink =
-        typeof window !== 'undefined'
-          ? await projectUitLink(window.location.hash, storagePrefix)
-          : null;
-      if (uitLink) {
+      const hash = typeof window !== 'undefined' ? window.location.hash : '';
+      if (hash.startsWith(PREFIX)) {
         window.history.replaceState(null, '', window.location.pathname + window.location.search);
       }
+      // Een tweede link die binnenkomt terwijl dit nog laadt, gaat voor
+      // (luisterNaarLinks): dit project zette anders het zijne eroverheen.
+      const versie = linkVersieRef.current;
+      const uitLink = hash ? await projectUitLink(hash, storagePrefix) : null;
       const list = await listProjects(storagePrefix);
       if (cancelled) return;
       setSummaries(list);
+      if (linkVersieRef.current !== versie) return;
       if (uitLink) {
         switchToProject(uitLink.project, uitLink.open);
       } else if (list.length > 0) {
@@ -256,6 +262,7 @@ export default function ProjectEditorImpl({
           if (projectRef.current) await persist(projectRef.current);
         },
         open: async ({ project: next, open }) => {
+          linkVersieRef.current += 1;
           setSummaries(await listProjects(storagePrefix));
           if (projectRef.current?.id !== next.id) {
             switchToProject(next, open);

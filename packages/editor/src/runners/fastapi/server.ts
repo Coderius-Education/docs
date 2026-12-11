@@ -226,6 +226,37 @@ def _nieuwe_databases():
                 uit.append(pad[len(_PROJECT):])
     return uit
 
+def _databases():
+    """
+    Alle SQLite-bestanden in de map van het project, voor het paneel. De
+    bestandenlijst van de editor toont ze niet, en een les zegt soms: gooi
+    gebruikers.db weg.
+    """
+    uit = []
+    for map_, _, namen in os.walk(_PROJECT):
+        for naam in sorted(namen):
+            pad = os.path.join(map_, naam)
+            try:
+                with open(pad, 'rb') as f:
+                    if f.read(15) == b'SQLite format 3':
+                        uit.append(pad[len(_PROJECT):])
+            except OSError:
+                pass
+    return uit
+
+def gooi_weg(naam):
+    """Gooit een database weg, met wat SQLite ernaast zet. Alleen in het project."""
+    pad = os.path.normpath(os.path.join(_PROJECT, naam))
+    if not pad.startswith(_PROJECT) or naam not in _databases():
+        return False
+    for extra in ('', '-journal', '-wal', '-shm'):
+        try:
+            os.remove(pad + extra)
+        except OSError:
+            pass
+    _db_gemeld.discard(pad)
+    return True
+
 _app = None
 _startbestand = 'main.py'
 _state = {}
@@ -573,6 +604,13 @@ del _sys, _types
  */
 export const CONTROLE =
   'import fastapi, jinja2, pydantic, sqlite3, starlette, python_multipart, sqlitedict, httpx';
+
+/** De databases in het project, als JSON. */
+export const DATABASES = `__import__('json').dumps(__import__(${JSON.stringify(MODULE)})._databases())`;
+
+/** Gooit één database weg; `naam` is het pad in het project. */
+export const gooiWegCode = (naam: string): string =>
+  `__import__(${JSON.stringify(MODULE)}).gooi_weg(${JSON.stringify(naam)})`;
 
 /** Na het startbestand, in zijn globals: zoek de app en start hem. Geeft JSON. */
 export const START = `await __import__(${JSON.stringify(MODULE)}).start(globals())`;

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setPyodideLoader } from '@coderius/python-runner/PyodideProvider';
 import { PYODIDE_DIR } from '@coderius/python-runner/pyodide-in-node';
-import { leesProjectHash } from '@coderius/shared/projectlink';
+import { BIBLIOTHEKEN, leesProjectHash } from '@coderius/shared/projectlink';
 import { siteDir } from '@coderius/shared/sites';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import sidebars from '../../../../../sites/informatica/fullstack/sidebars';
@@ -71,13 +71,34 @@ async function links(): Promise<Link[]> {
       uit.push({
         les: pad.slice(DOCS.length + 1),
         naam: project.naam,
-        files: project.files,
+        // Wat de editor zelf ophaalt (htmx), komt hier van de cursus zelf.
+        files: {
+          ...project.files,
+          ...Object.fromEntries(
+            Object.entries(project.haal).map(([p, naam]) => [
+              p,
+              readFileSync(
+                join(ROOT, siteDir(BIBLIOTHEKEN[naam].site), 'static', BIBLIOTHEKEN[naam].pad),
+                'utf8',
+              ),
+            ]),
+          ),
+        },
         open: project.open,
       });
     }
   }
   return uit;
 }
+
+// Wat de les belooft dat een script laat zien, waar de les de zwakheid toont
+// en hem pas daarna repareert. Met main.py van na de les zag de leerling meteen
+// de veilige uitvoer, en dus nooit de zwakheid (review, december 2026).
+const BELOOFD: Record<string, string[]> = {
+  'veiligheid/xss/url:zoek.py': ['<p>Je zocht naar: <b>vet</b></p>'],
+  'veiligheid/invoer/inhoud:spaties.py': ["200 {'lengte': 3}"],
+  'veiligheid/zichtbaar/uitzetten:dicht.py': ['/docs 404', '/sessies 200'],
+};
 
 let runner: FastApiRunner;
 const data: Record<string, unknown> = {};
@@ -181,6 +202,12 @@ describe('de links Open in de editor van fullstack', () => {
         if (/Error|Connection refused|No such file|geen app|Traceback/.test(log)) {
           fout.push(`${link.les} (${link.open}): ${log.slice(0, 400)}`);
         }
+        const belofte = BELOOFD[`${link.les.replace(/\.mdx?$/, '')}:${link.open}`];
+        if (belofte && !belofte.every((b) => log.includes(b))) {
+          fout.push(
+            `${link.les} (${link.open}) belooft ${belofte.join(' / ')}, maar: ${log.slice(0, 400)}`,
+          );
+        }
         continue;
       }
       for (const e of stand.api.endpoints) {
@@ -194,5 +221,8 @@ describe('de links Open in de editor van fullstack', () => {
       }
     }
     expect(fout).toEqual([]);
+    // Elke belofte hoort bij een link die er is.
+    const scripts = new Set(alle.map((l) => `${l.les.replace(/\.mdx?$/, '')}:${l.open}`));
+    expect(Object.keys(BELOOFD).filter((k) => !scripts.has(k))).toEqual([]);
   }, 600_000);
 });

@@ -41,6 +41,22 @@ const isNietDraaien = (k: Knoop | null) =>
   (k.type === 'mdxFlowExpression' || k.type === 'mdxTextExpression') &&
   /niet-compileren|niet-draaien/.test(k.value ?? '');
 
+/**
+ * De bestanden, en wat de editor zelf ophaalt: een pagina die htmx laadt uit
+ * static/js/ (de lessen laten de leerling het bestand daar neerzetten) krijgt
+ * htmx.min.js erbij. Zonder deed in de XSS-reeks elk formulier een gewone GET.
+ */
+export function metBibliotheken(files: Record<string, string>): {
+  files: Record<string, string>;
+  haal?: Record<string, string>;
+} {
+  const htmx = 'static/js/htmx.min.js';
+  const nodig = Object.entries(files).some(
+    ([pad, inhoud]) => pad.endsWith('.html') && inhoud.includes(`src="/${htmx}"`),
+  );
+  return nodig && !(htmx in files) ? { files, haal: { [htmx]: 'htmx' } } : { files };
+}
+
 export function remarkEditorLinks(opties: Opties) {
   let projecten: Map<string, LesProject> | null = null;
   return (tree: Knoop, file: { path?: string; history?: string[] }) => {
@@ -76,10 +92,11 @@ export function remarkEditorLinks(opties: Opties) {
       zet(
         k,
         maakProjectHash({
-          naam: apps.length > 1 ? `${titel} (${i + 1})` : titel,
+          // Geen "(2)": zo nummert de editor een tweede project uit dezelfde link.
+          naam: apps.length > 1 ? `${titel}, voorbeeld ${i + 1}` : titel,
           runnerId: 'fastapi',
           entry: 'main.py',
-          files: { ...bestanden, 'main.py': code(k) },
+          ...metBibliotheken({ ...bestanden, 'main.py': code(k) }),
         }),
       );
     });
@@ -90,7 +107,7 @@ export function remarkEditorLinks(opties: Opties) {
           naam: `${titel}: ${script.pad}`.slice(0, 120),
           runnerId: 'fastapi',
           entry: 'main.py',
-          files: { ...script.files, [script.pad]: code(k) },
+          ...metBibliotheken({ ...script.files, [script.pad]: code(k) }),
           open: script.pad,
         }),
       );

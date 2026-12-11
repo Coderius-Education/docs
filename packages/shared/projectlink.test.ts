@@ -14,7 +14,7 @@ describe('een project in een link', () => {
   it('komt heel terug, ook met tekens buiten ASCII', () => {
     const hash = maakProjectHash(project);
     expect(hash.startsWith('#project=')).toBe(true);
-    expect(leesProjectHash(hash, ['fastapi'])).toEqual({ ...project, open: 'main.py' });
+    expect(leesProjectHash(hash, ['fastapi'])).toEqual({ ...project, open: 'main.py', haal: {} });
   });
 
   it('heeft geen spatie: hij staat in de metastring van een codeblok', () => {
@@ -49,5 +49,34 @@ describe('een project in een link', () => {
     expect(
       leesProjectHash(maakProjectHash({ ...project, files, open: 'weg.py' }), ['fastapi']),
     ).toBeNull();
+  });
+
+  it('weigert een startbestand of open bestand dat alleen in het prototype bestaat', () => {
+    // Met `in` kwam entry: "toString" erdoor; de editor las dan een functie als
+    // code en crashte bij elk volgend bezoek, want dit was het nieuwste project.
+    const files = { 'main.py': '' };
+    for (const naam of ['toString', 'constructor', '__proto__', 'valueOf']) {
+      expect(
+        leesProjectHash(maakProjectHash({ ...project, files, entry: naam }), ['fastapi']),
+      ).toBeNull();
+      expect(
+        leesProjectHash(maakProjectHash({ ...project, files, open: naam }), ['fastapi']),
+      ).toBeNull();
+    }
+  });
+
+  it('noemt een bibliotheek bij naam in plaats van hem mee te dragen', () => {
+    const files = { 'main.py': 'app = 1\n' };
+    const haal = { 'static/js/htmx.min.js': 'htmx' };
+    expect(
+      leesProjectHash(maakProjectHash({ ...project, files, haal }), ['fastapi'])?.haal,
+    ).toEqual(haal);
+    // Alleen een bekende bibliotheek, op een geldig pad, niet over een bestand heen.
+    const met = (h: Record<string, string>, f: Record<string, string> = files) =>
+      leesProjectHash(maakProjectHash({ ...project, files: f, haal: h }), ['fastapi']);
+    expect(met({ 'static/js/x.js': 'jquery' })).toBeNull();
+    expect(met({ 'static/js/x.js': 'toString' })).toBeNull();
+    expect(met({ '../x.js': 'htmx' })).toBeNull();
+    expect(met(haal, { ...files, 'static/js/htmx.min.js': 'eigen' })).toBeNull();
   });
 });

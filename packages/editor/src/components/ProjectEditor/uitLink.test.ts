@@ -74,6 +74,56 @@ describe('een project uit een link', () => {
   });
 });
 
+describe('wat een link van buiten mag', () => {
+  it('opent alleen een FastAPI-project: een web-project zou meteen draaien', async () => {
+    const web = maakProjectHash({
+      naam: 'x',
+      runnerId: 'web',
+      entry: 'index.html',
+      files: { 'index.html': '<p>' },
+    });
+    expect(await projectUitLink(web, 'proef-7:')).toBeNull();
+    expect(await listProjects('proef-7:')).toEqual([]);
+  });
+
+  it('haalt een bibliotheek op die de link bij naam noemt', async () => {
+    const metHtmx = maakProjectHash({
+      naam: 'XSS',
+      runnerId: 'fastapi',
+      entry: 'main.py',
+      files: { 'main.py': 'app = 1\n' },
+      haal: { 'static/js/htmx.min.js': 'htmx' },
+    });
+    const gevraagd: string[] = [];
+    const uit = await projectUitLink(metHtmx, 'proef-8:', 1, async (naam) => {
+      gevraagd.push(naam);
+      return '/* htmx */';
+    });
+    expect(gevraagd).toEqual(['htmx']);
+    expect(uit?.project.files['static/js/htmx.min.js']).toBe('/* htmx */');
+    // Dezelfde link nog eens: hetzelfde project, ook met het opgehaalde bestand.
+    const weer = await projectUitLink(metHtmx, 'proef-8:', 2, async () => '/* htmx */');
+    expect(weer?.project.id).toBe(uit?.project.id);
+    // Lukt ophalen niet, dan komt het project er zonder dat bestand.
+    const zonder = await projectUitLink(metHtmx, 'proef-9:', 1, async () => null);
+    expect(zonder?.project.files['static/js/htmx.min.js']).toBeUndefined();
+  });
+
+  it('een project dat de link opnieuw opent, komt bovenaan; een nieuw krijgt een nummer', async () => {
+    const eerst = await projectUitLink(link, 'proef-10:', 1000);
+    const weer = await projectUitLink(link, 'proef-10:', 2000);
+    expect(weer?.project.updatedAt).toBe(2000);
+    // Herladen opent het nieuwste project: dat is dit.
+    expect((await listProjects('proef-10:'))[0].id).toBe(eerst?.project.id);
+    if (!eerst) throw new Error('geen project');
+    await saveProject('proef-10:', { ...eerst.project, files: { 'main.py': 'mijn werk\n' } });
+    const nieuw = await projectUitLink(link, 'proef-10:', 3000);
+    expect(nieuw?.project.name).toBe('Een formulier versturen (2)');
+    // En weer dezelfde link: het nieuwe project, niet nog een.
+    expect((await projectUitLink(link, 'proef-10:', 4000))?.project.id).toBe(nieuw?.project.id);
+  });
+});
+
 describe('een tweede link in het open tabblad', () => {
   // Elke link opende een nieuw tabblad, en elk tabblad laadde Python en
   // FastAPI opnieuw. Nu komt een link in het tabblad van de editor; alleen het
@@ -118,5 +168,34 @@ describe('een tweede link in het open tabblad', () => {
     expect(bewaar).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
     expect(await listProjects('proef-5:')).toEqual([]);
+  });
+
+  it('twee links vlak na elkaar: na elkaar, en alleen de laatste opent', async () => {
+    const tweede = maakProjectHash({
+      naam: 'Tweede',
+      runnerId: 'fastapi',
+      entry: 'main.py',
+      files: { 'main.py': 'app = 2\n' },
+    });
+    const geopend: string[] = [];
+    let klaar: () => void = () => {};
+    const gedaan = new Promise<void>((r) => {
+      klaar = r;
+    });
+    const stop = luisterNaarLinks('proef-11:', {
+      bewaar: async () => {},
+      open: ({ project }) => {
+        geopend.push(project.name);
+        klaar();
+      },
+    });
+    naar(link);
+    naar(link);
+    naar(tweede);
+    await gedaan;
+    await new Promise((r) => setTimeout(r, 20));
+    stop();
+    expect(geopend).toEqual(['Tweede']);
+    expect((await listProjects('proef-11:')).map((s) => s.name)).toEqual(['Tweede']);
   });
 });

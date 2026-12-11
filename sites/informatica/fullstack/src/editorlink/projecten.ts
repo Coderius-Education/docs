@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isStukVanMain, voegIn } from './voegin';
 
 // Welke bestanden een voorbeeld nodig heeft om in de Online Editor te starten.
 // Een hele FastAPI-app in een les (een blok met FastAPI(…)) gebruikt vaak een
@@ -27,6 +28,13 @@ export interface Getoond {
   stand: boolean;
   /** In een opdracht, niet in een uitklapblok (een tip of antwoord). */
   opdracht: boolean;
+  /**
+   * Een stuk van main.py (een endpoint dat erbij komt of verandert), geen heel
+   * bestand. Telt niet als stand, wel voor main.py van een script (voegin.ts).
+   */
+  stuk: boolean;
+  /** Een stuk dat niet draait (niet-compileren): niet toe te passen, wel een wijziging. */
+  nietDraaien?: boolean;
 }
 
 const plat = (items: Item[]): string[] =>
@@ -52,9 +60,22 @@ export function reeksen(sidebars: Sidebars): string[][] {
 const LABEL = /<Bestand\s+pad="([^"]+)"\s*\/>|\{\/\*\s*bestand:\s*([^*]+?)\s*\*\/\}/;
 const OPEN = /^([ \t]*)(`{3,})(\w*)/;
 /** Een marker van src/gelukt die een stuk in een bestaand bestand zet: geen heel bestand. */
-const STUK = /^\s*\{\/\*\s*(erbij|bovenaan|vervang):/;
-/** "Maak naast `main.py` een bestand `bezoeker.py`:": de naam van het script eronder. */
-const MAAK = /\bMaak\b(?:[^.`]|`[^`]*`)*`([\w/]+\.py)`:\s*$/;
+const STUK = /^\s*\{\/\*\s*(?:erbij|bovenaan|vervang):\s*([^*\s;]+)/;
+/** Een blok dat bewust niet draait. */
+const NIET_DRAAIEN = /\{\/\*\s*(?:niet-compileren|niet-draaien)\b/;
+/** "Maak naast `main.py` een bestand `bezoeker.py`:", aan het eind van de alinea. */
+const MAAK = /\bMaak\b(?:[^.`]|`[^`]*`)*`[\w/]+\.py`:\s*$/;
+
+/**
+ * De naam van het script uit de zin erboven: de eerste naam na Maak die niet
+ * main.py is. "Maak `bekijk_db.py`, naast `test_db.py`:" maakt bekijk_db.py.
+ */
+function scriptUitZin(alinea: string): string | undefined {
+  const zin = alinea.trim();
+  if (!MAAK.test(zin)) return undefined;
+  const na = zin.slice(zin.search(/\bMaak\b/));
+  return [...na.matchAll(/`([\w/]+\.py)`/g)].map((m) => m[1]).find((n) => n !== 'main.py');
+}
 /** Regels tussen de naam en het codeblok die de naam niet wegnemen. */
 const TUSSEN = /^\s*(<\/?CodeUitleg>|\{\/\*.*\*\/\})\s*$/;
 
@@ -63,7 +84,8 @@ export function getoond(bron: string): Getoond[] {
   const regels = bron.split('\n');
   const uit: Getoond[] = [];
   let label: string | null = null;
-  let stuk = false;
+  let stuk: string | null = null;
+  let nietDraaien = false;
   let alinea = '';
   let buitenHoofd = false;
   let inOpdracht = false;
@@ -91,12 +113,15 @@ export function getoond(bron: string): Getoond[] {
     }
     const open = OPEN.exec(r);
     if (!open) {
-      if (STUK.test(r)) stuk = true;
+      const s = STUK.exec(r);
+      if (s) stuk = s[1];
+      if (NIET_DRAAIEN.test(r)) nietDraaien = true;
       if (r.trim() === '') {
         if (alinea) alinea = `${alinea}\n`;
       } else if (!TUSSEN.test(r)) {
         label = null;
-        stuk = false;
+        stuk = null;
+        nietDraaien = false;
         // Een nieuwe alinea na een lege regel; anders loopt de zin door.
         alinea = alinea.endsWith('\n') || !alinea ? r.trim() : `${alinea} ${r.trim()}`;
       }
@@ -111,11 +136,21 @@ export function getoond(bron: string): Getoond[] {
     }
     const tekst = `${code.join('\n')}\n`;
     const python = taal === 'python';
-    const uitZin = python && !stuk ? MAAK.exec(alinea.trim())?.[1] : undefined;
-    const pad =
-      label ??
-      (python && isHeleApp(tekst) ? 'main.py' : null) ??
-      (uitZin && uitZin !== 'main.py' ? uitZin : null);
+    const heel = python && isHeleApp(tekst);
+    const uitZin = python && !stuk ? scriptUitZin(alinea) : undefined;
+    // Een blok met een pad én een marker als erbij is een stuk van dat bestand.
+    const doel = label && !stuk ? label : null;
+    let pad: string | null = null;
+    let isStuk = false;
+    if (doel === 'main.py' || (!doel && heel)) {
+      pad = 'main.py';
+      isStuk = !heel;
+    } else if (doel) pad = doel;
+    else if (uitZin) pad = uitZin;
+    else if (python && (stuk === 'main.py' || (!stuk && (nietDraaien || isStukVanMain(tekst))))) {
+      pad = 'main.py';
+      isStuk = true;
+    }
     if (pad) {
       uit.push({
         pad,
@@ -125,10 +160,13 @@ export function getoond(bron: string): Getoond[] {
         hoofdtekst: (uitklap > 0 && stand) || (!buitenHoofd && uitklap === 0),
         stand: uitklap > 0 && stand,
         opdracht: inOpdracht && uitklap === 0,
+        stuk: isStuk,
+        ...(isStuk && nietDraaien ? { nietDraaien: true } : {}),
       });
     }
     label = null;
-    stuk = false;
+    stuk = null;
+    nietDraaien = false;
     alinea = '';
     i = j;
   }
@@ -179,34 +217,64 @@ export function projectenPerLes(docsDir: string, sidebars: Sidebars): Map<string
     for (const id of reeks) {
       const bron = leesLes(docsDir, id);
       if (bron === null) continue;
-      const hoofd = getoond(bron).filter((b) => b.hoofdtekst);
+      const alles = getoond(bron);
+      const hoofd = alles.filter((b) => b.hoofdtekst);
       const app = hoofd.filter((b) => b.stand && b.pad === 'main.py').at(-1)?.code;
+      const veiligheid = id.startsWith('veiligheid/');
+      // main.py zoals de leerling hem heeft op de plek van een script: de stand
+      // van de les ervoor, met de stukken die de les tot dan toe in main.py liet
+      // zetten (voegin.ts). Het blok na de les had soms al de reparatie die de
+      // les pas na het script laat maken (escape in /zoek), of miste wat de les
+      // na het script in woorden weghaalt (/sessies in Handleiding uitzetten).
+      let mainHier = stand['main.py'];
+      // Een stuk dat niet in te voegen was (een regel uit een functie, een blok
+      // dat niet draait): dan weet alleen het blok na de les hoe main.py is.
+      let onvolledig = false;
+      let laatsteWijziging = -1;
+      alles.forEach((b, plek) => {
+        if (b.hoofdtekst && b.pad === 'main.py' && !b.stand) laatsteWijziging = plek;
+      });
+      const mainVoor = (plek: number) =>
+        onvolledig && plek > laatsteWijziging ? (app ?? mainHier) : mainHier;
       const scripts: Script[] = [];
-      for (const b of hoofd) {
-        if (b.pad === 'main.py') {
-          stand['main.py'] = b.code;
-          continue;
+      alles.forEach((b, plek) => {
+        const script = veiligheid && b.pad.endsWith('.py') && b.pad !== 'main.py';
+        if (b.hoofdtekst && b.pad === 'main.py') {
+          if (b.stand) return;
+          if (!b.stuk) {
+            mainHier = b.code;
+            return;
+          }
+          const nieuw = mainHier && !b.nietDraaien ? voegIn(mainHier, b.code) : mainHier;
+          if (nieuw === mainHier) onvolledig = true;
+          mainHier = nieuw;
+          return;
         }
-        const vorige = stand[b.pad];
-        if (vorige !== undefined && eersteRegel(vorige) !== eersteRegel(b.code)) continue;
-        stand[b.pad] = b.code;
-        const main = app ?? stand['main.py'];
-        if (id.startsWith('veiligheid/') && b.pad.endsWith('.py') && main) {
-          scripts.push({ pad: b.pad, code: b.code, files: { ...stand, 'main.py': main } });
+        if (b.hoofdtekst) {
+          const vorige = stand[b.pad];
+          const heelDocument = (code: string) => /^\s*(<!DOCTYPE|<html)/i.test(code);
+          // Een nieuwe versie die net zo begint, of het hele document waar eerst
+          // een stuk stond (een for-lus uit berichten.html). Een stuk na het
+          // hele document vervangt het niet.
+          const vervangt =
+            vorige === undefined ||
+            eersteRegel(vorige) === eersteRegel(b.code) ||
+            b.stand ||
+            (heelDocument(b.code) && !heelDocument(vorige));
+          if (!vervangt) return;
+          stand[b.pad] = b.code;
+        } else if (!b.opdracht) return;
+        const main = mainVoor(plek);
+        if (script && main) {
+          scripts.push({
+            pad: b.pad,
+            code: b.code,
+            files: { ...stand, [b.pad]: b.code, 'main.py': main },
+          });
         }
-      }
-      // Een script met een naam in een opdracht (dief.py) draait ook naast de
-      // app; het komt niet in de stand, want de opdracht is niet verplicht.
-      for (const b of getoond(bron)) {
-        const main = app ?? stand['main.py'];
-        if (!b.opdracht || !b.pad.endsWith('.py') || b.pad === 'main.py' || !main) continue;
-        if (!id.startsWith('veiligheid/')) continue;
-        scripts.push({
-          pad: b.pad,
-          code: b.code,
-          files: { ...stand, 'main.py': main, [b.pad]: b.code },
-        });
-      }
+      });
+      const main = app ?? mainHier;
+      if (main) stand['main.py'] = main;
       uit.set(id, { na: { ...stand }, scripts });
     }
   }

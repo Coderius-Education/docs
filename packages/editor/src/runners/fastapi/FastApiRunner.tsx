@@ -20,6 +20,7 @@ import Paneel, { type Stand } from './Paneel';
 import { BEZOEKER_MODULE, DRAAIT_APP, GEEN_APP_VOOR_SCRIPT, INSTALLEER_BEZOEKER } from './bezoeker';
 import {
   CONTROLE,
+  DATABASES,
   EXTRA,
   EXTRA_MAP,
   EXTRA_VEILIGHEID,
@@ -29,6 +30,7 @@ import {
   PAKKETTEN,
   PAKKETTEN_VEILIGHEID,
   STOP,
+  gooiWegCode,
   startCode,
   verzoekCode,
 } from './server';
@@ -66,7 +68,7 @@ export const afgebrokenZin = (seconden: number): string =>
 
 /** De zin bij een database die de app aanmaakte: waar hij staat en hoe lang. */
 export const databaseZin = (naam: string): string =>
-  `De database ${naam} staat in het geheugen van de browser. Hij blijft staan als je opnieuw uitvoert, en is weg als je de pagina herlaadt.\n`;
+  `De database ${naam} staat in het geheugen van de browser. Hij blijft staan als je opnieuw uitvoert, en is weg als je de pagina herlaadt. Weggooien kan onderaan het paneel API.\n`;
 
 export const GEEN_APP =
   'In je startbestand staat geen FastAPI-app. Maak er een met: app = FastAPI()';
@@ -75,6 +77,8 @@ export const GEEN_APP =
 export interface FastApiRunner extends Runner {
   /** Stuurt een verzoek naar de app; null als er geen app draait. */
   stuur(verzoek: Verzoek): Promise<Antwoord | null>;
+  /** De databases in het project, en er een weggooien (het paneel toont ze). */
+  databases: { lijst(): Promise<string[]>; weg(naam: string): Promise<void> };
 }
 
 export interface FastApiOpties {
@@ -223,12 +227,28 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
 
   const meld = (ev: OutputEvent) => lopend?.emit(ev);
 
+  // De databases in het project: het paneel toont ze, met Gooi weg. De
+  // bestandenlijst toont ze niet, en de lessen van Wachtwoorden laten de
+  // leerling gebruikers.db weggooien.
+  const databases = {
+    lijst: () =>
+      naElkaar(async () =>
+        klaar ? (JSON.parse(pyodide.runPython(DATABASES) as string) as string[]) : [],
+      ),
+    weg: (naam: string) =>
+      naElkaar(async () => {
+        if (!klaar || !pyodide.runPython(gooiWegCode(naam))) return;
+        lopend?.emit({ kind: 'system', text: `${naam} is weggegooid.\n` });
+      }),
+  };
+
   function PreviewComponent({ session, verouderd }: RunnerHostProps): ReactNode {
     return (
       <Paneel
         stand={session.data.fastapi as Stand | undefined}
         stuur={stuur}
         meld={meld}
+        databases={databases}
         verouderd={verouderd}
       />
     );
@@ -557,5 +577,6 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
 
     PreviewComponent,
     stuur,
+    databases,
   };
 }

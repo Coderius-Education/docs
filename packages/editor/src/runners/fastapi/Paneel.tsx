@@ -52,6 +52,11 @@ export interface PaneelProps {
   meld(ev: OutputEvent): void;
   /** De code is veranderd sinds de laatste run. */
   verouderd?: boolean;
+  /** De databases in het project, en ze weggooien (de bestandenlijst toont ze niet). */
+  databases?: {
+    lijst(): Promise<string[]>;
+    weg(naam: string): Promise<void>;
+  };
 }
 
 const METHODES = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -74,11 +79,30 @@ function Methode({ methode }: { methode: string }): ReactNode {
  * het antwoord op het laatste verzoek. Een HTML-antwoord is te zien als
  * pagina, waarin links, formulieren en fetch bij de app uitkomen.
  */
-export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): ReactNode {
+export default function Paneel({
+  stand,
+  stuur,
+  meld,
+  verouderd,
+  databases,
+}: PaneelProps): ReactNode {
   const [methode, setMethode] = useState('GET');
+  const [dbs, setDbs] = useState<string[]>([]);
   const [adres, setAdres] = useState('/');
   const [body, setBody] = useState('');
   const [getoond, setGetoond] = useState<Getoond | null>(null);
+  // Na elke run en elk antwoord: welke databases er nu zijn.
+  const versieNu = stand?.versie;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: versie en antwoord zeggen alleen wanneer.
+  useEffect(() => {
+    let weg = false;
+    void databases?.lijst().then((l) => {
+      if (!weg) setDbs(l);
+    });
+    return () => {
+      weg = true;
+    };
+  }, [databases, versieNu, getoond]);
   const [pagina, setPagina] = useState<string | null>(null);
   const [fout, setFout] = useState<string | null>(null);
   const [bezig, setBezig] = useState(false);
@@ -239,8 +263,15 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       setFout('Dit paneel bereikt alleen je eigen app. Typ een pad, zoals /boeken.');
       return;
     }
-    const soort = endpointBij(api.endpoints, methode, adres)?.bodySoort;
-    const gemaakt = metBody(methode, padVan(adres), body, soort === 'formulier' ? soort : 'json');
+    // Een adres dat geen endpoint is (een pagina uit static/), is een GET,
+    // zoals in de adresbalk van een browser. In een project waarvan het eerste
+    // endpoint een POST is, stond de methode nog op POST, en kreeg de leerling
+    // bij "open /static/formulier.html" een melding over JSON.
+    const bekend = METHODES.some((m) => endpointBij(api.endpoints, m, adres));
+    const m = methode !== 'GET' && !bekend ? 'GET' : methode;
+    if (m !== methode) setMethode(m);
+    const soort = endpointBij(api.endpoints, m, adres)?.bodySoort;
+    const gemaakt = metBody(m, padVan(adres), body, soort === 'formulier' ? soort : 'json');
     if ('fout' in gemaakt) setFout(gemaakt.fout);
     else void verstuur(gemaakt.verzoek, false);
   };
@@ -742,6 +773,27 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
             </>
           )}
         </section>
+        {dbs.length > 0 && databases && (
+          <section className={styles.databases} aria-label="Databases">
+            <span>Databases in de browser:</span>
+            {dbs.map((naam) => (
+              <span key={naam} className={styles.database}>
+                <code>{naam}</code>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void databases
+                      .weg(naam)
+                      .then(() => databases.lijst())
+                      .then(setDbs)
+                  }
+                >
+                  Gooi weg
+                </button>
+              </span>
+            ))}
+          </section>
+        )}
       </div>
     </div>
   );

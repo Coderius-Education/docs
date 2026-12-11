@@ -429,6 +429,66 @@ describe('het paneel API', () => {
     expect(verzoeken).toEqual([{ methode: 'GET', pad: '/' }]);
   });
 
+  it('toont de databases van het project, met Gooi weg', async () => {
+    // De bestandenlijst toont geen database, en Wachtwoorden laat de leerling
+    // gebruikers.db weggooien.
+    let lijst = ['gastenboek.db', 'gebruikers.db'];
+    const databases = {
+      lijst: vi.fn(async () => lijst),
+      weg: vi.fn(async (naam: string) => {
+        lijst = lijst.filter((n) => n !== naam);
+      }),
+    };
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} databases={databases} />);
+    const vak = await screen.findByRole('region', { name: 'Databases' });
+    expect(vak.textContent).toContain('gebruikers.db');
+    const knoppen = screen.getAllByRole('button', { name: 'Gooi weg' });
+    fireEvent.click(knoppen[1]);
+    await waitFor(() => expect(databases.weg).toHaveBeenCalledWith('gebruikers.db'));
+    await waitFor(() =>
+      expect(screen.getByRole('region', { name: 'Databases' }).textContent).not.toContain(
+        'gebruikers.db',
+      ),
+    );
+  });
+
+  it('zonder databases staat er niets', async () => {
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(
+      <Paneel
+        stand={stand(1)}
+        stuur={stuur}
+        meld={vi.fn()}
+        databases={{ lijst: async () => [], weg: async () => {} }}
+      />,
+    );
+    await waitFor(() => expect(stuur).toHaveBeenCalled());
+    expect(screen.queryByRole('region', { name: 'Databases' })).toBeNull();
+  });
+
+  it('een adres dat geen endpoint is, is een GET, zoals in een adresbalk', async () => {
+    // Doorloop als leerling: in een project dat met een POST begint, gaf
+    // "open /static/formulier.html" een melding over JSON, en ging er niets.
+    const { stuur, verzoeken } = app({ 'GET /static/formulier.html': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/bericht/ }));
+    fireEvent.change(screen.getByLabelText('Adres'), {
+      target: { value: '/static/formulier.html' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(2));
+    expect(verzoeken[1]).toMatchObject({ methode: 'GET', pad: '/static/formulier.html' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    // Een pad van de app met een andere methode blijft wat de leerling koos: zo ziet hij een 405.
+    fireEvent.click(screen.getByRole('button', { name: /POST\s*\/boeken/ }));
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(3));
+    expect(verzoeken[2]).toMatchObject({ methode: 'POST', pad: '/' });
+  });
+
   it('een adres van een andere site gaat niet naar de app', async () => {
     const { stuur } = app({ 'GET /': json(200, {}) });
     render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);
