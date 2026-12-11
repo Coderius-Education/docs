@@ -251,7 +251,8 @@ export default function ProjectEditorImpl({
         );
         return;
       } finally {
-        setOphalen(null);
+        // Na Annuleren is de staat al opgeruimd, en kan er een nieuw ophalen lopen.
+        if (versie === ophaalVersieRef.current) setOphalen(null);
       }
       if (versie !== ophaalVersieRef.current) return;
       // Openstaande wijzigingen van het huidige project niet kwijtraken.
@@ -721,6 +722,7 @@ export default function ProjectEditorImpl({
               title="Terug naar je project"
               onClick={() => {
                 ophaalVersieRef.current++;
+                setOphalen(null);
                 setShowTemplates(false);
               }}
             />
