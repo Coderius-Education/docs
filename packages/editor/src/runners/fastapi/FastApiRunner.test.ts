@@ -1078,6 +1078,26 @@ for adres in ["http://127.0.0.1:8080/", "https://127.0.0.1:8000/", "http://local
     expect(soort(evs, 'stderr')).toContain('Connection refused');
   });
 
+  it('een script dat de app niet nodig heeft, krijgt geen melding over de app', async () => {
+    // Doorloop als leerling: maak_hash.py en lees_sessies.py kregen "Je app
+    // draait niet", terwijl de les zegt dat de server niet hoeft te draaien.
+    runner.reset?.();
+    const evs = await draaiNaast('hash.py', {
+      'main.py': KLEINE_APP,
+      'hash.py': 'import hashlib\nprint(hashlib.sha256(b"a").hexdigest()[:8])\n',
+    });
+    expect(soort(evs, 'stdout')).toBe('ca978112\n');
+    expect(soort(evs, 'system')).not.toContain(GEEN_APP_VOOR_SCRIPT);
+    // Klopt het twee keer aan, dan staat de melding er één keer.
+    const twee = await draaiNaast('b.py', {
+      'main.py': KLEINE_APP,
+      'b.py':
+        'import httpx\nfor _ in range(2):\n    try:\n        httpx.get("http://127.0.0.1:8000/")\n    except httpx.ConnectError:\n        print("geen")\n',
+    });
+    expect(soort(twee, 'stdout')).toBe('geen\ngeen\n');
+    expect(soort(twee, 'system').split(GEEN_APP_VOOR_SCRIPT)).toHaveLength(2);
+  });
+
   it('het script staat zelf ook in Pyodide, ook als het na Uitvoeren kwam', async () => {
     await voerUit({ 'main.py': KLEINE_APP });
     const evs = await draaiNaast('nieuw.py', {

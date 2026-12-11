@@ -21,9 +21,14 @@ import { MODULE } from './server';
 /** De naam waaronder de brug in sys.modules staat. */
 export const BEZOEKER_MODULE = '_coderius_bezoeker';
 
-/** Wat de editor zegt als een script de app niet vindt. */
+/**
+ * Wat de editor zegt als een script de app niet vindt. Pas op het moment dat
+ * het script aanklopt: een script dat de app niet nodig heeft (maak_hash.py,
+ * lees_sessies.py), kreeg de melding eerst ook, terwijl de les zegt dat de
+ * server er niet voor hoeft te draaien.
+ */
 export const GEEN_APP_VOOR_SCRIPT =
-  'Je app draait niet: druk eerst op Uitvoeren. Je script draait toch, en krijgt dan geen verbinding.';
+  'Je app draait niet: druk eerst op Uitvoeren. Zonder app krijgt je script geen verbinding.';
 
 const BRON = `
 import asyncio, base64, contextlib, http, json, sys
@@ -55,6 +60,8 @@ meld = None
 # Een functie die True geeft als de leerling op Stop drukte. Het volgende
 # verzoek van het script stopt dan met KeyboardInterrupt, zoals Ctrl+C.
 gestopt = None
+# Wordt aangeroepen als het script aanklopt terwijl er geen app draait.
+geen_app = None
 
 # Hoe de verzoeken gingen: voor de tests.
 gebruikt = {'run_sync': 0, 'zonder_lus': 0}
@@ -200,6 +207,8 @@ def _naar_de_app(request):
         raise KeyboardInterrupt('Gestopt')
     if _server._app is None:
         # Zoals op de eigen computer als de server niet draait.
+        if geen_app is not None:
+            geen_app()
         raise httpx.ConnectError('[Errno 111] Connection refused', request=request)
     pad = request.url.raw_path.decode('ascii')
     body = request.read()

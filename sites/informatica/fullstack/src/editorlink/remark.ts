@@ -88,12 +88,17 @@ export function remarkEditorLinks(opties: Opties) {
     const zet = (k: Knoop, hash: string) => {
       k.meta = `${k.meta ? `${k.meta} ` : ''}ide=${hash}`;
     };
-    apps.forEach(([k], i) => {
+    // Twee blokken met dezelfde app (het startbestand van een reeks, en
+    // hetzelfde bestand als tabblad main.py) zijn één project: met een eigen
+    // nummer maakte de editor er twee, "voorbeeld 1" en "voorbeeld 2".
+    const verschillend = [...new Set(apps.map(([k]) => code(k)))];
+    apps.forEach(([k]) => {
+      const i = verschillend.indexOf(code(k));
       zet(
         k,
         maakProjectHash({
           // Geen "(2)": zo nummert de editor een tweede project uit dezelfde link.
-          naam: apps.length > 1 ? `${titel}, voorbeeld ${i + 1}` : titel,
+          naam: verschillend.length > 1 ? `${titel}, voorbeeld ${i + 1}` : titel,
           runnerId: 'fastapi',
           entry: 'main.py',
           ...metBibliotheken({ ...bestanden, 'main.py': code(k) }),

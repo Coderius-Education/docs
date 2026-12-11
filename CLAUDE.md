@@ -2619,6 +2619,25 @@ Een derde review van de code vond, elk nu met een test:
 - **Een bibliotheek die de eerste keer niet aankwam, geeft geen "(2)"**: ook
   in die richting telt hij niet mee, en hij komt er bij het heropenen bij.
 
+Een derde doorloop als leerling in Chromium vond, elk nu met een test:
+
+- **Twee blokken met dezelfde app in één les zijn één project** (`remark.ts`):
+  het startbestand van een reeks en het tabblad `main.py` gaven "voorbeeld 1"
+  en "voorbeeld 2", twee projecten met dezelfde server
+  (`fullstack-links.test.ts`).
+- **Een bestand dat de les alleen in woorden noemt, gaat niet mee.** In
+  Invoer > paden stond "Maak `over.html` net zo", en `/pagina?naam=over.html`
+  gaf in de editor een 500. De les toont het bestand nu, naast `home.html`.
+- **"Je app draait niet" komt pas als het script aanklopt** (`geen_app` in
+  `bezoeker.ts`): `maak_hash.py` en `lees_sessies.py` kregen hem ook, terwijl
+  de les zegt dat de server niet hoeft te draaien.
+- **Zonder lijst met endpoints zegt het paneel "Typ een adres"**, niet "Kies
+  een endpoint".
+
+Niet opgelost: XSS les 7 en 8 hebben geen link (alleen stukken), en een
+uitkomst uit `AFWIJKINGEN` (een te groot of leeg veld) staat in de editor
+zonder uitleg in de uitvoer.
+
 De uitbreidingen, Afronden en Online zetten hebben geen link: daar staat
 geen hele app in, alleen wat erbij komt. De leerling werkt er verder in zijn
 project uit de laatste link; de doorloop deed Cookies, `/vergeet` en de

@@ -125,6 +125,42 @@ afterAll(() => {
 });
 
 describe('de links Open in de editor van fullstack', () => {
+  it('twee links met hetzelfde project hebben dezelfde naam, en twee namen verschillen in inhoud', async () => {
+    // Doorloop als leerling: het startbestand van een reeks en het tabblad
+    // main.py van dezelfde les gaven "voorbeeld 1" en "voorbeeld 2", twee
+    // projecten met dezelfde server.
+    const alle = await links();
+    const inhoud = (l: Link) => JSON.stringify([l.open, Object.entries(l.files).sort()]);
+    const fout: string[] = [];
+    const perNaam = new Map<string, string>();
+    for (const l of alle) {
+      const eerder = perNaam.get(l.naam);
+      if (eerder !== undefined && eerder !== inhoud(l))
+        fout.push(`${l.les}: ${l.naam} met andere inhoud`);
+      perNaam.set(l.naam, inhoud(l));
+    }
+    const perInhoud = new Map<string, string>();
+    for (const l of alle) {
+      const sleutel = `${l.les} ${inhoud(l)}`;
+      const eerder = perInhoud.get(sleutel);
+      if (eerder !== undefined && eerder !== l.naam)
+        fout.push(`${l.les}: ${eerder} en ${l.naam} zijn hetzelfde`);
+      perInhoud.set(sleutel, l.naam);
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('Invoer > paden neemt home.html en over.html mee', async () => {
+    const alle = await links();
+    const paden = alle.filter((l) => l.les.includes('invoer/paden'));
+    expect(paden.length).toBeGreaterThan(0);
+    for (const l of paden) {
+      expect(Object.keys(l.files)).toEqual(
+        expect.arrayContaining(['static/pages/home.html', 'static/pages/over.html']),
+      );
+    }
+  });
+
   it('elk project start, en geen endpoint mist een template of bestand', async () => {
     const alle = await links();
     // Elke hele app in de lessen: wie er een weghaalt of toevoegt, ziet het hier.

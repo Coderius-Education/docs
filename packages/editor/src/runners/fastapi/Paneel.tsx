@@ -681,7 +681,12 @@ export default function Paneel({
         <section ref={antwoordRef} className={styles.antwoord} aria-label="Antwoord">
           {!getoond ? (
             <p className={styles.leeg}>
-              {bezig ? 'Wachten op je app…' : 'Kies een endpoint en druk op Verstuur.'}
+              {bezig
+                ? 'Wachten op je app…'
+                : api && (api.verborgen || api.zonderSchema || api.endpoints.length === 0)
+                  ? // Zonder lijst valt er niets te kiezen (Handleiding uitzetten).
+                    'Typ een adres en druk op Verstuur.'
+                  : 'Kies een endpoint en druk op Verstuur.'}
             </p>
           ) : (
             <>

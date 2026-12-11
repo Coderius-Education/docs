@@ -13,8 +13,10 @@ net als een formulierveld. Hij kan er meer in zetten dan een paginanaam.
 
 ## Eén endpoint voor alle pagina's
 
-Maak naast `formulier.html` een map `static/pages` met twee pagina's. Eerst
-`home.html`:
+Maak naast `formulier.html` een map `static/pages` met twee pagina's,
+`home.html` en `over.html`:
+
+<Bestand pad="static/pages/home.html" />
 
 {/* bestand: static/pages/home.html */}
 
@@ -27,7 +29,18 @@ Maak naast `formulier.html` een map `static/pages` met twee pagina's. Eerst
 </html>
 ```
 
-Maak `over.html` net zo, met de kop `Over dit gastenboek`.
+<Bestand pad="static/pages/over.html" />
+
+{/* bestand: static/pages/over.html */}
+
+```html
+<!doctype html>
+<html>
+<body>
+    <h1>Over dit gastenboek</h1>
+</body>
+</html>
+```
 
 ### Het endpoint /pagina
 

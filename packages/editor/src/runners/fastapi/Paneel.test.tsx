@@ -138,6 +138,15 @@ describe('het paneel API', () => {
     );
   });
 
+  it('zonder lijst zegt het paneel niet dat je een endpoint kiest', async () => {
+    // Doorloop als leerling (Handleiding uitzetten): onder "Typ zelf een adres"
+    // stond nog "Kies een endpoint en druk op Verstuur".
+    const zonderVoorpagina: Api = { ...API, endpoints: API.endpoints.slice(1), verborgen: true };
+    render(<Paneel stand={stand(1, zonderVoorpagina)} stuur={vi.fn()} meld={vi.fn()} />);
+    expect(screen.getByText('Typ een adres en druk op Verstuur.')).toBeTruthy();
+    expect(screen.queryByText('Kies een endpoint en druk op Verstuur.')).toBeNull();
+  });
+
   it('een endpoint kiezen vult de methode, het adres en de body', async () => {
     const { stuur } = app({ 'GET /': json(200, {}) });
     render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);

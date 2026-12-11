@@ -494,10 +494,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         schrijfCode(pyodide, ctx.files);
         const app = lopend;
         const draait = Boolean(pyodide.runPython(DRAAIT_APP));
-        ctx.emit({
-          kind: 'system',
-          text: draait ? `${ctx.entry} draait naast je app.\n` : `${GEEN_APP_VOOR_SCRIPT}\n`,
-        });
+        if (draait) ctx.emit({ kind: 'system', text: `${ctx.entry} draait naast je app.\n` });
         // Ook een bestand dat de app importeert (rekenen.py), niet alleen main.py.
         if (draait && app && isVerouderd(app.files, ctx.files, app.entry)) {
           ctx.emit({ kind: 'system', text: `${oudeApp()}\n` });
@@ -525,6 +522,12 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           }
         };
         bezoeker.gestopt = () => stopNaast;
+        let geenAppGemeld = false;
+        bezoeker.geen_app = () => {
+          if (geenAppGemeld) return;
+          geenAppGemeld = true;
+          ctx.emit({ kind: 'system', text: `${GEEN_APP_VOOR_SCRIPT}\n` });
+        };
         bezoeker.actief = true;
         const pad = `${PROJECTMAP}/${ctx.entry}`;
         const map = pad.slice(0, pad.lastIndexOf('/'));
@@ -560,6 +563,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           );
           bezoeker.meld = null;
           bezoeker.gestopt = null;
+          bezoeker.geen_app = null;
           bezoeker.actief = false;
           bezoeker.herstel(PROJECTMAP);
           bezoeker.destroy();
