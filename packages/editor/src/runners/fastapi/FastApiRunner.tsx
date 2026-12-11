@@ -93,7 +93,7 @@ async function leesVanSite(naam: string): Promise<Uint8Array> {
 
 /** Wat de editor zegt als het script praat met een app waarvan de code veranderd is. */
 export const oudeApp = (): string =>
-  `Let op: je app is veranderd sinds Uitvoeren. Je script praat met de oude versie van je app. Druk eerst op Uitvoeren als je de nieuwe wilt.`;
+  'Let op: je app is veranderd sinds Uitvoeren. Je script praat met de oude versie van je app. Druk eerst op Uitvoeren als je de nieuwe wilt.';
 
 /**
  * Schrijft de .py-bestanden van het project naar Pyodide, voor een script
