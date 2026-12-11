@@ -119,6 +119,14 @@ beforeAll(async () => {
   await runner.init(() => {});
 }, 120_000);
 
+// Elke link uit alle lessen van fullstack, één keer: het inlezen kost op een
+// runner van CI meer dan vijf seconden. Elke test las ze eerst zelf, met de
+// standaardgrens van vijf seconden, en twee tests vielen zo om op de tijd.
+let alleLinks: Link[] = [];
+beforeAll(async () => {
+  alleLinks = await links();
+}, 120_000);
+
 afterAll(() => {
   runner.dispose();
   setPyodideLoader(null);
@@ -129,7 +137,7 @@ describe('de links Open in de editor van fullstack', () => {
     // Doorloop als leerling: het startbestand van een reeks en het tabblad
     // main.py van dezelfde les gaven "voorbeeld 1" en "voorbeeld 2", twee
     // projecten met dezelfde server.
-    const alle = await links();
+    const alle = alleLinks;
     const inhoud = (l: Link) => JSON.stringify([l.open, Object.entries(l.files).sort()]);
     const fout: string[] = [];
     const perNaam = new Map<string, string>();
@@ -151,7 +159,7 @@ describe('de links Open in de editor van fullstack', () => {
   });
 
   it('Invoer > paden neemt home.html en over.html mee', async () => {
-    const alle = await links();
+    const alle = alleLinks;
     const paden = alle.filter((l) => l.les.includes('invoer/paden'));
     expect(paden.length).toBeGreaterThan(0);
     for (const l of paden) {
@@ -162,7 +170,7 @@ describe('de links Open in de editor van fullstack', () => {
   });
 
   it('elk project start, en geen endpoint mist een template of bestand', async () => {
-    const alle = await links();
+    const alle = alleLinks;
     // Elke hele app in de lessen: wie er een weghaalt of toevoegt, ziet het hier.
     // De bovenkant van main.py in CSS in een eigen bestand is geen app meer.
     expect(alle.filter((l) => l.open === 'main.py').length).toBeGreaterThanOrEqual(69);
