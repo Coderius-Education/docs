@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -35,6 +35,42 @@ describe('de lessen wijzen naar de CS50-projecten in de Online Editor', () => {
       expect(tekst).toContain('**Nieuw project**');
     },
   );
+
+  it.each(Object.entries(BEGIN))(
+    '%s: de pagina zegt dat het project in de browser staat en hoe je het bewaart',
+    (_id, pad) => {
+      // Een CS50-project duurt weken, en een schoolcomputer die bij afmelden
+      // wordt leeggemaakt, gooit het project in de browser weg.
+      const tekst = lees(pad).replace(/\s+/g, ' ');
+      expect(tekst).toContain('Je project staat in de browser van deze computer');
+      expect(tekst).toContain('**Downloaden (.zip)**');
+    },
+  );
+
+  it('optie B noemt elke import van de minimax-lessen die tictactoe.py van CS50 niet heeft', () => {
+    // De les zei eerst "De imports staan er al", terwijl tictactoe.py van CS50
+    // alleen math importeert: result uit bouwsteen 10 gaf NameError op copy.
+    const ide = fileURLToPath(
+      new URL('../../../ide/static/cs50/tictactoe/tictactoe.py', import.meta.url),
+    );
+    const vanCs50 = new Set(
+      [...readFileSync(ide, 'utf8').matchAll(/^import (\w+)/gm)].map((m) => m[1]),
+    );
+    const bouwen = join(DOCS, 'minimax', 'bouwen');
+    const lessen = new Set<string>();
+    for (const naam of readdirSync(bouwen).filter((n) => n.endsWith('.mdx'))) {
+      for (const m of readFileSync(join(bouwen, naam), 'utf8').matchAll(/^[ `{]*import (\w+)/gm)) {
+        lessen.add(m[1]);
+      }
+    }
+    expect([...lessen].sort()).toEqual(['copy', 'math']);
+    const optieB =
+      lees(BEGIN['cs50-tictactoe']).split('## Optie B')[1]?.split('## Optie C')[0] ?? '';
+    for (const naam of lessen) {
+      if (vanCs50.has(naam)) expect(optieB, naam).toContain(`\`import ${naam}\` en de namen`);
+      else expect(optieB, naam).toContain(`Zet \`import ${naam}\` bovenaan`);
+    }
+  });
 
   it('de routepagina en de leerdoelen noemen de editor bij dezelfde drie projecten', () => {
     const route = lees('machine-learning.md').replace(/\s+/g, ' ');

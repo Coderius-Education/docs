@@ -93,6 +93,15 @@ describe('de startprojecten', () => {
     },
   );
 
+  it('de docentenhandleiding noemt ze, en de pakketten die erbij laden', () => {
+    const pagina = readFileSync(join(SITE, 'src', 'pages', 'docenten.mdx'), 'utf8');
+    expect(pagina).toContain('### De projecten van CS50 AI');
+    for (const t of CS50_TEMPLATES) expect(pagina).toContain(t.name.replace(' (CS50 AI)', ''));
+    expect(pagina).toContain('scikit-learn');
+    // htmx en location.href werken in een pagina van FastAPI (pagina-script.test.ts).
+    expect(pagina).not.toMatch(/verzoeken van htmx|`location\.href = …` in een script/);
+  });
+
   it('de pagina van de IDE biedt ze aan, met de runners die ze nodig hebben', () => {
     const pagina = readFileSync(join(SITE, 'src', 'content', 'homepage.mdx'), 'utf8');
     expect(pagina).toContain('templates={CS50_TEMPLATES}');

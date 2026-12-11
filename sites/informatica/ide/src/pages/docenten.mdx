@@ -34,11 +34,17 @@ Leerlingen kunnen afbeeldingen, geluid en andere bestanden aan hun project toevo
 
 Een project **Python met play** speelt het spel naast de code, met dezelfde play als de cursus [Coderius Play](site:play/). Andere `.py`-bestanden in het project kun je importeren, en plaatjes laden met `play.new_image("kat.png")`: wat in de online speeltuin van play niet kan, lukt hier wel. Een spel loopt tot je op **Stop** drukt.
 
+### De projecten van CS50 AI
+
+Drie projecten van [CS50 AI](https://cs50.harvard.edu/ai/) staan klaar als startproject: **Tic-Tac-Toe**, **PageRank** en **Shopping**, met de bestanden van CS50 (de startcode en de data). Ze horen bij niveau 1 van de cursus [Algoritmes](site:algorithms/leerdoelen/niveau-1). Tic-Tac-Toe speelt het spel van `runner.py` naast de code; PageRank en Shopping zijn Python-projecten. `pagerank.py` en `shopping.py` hebben bovenaan `main()` vier regels erbij, omdat de editor geen argument op de opdrachtregel meegeeft. De bestanden vallen onder CC BY-NC-SA 4.0 van CS50.
+
+Een Python-project dat `numpy`, `scipy` of `scikit-learn` importeert, laadt dat pakket bij de eerste keer Uitvoeren; de uitvoer zegt dat het even duurt. Voor Shopping is dat zo'n 25 MB, daarna gaat het snel. Werken leerlingen er weken aan, laat ze dan geregeld downloaden: zie Waar blijven de projecten?
+
 ### Een API met FastAPI
 
 Een project **Python met FastAPI** draait FastAPI in de browser, zonder server en zonder installatie. Na **Uitvoeren** toont het paneel API de endpoints van de app. Een leerling kiest er een, drukt op **Verstuur** en ziet de statuscode, de headers en het antwoord. Een HTML-antwoord staat er als pagina: links, formulieren en `fetch` komen daar bij de eigen app uit. Templates met Jinja2, statische bestanden, `Form(...)`, cookies en een database met `sqlitedict` of `sqlite3` werken, zoals in de cursus [Fullstack](site:fullstack/).
 
-Opnieuw uitvoeren is de server opnieuw starten: wat de app in zijn variabelen onthield, is dan weg. Verandert een leerling zijn code, dan zegt het paneel dat de server nog de oude code draait. Een database van `sqlitedict` blijft staan tot de pagina herladen wordt; hij staat in het geheugen van de browser en niet in het project. Een verzoek krijgt tien seconden; daarna breekt de editor het af. Wat hier niet kan: een bestand uploaden, WebSockets, verzoeken van htmx vanuit de pagina, `location.href = …` in een script, en een pakket installeren met pip. De pagina `/docs` van FastAPI haalt zijn opmaak van een CDN en werkt dus alleen waar die bereikbaar is; het paneel API toont dezelfde endpoints. Voor het hele project van Fullstack werken leerlingen op hun eigen computer; de editor is er om een endpoint of een formulier snel uit te proberen.
+Opnieuw uitvoeren is de server opnieuw starten: wat de app in zijn variabelen onthield, is dan weg. Verandert een leerling zijn code, dan zegt het paneel dat de server nog de oude code draait. Een database van `sqlitedict` blijft staan tot de pagina herladen wordt; hij staat in het geheugen van de browser en niet in het project. Een verzoek krijgt tien seconden; daarna breekt de editor het af. Wat hier niet kan: een bestand uploaden, WebSockets en een pakket installeren met pip. De pagina `/docs` van FastAPI haalt zijn opmaak van een CDN en werkt dus alleen waar die bereikbaar is; het paneel API toont dezelfde endpoints. Voor het hele project van Fullstack werken leerlingen op hun eigen computer; de editor is er om een endpoint of een formulier snel uit te proberen.
 
 ## Klassikaal gebruik
 

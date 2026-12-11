@@ -2970,6 +2970,22 @@ PageRank en Shopping in Python. Wat vastligt, elk met een test
   daar heet. Hernoem je een kaart in `templates.ts`, dan valt
   `online-editor.test.ts` van algoritmes om.
 
+Een review vond daarna, elk nu met een test:
+
+- **Optie B van "Draai het zelf" zei "De imports staan er al"**, terwijl
+  `tictactoe.py` van CS50 alleen `math` importeert. De `result` uit bouwsteen
+  10 gebruikt `copy`, en de eerste klik gaf `NameError`; in Chromium
+  nagespeeld, met en zonder `import copy`. `online-editor.test.ts` legt elke
+  import van de minimax-lessen naast het bestand van CS50 en optie B.
+- **De beginpagina's zeggen dat het project in de browser staat** en dat je
+  het met Downloaden (.zip) bewaart en inlevert. Een zip openen kan de editor
+  niet; op een andere computer maak je het project opnieuw en upload je je
+  eigen bestand.
+- **De kiezer zegt dat hij ophaalt** ("Bestanden van … ophalen…") en zet de
+  kaarten uit (`bestandenVan` in `vfs/bron.ts`); een tweede klik gaf eerst een
+  tweede project.
+- De docentenhandleidingen van algoritmes en de IDE noemen de projecten.
+
 ## Leerdoelen
 
 Een cursus met leerdoelen heeft één bestand, `src/leerdoelen.json`: de tabel
