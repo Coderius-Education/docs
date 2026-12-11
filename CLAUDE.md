@@ -2983,7 +2983,9 @@ Een review vond daarna, elk nu met een test:
   eigen bestand.
 - **De kiezer zegt dat hij ophaalt** ("Bestanden van … ophalen…") en zet de
   kaarten uit (`bestandenVan` in `vfs/bron.ts`); een tweede klik gaf eerst een
-  tweede project.
+  tweede project. Annuleren tijdens het ophalen maakt geen project, en een
+  afgebroken ophalen raakt de kiezer niet meer aan als er al een nieuwe keuze
+  loopt (`ophaalVersieRef`; in Chromium nagespeeld met een vertraagde server).
 - De docentenhandleidingen van algoritmes en de IDE noemen de projecten.
 
 ## Leerdoelen
