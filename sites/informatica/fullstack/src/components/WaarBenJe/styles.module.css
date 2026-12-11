@@ -257,12 +257,16 @@
    contrast-kleuren van Infima zet de huisstijl niet: daarmee was het vak in
    elke cursus het blauw van Infima. */
 .kaart:not(#\#):not(#\#) .nu {
+  /* Zonder color-mix (een oudere browser uit .browserslistrc) slaat de
+     browser de regel erna over: dan deze, en de balk links blijft. */
+  background: var(--ifm-color-emphasis-100);
   background: color-mix(in srgb, var(--ifm-color-primary) 12%, var(--ifm-background-surface-color));
   box-shadow: inset 3px 0 0 var(--ifm-color-primary);
   color: var(--ifm-color-content);
 }
 
 [data-theme="dark"] .kaart:not(#\#):not(#\#) .nu {
+  background: var(--ifm-color-emphasis-100);
   background: color-mix(in srgb, var(--ifm-color-primary) 18%, var(--ifm-background-surface-color));
 }
 
