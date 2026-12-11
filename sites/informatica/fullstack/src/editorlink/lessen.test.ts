@@ -37,6 +37,18 @@ describe('de stand van een les', () => {
     expect(fout).toEqual([]);
   });
 
+  it('een script krijgt de stukken die de les erbij of ervoor in de plaats zet', () => {
+    const na = (id: string) => projecten.get(id)?.na ?? {};
+    expect(na('veiligheid/toegang/controle')['test_verwijderen.py']).toContain(
+      'Sara verwijdert haar eigen bericht',
+    );
+    // server-weet zet ?naam=Sara erin en haalt het er aan het eind weer uit.
+    const weet = na('veiligheid/toegang/server-weet')['test_verwijderen.py'];
+    expect(weet).toContain('Sara verwijdert haar eigen bericht');
+    expect(weet).not.toContain('?naam=Sara');
+    expect(na('veiligheid/dos/te-veel')['test_verzoeken.py']).toContain('print(antwoord.json())');
+  });
+
   it('een stuk van een template vervangt niet het hele document', () => {
     const berichten = projecten.get('FastAPI/berichten-tonen/detailpagina')?.na[
       'templates/berichten.html'
@@ -73,7 +85,7 @@ describe('main.py naast een script', () => {
     let geteld = 0;
     for (const id of reeksen(sidebars as never).flat()) {
       const na = projecten.get(id)?.na['main.py'];
-      for (const b of getoond(lees(id)).filter((x) => x.direct)) {
+      for (const b of getoond(lees(id)).filter((x) => x.direct && !x.soort)) {
         geteld++;
         if (script(id, b.pad).files['main.py'] !== na) fout.push(`${id}: ${b.pad}`);
       }

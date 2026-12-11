@@ -78,7 +78,11 @@ export interface FastApiRunner extends Runner {
   /** Stuurt een verzoek naar de app; null als er geen app draait. */
   stuur(verzoek: Verzoek): Promise<Antwoord | null>;
   /** De databases in het project, en er een weggooien (het paneel toont ze). */
-  databases: { lijst(): Promise<string[]>; weg(naam: string): Promise<void> };
+  databases: {
+    lijst(): Promise<string[]>;
+    weg(naam: string): Promise<void>;
+    luister(f: () => void): () => void;
+  };
 }
 
 export interface FastApiOpties {
@@ -230,7 +234,17 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
   // De databases in het project: het paneel toont ze, met Gooi weg. De
   // bestandenlijst toont ze niet, en de lessen van Wachtwoorden laten de
   // leerling gebruikers.db weggooien.
+  // Wie wil weten dat de databases veranderd kunnen zijn: na een script.
+  // Het paneel ververste zijn lijst alleen na een run of een antwoord, en de
+  // uitvoer zei "Weggooien kan onderaan het paneel API" terwijl daar niets stond.
+  const luisteraars = new Set<() => void>();
   const databases = {
+    luister: (f: () => void) => {
+      luisteraars.add(f);
+      return () => {
+        luisteraars.delete(f);
+      };
+    },
     lijst: () =>
       naElkaar(async () =>
         klaar ? (JSON.parse(pyodide.runPython(DATABASES) as string) as string[]) : [],
@@ -468,6 +482,9 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
     // uitvoer (GET / → 200 OK), en wat de app daarbij print ook: hier is er
     // één uitvoer, waar thuis twee terminals naast elkaar staan.
     runFile(ctx: RunContext) {
+      const klaarMetScript = () => {
+        for (const f of luisteraars) f();
+      };
       return naElkaar(async () => {
         if (!klaar) throw new Error('Runner is niet geïnitialiseerd');
         if (ctx.signal?.aborted) return;
@@ -552,7 +569,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           // weer in de uitvoer van de editor, zolang hij draait.
           if (lopend) zetUitvoer(lopend);
         }
-      });
+      }).finally(klaarMetScript);
     },
 
     stop() {

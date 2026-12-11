@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { editorAdres } from '../theme/CodeBlock/adres';
-import { getoond, isHeleApp, titelVan } from './projecten';
+import { getoond, isHeleApp, titelVan, zetStukIn } from './projecten';
 
 // De link "Open in de editor" neemt de templates en bestanden mee die de route
 // tot dan toe liet maken. Wat de leerling niet in zijn project zet (een
@@ -57,10 +57,16 @@ describe('welke bestanden een les laat zien', () => {
 });
 
 describe('een hele app', () => {
-  it('heeft de import en de app', () => {
-    expect(isHeleApp('from fastapi import FastAPI\n\napp = FastAPI()\n')).toBe(true);
-    expect(isHeleApp('from fastapi import FastAPI, Form\napp = FastAPI(docs_url=None)\n')).toBe(
-      true,
+  it('heeft de import, de app en een endpoint', () => {
+    const route = '\n@app.get("/")\ndef home():\n    return 1\n';
+    expect(isHeleApp(`from fastapi import FastAPI\n\napp = FastAPI()\n${route}`)).toBe(true);
+    expect(
+      isHeleApp(`from fastapi import FastAPI, Form\napp = FastAPI(docs_url=None)\n${route}`),
+    ).toBe(true);
+    // De bovenkant van main.py is geen app (CSS in een eigen bestand: de link
+    // startte een app zonder endpoints, en de les beloofde een blauwe kop).
+    expect(isHeleApp('from fastapi import FastAPI\n\napp = FastAPI()\napp.mount("/s", x)\n')).toBe(
+      false,
     );
     // Een regel die laat zien wat er verandert, of een losse endpoint.
     expect(isHeleApp('app = FastAPI(docs_url=None, redoc_url=None)\n')).toBe(false);
@@ -130,7 +136,9 @@ describe('een script uit Veiligheid', () => {
   ].join('\n');
 
   it('vindt de naam in de zin of de marker, niet bij een stuk of een zin zonder Maak', () => {
-    expect(getoond(les).map((b) => [b.pad, b.hoofdtekst])).toEqual([
+    // Een stuk (erbij) is geen eigen script: het gaat in het bestand dat het noemt.
+    const scripts = getoond(les).filter((b) => !b.soort);
+    expect(scripts.map((b) => [b.pad, b.hoofdtekst])).toEqual([
       ['bezoeker.py', true],
       ['teller.py', true],
       ['meet.py', true],
@@ -142,6 +150,30 @@ describe('een script uit Veiligheid', () => {
     const main = getoond(les).find((b) => b.pad === 'main.py');
     expect(main?.stand).toBe(true);
     expect(main?.code).toContain('app = FastAPI()');
+  });
+});
+
+describe('een stuk van een script', () => {
+  // Zoals src/gelukt/draai.py: de link had test_verwijderen.py zonder het stuk
+  // van Sara, en gaf twee regels waar het groene blok er vier belooft.
+  it('erbij, bovenaan en vervang', () => {
+    expect(zetStukIn('a = 1\n', 'print(a)\n', 'erbij')).toBe('a = 1\n\nprint(a)\n');
+    expect(zetStukIn('print(a)\n', 'a = 1\n', 'bovenaan')).toBe('a = 1\nprint(a)\n');
+    const script = 'for s in x:\n    antwoord = alex.delete(f"/b/{s}")\n    print(antwoord)\n';
+    expect(zetStukIn(script, '    antwoord = alex.delete(f"/b/{s}?naam=Sara")\n', 'vervang')).toBe(
+      'for s in x:\n    antwoord = alex.delete(f"/b/{s}?naam=Sara")\n    print(antwoord)\n',
+    );
+    const app = 'def a():\n    return 1\n\n\ndef b():\n    return 2\n';
+    expect(zetStukIn(app, 'def a():\n    return 3\n', 'vervang')).toBe(
+      'def a():\n    return 3\n\n\ndef b():\n    return 2\n',
+    );
+    // Past het nergens, dan blijft het bestand staan.
+    expect(zetStukIn(script, 'iets(1)\n', 'vervang')).toBe(script);
+  });
+
+  it('getoond kent het stuk en zijn soort', () => {
+    const les = '{/* erbij: test.py */}\n\n```python\nprint(1)\n```\n';
+    expect(getoond(les)).toMatchObject([{ pad: 'test.py', stuk: true, soort: 'erbij' }]);
   });
 });
 

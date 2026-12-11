@@ -128,7 +128,8 @@ describe('de links Open in de editor van fullstack', () => {
   it('elk project start, en geen endpoint mist een template of bestand', async () => {
     const alle = await links();
     // Elke hele app in de lessen: wie er een weghaalt of toevoegt, ziet het hier.
-    expect(alle.filter((l) => l.open === 'main.py').length).toBeGreaterThanOrEqual(70);
+    // De bovenkant van main.py in CSS in een eigen bestand is geen app meer.
+    expect(alle.filter((l) => l.open === 'main.py').length).toBeGreaterThanOrEqual(69);
     expect(alle.filter((l) => l.open !== 'main.py').length).toBeGreaterThanOrEqual(35);
     // In de volgorde van de route, en elke reeks met een lege map: een script
     // rekent op de database die de lessen ervoor maakten (src/gelukt doet

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Paneel, { type Stand } from './Paneel';
 import type { Antwoord, Api, Verzoek } from './verzoek';
@@ -453,6 +453,29 @@ describe('het paneel API', () => {
     );
   });
 
+  it('ververst de databases na een script', async () => {
+    // Doorloop als leerling: na een script zei de uitvoer "Weggooien kan
+    // onderaan het paneel API", en daar stond niets.
+    let namen: string[] = [];
+    let gemeld = () => {};
+    const databases = {
+      lijst: async () => namen,
+      weg: async () => {},
+      luister: (f: () => void) => {
+        gemeld = f;
+        return () => {};
+      },
+    };
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} databases={databases} />);
+    await waitFor(() => expect(stuur).toHaveBeenCalled());
+    expect(screen.queryByRole('region', { name: 'Databases' })).toBeNull();
+    namen = ['gastenboek.db'];
+    act(() => gemeld());
+    const vak = await screen.findByRole('region', { name: 'Databases' });
+    expect(vak.textContent).toContain('gastenboek.db');
+  });
+
   it('zonder databases staat er niets', async () => {
     const { stuur } = app({ 'GET /': json(200, {}) });
     render(
@@ -487,6 +510,42 @@ describe('het paneel API', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
     await waitFor(() => expect(stuur).toHaveBeenCalledTimes(3));
     expect(verzoeken[2]).toMatchObject({ methode: 'POST', pad: '/' });
+  });
+
+  it('een getypt adres in een app die met een POST begint, is een GET', async () => {
+    // Doorloop als leerling (Wie mag wat): na Uitvoeren stond POST /bericht
+    // klaar, en "open /berichten" gaf een melding over JSON; "open /bericht in
+    // je browser" een 422 waar de les 405 belooft.
+    const metPost: Api = {
+      naam: 'app',
+      endpoints: API.endpoints.slice(3, 4).concat(API.endpoints[1]),
+    };
+    const { stuur, verzoeken } = app({
+      'GET /boeken': json(200, {}),
+      'GET /bericht': json(405, { detail: 'Method Not Allowed' }),
+    });
+    render(<Paneel stand={stand(1, metPost)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByLabelText('Adres')).toHaveProperty('value', '/bericht'));
+    expect(stuur).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/boeken' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(1));
+    expect(verzoeken[0]).toMatchObject({ methode: 'GET', pad: '/boeken' });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Adres'), { target: { value: '/bericht' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(2));
+    expect(verzoeken[1]).toMatchObject({ methode: 'GET', pad: '/bericht' });
+  });
+
+  it('wat na Uitvoeren klaarstaat, gaat zoals het staat', async () => {
+    const metPost: Api = { naam: 'app', endpoints: API.endpoints.slice(3, 4) };
+    const { stuur, verzoeken } = app({ 'POST /bericht': json(200, {}) });
+    render(<Paneel stand={stand(1, metPost)} stuur={stuur} meld={vi.fn()} />);
+    await waitFor(() => expect(screen.getByLabelText('Adres')).toHaveProperty('value', '/bericht'));
+    fireEvent.click(screen.getByRole('button', { name: 'Verstuur' }));
+    await waitFor(() => expect(stuur).toHaveBeenCalledTimes(1));
+    expect(verzoeken[0]).toMatchObject({ methode: 'POST', pad: '/bericht' });
   });
 
   it('een adres van een andere site gaat niet naar de app', async () => {

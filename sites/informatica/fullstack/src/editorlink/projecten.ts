@@ -33,6 +33,12 @@ export interface Getoond {
    * bestand. Telt niet als stand, wel voor main.py van een script (voegin.ts).
    */
   stuk: boolean;
+  /**
+   * Hoe een stuk van een ander bestand dan main.py erin gaat, zoals de runner
+   * van de groene blokken het doet (src/gelukt/draai.py): erbij onderaan,
+   * bovenaan, of vervang een functie of regel.
+   */
+  soort?: 'erbij' | 'bovenaan' | 'vervang';
   /** Een stuk dat niet draait (niet-compileren): niet toe te passen, wel een wijziging. */
   nietDraaien?: boolean;
   /**
@@ -73,7 +79,7 @@ export function reeksen(sidebars: Sidebars): string[][] {
 const LABEL = /<Bestand\s+pad="([^"]+)"\s*\/>|\{\/\*\s*bestand:\s*([^*]+?)\s*\*\/\}/;
 const OPEN = /^([ \t]*)(`{3,})(\w*)/;
 /** Een marker van src/gelukt die een stuk in een bestaand bestand zet: geen heel bestand. */
-const STUK = /^\s*\{\/\*\s*(?:erbij|bovenaan|vervang):\s*([^*\s;]+)/;
+const STUK = /^\s*\{\/\*\s*(erbij|bovenaan|vervang):\s*([^*\s;]+)/;
 /** Een blok dat bewust niet draait. */
 const NIET_DRAAIEN = /\{\/\*\s*(?:niet-compileren|niet-draaien)\b/;
 /** "Maak naast `main.py` een bestand `bezoeker.py`:", aan het eind van de alinea. */
@@ -90,6 +96,38 @@ function scriptUitZin(alinea: string): string | undefined {
   return [...na.matchAll(/`([\w/]+\.py)`/g)].map((m) => m[1]).find((n) => n !== 'main.py');
 }
 /** Regels tussen de naam en het codeblok die de naam niet wegnemen. */
+/**
+ * Een stuk in een bestand dat geen main.py is, zoals src/gelukt/draai.py het
+ * doet: erbij onderaan, bovenaan, en vervang de functie met dezelfde eerste
+ * regel of de regel die tot de eerste ( gelijk is. Past het stuk nergens, dan
+ * blijft het bestand zoals het was.
+ */
+export function zetStukIn(
+  oud: string,
+  code: string,
+  soort: 'erbij' | 'bovenaan' | 'vervang',
+): string {
+  if (soort === 'erbij') return `${oud}\n${code}`;
+  if (soort === 'bovenaan') return `${code}${oud}`;
+  const regels = oud.split('\n');
+  const nieuw = code.replace(/\n+$/, '').split('\n');
+  const kop = (r: string) => r.startsWith('@app.') || r.startsWith('def ');
+  if (kop(nieuw[0])) {
+    const begin = regels.flatMap((r, i) => (r === nieuw[0] ? [i] : []));
+    if (begin.length !== 1) return oud;
+    let eind = begin[0] + 1;
+    while (eind < regels.length && !kop(regels[eind])) eind++;
+    while (eind > begin[0] + 1 && regels[eind - 1].trim() === '') eind--;
+    return [...regels.slice(0, begin[0]), ...nieuw, ...regels.slice(eind)].join('\n');
+  }
+  if (nieuw.length !== 1 || !nieuw[0].includes('(')) return oud;
+  const voor = nieuw[0].slice(0, nieuw[0].indexOf('('));
+  const plek = regels.flatMap((r, i) => (r.startsWith(`${voor}(`) ? [i] : []));
+  if (plek.length !== 1) return oud;
+  regels[plek[0]] = nieuw[0];
+  return regels.join('\n');
+}
+
 /** Volgt het groene blok van `pad` direct op het codeblok dat eindigt op regel `na`? */
 function draaitDirect(regels: string[], na: number, pad: string): boolean {
   let stand = false;
@@ -118,6 +156,7 @@ export function getoond(bron: string): Getoond[] {
   const uit: Getoond[] = [];
   let label: string | null = null;
   let stuk: string | null = null;
+  let stukSoort: 'erbij' | 'bovenaan' | 'vervang' | null = null;
   let nietDraaien = false;
   let alinea = '';
   let buitenHoofd = false;
@@ -147,13 +186,17 @@ export function getoond(bron: string): Getoond[] {
     const open = OPEN.exec(r);
     if (!open) {
       const s = STUK.exec(r);
-      if (s) stuk = s[1];
+      if (s) {
+        stukSoort = s[1] as 'erbij' | 'bovenaan' | 'vervang';
+        stuk = s[2];
+      }
       if (NIET_DRAAIEN.test(r)) nietDraaien = true;
       if (r.trim() === '') {
         if (alinea) alinea = `${alinea}\n`;
       } else if (!TUSSEN.test(r)) {
         label = null;
         stuk = null;
+        stukSoort = null;
         nietDraaien = false;
         // Een nieuwe alinea na een lege regel; anders loopt de zin door.
         alinea = alinea.endsWith('\n') || !alinea ? r.trim() : `${alinea} ${r.trim()}`;
@@ -183,6 +226,9 @@ export function getoond(bron: string): Getoond[] {
     else if (python && (stuk === 'main.py' || (!stuk && (nietDraaien || isStukVanMain(tekst))))) {
       pad = 'main.py';
       isStuk = true;
+    } else if (stuk) {
+      pad = stuk;
+      isStuk = true;
     }
     if (pad) {
       uit.push({
@@ -195,11 +241,13 @@ export function getoond(bron: string): Getoond[] {
         opdracht: inOpdracht && uitklap === 0,
         stuk: isStuk,
         ...(isStuk && nietDraaien ? { nietDraaien: true } : {}),
+        ...(isStuk && stukSoort && pad !== 'main.py' ? { soort: stukSoort } : {}),
         ...(python && pad !== 'main.py' && draaitDirect(regels, j, pad) ? { direct: true } : {}),
       });
     }
     label = null;
     stuk = null;
+    stukSoort = null;
     nietDraaien = false;
     alinea = '';
     i = j;
@@ -284,6 +332,12 @@ export function projectenPerLes(docsDir: string, sidebars: Sidebars): Map<string
           mainHier = nieuw;
           return;
         }
+        if (b.hoofdtekst && b.soort) {
+          const vorige = stand[b.pad];
+          if (vorige !== undefined) stand[b.pad] = zetStukIn(vorige, b.code, b.soort);
+          return;
+        }
+        if (b.soort) return;
         if (b.hoofdtekst) {
           const vorige = stand[b.pad];
           const heelDocument = (code: string) => /^\s*(<!DOCTYPE|<html)/i.test(code);
@@ -341,7 +395,11 @@ export function standenPerLes(
 export function isHeleApp(code: string): boolean {
   return (
     /^\w+\s*=\s*FastAPI\(/m.test(code) &&
-    /^(from fastapi import [^\n]*\bFastAPI\b|import fastapi\b)/m.test(code)
+    /^(from fastapi import [^\n]*\bFastAPI\b|import fastapi\b)/m.test(code) &&
+    // Een app met een endpoint. De bovenkant van main.py (de imports, app en
+    // app.mount) is geen app: de link naar zo'n blok in CSS in een eigen
+    // bestand gaf een 404 waar de les een blauwe kop belooft.
+    /^@\w+\.(get|post|put|patch|delete|api_route|websocket)\(|\binclude_router\(/m.test(code)
   );
 }
 

@@ -858,6 +858,19 @@ def kapot():
     expect((await runner.stuur({ methode: 'GET', pad: '/' }))?.status).toBe(200);
   });
 
+  it('zegt na een script dat de databases veranderd kunnen zijn', async () => {
+    // Het paneel ververst dan zijn lijst; eerst stond er na een script niets.
+    let gemeld = 0;
+    const los = runner.databases.luister(() => {
+      gemeld++;
+    });
+    await draaiNaast('bezoeker.py', { ...laatste, 'bezoeker.py': 'print(1)\n' });
+    los();
+    expect(gemeld).toBe(1);
+    await draaiNaast('bezoeker.py', { ...laatste, 'bezoeker.py': 'print(1)\n' });
+    expect(gemeld).toBe(1);
+  });
+
   it('een Client onthoudt cookies en volgt een omleiding', async () => {
     const script =
       'import httpx\nwith httpx.Client(follow_redirects=True) as sara:\n    r = sara.post("http://localhost:8000/inloggen", data={"naam": "Sara"})\n    print(r.status_code, r.json(), dict(sara.cookies))\n';

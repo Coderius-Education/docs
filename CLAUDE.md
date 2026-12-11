@@ -2578,6 +2578,31 @@ Een tweede review vond, elk nu met een test:
   daar**: de controle stond alleen vóór het laden. Die race is in node niet
   na te spelen; de controle is dezelfde als de regel ervoor.
 
+Een tweede doorloop als leerling in Chromium vond, elk nu met een test:
+
+- **Een adres dat de leerling typt, is een GET als hij de methode niet koos**
+  (`methodeBijVerstuur`). Na Uitvoeren staat het eerste endpoint klaar, in
+  Wie mag wat een POST: "open `/berichten`" gaf een melding over JSON, en
+  "open `/bericht` in je browser" een 422 waar de les 405 belooft. Wat na
+  Uitvoeren klaarstaat, gaat zoals het staat; een endpoint of een methode
+  die de leerling zelf kiest, blijft gekozen.
+- **Na een script ververst de lijst met databases** (`luister` op
+  `databases`): de uitvoer zei "Weggooien kan onderaan het paneel API", en
+  daar stond niets tot het volgende verzoek uit het paneel.
+- **Een stuk van een script gaat mee** (`zetStukIn`, zoals
+  `src/gelukt/draai.py`): `erbij`, `bovenaan` en `vervang` op
+  `test_verwijderen.py` of `test_verzoeken.py`. Zonder gaf het script in
+  de link van Wie mag wat twee regels waar het groene blok er vier belooft.
+- **Een hele app heeft een endpoint** (`isHeleApp`). De bovenkant van
+  `main.py` in CSS in een eigen bestand (de imports, `app` en `app.mount`)
+  kreeg een link naar een app zonder endpoints: een 404 waar de les een
+  blauwe kop belooft.
+
+De uitbreidingen, Afronden en Online zetten hebben geen link: daar staat
+geen hele app in, alleen wat erbij komt. De leerling werkt er verder in zijn
+project uit de laatste link; de doorloop deed Cookies, `/vergeet` en de
+eigen 404-pagina zo met de hand, en dat werkte.
+
 De controle van de links
 (`cross-links`) slaat een fragment met `=` over, zoals `#code=` van robotica.
 

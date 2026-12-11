@@ -398,6 +398,23 @@ export function isBestandZonderEndpoint(api: Api, methode: string, adres: string
   );
 }
 
+/**
+ * De methode waarmee Verstuur gaat. Een adres dat de leerling zelf typte,
+ * terwijl hij de methode niet koos (na Uitvoeren staat het eerste endpoint
+ * klaar, vaak een POST), is een adresbalk: een GET. In Wie mag wat gaf "open
+ * /berichten" anders een melding over JSON, en "open /bericht in je browser"
+ * een 422 waar de les 405 belooft.
+ */
+export function methodeBijVerstuur(
+  api: Api,
+  methode: string,
+  adres: string,
+  keuze: { adresGetypt: boolean; methodeGekozen: boolean },
+): string {
+  if (methode !== 'GET' && keuze.adresGetypt && !keuze.methodeGekozen) return 'GET';
+  return isBestandZonderEndpoint(api, methode, adres) ? 'GET' : methode;
+}
+
 /** Het endpoint waar een verzoek bij hoort, of null: voor de markering in de lijst. */
 export function endpointBij(
   endpoints: readonly Endpoint[],
