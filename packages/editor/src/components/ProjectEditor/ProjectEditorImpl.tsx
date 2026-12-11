@@ -100,6 +100,9 @@ export default function ProjectEditorImpl({
   const [showTemplates, setShowTemplates] = useState(false);
   // De naam van het startproject waarvan de bestanden nu worden opgehaald.
   const [ophalen, setOphalen] = useState<string | null>(null);
+  // Telt de keren dat er iets werd opgehaald of afgebroken: Annuleren tijdens
+  // het ophalen maakt daarna geen project meer.
+  const ophaalVersieRef = useRef(0);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   const sessionResetRef = useRef<() => void>(() => {});
@@ -234,11 +237,14 @@ export default function ProjectEditorImpl({
       // dat duurt, zegt de kiezer het en staan de kaarten uit: een tweede klik
       // gaf anders een tweede project.
       let files: Record<string, string>;
+      const versie = ++ophaalVersieRef.current;
       if (template.bron) setOphalen(template.name);
       try {
         files = await bestandenVan(template, basisUrl);
       } catch (err) {
         console.error('Startproject ophalen mislukt:', err);
+        // Afgebroken met Annuleren: geen melding over iets wat niet meer hoeft.
+        if (versie !== ophaalVersieRef.current) return;
         await meld(
           'De bestanden van dit project konden niet opgehaald worden. Controleer je internetverbinding en probeer het opnieuw.',
           { titel: 'Project niet gemaakt' },
@@ -247,6 +253,7 @@ export default function ProjectEditorImpl({
       } finally {
         setOphalen(null);
       }
+      if (versie !== ophaalVersieRef.current) return;
       // Openstaande wijzigingen van het huidige project niet kwijtraken.
       if (projectRef.current) void persist(projectRef.current);
       const now = Date.now();
@@ -712,7 +719,10 @@ export default function ProjectEditorImpl({
               icoon={X}
               label="Annuleren"
               title="Terug naar je project"
-              onClick={() => setShowTemplates(false)}
+              onClick={() => {
+                ophaalVersieRef.current++;
+                setShowTemplates(false);
+              }}
             />
           )}
         </div>

@@ -115,7 +115,7 @@ aantal voor basis, en nog een aantal erbij voor gevorderd.
 ```json
 "projecten": {
   "niveau": "1",
-  "inleiding": "Op niveau 1 maak je projecten van CS50 AI, op je eigen computer.",
+  "inleiding": "Op niveau 1 maak je projecten van CS50 AI. Shopping, Tic-Tac-Toe en PageRank kunnen in de Online Editor, de andere op je eigen computer.",
   "hulp": "de lessen van de route machine learning (fase A tot en met F) en van de python-cursus",
   "route": "machine-learning",
   "basis": ["shopping", "tic-tac-toe"],
