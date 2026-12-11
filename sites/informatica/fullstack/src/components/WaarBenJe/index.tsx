@@ -1,17 +1,22 @@
-import { useDoc } from '@docusaurus/plugin-content-docs/client';
+import Link from '@docusaurus/Link';
+import { useDoc, useDocsSidebar } from '@docusaurus/plugin-content-docs/client';
 import clsx from 'clsx';
 import type { CSSProperties, ReactElement } from 'react';
+import { useEffect, useState } from 'react';
+import { ANKER, isGelukt } from '../Gelukt/opslag';
 import {
   OVER,
   PLEKKEN,
   type Plek,
   type Stap,
   kaartVoor,
+  nummerVan,
   reeks,
   richting,
   verbindingen,
 } from './route';
 import styles from './styles.module.css';
+import { VOORTGANG } from './voortgang';
 
 // "Waar ben je?": de vier plekken van de route Online zetten (Windows en
 // Ubuntu op je laptop, GitHub en je server op internet). In een les staat
@@ -122,6 +127,107 @@ function Overzicht(): ReactElement {
   );
 }
 
+/** Tekst uit voortgang.ts: tussen backticks is code, zoals in de les. */
+function MetCode({ tekst }: { tekst: string }): ReactElement {
+  return (
+    <>
+      {tekst.split(/`([^`]+)`/).map((stuk, i) =>
+        // biome-ignore lint/suspicious/noArrayIndexKey: de stukken staan vast.
+        i % 2 ? <code key={i}>{stuk}</code> : stuk,
+      )}
+    </>
+  );
+}
+
+type Item = { type: string; href?: string; docId?: string; items?: Item[] };
+
+/** Het adres van elke les in de sidebar, op doc-id. */
+function adressen(items: Item[], uit = new Map<string, string>()): Map<string, string> {
+  for (const item of items) {
+    if (item.docId && item.href) uit.set(item.docId, item.href);
+    if (item.items) adressen(item.items, uit);
+  }
+  return uit;
+}
+
+/**
+ * Wat er al werkt en wat deze stap erbij legt (voortgang.ts). Een stap waar
+ * deze op bouwt, krijgt een vinkje als de leerling hem bij Gelukt afvinkte;
+ * pas na het laden, zodat de HTML van de build en de eerste render gelijk zijn.
+ */
+function Voortgang({ id }: { id: string }): ReactElement | null {
+  const sidebar = useDocsSidebar();
+  const [, ververs] = useState(0);
+  const [geladen, zetGeladen] = useState(false);
+  useEffect(() => {
+    zetGeladen(true);
+    const opnieuw = () => ververs((n) => n + 1);
+    window.addEventListener('coderius-gelukt', opnieuw);
+    window.addEventListener('storage', opnieuw);
+    return () => {
+      window.removeEventListener('coderius-gelukt', opnieuw);
+      window.removeEventListener('storage', opnieuw);
+    };
+  }, []);
+  const v = VOORTGANG[id];
+  if (!v) return null;
+  const adres = adressen((sidebar?.items ?? []) as unknown as Item[]);
+  return (
+    <dl className={styles.voortgang}>
+      <div className={styles.regel}>
+        {/* "Al gelukt" sprak zichzelf tegen met een ○ ervoor: de meeste
+            leerlingen vinken niets af. */}
+        <dt className={styles.label}>Hier bouw je op</dt>
+        <dd className={styles.waarde}>
+          {v.bouwtOp.length === 0 ? (
+            <MetCode tekst={v.vooraf ?? ''} />
+          ) : (
+            <ul className={styles.gelukt}>
+              {v.bouwtOp.map((eerder) => {
+                const href = adres.get(eerder);
+                const af = geladen && href !== undefined && isGelukt(href);
+                const uitleg = af ? 'gelukt' : 'nog niet afgevinkt bij Het werkt';
+                return (
+                  <li key={eerder} data-af={af ? 'ja' : 'nee'}>
+                    <span
+                      className={styles.teken}
+                      aria-hidden="true"
+                      title={geladen ? uitleg : undefined}
+                    >
+                      {af ? '✓' : '○'}
+                    </span>
+                    <MetCode tekst={VOORTGANG[eerder].werkt} />{' '}
+                    {/* Nog niet afgevinkt: de link gaat naar het groene blok
+                        van die les, waar het vinkje staat. */}
+                    {href && (
+                      <>
+                        (<Link to={af ? href : `${href}#${ANKER}`}>les {nummerVan(eerder)}</Link>)
+                      </>
+                    )}
+                    {/* Pas na het laden: de HTML van de build weet niet wat
+                        de leerling afvinkte, en zei anders bij iedereen
+                        "nog niet afgevinkt". */}
+                    {geladen && <span className={styles.srOnly}>, {uitleg}</span>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </dd>
+      </div>
+      <div className={clsx(styles.regel, styles.nu)}>
+        <dt className={styles.label}>Nu erbij</dt>
+        <dd className={styles.waarde}>
+          <span className={styles.plus} aria-hidden="true">
+            +
+          </span>{' '}
+          <MetCode tekst={v.erbij} />
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
 function InDeLes(): ReactElement | null {
   const { metadata } = useDoc();
   const kaart = kaartVoor(metadata.id);
@@ -129,7 +235,11 @@ function InDeLes(): ReactElement | null {
   const { les, vakken } = kaart;
   const stappen = les.stappen ?? [];
   return (
-    <section className={styles.kaart} aria-label="Waar ben je?">
+    <section
+      className={styles.kaart}
+      aria-label="Deze stap: wat al werkt, wat erbij komt, waar je typt"
+    >
+      <Voortgang id={metadata.id} />
       <div className={styles.raster}>
         <Groepen />
         <ul className={styles.vakken}>

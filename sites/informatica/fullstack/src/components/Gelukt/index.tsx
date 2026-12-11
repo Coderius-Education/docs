@@ -2,7 +2,7 @@ import { useInLesTab } from '@coderius/shared/components/LesTabs/paneel';
 import { useDoc } from '@docusaurus/plugin-content-docs/client';
 import type { ReactElement, ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
-import { isGelukt, zetGelukt } from './opslag';
+import { ANKER, isGelukt, zetGelukt } from './opslag';
 import styles from './styles.module.css';
 
 // Het succesmoment van een stap: wat je ziet als het werkt, en een vinkje
@@ -25,6 +25,7 @@ export default function Gelukt({ children }: { children: ReactNode }): ReactElem
 
   return (
     <aside
+      id={ANKER}
       className={`${styles.blok}${inTab ? ` ${styles.inTab}` : ''}`}
       aria-labelledby={`${id}-kop`}
     >
