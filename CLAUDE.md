@@ -2582,9 +2582,30 @@ Een tweede review van die reparaties vond, elk nu met een test:
   `RuntimeError` met de uitleg, en de uitvoer zegt geen `→ 500`.
 - **Het script staat zelf ook in Pyodide**, zodat `__file__` bestaat.
 
+Een derde review vond, elk nu met een test:
+
+- **httpx gaat alleen naar de app zolang een script draait** (`actief` in
+  `bezoeker.ts`). De brug zit in de Pyodide die elke editor op de pagina deelt:
+  na het eerste FastAPI-project kreeg een gewoon Python-project dat een site
+  op internet vroeg de melding "Vanuit de editor bereik je alleen je eigen
+  app". Daarbuiten krijgt httpx zijn eigen transport terug.
+- **Het script heeft eigen modules, zoals een eigen proces** (`scheid` en
+  `herstel`): de modules van het project die de app laadde, gaan opzij zolang
+  het script draait, en komen daarna terug. Een gewijzigd `hulp.py` kwam
+  anders bij een tweede run van het script uit de cache, en de app kreeg de
+  versie van het script.
+- **"Je app is veranderd sinds Uitvoeren"** kijkt naar alles wat de app laadt
+  (`isVerouderd`), niet alleen naar `main.py`.
+- **`losseScripts` kent `from routers import boeken`, `from . import hulp`
+  en `__init__.py`**, en een los script weghalen of hernoemen zet de melding
+  "Je code is veranderd" ook niet aan.
+- **Een bestand dat alleen via een script in Pyodide kwam, ruimt Uitvoeren
+  op** (`onthoudGeschreven`).
+- **Een verzoek van een script dat de tijdgrens haalt, zegt dat**
+  (`afgebrokenZin`), zoals een verzoek uit het paneel.
+
 Bekend en niet opgelost: `timeout=` van httpx telt niet (de grens van tien
-seconden wel), `httpx.AsyncClient` gaat niet langs de brug, het script en de
-app delen hun modules (`import hulp` is hetzelfde object), en de weg met
+seconden wel), `httpx.AsyncClient` gaat niet langs de brug, en de weg met
 `run_sync` draait alleen lokaal in de tests (`/opt/node24`), want CI heeft node
 22.
 

@@ -59,6 +59,12 @@ gestopt = None
 # Hoe de verzoeken gingen: voor de tests.
 gebruikt = {'run_sync': 0, 'zonder_lus': 0}
 
+# True zolang een script naast de app draait (runFile). Alleen dan gaat httpx
+# naar de app. De brug zit in de Pyodide die elke editor op de pagina deelt:
+# een endpoint of een gewoon Python-project dat een site op internet vraagt,
+# kreeg anders na het eerste FastAPI-project de melding van de editor.
+actief = False
+
 
 def _zonder_lus(aw):
     """Draai een awaitable af zonder event loop. Faalt als hij echt moet wachten."""
@@ -145,6 +151,33 @@ def _verzoek_zonder_lus(methode, pad, headers, body):
     return uit['status'], uit['headers'], uit['body'], fout
 
 
+_van_de_app = {}
+
+
+def scheid(projectmap):
+    """Vóór een script: de modules van het project die de app laadde, opzij.
+
+    Thuis draait een script in een eigen proces, en importeert het een
+    hulpbestand zoals het nu is, ook als de app een oudere versie draait. Hier
+    is er één Python: zonder dit kreeg het script de oude versie uit de cache.
+    """
+    import importlib
+    _van_de_app.clear()
+    for naam, mod in list(sys.modules.items()):
+        if naam != '__main__' and (getattr(mod, '__file__', None) or '').startswith(projectmap + '/'):
+            _van_de_app[naam] = sys.modules.pop(naam)
+    importlib.invalidate_caches()
+
+
+def herstel(projectmap):
+    """Na een script: wat het script laadde weg, en de modules van de app terug."""
+    for naam, mod in list(sys.modules.items()):
+        if naam != '__main__' and (getattr(mod, '__file__', None) or '').startswith(projectmap + '/'):
+            del sys.modules[naam]
+    sys.modules.update(_van_de_app)
+    _van_de_app.clear()
+
+
 def _verzoek_json(methode, pad, headers, body):
     """Het verzoek voor verzoek() van de runner: de body als base64, en het antwoord als bytes."""
     return json.dumps({
@@ -174,18 +207,27 @@ def _naar_de_app(request):
     omleiding = contextlib.redirect_stdout(server_uit) if server_uit is not None else contextlib.nullcontext()
     fouten = contextlib.redirect_stderr(server_uit) if server_uit is not None else contextlib.nullcontext()
     databases = []
+    afgebroken = None
     with omleiding, fouten:
         if can_run_sync():
             gebruikt['run_sync'] += 1
             a = json.loads(run_sync(_server.verzoek(_verzoek_json(request.method, pad, headers, body))))
             status, kop, inhoud, fout = _uit_json(a)
             databases = a.get('databases', [])
+            afgebroken = a.get('afgebroken')
         else:
             gebruikt['zonder_lus'] += 1
             status, kop, inhoud, fout = _verzoek_zonder_lus(request.method, pad, headers, body)
             databases = _server._nieuwe_databases()
     if meld is not None:
-        meld(json.dumps({'methode': request.method, 'pad': pad, 'status': status, 'fout': fout, 'databases': databases}))
+        meld(json.dumps({
+            'methode': request.method,
+            'pad': pad,
+            'status': status,
+            'fout': fout,
+            'databases': databases,
+            'afgebroken': afgebroken,
+        }))
     elif fout is not None:
         print(fout['tekst'], file=sys.stderr)
     # Een stream, geen content: dan meet httpx zelf de tijd (antwoord.elapsed).
@@ -207,7 +249,12 @@ def _waarom_niet(url):
     return None
 
 
+_origineel = httpx.HTTPTransport.handle_request
+
+
 def _handle_request(self, request):
+    if not actief:
+        return _origineel(self, request)
     waarom = _waarom_niet(request.url)
     if waarom is None:
         return _naar_de_app(request)

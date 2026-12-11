@@ -57,3 +57,29 @@ describe('een los script', () => {
     expect(isVerouderd(app, { ...app, 'scripts/hulp.py': 'X = 2\n' }, 'main.py')).toBe(true);
   });
 });
+
+// Een tweede review: wat de eerste regel miste.
+describe('een los script, de randgevallen', () => {
+  it('een bestand in een pakket dat de app importeert, telt mee', () => {
+    const app = {
+      'main.py': 'from routers import boeken\nfrom . import hulp\nimport extra as e\n',
+      'routers/__init__.py': '',
+      'routers/boeken.py': 'X = 1\n',
+      'hulp.py': 'Y = 1\n',
+      'extra.py': 'Z = 1\n',
+      'bezoeker.py': 'print(1)\n',
+    };
+    expect([...losseScripts(app, 'main.py')]).toEqual(['bezoeker.py']);
+    expect(isVerouderd(app, { ...app, 'routers/boeken.py': 'X = 2\n' }, 'main.py')).toBe(true);
+    expect(isVerouderd(app, { ...app, 'hulp.py': 'Y = 2\n' }, 'main.py')).toBe(true);
+    expect(isVerouderd(app, { ...app, 'routers/__init__.py': 'A = 1\n' }, 'main.py')).toBe(true);
+  });
+
+  it('een los script weghalen of hernoemen maakt de app niet verouderd', () => {
+    const app = { 'main.py': 'print(1)\n', 'bezoeker.py': 'print(2)\n' };
+    expect(isVerouderd(app, { 'main.py': 'print(1)\n' }, 'main.py')).toBe(false);
+    expect(isVerouderd(app, { 'main.py': 'print(1)\n', 'b2.py': 'print(2)\n' }, 'main.py')).toBe(
+      false,
+    );
+  });
+});

@@ -67,6 +67,7 @@ import httpx  # noqa: E402
 
 server_log = io.StringIO()
 bezoeker.server_uit = server_log
+bezoeker.actief = True
 
 
 class App:

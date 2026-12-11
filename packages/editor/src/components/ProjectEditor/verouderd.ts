@@ -12,9 +12,11 @@ export function isVerouderd(
   if (!gedraaid || !nu) return false;
   if (gedraaid === nu) return false;
   // Een los script (bezoeker.py) hoort niet bij de app: wie het aanpast,
-  // hoeft de server niet opnieuw te starten. Een bestand dat de app
-  // importeert, telt wel.
-  const los = entry ? losseScripts(nu, entry) : new Set<string>();
+  // weghaalt of hernoemt, hoeft de server niet opnieuw te starten. Een
+  // bestand dat de app importeert, telt wel.
+  const los = entry
+    ? new Set([...losseScripts(nu, entry), ...losseScripts(gedraaid, entry)])
+    : new Set<string>();
   const telt = (naam: string) => !los.has(naam);
   const namen = Object.keys(nu).filter(telt);
   const oud = Object.keys(gedraaid).filter(telt);
@@ -22,34 +24,45 @@ export function isVerouderd(
   return namen.some((naam) => gedraaid[naam] !== nu[naam]);
 }
 
-const IMPORT = /^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import|import[ \t]+([\w., \t]+))/gm;
+const IMPORT =
+  /^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+\(?([\w., \t]+)|import[ \t]+([\w., \t]+))/gm;
+
+/** De namen die een bestand importeert: modules, pakketten en wat na `from … import` staat. */
+function geimporteerdeNamen(code: string): Set<string> {
+  const namen = new Set<string>();
+  for (const m of code.matchAll(IMPORT)) {
+    const stukken = [m[1] ?? '', m[2] ?? '', m[3] ?? ''].join(',');
+    for (const deel of stukken.split(',')) {
+      // `import x as y`: de naam is x.
+      const naam = deel.trim().split(/\s+/)[0] ?? '';
+      for (const stuk of naam.split('.')) if (stuk) namen.add(stuk);
+    }
+  }
+  return namen;
+}
 
 /**
  * De .py-bestanden die geen ander .py-bestand importeert, behalve het
- * startbestand: scripts die je los draait. Twijfel telt als import (een naam
- * die ergens in een import staat), zodat de melding liever één keer te vaak
- * komt dan dat een wijziging aan de app stil blijft.
+ * startbestand: scripts die je los draait. Twijfel telt als import: een
+ * bestand telt mee als zijn naam of de naam van een map erboven ergens in een
+ * import staat (`from routers import boeken`), en een `__init__.py` is nooit
+ * los. Zo komt de melding liever één keer te vaak dan dat een wijziging aan
+ * de app stil blijft.
  */
 export function losseScripts(files: Readonly<Record<string, string>>, entry: string): Set<string> {
-  const geimporteerd = new Set<string>();
+  const per = new Map<string, Set<string>>();
   for (const [pad, code] of Object.entries(files)) {
-    if (!pad.endsWith('.py')) continue;
-    for (const m of code.matchAll(IMPORT)) {
-      const delen = (m[1] ?? m[2] ?? '').split(/[,\s]+/);
-      for (const deel of delen) {
-        for (const naam of deel.split('.')) if (naam) geimporteerd.add(`${pad}|${naam}`);
-      }
-    }
+    if (pad.endsWith('.py')) per.set(pad, geimporteerdeNamen(code));
   }
   const los = new Set<string>();
-  for (const pad of Object.keys(files)) {
-    if (pad === entry || !pad.endsWith('.py')) continue;
-    const naam = pad.split('/').pop()?.replace(/\.py$/, '') ?? '';
-    const ergensGeimporteerd = [...geimporteerd].some((s) => {
-      const [van, mod] = s.split('|');
-      return van !== pad && mod === naam;
-    });
-    if (!ergensGeimporteerd) los.add(pad);
+  for (const pad of per.keys()) {
+    if (pad === entry) continue;
+    const delen = pad.replace(/\.py$/, '').split('/');
+    if (delen.at(-1) === '__init__') continue;
+    const geimporteerd = [...per].some(
+      ([ander, namen]) => ander !== pad && delen.some((deel) => namen.has(deel)),
+    );
+    if (!geimporteerd) los.add(pad);
   }
   return los;
 }

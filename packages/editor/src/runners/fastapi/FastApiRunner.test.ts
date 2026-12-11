@@ -989,7 +989,7 @@ def tel():
     await voerUit({ 'main.py': APP });
     const script = 'import httpx\nprint(httpx.get("http://127.0.0.1:8000/geheim").status_code)\n';
     const evs = await draaiNaast('b.py', { 'main.py': `${APP}\n# nieuw\n`, 'b.py': script });
-    expect(soort(evs, 'system')).toContain('main.py is veranderd sinds Uitvoeren');
+    expect(soort(evs, 'system')).toContain('je app is veranderd sinds Uitvoeren');
     expect(soort(evs, 'stdout')).toBe('404\n');
   });
 
@@ -1042,6 +1042,67 @@ for adres in ["http://127.0.0.1:8080/", "https://127.0.0.1:8000/", "http://local
     });
     expect(soort(evs, 'stdout')).toBe('True\n');
   });
+
+  // Een derde review.
+  it('buiten een script gaat httpx niet naar de app, en krijgt het geen melding van de editor', async () => {
+    // De brug zat in de gedeelde Pyodide: na het eerste FastAPI-project
+    // kreeg elk ander project dat een site op internet vroeg de melding.
+    await voerUit({ 'main.py': KLEINE_APP });
+    const uit = (await runnerPython(`
+import httpx
+try:
+    httpx.get("http://127.0.0.1:9/", timeout=2)
+    r = "geen fout"
+except Exception as e:
+    r = str(e)
+r`)) as string;
+    expect(uit).not.toContain('Vanuit de editor');
+    expect(uit).not.toContain('luistert op poort');
+  });
+
+  it('een script ziet een hulpbestand zoals het nu is, de app zijn eigen versie', async () => {
+    const app =
+      'from fastapi import FastAPI\nimport rekenen\napp = FastAPI()\n\n@app.get("/")\ndef home():\n    return rekenen.WAARDE\n';
+    const script =
+      'import httpx\nimport rekenen\nprint(rekenen.WAARDE, httpx.get("http://127.0.0.1:8000/").text)\n';
+    await voerUit({ 'main.py': app, 'rekenen.py': 'WAARDE = 1\n' });
+    const nu = { 'main.py': app, 'rekenen.py': 'WAARDE = 2\n', 'meet.py': script };
+    const evs = await draaiNaast('meet.py', nu);
+    // Thuis: het script in een eigen proces leest 2, de server draait nog 1.
+    expect(soort(evs, 'stdout')).toBe('2 1\n');
+    expect(soort(evs, 'system')).toContain('je app is veranderd sinds Uitvoeren');
+    // En de app houdt zijn versie na het script.
+    expect((await runner.stuur({ methode: 'GET', pad: '/' }))?.tekst).toBe('1');
+    // Een tweede run van het script ziet een nieuwe wijziging ook.
+    const weer = await draaiNaast('meet.py', { ...nu, 'rekenen.py': 'WAARDE = 3\n' });
+    expect(soort(weer, 'stdout')).toBe('3 1\n');
+  });
+
+  it('een bestand dat alleen via een script in Pyodide kwam, gaat weg met het project', async () => {
+    await voerUit({ 'main.py': KLEINE_APP });
+    await draaiNaast('b.py', {
+      'main.py': KLEINE_APP,
+      'b.py': 'import oud\n',
+      'oud.py': 'X = 1\n',
+    });
+    await voerUit({ 'main.py': `import oud\n${KLEINE_APP}` });
+    expect(tekst()).toContain('ModuleNotFoundError');
+  });
+
+  it.runIf(jspi)(
+    'een verzoek van een script dat de tijdgrens haalt, zegt dat',
+    async () => {
+      const app =
+        'import asyncio\nfrom fastapi import FastAPI\napp = FastAPI()\n\n@app.get("/x")\nasync def x():\n    while True:\n        await asyncio.sleep(1)\n';
+      await voerUit({ 'main.py': app });
+      const evs = await draaiNaast('b.py', {
+        'main.py': app,
+        'b.py': 'import httpx\nprint(httpx.get("http://127.0.0.1:8000/x").status_code)\n',
+      });
+      expect(soort(evs, 'system')).toContain('seconden afgebroken');
+    },
+    30_000,
+  );
 
   it('Stop laat het volgende verzoek van het script stoppen, zoals Ctrl+C', async () => {
     await voerUit({ 'main.py': APP });
@@ -1099,6 +1160,7 @@ describe('een stop in de brug', () => {
 import httpx
 import _coderius_bezoeker as b
 b.gestopt = lambda: True
+b.actief = True
 try:
     httpx.get("http://127.0.0.1:8000/")
     uit = "geen stop"
@@ -1106,6 +1168,7 @@ except KeyboardInterrupt:
     uit = "gestopt"
 finally:
     b.gestopt = None
+    b.actief = False
 uit
 `);
     expect(uit).toBe('gestopt');

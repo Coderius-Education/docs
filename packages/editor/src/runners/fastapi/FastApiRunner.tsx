@@ -8,7 +8,13 @@ import {
   sluitVerseMain,
 } from '@coderius/python-runner/PyodideProvider';
 import type { ReactNode } from 'react';
-import { PROJECTMAP, RESET_USER_MODULES, schrijfProject } from '../python/project';
+import { isVerouderd } from '../../components/ProjectEditor/verouderd';
+import {
+  PROJECTMAP,
+  RESET_USER_MODULES,
+  onthoudGeschreven,
+  schrijfProject,
+} from '../python/project';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps, RunnerState } from '../types';
 import Paneel, { type Stand } from './Paneel';
 import { BEZOEKER_MODULE, DRAAIT_APP, GEEN_APP_VOOR_SCRIPT, INSTALLEER_BEZOEKER } from './bezoeker';
@@ -50,9 +56,13 @@ interface Lopend {
   emit(ev: OutputEvent): void;
   setData(key: string, value: unknown): void;
   entry: string;
-  /** Het startbestand zoals de app het draait: een script naast de app ziet zo dat het veranderd is. */
-  code: string;
+  /** De bestanden zoals de app ze draait: een script naast de app ziet zo dat de app veranderd is. */
+  files: Readonly<Record<string, string>>;
 }
+
+/** De zin bij een verzoek dat de tijdgrens haalde. */
+export const afgebrokenZin = (seconden: number): string =>
+  `Na ${seconden} seconden afgebroken: dit endpoint was nog niet klaar.\n`;
 
 /** De zin bij een database die de app aanmaakte: waar hij staat en hoe lang. */
 export const databaseZin = (naam: string): string =>
@@ -82,8 +92,8 @@ async function leesVanSite(naam: string): Promise<Uint8Array> {
 }
 
 /** Wat de editor zegt als het script praat met een app waarvan de code veranderd is. */
-export const oudeApp = (entry: string): string =>
-  `Let op: ${entry} is veranderd sinds Uitvoeren. Je script praat met de oude versie van je app. Druk eerst op Uitvoeren als je de nieuwe wilt.`;
+export const oudeApp = (): string =>
+  `Let op: je app is veranderd sinds Uitvoeren. Je script praat met de oude versie van je app. Druk eerst op Uitvoeren als je de nieuwe wilt.`;
 
 /**
  * Schrijft de .py-bestanden van het project naar Pyodide, voor een script
@@ -103,6 +113,12 @@ function schrijfCode(
     if (delen.length > 1) pyodide.FS.mkdirTree(`${PROJECTMAP}/${delen.slice(0, -1).join('/')}`);
     pyodide.FS.writeFile(`${PROJECTMAP}/${pad}`, inhoud);
   }
+  // Zodat de volgende Uitvoeren een bestand opruimt dat alleen via een script
+  // in Pyodide kwam en daarna uit het project verdween.
+  onthoudGeschreven(
+    pyodide,
+    Object.keys(files).filter((pad) => pad.endsWith('.py')),
+  );
 }
 
 // Telt over alle runners heen. Per runner tellen gaf na FastAPI, een ander
@@ -165,12 +181,8 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         for (const naam of antwoord.databases ?? []) {
           doel.emit({ kind: 'system', text: databaseZin(naam) });
         }
-        if (antwoord.afgebroken) {
-          doel.emit({
-            kind: 'system',
-            text: `Na ${antwoord.afgebroken} seconden afgebroken: dit endpoint was nog niet klaar.\n`,
-          });
-        }
+        if (antwoord.afgebroken)
+          doel.emit({ kind: 'system', text: afgebrokenZin(antwoord.afgebroken) });
         if (antwoord.fout) {
           doel.emit({ kind: 'stderr', text: foutTekst(antwoord.fout, doel.entry) });
           const hint = browserHint(antwoord.fout.tekst);
@@ -307,7 +319,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           emit: ctx.emit,
           setData: ctx.setData,
           entry: ctx.entry,
-          code: ctx.files[ctx.entry] ?? '',
+          files: ctx.files,
         };
         lopend = doel;
         const zet = (stand: Omit<Stand, 'versie'>) => {
@@ -447,8 +459,9 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           kind: 'system',
           text: draait ? `${ctx.entry} draait naast je app.\n` : `${GEEN_APP_VOOR_SCRIPT}\n`,
         });
-        if (draait && app && (ctx.files[app.entry] ?? '') !== app.code) {
-          ctx.emit({ kind: 'system', text: `${oudeApp(app.entry)}\n` });
+        // Ook een bestand dat de app importeert (rekenen.py), niet alleen main.py.
+        if (draait && app && isVerouderd(app.files, ctx.files, app.entry)) {
+          ctx.emit({ kind: 'system', text: `${oudeApp()}\n` });
         }
         const bezoeker = pyodide.pyimport(BEZOEKER_MODULE);
         bezoeker.meld = (tekst: string) => {
@@ -458,12 +471,14 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             status: number;
             fout: Fout | null;
             databases: string[];
+            afgebroken: number | null;
           };
           ctx.emit({
             kind: 'system',
             text: logRegel({ methode: v.methode, pad: v.pad } as Verzoek, v.status),
           });
           for (const naam of v.databases) ctx.emit({ kind: 'system', text: databaseZin(naam) });
+          if (v.afgebroken) ctx.emit({ kind: 'system', text: afgebrokenZin(v.afgebroken) });
           if (v.fout) {
             ctx.emit({ kind: 'stderr', text: foutTekst(v.fout, app?.entry ?? 'main.py') });
             const hint = browserHint(v.fout.tekst);
@@ -471,6 +486,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           }
         };
         bezoeker.gestopt = () => stopNaast;
+        bezoeker.actief = true;
         const pad = `${PROJECTMAP}/${ctx.entry}`;
         const map = pad.slice(0, pad.lastIndexOf('/'));
         const globals = pyodide.runPython('dict()');
@@ -481,6 +497,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         // pop van JavaScript, en haalde het laatste weg (site-packages).
         const mapPy = JSON.stringify(map);
         pyodide.runPython(`import sys as _sys\n_sys.path.insert(0, ${mapPy})\ndel _sys`);
+        bezoeker.scheid(PROJECTMAP);
         try {
           const result = await runPythonStream(pyodide, ctx.files[ctx.entry] ?? '', {
             onStdout: (text: string) => ctx.emit({ kind: 'stdout', text }),
@@ -504,6 +521,8 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           );
           bezoeker.meld = null;
           bezoeker.gestopt = null;
+          bezoeker.actief = false;
+          bezoeker.herstel(PROJECTMAP);
           bezoeker.destroy();
           globals.destroy();
           // runPythonStream zet de uitvoer van Python terug op de standaard.
