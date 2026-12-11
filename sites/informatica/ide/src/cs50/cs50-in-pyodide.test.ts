@@ -1,11 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { laadPakketten, teLaden } from '@coderius/editor/runners/python/pakketten';
+import {
+  PROJECTMAP,
+  RESET_USER_MODULES,
+  schrijfProject,
+} from '@coderius/editor/runners/python/project';
 import { PYODIDE_DIR } from '@coderius/python-runner/pyodide-in-node';
-import { siteDir } from '@coderius/shared/sites';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { laadPakketten, teLaden } from './pakketten';
-import { PROJECTMAP, RESET_USER_MODULES, schrijfProject } from './project';
 
 // PageRank en Shopping van CS50 AI zoals een leerling ze in de IDE maakt: de
 // bestanden uit static/cs50/ van de IDE, geschreven en geladen zoals de
@@ -17,8 +20,10 @@ import { PROJECTMAP, RESET_USER_MODULES, schrijfProject } from './project';
 // Shopping heeft de wheels van scikit-learn nodig; na een upgrade van Pyodide
 // is deze test rood tot de workflow pyodide-wheels ze heeft gecommit.
 
-const ROOT = fileURLToPath(new URL('../../../../..', import.meta.url));
-const IDE = join(ROOT, siteDir('ide'));
+// Binnen de IDE zelf, zonder pad naar een andere site: CI draait een test die
+// een andere site leest bij elke wijziging die geen code is (LEEST_ANDERE_SITES
+// in wijzigingen.js), en deze kost door scikit-learn tien seconden.
+const IDE = fileURLToPath(new URL('../..', import.meta.url));
 const WHEELS = join(IDE, 'static', 'pyodide');
 const bestanden = JSON.parse(readFileSync(join(IDE, 'src', 'cs50', 'bestanden.json'), 'utf8')) as {
   pad: string;

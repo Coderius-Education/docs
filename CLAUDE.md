@@ -2987,6 +2987,13 @@ Een review vond daarna, elk nu met een test:
   afgebroken ophalen raakt de kiezer niet meer aan als er al een nieuwe keuze
   loopt (`ophaalVersieRef`; in Chromium nagespeeld met een vertraagde server).
 - De docentenhandleidingen van algoritmes en de IDE noemen de projecten.
+- **`cs50-in-pyodide.test.ts` staat in de IDE, niet in de editor.** Hij laadt
+  scikit-learn en kost zo tien seconden. In de editor las hij de IDE met
+  `siteDir`, en een test die een andere site leest, draait CI bij elke
+  wijziging die geen code is (`LEEST_ANDERE_SITES`), ook een les van een
+  andere cursus. Nu leest hij alleen zijn eigen site, en haalt hij de runner
+  uit de exports van `@coderius/editor`; `cs50.test.ts` legt de keuze van het
+  plan vast.
 
 ## Leerdoelen
 
