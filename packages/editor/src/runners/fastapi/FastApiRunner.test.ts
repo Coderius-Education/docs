@@ -85,6 +85,16 @@ describe('de runner van FastAPI', () => {
     });
   });
 
+  it('zegt het paneel als de app zijn handleiding uitzette', async () => {
+    const uit = await voerUit({
+      'main.py':
+        'from fastapi import FastAPI\napp = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)\n\n@app.get("/")\ndef home():\n    return 1\n',
+    });
+    expect(uit.api?.verborgen).toBe(true);
+    const gewoon = await voerUit({ 'main.py': KLEINE_APP });
+    expect(gewoon.api?.verborgen).toBeUndefined();
+  });
+
   it('het startproject start, met zijn vier endpoints', async () => {
     expect(startproject).toBeDefined();
     const stand = await voerUit(startproject?.files ?? {});

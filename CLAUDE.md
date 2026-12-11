@@ -2422,8 +2422,19 @@ uitvoeren is de server opnieuw starten.
   - **`fetch` geeft door wat een browser stuurt**: tekst, `URLSearchParams`,
     `FormData` zonder bestand, een `Request`; een plaatje komt terug als
     bytes, en 204 en 205 zonder body.
-  - `location.href = …` in een script komt niet bij de app: in een zandbak
-    is dat niet af te vangen (de Navigation API meldt het daar niet).
+  - **De pagina heeft een adres** (`metLocatie` in `pagina.ts`). In een
+    zandbak is `location` `about:srcdoc` en niet te vervangen; de editor
+    schrijft `location` in de scripts van de app (en in een `onclick`) om
+    naar een object met het adres bij de app. `location.search` geeft zo de
+    query (de link `?bericht=` uit de les over DOM-XSS), en `location.href =
+    …`, `assign` en `reload` gaan naar de app zoals een klik. Een script dat
+    later in de pagina komt (een fragment van htmx), houdt de echte location.
+  - **XMLHttpRequest gaat via dezelfde weg als `fetch`** (`NepXHR`): htmx
+    gebruikt XHR. Het viel eerst al bij het laden om (`new URL(…,
+    window.origin)` met de oorsprong `null`), en `hx-post` deed daarna stil
+    niets. `history.pushState` met een adres van de app verandert alleen het
+    adres van de pagina. `pagina-script.test.ts` draait de pagina met htmx in
+    jsdom; in Chromium nagespeeld met de lessen van XSS (htmx, `?bericht=`).
 - **Pyodide kent geen threads.** Starlette draait een endpoint zonder `async`,
   een gewone dependency en het lezen van een bestand in een threadpool; elk
   zo'n endpoint gaf "can't start new thread". `server.ts` laat
@@ -2492,9 +2503,8 @@ uitvoeren is de server opnieuw starten.
   regel (`naam=Sam`); de waarden gaan gecodeerd mee, zoals een browser ze
   stuurt. Een formulier met POST in een pagina komt zo ook bij de app uit.
 - **Wat niet kan**: een bestand uploaden (het paneel en de pagina sturen geen
-  multipart), WebSockets, verzoeken van htmx vanuit de pagina (htmx gebruikt
-  XMLHttpRequest; alleen `fetch` is doorgegeven), `location.href = …` in een
-  script, pip, en een pakket dat niet
+  multipart), WebSockets, een synchrone XMLHttpRequest, pip, en een pakket
+  dat niet
   in de lock of in `pyodide-pypi.json` staat. `browserHint` zegt het bij de
   fout, in plaats van "pip install". Pyodide draait op de hoofdthread: een
   endpoint dat eindeloos loopt, laat het tabblad van de browser hangen, net
@@ -2604,6 +2614,26 @@ Een derde review vond, elk nu met een test:
 - **Een verzoek van een script dat de tijdgrens haalt, zegt dat**
   (`afgebrokenZin`), zoals een verzoek uit het paneel.
 
+**Kan heel Veiligheid in de editor?** (december 2026, een doorloop van alle 64
+pagina's.) Van de 263 dingen die de lessen laten doen, kan 123 zoals de tekst
+het zegt, 89 anders (Uitvoeren in plaats van `fastapi dev`, Draai in plaats
+van een tweede terminal, het paneel in plaats van de browser), en 29 niet; 22
+andere zijn een fout die in de editor niet voorkomt (een bezette poort). De
+fouten van de editor die hij vond, zijn opgelost, elk met een test: htmx en
+`location` (hierboven); de pot met cookies volgt de browser (`SameSite=None`
+zonder `Secure` gaat weg, `Max-Age` en `Expires` verlopen echt, en een script
+kan een HttpOnly-cookie niet zetten, overschrijven of weghalen, ook niet met
+`document.cookie` in de pagina); en een app met `openapi_url=None` toont in het
+paneel geen endpoints meer (`verborgen`), zoals de les Handleiding uitzetten
+belooft. Wat niet kan: de tabbladen App, Netwerk en Elementen (de cookies zitten
+in het paneel), een privévenster en een tweede site (SameSite), een browser die
+antwoord krijgt terwijl een script loopt (er is één Python; DoS), git, de
+databases in de bestandenlijst, en `/docs` (Swagger UI haalt zijn script van
+een CDN). Drie uitkomsten verschillen door de oudere FastAPI en Starlette van
+Pyodide 0.29: een te groot veld, een leeg veld en een `.jinja`-template die
+toch escapet; Argon2 rekent met `p=1`. De lessen zelf noemen nog `fastapi dev`,
+een tweede terminal en "open in je browser".
+
 Bekend en niet opgelost: `timeout=` van httpx telt niet (de grens van tien
 seconden wel), `httpx.AsyncClient` gaat niet langs de brug, en de weg met
 `run_sync` draait alleen lokaal in de tests (`/opt/node24`), want CI heeft node
@@ -2640,9 +2670,10 @@ test (`verzoek.test.ts`, `Paneel.test.tsx`, `FastApiRunner.test.ts`):
 - **Het antwoord is minstens 240 pixels hoog en schuift in beeld.** Met
   parameters, een body en een hint erboven bleven er op 1280×720 twee regels
   van over; het paneel schuift nu, niet het antwoord.
-- **WebSockets en XMLHttpRequest zeggen dat ze hier niet werken**: de uitvoer
-  noemt bij het starten elk websocket-endpoint, en de pagina meldt de eerste
-  XMLHttpRequest (htmx) in de console.
+- **WebSockets zeggen dat ze hier niet werken**: de uitvoer noemt bij het
+  starten elk websocket-endpoint. (XMLHttpRequest meldde dat eerst ook; die
+  melding kwam in de praktijk nooit, want htmx viel al eerder om. XHR werkt nu,
+  zie Een HTML-antwoord is een pagina.)
 
 Niet opgelost, en bekend: een rij met veel endpoints schuift zonder dat je
 dat ziet; in een pagina is er geen Terug na een 404 of 500; het veld Body

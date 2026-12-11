@@ -2,7 +2,7 @@ import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import clsx from 'clsx';
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import type { OutputEvent } from '../types';
-import { type Pot, bewaarCookies, cookieHeader, metCookies } from './cookies';
+import { type Pot, bewaarCookies, cookieHeader, httpOnlyNamen, metCookies } from './cookies';
 import {
   BRON,
   bouwPagina,
@@ -169,7 +169,10 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       }
       const nieuw = Math.random().toString(36).slice(2);
       const zichtbaar = cookieHeader(pot.current, true) ?? '';
-      return { doc: bouwPagina(html, g.verzoek.pad, bronnen, nieuw, zichtbaar), token: nieuw };
+      return {
+        doc: bouwPagina(html, g.verzoek.pad, bronnen, nieuw, zichtbaar, httpOnlyNamen(pot.current)),
+        token: nieuw,
+      };
     },
     [metVolgen],
   );
@@ -340,7 +343,11 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
     const klaargezet =
       aangeraakt.current &&
       endpointBij(api.endpoints, nu.current.methode, nu.current.adres) !== null;
-    const begin = api.endpoints[0];
+    // Zonder lijst (openapi_url=None) zet het paneel geen endpoint klaar dat
+    // de leerling niet zelf kent: alleen de voorpagina, zoals een browser.
+    const begin = api.verborgen
+      ? api.endpoints.find((e) => e.methode === 'GET' && e.pad === '/')
+      : api.endpoints[0];
     if (!begin || klaargezet) return;
     const pad = padVan(adresVoor(begin));
     setMethode(begin.methode);
@@ -365,7 +372,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
       if (bericht.type === 'cookie') {
         // document.cookie = "..." in een script van de pagina.
         if (typeof bericht.tekst === 'string') {
-          bewaarCookies(pot.current, [['set-cookie', bericht.tekst]]);
+          bewaarCookies(pot.current, [['set-cookie', bericht.tekst]], true);
         }
         return;
       }
@@ -509,7 +516,12 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
             <code>"{zonderStreep.pad}"</code>.
           </p>
         )}
-        {api.zonderSchema ? (
+        {api.verborgen ? (
+          <p className={styles.hint}>
+            Je app geeft zijn lijst met endpoints niet meer (<code>openapi_url=None</code>). Typ
+            zelf een adres, zoals thuis in de browser, en druk op Verstuur.
+          </p>
+        ) : api.zonderSchema ? (
           <p className={styles.hint}>
             Je app draait, maar de lijst met endpoints kon niet gemaakt worden; de fout staat in de
             uitvoer. Typ zelf een adres en druk op Verstuur.
@@ -538,7 +550,7 @@ export default function Paneel({ stand, stuur, meld, verouderd }: PaneelProps): 
           </ul>
         )}
 
-        {(inPad.length > 0 || query.length > 0) && (
+        {!api.verborgen && (inPad.length > 0 || query.length > 0) && (
           <ul className={styles.parameters} aria-label="Parameters van dit endpoint">
             {inPad.map((p) => (
               <li key={p.naam}>

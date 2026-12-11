@@ -371,6 +371,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             databases?: string[];
             fout_schema?: string;
             beperkt?: boolean;
+            verborgen?: boolean;
           };
 
           if (gestart.fout === 'geen-app') {
@@ -428,6 +429,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
               endpoints,
               ...(gestart.fout_schema ? { zonderSchema: true } : {}),
               ...(gestart.beperkt ? { beperkt: true } : {}),
+              ...(gestart.verborgen ? { verborgen: true } : {}),
             },
             melding: null,
           });

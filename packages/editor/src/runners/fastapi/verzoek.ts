@@ -92,6 +92,12 @@ export interface Api {
    * de 20" belooft er 4.
    */
   beperkt?: boolean;
+  /**
+   * De app zette zijn handleiding uit (FastAPI(openapi_url=None)). Het paneel
+   * toont de endpoints dan niet: de les zegt dat er niets meer te vinden is,
+   * en thuis typt de leerling het adres zelf in de browser.
+   */
+  verborgen?: boolean;
 }
 
 type Schema = Record<string, unknown>;

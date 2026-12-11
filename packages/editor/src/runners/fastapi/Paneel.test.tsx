@@ -125,6 +125,19 @@ describe('het paneel API', () => {
     expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/boeken');
   });
 
+  it('een app zonder handleiding (openapi_url=None) toont zijn endpoints niet', async () => {
+    // De les Handleiding uitzetten zegt dat er niets meer te vinden is; het
+    // paneel liet de lijst gewoon staan.
+    const { stuur } = app({ 'GET /': json(200, {}) });
+    render(<Paneel stand={stand(1, { ...API, verborgen: true })} stuur={stuur} meld={vi.fn()} />);
+    expect(screen.queryByRole('list', { name: 'Endpoints' })).toBeNull();
+    expect(screen.getByText(/openapi_url=None/)).toBeTruthy();
+    // Alleen de voorpagina staat klaar, zoals in een browser.
+    await waitFor(() =>
+      expect((screen.getByLabelText('Adres') as HTMLInputElement).value).toBe('/'),
+    );
+  });
+
   it('een endpoint kiezen vult de methode, het adres en de body', async () => {
     const { stuur } = app({ 'GET /': json(200, {}) });
     render(<Paneel stand={stand(1)} stuur={stuur} meld={vi.fn()} />);

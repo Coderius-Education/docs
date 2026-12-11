@@ -372,7 +372,10 @@ async def start(ruimte, startbestand='main.py'):
     except Exception as e:
         return json.dumps({'naam': naam, 'schema': None, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases(), 'fout_schema': f'{type(e).__name__}: {e}'})
     beperkt = getattr(getattr(app, 'state', None), 'limiter', None) is not None
-    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases(), 'beperkt': beperkt})
+    # FastAPI(openapi_url=None): de app geeft zijn lijst niet meer. Het paneel
+    # krijgt hem wel (om een formulier goed te versturen), maar toont hem niet.
+    verborgen = getattr(app, 'openapi_url', '') is None
+    return json.dumps({'naam': naam, 'schema': schema, 'websockets': websockets, 'ruim': ruim, 'databases': _nieuwe_databases(), 'beperkt': beperkt, 'verborgen': verborgen})
 
 
 async def stop():
