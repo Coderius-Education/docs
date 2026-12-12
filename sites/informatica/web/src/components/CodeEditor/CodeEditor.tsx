@@ -21,6 +21,7 @@ import styles from './CodeEditor.module.css';
 import { PreviewPane } from './PreviewPane';
 import { type Plek, bouwDoc, buildDoc } from './buildDoc';
 import { foutVan } from './fout';
+import { type Tab, regelInTab } from './foutregel';
 import { heeftJavaScript } from './heeftJs';
 import { VoorbeeldNavigatie } from './navigatie';
 import { type OnderzoekVraag, stukken } from './onderzoek';
@@ -31,8 +32,6 @@ import { useDebounce } from './useDebounce';
 import { kanVolledigScherm, schermStand } from './volledigScherm';
 
 const EditorPane = lazy(() => import('./EditorPane').then((mod) => ({ default: mod.EditorPane })));
-
-import { type Tab, regelInTab } from './foutregel';
 
 // Het scrollslot telt hoe vaak het gezet is. Er staan vier oefenvelden op een
 // js-basics-pagina; zou elk exemplaar zijn eigen vorige waarde bewaren en
@@ -119,6 +118,12 @@ function CodeEditorInner({
   onderzoek,
 }: CodeEditorProps) {
   const [activeTab, setActiveTab] = useState<Tab>('html');
+  // De tabbladen die al open zijn geweest: alleen die hebben een editor. Een
+  // pagina met vier velden had anders twaalf editors bij het laden.
+  const [geopend, setGeopend] = useState<ReadonlySet<Tab>>(() => new Set<Tab>(['html']));
+  useEffect(() => {
+    setGeopend((oud) => (oud.has(activeTab) ? oud : new Set([...oud, activeTab])));
+  }, [activeTab]);
   const [html, setHtml] = useState(initialHtml);
   const [css, setCss] = useState(initialCss);
   const [js, setJs] = useState(initialJs);
@@ -560,24 +565,26 @@ function CodeEditorInner({
                 {/* Elk tabblad houdt zijn eigen editor: met één editor die bij
                     elke wissel opnieuw begon (een key op het tabblad), was Ongedaan
                     maken na het wisselen van tabblad leeg. */}
-                {visibleTabs.map((tab) => (
-                  <div key={tab} hidden={tab !== activeTab} className={styles.paneTab}>
-                    <EditorPane
-                      language={tab}
-                      value={values[tab]}
-                      onChange={handlers[tab]}
-                      foutRegel={regelInTab(fout, tab, values[tab], codeBijFout?.[tab])}
-                      // Ctrl+Enter is Run, in een veld met een Run-knop.
-                      onRun={livePreview ? undefined : handleRun}
-                      // Uitgeklapt vult de editor zijn helft van het scherm. In de
-                      // gestapelde vorm meet hij zich normaal naar de code, met de
-                      // height-prop als maximum; dat maximum is de lespagina-hoogte en
-                      // liet uitgeklapt 150px van de editorkant leeg staan.
-                      height={groot ? '100%' : hoogte}
-                      autoHeight={gestapeld && !groot}
-                    />
-                  </div>
-                ))}
+                {visibleTabs
+                  .filter((tab) => tab === activeTab || geopend.has(tab))
+                  .map((tab) => (
+                    <div key={tab} hidden={tab !== activeTab} className={styles.paneTab}>
+                      <EditorPane
+                        language={tab}
+                        value={values[tab]}
+                        onChange={handlers[tab]}
+                        foutRegel={regelInTab(fout, tab, values[tab], codeBijFout?.[tab])}
+                        // Ctrl+Enter is Run, in een veld met een Run-knop.
+                        onRun={livePreview ? undefined : handleRun}
+                        // Uitgeklapt vult de editor zijn helft van het scherm. In de
+                        // gestapelde vorm meet hij zich normaal naar de code, met de
+                        // height-prop als maximum; dat maximum is de lespagina-hoogte en
+                        // liet uitgeklapt 150px van de editorkant leeg staan.
+                        height={groot ? '100%' : hoogte}
+                        autoHeight={gestapeld && !groot}
+                      />
+                    </div>
+                  ))}
               </Suspense>
             )}
           </div>

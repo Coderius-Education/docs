@@ -62,7 +62,7 @@ describe('de lettergrootte', () => {
         <Maat naam="b" />
       </>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Letters en sneltoetsen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aa, letters en sneltoetsen' }));
     fireEvent.click(screen.getByRole('button', { name: 'Grotere letters' }));
     fireEvent.click(screen.getByRole('button', { name: 'Grotere letters' }));
     expect(screen.getByTestId('a').textContent).toBe('1.25');
@@ -86,7 +86,7 @@ describe('de lettergrootte', () => {
   it('A− kan niet onder de kleinste stap', () => {
     zetSchaal(STAPPEN[0]);
     render(<EditorHulp sneltoetsen={SNELTOETSEN_PYTHON} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Letters en sneltoetsen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aa, letters en sneltoetsen' }));
     expect(screen.getByRole('button', { name: 'Kleinere letters' })).toHaveProperty(
       'disabled',
       true,
@@ -99,7 +99,7 @@ describe('het venster', () => {
     render(<EditorHulp sneltoetsen={SNELTOETSEN_PYTHON} />);
     const dialoog = document.querySelector('dialog') as HTMLDialogElement;
     expect(dialoog.open).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Letters en sneltoetsen' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aa, letters en sneltoetsen' }));
     expect(dialoog.open).toBe(true);
     const rijen = dialoog.querySelectorAll('tbody tr');
     expect(rijen).toHaveLength(SNELTOETSEN_PYTHON.length);

@@ -40,7 +40,9 @@ export default function EditorHulp({ sneltoetsen, letters = true, className }: E
         className={className}
         onClick={() => venster.current?.showModal()}
         aria-haspopup="dialog"
-        aria-label={titel}
+        // De naam begint met wat er op de knop staat, zodat "klik op Aa" werkt
+        // voor wie met zijn stem bedient.
+        aria-label={letters ? `Aa, ${titel.toLowerCase()}` : titel}
         title={titel}
         data-editor-hulp=""
       >

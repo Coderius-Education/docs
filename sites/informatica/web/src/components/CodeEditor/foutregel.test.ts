@@ -29,6 +29,8 @@ describe('de editor van het oefenveld', () => {
     // geschiedenis van het vorige tabblad weg.
     expect(bron).not.toContain('key={activeTab}');
     expect(bron).toContain('hidden={tab !== activeTab}');
+    // Een editor pas als zijn tabblad open is geweest, niet drie per veld bij het laden.
+    expect(bron).toContain('geopend.has(tab)');
   });
   it('Ctrl+Enter is Run, alleen in een veld met een Run-knop', () => {
     expect(pane).toContain("key: 'Mod-Enter'");
