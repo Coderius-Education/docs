@@ -68,7 +68,12 @@ export function typTeken(
       const isCode = codeTekens(code);
       if (!isCode[start - 1] && !isCode[end]) return verplaats(code, start + 1);
     }
-    if (!vrij || WOORD.test(voor) || voor === teken) return null;
+    // Na een letter niet (`it's`), behalve na een voorvoegsel van een string:
+    // `f"`, `r"`, `b"`, `rb"`, `fr"` (de f-strings van de python-cursus).
+    const voorvoegsel = /(?:^|[^\p{L}\p{N}_])(?:[rbuf]|rb|br|fr|rf)$/iu.test(
+      code.slice(Math.max(0, start - 3), start),
+    );
+    if (!vrij || (WOORD.test(voor) && !voorvoegsel) || voor === teken) return null;
     return bewerking(code, start, end, `${teken}${teken}`, start + 1);
   }
   if (sluit) {

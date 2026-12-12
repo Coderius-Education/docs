@@ -65,6 +65,16 @@ describe('typTeken: haakjes en aanhalingstekens sluiten vanzelf', () => {
     expect(typ("print('b', |'c')", "'")).toBeNull();
   });
 
+  it('wel na het voorvoegsel van een string, zoals een f-string', () => {
+    expect(typ('print(f|)', '"')).toBe('print(f"|")');
+    expect(typ('x = rb|', "'")).toBe("x = rb'|'");
+    expect(typ('f|', '"')).toBe('f"|"');
+    // Een woord dat op f eindigt, is geen voorvoegsel.
+    expect(typ('elf|', '"')).toBeNull();
+    // En over het sluitende typt hij gewoon heen.
+    expect(typ('print(f"{x}|")', '"')).toBe('print(f"{x}"|)');
+  });
+
   it('een aanhalingsteken sluit niet na een letter of voor een woord', () => {
     expect(typ('print(|)', '"')).toBe('print("|")');
     expect(typ("print('it|", "'")).toBeNull();
