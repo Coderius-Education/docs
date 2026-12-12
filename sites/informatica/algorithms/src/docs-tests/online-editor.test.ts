@@ -123,7 +123,9 @@ describe('Shopping: de kolommen in de les zijn die van CS50', () => {
   }));
   const les = lees(BEGIN['cs50-shopping']);
   // Twee stappen: De zeventien kolommen en Van Month tot het label.
-  const tabel = (les.split('### De zeventien kolommen')[1]?.split('### train_model')[0] ?? '')
+  const tabel = (
+    les.split('### De zeventien kolommen')[1]?.split('### Een rij zonder aankoop')[0] ?? ''
+  )
     .split('\n')
     .filter((r) => r.startsWith('| `'))
     .map((r) => {
@@ -162,5 +164,88 @@ describe('Shopping: de kolommen in de les zijn die van CS50', () => {
     expect(les).toContain('`n_neighbors=1`');
     expect(shopping).toContain('return a tuple (sensitivity, specificity)');
     expect(les).toContain('`return sensitivity, specificity`');
+  });
+});
+
+// De voorbeelden bij de functies van Shopping zijn uit te rekenen: een rij van
+// shopping.csv met de regels van de docstring, en evaluate met de definitie
+// van gevoeligheid en specificiteit. Een leerling legt zijn eigen uitvoer
+// ernaast, en een verschil van één getal laat hem denken dat zijn code fout is.
+describe('Shopping: de voorbeelden in de les kloppen met de data', () => {
+  const csv = readFileSync(
+    fileURLToPath(new URL('../../../ide/static/cs50/shopping/shopping.csv', import.meta.url)),
+    'utf8',
+  )
+    .split(/\r?\n/)
+    .filter((r) => r.length > 0);
+  const les = lees(BEGIN['cs50-shopping']);
+  const MAANDEN = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  // Zoals Python een getal print: een float altijd met een punt.
+  const alsFloat = (w: string) => {
+    const n = Number(w);
+    return Number.isInteger(n) ? `${n}.0` : String(n);
+  };
+  const FLOATS = new Set([1, 3, 5, 6, 7, 8, 9]);
+  const naarEvidence = (rij: string) => {
+    const w = rij.split(',');
+    const getallen = w.slice(0, 17).map((v, i) => {
+      if (i === 10) return String(MAANDEN.indexOf(v.slice(0, 3)));
+      if (i === 15) return v === 'Returning_Visitor' ? '1' : '0';
+      if (i === 16) return v === 'TRUE' ? '1' : '0';
+      return FLOATS.has(i) ? alsFloat(v) : String(Number.parseInt(v, 10));
+    });
+    return { evidence: `[${getallen.join(', ')}]`, label: w[17] === 'TRUE' ? '1' : '0' };
+  };
+
+  it('het aantal bezoeken klopt', () => {
+    expect(les).toContain(`Het bestand heeft\n${csv.length - 1} bezoeken`);
+  });
+
+  it('elke voorbeeldrij is de regel uit het bestand, en de lijst eronder rekent hem om', () => {
+    const stap =
+      les.split('### Een rij zonder aankoop')[1]?.split('### Zo pak je het aan')[0] ?? '';
+    const delen = [
+      ...stap.matchAll(/Regel (\d+)[\s\S]*?```\n([^\n]+)\n```([\s\S]*?)```\n([^\n]+)\n```/g),
+    ];
+    expect(delen).toHaveLength(2);
+    for (const [, nummer, rij, tussen, lijst] of delen) {
+      expect(csv[Number(nummer) - 1], `regel ${nummer}`).toBe(rij);
+      const { evidence, label } = naarEvidence(rij);
+      expect(lijst, `regel ${nummer}`).toBe(evidence);
+      expect(tussen, `regel ${nummer}`).toContain(`in \`labels\` een ${label}`);
+    }
+  });
+
+  it('het voorbeeld van evaluate klopt met zijn tabel en zijn uitvoer', () => {
+    const stap = les.split('### Reken een voorbeeld na')[1]?.split('### Wat main print')[0] ?? '';
+    const [, l, v] = /print\(evaluate\(\[([^\]]+)\], \[([^\]]+)\]\)\)/.exec(stap) ?? [];
+    const labels = l.split(', ').map(Number);
+    const voorspeld = v.split(', ').map(Number);
+    const rijen = [...stap.matchAll(/^\| (\d) \| (\d) \| (\d) \|$/gm)];
+    expect(rijen.map((r) => Number(r[2]))).toEqual(labels);
+    expect(rijen.map((r) => Number(r[3]))).toEqual(voorspeld);
+    const goed = (soort: number) =>
+      labels.filter((x, i) => x === soort && voorspeld[i] === soort).length /
+      labels.filter((x) => x === soort).length;
+    expect(stap).toContain(`\`\`\`\n(${goed(1)}, ${goed(0)})\n\`\`\``);
+  });
+
+  it('de uitvoer van main telt de 40 procent van de toets', () => {
+    const goed = Number(/Correct: (\d+)/.exec(les)?.[1]);
+    const fout = Number(/Incorrect: (\d+)/.exec(les)?.[1]);
+    expect(goed + fout).toBe(Math.ceil((csv.length - 1) * 0.4));
   });
 });
