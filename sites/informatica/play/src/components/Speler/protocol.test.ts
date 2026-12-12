@@ -154,6 +154,15 @@ describe('meldingen', () => {
     expect(netteMelding(ruw, 'runner.py')).toContain(`line ${aanroep}, in <module>`);
   });
 
+  it('zonder de kleurcodes van de logger van play', () => {
+    // In de uitvoer van de editor stond "(game_loop_wrapper.py:31)" met [0m erachter.
+    const tekst =
+      "\u001b[31mNameError: name 'snelheid' is not defined (game_loop_wrapper.py:31)\u001b[0m";
+    expect(netteMelding(tekst, 'main.py')).toBe(
+      "NameError: name 'snelheid' is not defined (game_loop_wrapper.py:31)",
+    );
+  });
+
   it('zonder de regels uit de binnenkant van Pyodide', () => {
     const tekst = [
       'Traceback (most recent call last):',

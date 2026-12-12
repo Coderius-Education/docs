@@ -1,5 +1,6 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { MESSAGE_SOURCE, buildDoc, resolvePath } from './buildDoc';
+import { MESSAGE_SOURCE, bouwDoc, buildDoc, resolvePath } from './buildDoc';
 
 // buildDoc maakt van de projectbestanden van een leerling één document voor
 // de preview-iframe. Hier zat een echte regressie (f71f6b9): een `<script
@@ -141,14 +142,40 @@ describe('buildDoc — stylesheets', () => {
 describe('buildDoc — scripts', () => {
   const js = 'document.getElementById("x")';
 
-  it('zet een script inline met foutafhandeling', () => {
+  it('zet een script inline in een blok, zonder try eromheen', () => {
+    // Met try { … } catch rond de code ving de editor elke fout zelf, zonder
+    // regel, en gaf een vergeten accolade een melding over zijn catch. Het
+    // blok houdt let en const bij het bestand: twee scripts met elk een
+    // `const knop` werkten met de try, en blijven werken.
     const result = buildDoc(
       { 'index.html': pagina('', '<script src="script.js"></script>'), 'script.js': js },
       'index.html',
       TOKEN,
     );
-    expect(result).toContain(`<script>\ntry {\n${js}\n} catch (e) {`);
+    expect(result).toContain(`<script>\n{\n${js}\n}\n</script>`);
+    expect(result).not.toContain(`try {\n${js}`);
     expect(result).not.toContain('src=');
+  });
+
+  it('twee scripts met dezelfde const draaien allebei, zoals met de try van eerst', () => {
+    const result = buildDoc(
+      {
+        'index.html': pagina(
+          '',
+          '<script src="menu.js"></script><script src="slider.js"></script>',
+        ),
+        'menu.js': 'const knoppen = 1;\nvolgorde.push("menu");',
+        'slider.js': 'const knoppen = 2;\nvolgorde.push("slider");',
+      },
+      'index.html',
+      TOKEN,
+    );
+    // De scripts zoals de browser ze krijgt, na elkaar in één globale ruimte.
+    const scripts = [...result.matchAll(/<script>\n(\{[\s\S]*?\})\n<\/script>/g)].map((m) => m[1]);
+    expect(scripts).toHaveLength(2);
+    const ruimte = { volgorde: [] as string[] };
+    for (const code of scripts) runInNewContext(code, ruimte);
+    expect(ruimte.volgorde).toEqual(['menu', 'slider']);
   });
 
   it('escapet een letterlijke </script> in de code', () => {
@@ -182,7 +209,7 @@ describe('buildDoc — scripts', () => {
     const head = result.slice(0, result.indexOf('</head>'));
     expect(head).not.toContain(js);
     expect(result.indexOf(js)).toBeGreaterThan(result.indexOf('<p id="x"></p>'));
-    expect(result).toContain('}\n</script>\n</body>');
+    expect(result).toContain(`${js}\n}\n</script>\n</body>`);
   });
 
   it('houdt de volgorde van meerdere uitgestelde scripts aan', () => {
@@ -272,5 +299,108 @@ describe('buildDoc — afbeeldingen', () => {
     expect(result).toContain(`<link rel="icon" href="${PNG}">`);
     expect(result).toContain(`<audio controls src="${MP3}">`);
     expect(result).toContain(`<source src="${MP3}" type="audio/mpeg">`);
+  });
+});
+
+describe('bouwDoc — de regel van een fout in het bestand van de leerling', () => {
+  // De browser noemt bij een fout de regel in het document van het
+  // voorbeeld. Daar staat het script van de editor bovenaan, de CSS op de
+  // plek van de <link> en een script met defer onderaan.
+  const html = [
+    '<!DOCTYPE html>', // 1
+    '<html>', // 2
+    '<head>', // 3
+    '  <link rel="stylesheet" href="css/stijl.css">', // 4
+    '  <script src="js/app.js" defer></script>', // 5
+    '</head>', // 6
+    '<body>', // 7
+    '  <button onclick="klik()">Klik</button>', // 8
+    '  <script src="hulp.js"></script>', // 9
+    '</body>', // 10
+    '</html>', // 11
+  ].join('\n');
+  const files = {
+    'index.html': html,
+    'css/stijl.css': 'p {\n  color: red;\n}',
+    'js/app.js': 'function klik() {\n  kapot();\n}',
+    'hulp.js': 'const a = 1;\nconst b = a.x.y;',
+  };
+  const { doc, plek } = bouwDoc(files, 'index.html', TOKEN);
+  const docRegel = (tekst: string) => {
+    const i = doc.indexOf(tekst);
+    expect(i, tekst).toBeGreaterThanOrEqual(0);
+    return doc.slice(0, i).split('\n').length;
+  };
+
+  it('een regel van een script, ook een in een map en een met defer', () => {
+    expect(plek(docRegel('  kapot();'))).toEqual({ bestand: 'js/app.js', regel: 2 });
+    expect(plek(docRegel('const b = a.x.y;'))).toEqual({ bestand: 'hulp.js', regel: 2 });
+  });
+
+  it('een regel van de HTML, vóór en na wat de editor erin zette', () => {
+    expect(plek(1)).toEqual({ bestand: 'index.html', regel: 1 });
+    expect(plek(docRegel('onclick="klik()"'))).toEqual({ bestand: 'index.html', regel: 8 });
+    expect(plek(docRegel('</html>'))).toEqual({ bestand: 'index.html', regel: 11 });
+  });
+
+  it('een regel van de CSS, en geen plek voor het script van de editor', () => {
+    expect(plek(docRegel('  color: red;'))).toEqual({ bestand: 'css/stijl.css', regel: 2 });
+    expect(plek(docRegel("window.addEventListener('error'"))).toBeNull();
+  });
+
+  it('de accolade die het blok sluit, hoort bij het bestand, zonder regel', () => {
+    // Een vergeten accolade meldt de browser op de regel van die accolade:
+    // de melding zegt dan "Fout in hulp.js", zoals in de web-cursus.
+    const regels = doc.split('\n');
+    const sluit = regels.findIndex((r, i) => r === '}' && regels[i - 1] === 'const b = a.x.y;');
+    expect(sluit).toBeGreaterThan(0);
+    expect(plek(sluit + 1)).toEqual({ bestand: 'hulp.js', regel: null });
+    expect(plek(sluit + 2)).toEqual({ bestand: 'hulp.js', regel: null });
+  });
+
+  it('een inline script na een extern script op dezelfde regel hoort bij de HTML', () => {
+    const met = bouwDoc(
+      {
+        'index.html': '<body>\n<script src="a.js"></script><script>kapot()</script>\n</body>',
+        'a.js': 'const a = 1;',
+      },
+      'index.html',
+      TOKEN,
+    );
+    const regels = met.doc.split('\n');
+    const r = regels.findIndex((x) => x.includes('kapot()'));
+    expect(met.plek(r + 1)).toEqual({ bestand: 'index.html', regel: 2 });
+  });
+
+  it('een inline script na een stylesheet of direct na <head> hoort bij de HTML', () => {
+    const met = bouwDoc(
+      {
+        'index.html':
+          '<head><script>eerst()</script>\n<link rel="stylesheet" href="s.css"><script>kapot()</script>\n</head>',
+        's.css': 'p {}',
+      },
+      'index.html',
+      TOKEN,
+    );
+    const regels = met.doc.split('\n');
+    const regelVan = (tekst: string) => met.plek(regels.findIndex((x) => x.includes(tekst)) + 1);
+    expect(regelVan('eerst()')).toEqual({ bestand: 'index.html', regel: 1 });
+    expect(regelVan('kapot()')).toEqual({ bestand: 'index.html', regel: 2 });
+  });
+
+  it('een $& in de code blijft letterlijk staan', () => {
+    const met = bouwDoc(
+      { 'index.html': pagina('', '<script src="s.js"></script>'), 's.js': "x = '$&';" },
+      'index.html',
+      TOKEN,
+    );
+    expect(met.doc).toContain("x = '$&';");
+  });
+
+  it('de pagina meldt een fout aan de editor, met de regel en de stapel', () => {
+    const interceptor = doc.slice(0, doc.indexOf('</script>'));
+    expect(interceptor).toContain("type: 'fout',");
+    expect(interceptor).toContain('meldFout(f === null ? m : f, e.lineno, e.filename);');
+    expect(interceptor).toContain("'Uncaught ' + f.name + ': ' + f.message");
   });
 });

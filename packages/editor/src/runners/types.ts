@@ -1,3 +1,4 @@
+import type { Fout, FoutUitleg } from '@coderius/shared/components/FoutMelding';
 import type * as React from 'react';
 
 // Een runner voert projectbestanden uit: Python via Pyodide, web via een
@@ -28,6 +29,10 @@ export interface RunContext {
   // srcdoc voor de preview-iframe). PreviewComponent leest dit terug via
   // session.data.
   setData(key: string, value: unknown): void;
+  // De melding boven de editor bij een fout (FoutMelding): de regel, het
+  // bestand en de fout. Null haalt hem weg (web: een andere pagina). Een
+  // nieuwe run begint zonder melding.
+  meldFout?(fout: Fout | null): void;
   signal: AbortSignal;
 }
 
@@ -50,6 +55,8 @@ export interface RunSessionApi {
   running: boolean;
   events: OutputEvent[];
   data: Record<string, unknown>;
+  // De laatste fout sinds de run begon, voor de melding boven de editor.
+  fout: Fout | null;
   run(
     files: Record<string, string>,
     entry: string,
@@ -110,6 +117,9 @@ export interface Runner {
   // elkaar, met de uitvoer van main.py twee keer. Play start met Ctrl+Enter
   // juist opnieuw.
   readonly eenRunTegelijk?: boolean;
+  // Waar de melding boven de editor naar linkt bij een fout: de pagina van
+  // de cursus die deze taal leert (Python, play, web). Zonder: geen melding.
+  readonly foutUitleg?: FoutUitleg;
   ControlsComponent?: React.ComponentType<RunnerHostProps>;
   // Optionele invoerregel onder de console (bijv. REPL-commando's typen).
   InputComponent?: React.ComponentType<RunnerHostProps>;

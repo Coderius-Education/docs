@@ -7,8 +7,10 @@ import {
   runPythonStream,
   sluitVerseMain,
 } from '@coderius/python-runner/PyodideProvider';
+import type { Fout as FoutMelding } from '@coderius/shared/components/FoutMelding';
 import type { ReactNode } from 'react';
 import { isVerouderd } from '../../components/ProjectEditor/verouderd';
+import { foutVanRun, meldingVan, plekVan } from '../fout';
 import {
   PROJECTMAP,
   RESET_USER_MODULES,
@@ -16,6 +18,7 @@ import {
   schrijfProject,
 } from '../python/project';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps, RunnerState } from '../types';
+import { UITLEG_PYTHON } from '../uitleg';
 import Paneel, { type Stand } from './Paneel';
 import { BEZOEKER_MODULE, DRAAIT_APP, GEEN_APP_VOOR_SCRIPT, INSTALLEER_BEZOEKER } from './bezoeker';
 import {
@@ -44,6 +47,10 @@ import {
   logRegel,
 } from './verzoek';
 
+/** Een fout van de app (verzoek.ts) als melding boven de editor. */
+const alsMelding = (fout: Fout, entry: string): FoutMelding | null =>
+  meldingVan(fout.tekst, fout.regel, plekVan(fout.regel, fout.bestand, entry));
+
 // Een project Python met FastAPI. In de browser is er geen server en geen
 // poort: Uitvoeren draait main.py in Pyodide en zoekt de app erin, en het
 // paneel API stuurt verzoeken naar die app zoals uvicorn dat zou doen
@@ -56,6 +63,7 @@ import {
 /** Wat de runner onthoudt van de run waar de app uit komt. */
 interface Lopend {
   emit(ev: OutputEvent): void;
+  meldFout?(fout: FoutMelding | null): void;
   setData(key: string, value: unknown): void;
   entry: string;
   /** De bestanden zoals de app ze draait: een script naast de app ziet zo dat de app veranderd is. */
@@ -193,6 +201,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           doel.emit({ kind: 'system', text: afgebrokenZin(antwoord.afgebroken) });
         if (antwoord.fout) {
           doel.emit({ kind: 'stderr', text: foutTekst(antwoord.fout, doel.entry) });
+          doel.meldFout?.(alsMelding(antwoord.fout, doel.entry));
           const hint = browserHint(antwoord.fout.tekst);
           if (hint) doel.emit({ kind: 'system', text: `${hint}\n` });
         }
@@ -289,6 +298,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
     // (bezoeker.ts). Een lus zonder verzoeken houdt de browser bezig, net als
     // bij een Python-project.
     capabilities: { stop: false, preview: true, connect: false, autoRun: false },
+    foutUitleg: UITLEG_PYTHON,
 
     async init(onState: (state: RunnerState, detail?: string) => void) {
       if (klaar) {
@@ -351,6 +361,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         if (ctx.signal?.aborted) return;
         const doel: Lopend = {
           emit: ctx.emit,
+          meldFout: ctx.meldFout,
           setData: ctx.setData,
           entry: ctx.entry,
           files: ctx.files,
@@ -385,6 +396,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
               ? foutTekst({ ...waar, functie: null }, ctx.entry)
               : `${result.error ?? ''}\n`;
             ctx.emit({ kind: 'stderr', text: melding });
+            ctx.meldFout?.(foutVanRun(result.ruw ?? '', ctx.entry));
             const hint = browserHint(result.error ?? '');
             if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
             zet({ api: null, melding: 'Je app is niet gestart. De fout staat in de uitvoer.' });
@@ -421,6 +433,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           if (gestart.fout) {
             if (gestart.waar) {
               ctx.emit({ kind: 'stderr', text: foutTekst(gestart.waar, ctx.entry) });
+              ctx.meldFout?.(alsMelding(gestart.waar, ctx.entry));
             }
             zet({
               api: null,
@@ -517,6 +530,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
           if (v.afgebroken) ctx.emit({ kind: 'system', text: afgebrokenZin(v.afgebroken) });
           if (v.fout) {
             ctx.emit({ kind: 'stderr', text: foutTekst(v.fout, app?.entry ?? 'main.py') });
+            ctx.meldFout?.(alsMelding(v.fout, app?.entry ?? 'main.py'));
             const hint = browserHint(v.fout.tekst);
             if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
           }
@@ -554,6 +568,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
                 ? foutTekst({ ...waar, functie: null }, ctx.entry)
                 : `${result.error ?? ''}\n`,
             });
+            ctx.meldFout?.(foutVanRun(result.ruw ?? '', ctx.entry));
             const hint = browserHint(result.error ?? '');
             if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
           }

@@ -1,3 +1,4 @@
+import type { Fout } from '@coderius/shared/components/FoutMelding';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRunner } from '../../runners/registry';
 import type {
@@ -21,6 +22,9 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
   const [naastRunning, setNaastRunning] = useState(false);
   const [events, setEvents] = useState<OutputEvent[]>([]);
   const [data, setDataState] = useState<Record<string, unknown>>({});
+  const [fout, setFout] = useState<Fout | null>(null);
+  // Van wie de melding is: de app (run) of een script ernaast (runFile).
+  const foutVanRef = useRef<'run' | 'runFile' | null>(null);
 
   const runnerRef = useRef<Runner | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -108,6 +112,33 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
       const setDataRun = (key: string, value: unknown) => {
         if (vanNu()) setData(key, value);
       };
+      // Een nieuwe run begint zonder melding: "Fout op regel 7" stond anders
+      // boven code waarin die fout al weg was. Een script naast het programma
+      // (runFile) haalt alleen de melding van een vorig script weg; die van de
+      // app blijft staan.
+      if (soort === 'run' || foutVanRef.current === 'runFile') {
+        setFout(null);
+        foutVanRef.current = null;
+      }
+      const meldFoutRun = (f: Fout | null) => {
+        if (!vanNu() || disposedRef.current) return;
+        // Een run die al vervangen is (de leerling drukte opnieuw op
+        // Uitvoeren terwijl hij nog liep), zet geen melding boven de nieuwe.
+        if (soort === 'run' && abortRef.current !== abort) return;
+        // Net zo voor een script naast de app dat al vervangen is.
+        if (soort === 'runFile' && naastRef.current !== abort) return;
+        // Een script dat zonder fout stopt (sys.exit(), Stop), haalt de
+        // melding van de app niet weg: die fout zit nog in de app.
+        if (soort === 'runFile' && !f && foutVanRef.current === 'run') return;
+        foutVanRef.current = f ? soort : null;
+        // Dezelfde fout nog eens (een spel dat elke frame omvalt) zet niets
+        // opnieuw neer: anders rendert de editor op het tempo van het spel.
+        setFout((nu) =>
+          nu && f && nu.tekst === f.tekst && nu.regel === f.regel && nu.bestand === f.bestand
+            ? nu
+            : f,
+        );
+      };
 
       try {
         await r.init(onState);
@@ -136,6 +167,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
           mappen: options?.mappen,
           emit: emitRun,
           setData: setDataRun,
+          meldFout: meldFoutRun,
           signal: abort.signal,
         };
         await (soort === 'run' ? r.run(ctx) : r.runFile?.(ctx));
@@ -200,6 +232,8 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     setRunnerState((nu) => (nu === 'running' ? 'ready' : nu));
     setEvents([]);
     setDataState({});
+    setFout(null);
+    foutVanRef.current = null;
   }, []);
 
   return {
@@ -210,6 +244,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     naastRunning,
     events,
     data,
+    fout,
     run,
     runFile,
     stop,

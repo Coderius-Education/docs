@@ -1,15 +1,9 @@
 import Gedeeld from '@coderius/shared/components/FoutMelding';
+import { foutUitlegPlay } from '@coderius/shared/components/FoutMelding/uitleg';
 import React from 'react';
-import { LEZEN, PAGINA, UITLEG, VEELGEMAAKT } from './foutuitleg';
 
 /** Waar de uitleg van play staat (foutuitleg.js), in de vorm van het gedeelde onderdeel. */
-export const UITLEG_VAN_PLAY = {
-  soorten: Object.fromEntries(
-    Object.entries(UITLEG).map(([soort, id]) => [soort, `${PAGINA}#${id}`]),
-  ),
-  lezen: { to: `${PAGINA}#${LEZEN}`, label: 'Zo lees je een foutmelding' },
-  anders: { to: VEELGEMAAKT, label: 'Fouten die vaak voorkomen' },
-};
+export const UITLEG_VAN_PLAY = foutUitlegPlay();
 
 /**
  * De melding boven een veld als het programma een fout gaf: het gedeelde
