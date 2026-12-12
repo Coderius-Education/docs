@@ -6,15 +6,29 @@
   overflow: hidden;
 }
 
+/* De werkbalk blijft één regel, ook als de tip of het antwoord open staat en
+   de codekolom smaller wordt: eerst kort het label (of Klaargezette code) in,
+   pas daarna breken de knoppen af. Met flex-wrap op de hele balk ging het
+   label naar een tweede regel, en was het veld 27 tot 34 pixels hoger: in
+   tien metingen van algoritmes paste het scherm dan niet meer. */
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.375rem;
   align-items: center;
   justify-content: space-between;
   padding: 0.4rem 0.5rem;
   background: var(--ifm-color-emphasis-100);
   border-bottom: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.label,
+.klaarKnop {
+  flex: 0 100 auto;
+  min-width: 2.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .label {
@@ -27,6 +41,10 @@
 
 .actions {
   display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
   gap: 0.375rem;
 }
 

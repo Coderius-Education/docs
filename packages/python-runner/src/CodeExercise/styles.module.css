@@ -19,12 +19,13 @@
   color: var(--coderius-on-primary);
 }
 
-/* In een smalle codekolom (de oplossing open naast de code) kort het label
-   in, en blijft de balk één regel: op twee regels was hij 17 pixels hoger, en
-   paste het scherm niet meer. De knoppen houden hun breedte. */
+/* In een smalle codekolom (de oplossing open naast de code) kort eerst het
+   label in, en blijft de balk één regel: op twee regels was hij 17 pixels
+   hoger, en paste het scherm niet meer. Pas als het label op zijn kleinst is,
+   breken de knoppen af (een telefoon). */
 .label {
-  flex: 0 1 auto;
-  min-width: 0;
+  flex: 0 100 auto;
+  min-width: 2.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -34,7 +35,10 @@
 
 .buttons {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
   gap: 0.5rem;
 }
 

@@ -27,9 +27,12 @@ describe('de code die al klaarstaat', () => {
     expect(balk).toContain('aria-controls={klaarId}');
   });
 
-  it('een smalle werkbalk breekt af in plaats van de knoppen te verbergen', () => {
-    const regel = css.match(/\.toolbar \{([^}]*)\}/)?.[1] ?? '';
+  it('een smalle werkbalk breekt de knoppen af in plaats van ze te verbergen', () => {
+    // Eerst kort het label in (zie de werkbalk hieronder); is er dan nog te
+    // weinig ruimte (een telefoon), dan breken de knoppen af in hun eigen rij.
+    const regel = css.match(/\n\.actions \{([^}]*)\}/)?.[1] ?? '';
     expect(regel).toMatch(/flex-wrap: wrap;/);
+    expect(regel).not.toContain('overflow');
   });
 });
 
@@ -39,5 +42,18 @@ describe('de lettergrootte van A− en A+', () => {
     // !important ging eroverheen, en dan deed A+ in een tabblad niets.
     expect(css).toContain('var(--code-schaal, 1) * var(--editor-schaal, 1)');
     expect(bron).toContain('<EditorHulp');
+  });
+});
+
+describe('de werkbalk boven de code', () => {
+  const regel = (klasse: string) => css.split(`\n${klasse} {`)[1]?.split('}')[0] ?? '';
+  it('blijft één regel als de codekolom smaller wordt', () => {
+    // Met flex-wrap op de hele balk ging het label met de tip of het antwoord
+    // open naar een tweede regel; in tien metingen paste het scherm niet meer.
+    expect(regel('.toolbar')).toContain('flex-wrap: nowrap');
+    expect(css).toMatch(
+      /\.label,\n\.klaarKnop \{[^}]*flex: 0 100 auto[^}]*text-overflow: ellipsis/,
+    );
+    expect(regel('.actions')).toContain('flex-wrap: wrap');
   });
 });

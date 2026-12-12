@@ -13,10 +13,14 @@ const regel = (klasse: string) => css.split(`\n${klasse} {`)[1]?.split('}')[0] ?
 describe('de balk van het oefenveld', () => {
   it('het label kort in en breekt niet af', () => {
     expect(regel('.label')).toContain('white-space: nowrap');
-    expect(regel('.label')).toContain('min-width: 0');
     expect(regel('.label')).toContain('text-overflow: ellipsis');
   });
-  it('de knoppen houden hun breedte', () => {
-    expect(regel('.buttons')).toContain('flex: none');
+  it('eerst het label, dan pas de knoppen', () => {
+    // Krimpen gaat naar verhouding van flex-shrink: 100 tegen 1 laat het
+    // label eerst inkorten. Breken de knoppen af, dan binnen hun eigen rij.
+    expect(regel('.label')).toContain('flex: 0 100 auto');
+    expect(regel('.buttons')).toContain('flex: 0 1 auto');
+    expect(regel('.buttons')).toContain('flex-wrap: wrap');
+    expect(regel('.toolbar')).not.toContain('flex-wrap: wrap');
   });
 });
