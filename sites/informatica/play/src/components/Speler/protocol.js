@@ -135,6 +135,9 @@ export function maakRun(bestanden, entry, ensureAsync) {
   return { code: bron, mode: 'play', lineOffset: 0, ingevoegd: [], bestanden: uit };
 }
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: de escape van een kleurcode
+const KLEURCODE = /\x1b\[[0-9;]*m/g;
+
 /**
  * Een melding zoals de leerling zijn bestanden kent: het startbestand heet in
  * de zandbak `<jouw_code>` en de andere staan onder de projectmap.
@@ -149,7 +152,10 @@ export function maakRun(bestanden, entry, ensureAsync) {
  * @param {boolean} [omhuld] de run is omhuld door ensureAsync
  */
 export function netteMelding(tekst, entry, omhuld = false) {
-  const regels = (omhuld ? zonderOmhulling(String(tekst)) : String(tekst))
+  // De logger van play zet kleurcodes van een terminal om een fout; in de
+  // uitvoer van de editor stonden ze als losse tekens ("[0m").
+  const kaal = String(tekst).replace(KLEURCODE, '');
+  const regels = (omhuld ? zonderOmhulling(kaal) : kaal)
     .split('File "<jouw_code>"')
     .join(`File "${entry}"`)
     .split(`${PROJECTMAP}/`)
