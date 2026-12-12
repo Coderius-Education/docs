@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { regelInTab } from './foutregel';
+
+// Bij een fout licht zijn regel op in de editor, in het tabblad van zijn
+// bestand, tot de leerling dat bestand verandert.
+
+const fout = { tekst: 'TypeError: x', soort: 'TypeError', regel: 3, bestand: 'script.js' };
+
+describe('regelInTab', () => {
+  it('in het tabblad van het bestand, zolang de code gelijk is', () => {
+    expect(regelInTab(fout, 'javascript', 'a\nb\nc', 'a\nb\nc')).toBe(3);
+  });
+  it('niet in een ander tabblad', () => {
+    expect(regelInTab(fout, 'html', 'a\nb\nc', 'a\nb\nc')).toBeUndefined();
+  });
+  it('niet meer na een wijziging, en niet zonder regel', () => {
+    expect(regelInTab(fout, 'javascript', 'a\nb\nc!', 'a\nb\nc')).toBeUndefined();
+    expect(regelInTab({ ...fout, regel: null }, 'javascript', 'x', 'x')).toBeUndefined();
+    expect(regelInTab(null, 'javascript', 'x', 'x')).toBeUndefined();
+  });
+});

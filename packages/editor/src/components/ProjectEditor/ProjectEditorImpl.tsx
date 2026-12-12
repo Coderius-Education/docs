@@ -60,6 +60,7 @@ import { useRunSession } from '../shared/useRunSession';
 import BalkKnop from './BalkKnop';
 import BestandVoorbeeld from './BestandVoorbeeld';
 import FileTree from './FileTree';
+import { foutInBestand } from './foutInBestand';
 import { useFoutNaPauze } from './foutNaPauze';
 import type { ProjectEditorProps } from './index';
 import { naastBestand } from './naast';
@@ -874,6 +875,7 @@ export default function ProjectEditorImpl({
                   language={languageForPath(activePath)}
                   path={`project-${project.id}/${activePath}`}
                   height="100%"
+                  fout={foutInBestand(zichtbareFout, activePath)}
                   onMount={(editor, monaco) => {
                     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
                       runRef.current();

@@ -585,3 +585,9 @@ span.treeName {
   font-weight: 600;
   color: var(--ifm-font-color-base);
 }
+
+/* De regel van een fout in Monaco (MonacoPane, FOUT_REGEL_KLASSE): Monaco
+   zet zelf de golflijn eronder. */
+:global(.coderius-foutregel) {
+  background: var(--ifm-color-danger-contrast-background);
+}

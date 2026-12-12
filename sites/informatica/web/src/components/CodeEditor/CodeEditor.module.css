@@ -628,3 +628,10 @@
     display: none;
   }
 }
+
+/* De regel van een fout in de editor (EditorPane, foutregel.ts). De editor
+   is altijd donker (vscodeDark). */
+.foutRegel {
+  background: rgba(255, 120, 120, 0.18);
+  box-shadow: inset 3px 0 0 #f87171;
+}

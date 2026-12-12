@@ -31,7 +31,7 @@ import { kanVolledigScherm, schermStand } from './volledigScherm';
 
 const EditorPane = lazy(() => import('./EditorPane').then((mod) => ({ default: mod.EditorPane })));
 
-type Tab = 'html' | 'css' | 'javascript';
+import { type Tab, regelInTab } from './foutregel';
 
 // Het scrollslot telt hoe vaak het gezet is. Er staan vier oefenvelden op een
 // js-basics-pagina; zou elk exemplaar zijn eigen vorige waarde bewaren en
@@ -434,6 +434,13 @@ function CodeEditorInner({
     javascript: setJs,
   };
 
+  // De code van elk bestand toen de fout kwam: de regel van de fout licht op
+  // zolang zijn bestand niet veranderde (foutregel.ts).
+  const [codeBijFout, setCodeBijFout] = useState<Record<Tab, string> | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: alleen een nieuwe fout legt de code vast
+  useEffect(() => {
+    setCodeBijFout(fout ? { html, css, javascript: js } : null);
+  }, [fout]);
   const values: Record<Tab, string> = {
     html,
     css,
@@ -548,6 +555,12 @@ function CodeEditorInner({
                   language={activeTab}
                   value={values[activeTab]}
                   onChange={handlers[activeTab]}
+                  foutRegel={regelInTab(
+                    fout,
+                    activeTab,
+                    values[activeTab],
+                    codeBijFout?.[activeTab],
+                  )}
                   // Uitgeklapt vult de editor zijn helft van het scherm. In de
                   // gestapelde vorm meet hij zich normaal naar de code, met de
                   // height-prop als maximum; dat maximum is de lespagina-hoogte en
