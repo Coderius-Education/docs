@@ -21,11 +21,15 @@ let FILES: Record<string, string> = {
 
 /** Een run, en het token van het document dat hij toont. */
 let doc = '';
+// Hoe vaak de console leeg ging.
+let leeg = 0;
 async function draai(meldingen: (Fout | null)[]): Promise<string> {
   const ctx: RunContext = {
     files: FILES,
     entry: 'index.html',
-    emit: () => {},
+    emit: (ev) => {
+      if (ev.kind === 'clear') leeg++;
+    },
     setData: (key, value) => {
       if (key === 'srcdoc') doc = value as string;
     },
@@ -101,8 +105,11 @@ describe('een run met hetzelfde document', () => {
     fout(token);
     FILES = { ...FILES, 'notities.txt': 'ab' };
     meldingen.length = 0;
+    leeg = 0;
     expect(await draai(meldingen)).toBe(token);
     expect(doc).toBe(eerst);
+    // Het voorbeeld laadt niet opnieuw, dus de console blijft staan.
+    expect(leeg).toBe(0);
     expect(meldingen.at(-1)).toMatchObject({ soort: 'ReferenceError' });
   });
 });

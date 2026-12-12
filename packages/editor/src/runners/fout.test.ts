@@ -182,6 +182,17 @@ describe('TracebackLezer: uitvoer die in stukken binnenkomt', () => {
     expect(vanProject(repl)).toEqual([]);
   });
 
+  it('een board dat zonder regeleinde print, laat de buffer niet groeien', () => {
+    const lezer = new TracebackLezer(() => ['main.py']);
+    for (let i = 0; i < 2000; i++) lezer.lees('.'.repeat(500));
+    expect((lezer as unknown as { buffer: string }).buffer.length).toBeLessThan(40);
+    // Een kop die over twee stukken valt, vindt hij nog.
+    expect(lezer.lees('....Traceback (most rec')).toEqual([]);
+    expect(
+      lezer.lees('ent call last):\n  File "main.py", line 2, in <module>\nNameError: x\n'),
+    ).toHaveLength(1);
+  });
+
   it('regeleinden van een seriële poort (\\r\\n) tellen als gewone', () => {
     const lezer = new TracebackLezer(() => ['main.py']);
     const fouten = lezer.lees(

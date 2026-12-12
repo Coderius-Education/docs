@@ -133,9 +133,12 @@ export class TracebackLezer {
     for (;;) {
       const begin = this.buffer.indexOf(TRACEBACK);
       if (begin < 0) {
-        // Bewaar alleen de laatste, nog niet afgemaakte regel: daar kan het
-        // begin van een traceback in staan.
-        this.buffer = this.buffer.slice(this.buffer.lastIndexOf('\n') + 1);
+        // Bewaar alleen het stuk waar het begin van een kop in kan staan: de
+        // laatste, nog niet afgemaakte regel, en daarvan niet meer dan de
+        // kop lang is. Een board dat zonder regeleinde print, liet de buffer
+        // anders eindeloos groeien, en elk stuk zocht hem helemaal af.
+        const rest = this.buffer.slice(this.buffer.lastIndexOf('\n') + 1);
+        this.buffer = rest.slice(-(TRACEBACK.length - 1));
         return uit;
       }
       const regels = this.buffer.slice(begin).split('\n');

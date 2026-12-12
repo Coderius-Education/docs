@@ -15,6 +15,9 @@ interface BezoekData {
   terugNaar: string | null;
 }
 
+/** Waar het token van een document komt; in het sjabloon zonder token. */
+const TOKEN_PLEK = '\u0000token\u0000';
+
 export function createWebRunner(): Runner {
   // Iedere runner-instantie filtert berichten op een eigen token, zodat
   // meerdere web-editors op één pagina elkaars console niet vervuilen.
@@ -34,35 +37,39 @@ export function createWebRunner(): Runner {
   let gemeld = false;
   // Het document dat er staat, en zijn eerste fout.
   let laatsteDoc = '';
+  // Het document zonder token, om te zien of het hetzelfde is.
+  let laatsteSjabloon = '';
   let laatsteFout: Fout | null = null;
   // Op welke pagina het voorbeeld staat: het startbestand, of een pagina
   // waar de leerling via een link naartoe klikte (zie navigatie.ts).
   const bezoek = new Bezoek();
 
-  const toon = (pad: string) => {
-    if (!huidig) return;
+  /** Toont de pagina; true als het een nieuw document is. */
+  const toon = (pad: string): boolean => {
+    if (!huidig) return false;
     // Is het document hetzelfde als dat er staat (de leerling typte in een
     // ander bestand), dan houdt het zijn nummer: met een nieuw nummer was de
     // tekst anders, laadde het voorbeeld opnieuw en was wat de leerling in
     // zijn pagina had ingevuld weg. De run begon zonder melding; de fout van
     // de pagina die blijft staan, geldt nog.
-    const zelfde = docToken ? bouwDoc(huidig.files, pad, docToken) : null;
-    if (zelfde && zelfde.doc === laatsteDoc) {
-      plek = zelfde.plek;
-      huidig.meldFout?.(laatsteFout);
-    } else {
+    // Eén keer bouwen, met een plek voor het token: het document kan groot
+    // zijn (plaatjes als data-URL), en een run komt na elke pauze in het typen.
+    const gebouwd = bouwDoc(huidig.files, pad, TOKEN_PLEK);
+    plek = gebouwd.plek;
+    const nieuw = !docToken || gebouwd.doc !== laatsteSjabloon;
+    if (nieuw) {
       documentNr += 1;
       docToken = `${token}-${documentNr}`;
-      const gebouwd = bouwDoc(huidig.files, pad, docToken);
-      plek = gebouwd.plek;
-      laatsteDoc = gebouwd.doc;
+      laatsteSjabloon = gebouwd.doc;
+      laatsteDoc = gebouwd.doc.split(TOKEN_PLEK).join(docToken);
       gemeld = false;
       laatsteFout = null;
-      huidig.meldFout?.(null);
     }
+    huidig.meldFout?.(laatsteFout);
     huidig.setData('srcdoc', laatsteDoc);
     const data: BezoekData = { pagina: pad, terugNaar: bezoek.terugNaar };
     huidig.setData('bezoek', data);
+    return nieuw;
   };
 
   const terug = () => {
@@ -226,9 +233,13 @@ export function createWebRunner(): Runner {
 
     async run(ctx: RunContext) {
       huidig = ctx;
-      // Verse console per (auto-)run: oude logs horen bij het oude document.
-      ctx.emit({ kind: 'clear' });
-      toon(bezoek.bijRun(ctx.entry, ctx.files));
+      // Verse console bij een nieuw document: oude logs horen bij het oude.
+      // Blijft het document hetzelfde (de leerling typte in een bestand dat
+      // deze pagina niet gebruikt), dan laadt het voorbeeld niet opnieuw, en
+      // blijft wat de pagina bij het laden in de console zette staan.
+      const vorige = laatsteDoc;
+      const nieuw = toon(bezoek.bijRun(ctx.entry, ctx.files));
+      if (nieuw || !vorige) ctx.emit({ kind: 'clear' });
     },
 
     // Een ander project: niets van de pagina van het vorige telt nog. Twee
@@ -237,6 +248,7 @@ export function createWebRunner(): Runner {
     reset() {
       docToken = '';
       laatsteDoc = '';
+      laatsteSjabloon = '';
       laatsteFout = null;
       gemeld = false;
     },

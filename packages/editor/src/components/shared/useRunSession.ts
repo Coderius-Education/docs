@@ -127,8 +127,17 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
         if (soort === 'run' && abortRef.current !== abort) return;
         // Net zo voor een script naast de app dat al vervangen is.
         if (soort === 'runFile' && naastRef.current !== abort) return;
-        setFout(f);
+        // Een script dat zonder fout stopt (sys.exit(), Stop), haalt de
+        // melding van de app niet weg: die fout zit nog in de app.
+        if (soort === 'runFile' && !f && foutVanRef.current === 'run') return;
         foutVanRef.current = f ? soort : null;
+        // Dezelfde fout nog eens (een spel dat elke frame omvalt) zet niets
+        // opnieuw neer: anders rendert de editor op het tempo van het spel.
+        setFout((nu) =>
+          nu && f && nu.tekst === f.tekst && nu.regel === f.regel && nu.bestand === f.bestand
+            ? nu
+            : f,
+        );
       };
 
       try {

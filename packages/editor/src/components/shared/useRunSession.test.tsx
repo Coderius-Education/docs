@@ -30,6 +30,14 @@ const nepRunner = (id: string): Runner => ({
     if (ctx.files['main.py']?.includes('wacht')) await poort;
     ctx.setData('stand', `${id} draait`);
     ctx.emit({ kind: 'stdout', text: 'hallo\n' });
+    // Een spel dat elke frame omvalt: twee keer dezelfde fout, elk een nieuw object.
+    if (ctx.files['main.py']?.includes('frame')) {
+      for (let i = 0; i < 2; i++) {
+        const f = { tekst: 'NameError: frame', soort: 'NameError', regel: 7, bestand: 'main.py' };
+        gemeld.push(f);
+        ctx.meldFout?.(f);
+      }
+    }
     if (ctx.files['main.py']?.includes('kapot')) {
       ctx.meldFout?.({
         tekst: 'NameError: kapot',
@@ -41,6 +49,8 @@ const nepRunner = (id: string): Runner => ({
   },
   runFile: async (ctx) => {
     await wachtBijRun;
+    // Een script dat zichzelf stopt (sys.exit()): geen fout, wel een melding van null.
+    if (ctx.files[ctx.entry]?.includes('stopt')) ctx.meldFout?.(null);
     if (ctx.files[ctx.entry]?.includes('kapot')) {
       ctx.meldFout?.({ tekst: 'NameError: x', soort: 'NameError', regel: 3, bestand: ctx.entry });
     }
@@ -51,6 +61,7 @@ const nepRunner = (id: string): Runner => ({
   dispose: () => {},
 });
 const gereset: string[] = [];
+const gemeld: object[] = [];
 
 vi.mock('../../runners/registry', () => ({
   createRunner: async (id: string) => nepRunner(id),
@@ -79,6 +90,25 @@ describe('useRunSession', () => {
     await act(() => result.current.run({ 'main.py': 'kapot' }, 'main.py'));
     act(() => result.current.reset());
     expect(result.current.fout).toBeNull();
+  });
+
+  it('een script dat zichzelf stopt, laat de melding van de app staan', async () => {
+    const { result } = renderHook(() => useRunSession('fastapi'));
+    await waitFor(() => expect(result.current.runner).not.toBeNull());
+    await act(() => result.current.run({ 'main.py': 'kapot' }, 'main.py'));
+    const vanApp = result.current.fout;
+    expect(vanApp).toMatchObject({ bestand: 'main.py' });
+    await act(() => result.current.runFile({ 'b.py': 'stopt' }, 'b.py'));
+    expect(result.current.fout).toBe(vanApp);
+  });
+
+  it('dezelfde fout nog eens geeft geen nieuw object', async () => {
+    const { result } = renderHook(() => useRunSession('python'));
+    await waitFor(() => expect(result.current.runner).not.toBeNull());
+    gemeld.length = 0;
+    await act(() => result.current.run({ 'main.py': 'frame' }, 'main.py'));
+    expect(gemeld).toHaveLength(2);
+    expect(result.current.fout).toBe(gemeld[0]);
   });
 
   it('de melding van een script gaat weg als het script opnieuw draait', async () => {
