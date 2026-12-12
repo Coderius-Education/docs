@@ -52,8 +52,12 @@ describe('de werkbalk boven de code', () => {
     // open naar een tweede regel; in tien metingen paste het scherm niet meer.
     expect(regel('.toolbar')).toContain('flex-wrap: nowrap');
     expect(css).toMatch(
-      /\.label,\n\.klaarKnop \{[^}]*flex: 0 100 auto[^}]*text-overflow: ellipsis/,
+      /\.label,\n\.klaarKnop \{[^}]*min-width: 2\.5rem[^}]*text-overflow: ellipsis/,
     );
+    // De knoppen krimpen niet: krimpend brak de laatste al af bij een halve
+    // pixel te weinig.
+    expect(regel('.actions')).toContain('flex: none');
+    expect(regel('.actions')).toContain('max-width: calc(100% - 2.875rem)');
     expect(regel('.actions')).toContain('flex-wrap: wrap');
   });
 });

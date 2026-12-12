@@ -16,10 +16,13 @@ describe('de balk van het oefenveld', () => {
     expect(regel('.label')).toContain('text-overflow: ellipsis');
   });
   it('eerst het label, dan pas de knoppen', () => {
-    // Krimpen gaat naar verhouding van flex-shrink: 100 tegen 1 laat het
-    // label eerst inkorten. Breken de knoppen af, dan binnen hun eigen rij.
-    expect(regel('.label')).toContain('flex: 0 100 auto');
-    expect(regel('.buttons')).toContain('flex: 0 1 auto');
+    // Krimpen gaat naar verhouding: met krimpende knoppen (flex-shrink 100
+    // tegen 1) brak de laatste al af bij een halve pixel te weinig, en waren
+    // tien metingen 25 tot 58 pixels te lang. De knoppen krimpen dus niet, en
+    // zijn hooguit de balk min het kleinste label breed.
+    expect(regel('.label')).toContain('min-width: 2.5rem');
+    expect(regel('.buttons')).toContain('flex: none');
+    expect(regel('.buttons')).toContain('max-width: calc(100% - 3rem)');
     expect(regel('.buttons')).toContain('flex-wrap: wrap');
     expect(regel('.toolbar')).not.toContain('flex-wrap: wrap');
   });

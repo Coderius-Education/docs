@@ -21,10 +21,12 @@
 
 /* In een smalle codekolom (de oplossing open naast de code) kort eerst het
    label in, en blijft de balk één regel: op twee regels was hij 17 pixels
-   hoger, en paste het scherm niet meer. Pas als het label op zijn kleinst is,
-   breken de knoppen af (een telefoon). */
+   hoger, en paste het scherm niet meer. De knoppen krimpen niet (met krimpen
+   brak de laatste al af bij een halve pixel te weinig), maar worden hooguit
+   zo breed als de balk min het kleinste label: alleen dan, op een telefoon,
+   breken ze af in hun eigen rij. */
 .label {
-  flex: 0 100 auto;
+  flex: 0 1 auto;
   min-width: 2.5rem;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -35,10 +37,10 @@
 
 .buttons {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
-  min-width: 0;
+  max-width: calc(100% - 3rem);
   gap: 0.5rem;
 }
 
