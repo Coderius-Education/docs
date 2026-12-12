@@ -2298,8 +2298,8 @@ zijn kop uit. `meet-les-tabs python --streng --klik`: 787 van de 787
 schermen passen, en na een klik op Uitvoeren 518 van de 518. Na een klik op
 Tip en Oplossing waren vier metingen 9 pixels te lang (16f.2, 15j.2 en
 15k.1): met de oplossing open stond het label "Probeer het zelf" in de balk
-boven de code op twee regels. Het label kort nu in (zie Wat elke editor
-doet). Voor
+boven de code op twee regels. De balk blijft nu één regel (zie Wat elke
+editor doet). Voor
 algoritmes nagespeeld in les bubble sort, Aanpassen (een NameError, een
 IndexError, een vergeten haakje, `sys.exit()` en een programma van 31 regels,
 op 1280×720, 1366×768 en 390×800): de melding staat boven de code en het
@@ -2355,9 +2355,14 @@ en in robotica (`WebMicroEditor`), en Monaco in de Online Editor
   `--code-schaal`), CodeMirror krijgt een thema (in play in een eigen
   `Compartment`, zodat de geschiedenis blijft), Monaco een `fontSize`.
   Robotica houdt zijn eigen A− en A+ en krijgt alleen de lijst
-  (`letters={false}`). De balk van het python-veld blijft met de knop
-  erbij één regel: het label kort in (`balk.test.ts`); toen het afbrak,
-  paste met de oplossing open het scherm van negen opdrachten niet meer.
+  (`letters={false}`). De balk boven de code blijft één regel, ook met de
+  tip of oplossing open, als de codekolom tot 280 pixels smal wordt: het
+  label kort in tot niets, de knoppen krimpen niet (krimpend brak de laatste
+  al af bij een halve pixel te weinig), Aa staat er zolang niet, en onder 340
+  pixels (een container query) valt het label weg en hebben de knoppen
+  minder ruimte om hun tekst. Een balk op twee regels maakte het scherm 17
+  tot 58 pixels te lang (`balk.test.ts` van python-runner,
+  `verborgen-opmaak.test.ts` van algoritmes); alleen `--klik` meet dat.
   De lijst van CodeMirror wordt in de test van play
   naast de keymaps van CodeMirror gelegd, voor Windows en voor een Mac:
   opnieuw doen is daar Ctrl+Y, niet Ctrl+Shift+Z.
