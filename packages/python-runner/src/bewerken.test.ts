@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   backspace,
@@ -166,5 +167,19 @@ describe('regelEnKolom', () => {
   it('telt vanaf 0', () => {
     expect(regelEnKolom('ab\ncd', 4)).toEqual({ regel: 1, kolom: 1 });
     expect(regelEnKolom('ab', 0)).toEqual({ regel: 0, kolom: 0 });
+  });
+});
+
+describe('de opmaak van de editor', () => {
+  it('regelnummers, gekleurde laag en textarea rekenen met dezelfde --editor-schaal', () => {
+    // Een van de drie zonder, en de cursor staat bij grotere letters naast de tekst.
+    const css = readFileSync(
+      new URL('./PythonPlayground/styles.module.css', import.meta.url),
+      'utf8',
+    );
+    for (const klasse of ['.gutter', '.highlightPre', '.editorTextarea']) {
+      const blok = css.split(`\n${klasse} {`)[1]?.split('}')[0] ?? '';
+      expect(blok, klasse).toMatch(/font-size: calc\(0\.9rem \* var\(--editor-schaal, 1\)\)/);
+    }
   });
 });

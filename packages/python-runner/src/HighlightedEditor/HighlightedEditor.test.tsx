@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { zetSchaal } from '@coderius/shared/components/EditorHulp/lettergrootte';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { HighlightedEditor } from './index';
@@ -72,12 +73,42 @@ describe('wat de editor laat oplichten', () => {
   it('het haakje naast de cursor en zijn paar, alleen met de focus', () => {
     const { container } = render(<Veld begin="print(1)" />);
     const paar = () =>
-      [...container.querySelectorAll('[data-haakje-paar]')].map((e) => e.textContent);
+      Array.from(container.querySelectorAll('[data-haakje-paar]')).map((e) => e.textContent);
     expect(paar()).toEqual([]);
     zetCursor(6);
     expect(paar()).toEqual(['(', ')']);
     expect(container.querySelectorAll('[data-cursor-regel]')).toHaveLength(1);
     fireEvent.blur(veld());
     expect(paar()).toEqual([]);
+  });
+});
+
+describe('uit de editor, en de lettergrootte', () => {
+  it('Tab springt in, maar na Esc gaat Tab uit de editor', () => {
+    render(<Veld begin="x" />);
+    zetCursor(0);
+    // fireEvent geeft false als de editor de toets overnam (preventDefault).
+    expect(fireEvent.keyDown(veld(), { key: 'Tab' })).toBe(false);
+    expect(fireEvent.keyDown(veld(), { key: 'Escape' })).toBe(true);
+    expect(fireEvent.keyDown(veld(), { key: 'Tab' })).toBe(true);
+    // Eén keer: daarna springt Tab weer in.
+    expect(fireEvent.keyDown(veld(), { key: 'Tab' })).toBe(false);
+    // Shift ertussen (voor Shift+Tab) telt niet als een andere toets.
+    fireEvent.keyDown(veld(), { key: 'Escape' });
+    fireEvent.keyDown(veld(), { key: 'Shift' });
+    expect(fireEvent.keyDown(veld(), { key: 'Tab', shiftKey: true })).toBe(true);
+    // Een andere toets na Esc: Tab springt weer in.
+    fireEvent.keyDown(veld(), { key: 'Escape' });
+    fireEvent.keyDown(veld(), { key: 'ArrowLeft' });
+    expect(fireEvent.keyDown(veld(), { key: 'Tab' })).toBe(false);
+  });
+
+  it('de keuze van A− en A+ staat als --editor-schaal op de editor', () => {
+    const { container } = render(<Veld begin="x" />);
+    const vak = container.firstElementChild as HTMLElement;
+    expect(vak.style.getPropertyValue('--editor-schaal')).toBe('1');
+    act(() => zetSchaal(1.4));
+    expect(vak.style.getPropertyValue('--editor-schaal')).toBe('1.4');
+    act(() => zetSchaal(1));
   });
 });

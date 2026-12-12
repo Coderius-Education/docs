@@ -242,7 +242,7 @@
 .inTab .codeVak textarea,
 .inTab .codeVak pre,
 .inTab .codeVak [class*="gutter"] {
-  font-size: calc(0.9rem * var(--code-schaal, 1)) !important;
+  font-size: calc(0.9rem * var(--code-schaal, 1) * var(--editor-schaal, 1)) !important;
 }
 
 /* Een grafiek onder de code past in zijn vak (--uitvoer-hoogte, opmaak.ts);

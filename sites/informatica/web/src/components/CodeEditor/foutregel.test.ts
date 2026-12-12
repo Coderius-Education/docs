@@ -34,4 +34,9 @@ describe('de editor van het oefenveld', () => {
     expect(pane).toContain("key: 'Mod-Enter'");
     expect(bron).toContain('onRun={livePreview ? undefined : handleRun}');
   });
+  it('A− en A+ (EditorHulp) gelden in de editor, en de knop staat in de balk', () => {
+    expect(pane).toContain('useLettergrootte()');
+    expect(pane).toMatch(/\[language, foutRegel, heeftRun, schaal\]/);
+    expect(bron).toContain('<EditorHulp');
+  });
 });

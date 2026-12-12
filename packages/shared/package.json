@@ -57,6 +57,8 @@
     "./dialoog": "./dialoog.ts",
     "./programmas": "./programmas/programmas.ts",
     "./components/MijnProgrammas": "./components/MijnProgrammas/index.tsx",
+    "./components/EditorHulp": "./components/EditorHulp/index.tsx",
+    "./components/EditorHulp/lettergrootte": "./components/EditorHulp/lettergrootte.ts",
     "./oefenveld/opslag": "./oefenveld/opslag.ts",
     "./oefenveld/useOpslag": "./oefenveld/useOpslag.ts",
     "./leerdoelen": {

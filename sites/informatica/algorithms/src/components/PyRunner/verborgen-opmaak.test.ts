@@ -32,3 +32,12 @@ describe('de code die al klaarstaat', () => {
     expect(regel).toMatch(/flex-wrap: wrap;/);
   });
 });
+
+describe('de lettergrootte van A− en A+', () => {
+  it('telt ook in een tabblad, waar de code zelf kleiner kan worden', () => {
+    // De editor zet --editor-schaal (HighlightedEditor); deze regel met
+    // !important ging eroverheen, en dan deed A+ in een tabblad niets.
+    expect(css).toContain('var(--code-schaal, 1) * var(--editor-schaal, 1)');
+    expect(bron).toContain('<EditorHulp');
+  });
+});

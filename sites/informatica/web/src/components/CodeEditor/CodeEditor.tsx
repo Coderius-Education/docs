@@ -1,3 +1,4 @@
+import EditorHulp, { sneltoetsenCodeMirror } from '@coderius/shared/components/EditorHulp';
 import FoutMelding, { type Fout } from '@coderius/shared/components/FoutMelding';
 import { useInLesTab } from '@coderius/shared/components/LesTabs';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
@@ -535,6 +536,12 @@ function CodeEditorInner({
                   {stand === 'volledig' ? 'Sluiten (Esc)' : 'Volledig scherm'}
                 </button>
               )}
+              <EditorHulp
+                sneltoetsen={sneltoetsenCodeMirror({
+                  uitvoeren: livePreview ? undefined : 'Run: het voorbeeld bijwerken',
+                })}
+                className={styles.resetButton}
+              />
               <button
                 type="button"
                 className={styles.resetButton}

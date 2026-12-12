@@ -1,3 +1,4 @@
+import EditorHulp, { sneltoetsenCodeMirror } from '@coderius/shared/components/EditorHulp';
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import MijnProgrammas from '@coderius/shared/components/MijnProgrammas';
 import { bevestig, meld } from '@coderius/shared/dialoog';
@@ -332,6 +333,10 @@ function PlaygroundInner({
           />
         </div>
         <div className={styles.toolbarRight}>
+          <EditorHulp
+            sneltoetsen={sneltoetsenCodeMirror({ uitvoeren: 'Je programma uitvoeren' })}
+            className={styles.presetsButton}
+          />
           <MijnProgrammas<SpeeltuinWerk>
             programmas={speeltuinProgrammas}
             huidig={huidig}

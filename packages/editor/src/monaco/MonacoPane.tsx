@@ -1,3 +1,4 @@
+import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import Editor, { type BeforeMount, type OnMount } from '@monaco-editor/react';
 import type * as monacoNs from 'monaco-editor';
@@ -93,6 +94,8 @@ export default function MonacoPane({
   // Onder de baseUrl van de site (/web/monaco/vs), niet op de root van de vak-host.
   configureMonacoLoader(useBaseUrl('/monaco/vs'));
   const { colorMode } = useColorMode();
+  // A− en A+ (EditorHulp): Monaco rekent zelf de hoogte van een regel uit.
+  const { schaal } = useLettergrootte();
 
   const handleBeforeMount: BeforeMount = useCallback((monaco) => {
     defineCoderiusThemes(monaco);
@@ -172,7 +175,7 @@ export default function MonacoPane({
       beforeMount={handleBeforeMount}
       onMount={handleMount}
       loading={<div style={{ padding: '1rem', fontSize: 14 }}>Editor laden…</div>}
-      options={{ ...BASE_OPTIONS, readOnly, ...options }}
+      options={{ ...BASE_OPTIONS, fontSize: Math.round(14 * schaal), readOnly, ...options }}
     />
   );
 }

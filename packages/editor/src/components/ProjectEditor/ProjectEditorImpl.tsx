@@ -1,3 +1,4 @@
+import EditorHulp, { SNELTOETSEN_MONACO } from '@coderius/shared/components/EditorHulp';
 import FoutMelding from '@coderius/shared/components/FoutMelding';
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import { bevestig, meld, vraag } from '@coderius/shared/dialoog';
@@ -847,6 +848,7 @@ export default function ProjectEditorImpl({
                   </span>
                 ))}
               </div>
+              <EditorHulp sneltoetsen={SNELTOETSEN_MONACO} className={styles.balkKnop} />
               {editorVol.kan && (
                 <BalkKnop
                   icoon={editorVol.aan ? Minimize2 : Maximize2}

@@ -1,3 +1,4 @@
+import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import React, { useEffect, useRef, useState } from 'react';
 import styles from './CodeEditor.module.css';
@@ -38,6 +39,11 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
   // undo-geschiedenis blijft): de regel van een fout.
   const cmRef = useRef(null);
   const foutVak = useRef(null);
+  // A− en A+ (EditorHulp): een thema in een eigen vak, zodat CodeMirror opnieuw meet.
+  const letterVak = useRef(null);
+  const { schaal } = useLettergrootte();
+  const schaalRef = useRef(schaal);
+  schaalRef.current = schaal;
   const onRunRef = useRef(onRun);
   onRunRef.current = onRun;
   // De code waarbij de fout hoort. Een fout zonder regel, of geen fout: niets.
@@ -84,6 +90,7 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
       } = await import('./codemirror');
       cmRef.current = { EditorView, Decoration };
       foutVak.current = new Compartment();
+      letterVak.current = new Compartment();
 
       if (destroyed || !containerRef.current) return;
 
@@ -131,6 +138,7 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
         ]),
         EditorView.lineWrapping,
         foutVak.current.of(foutExtensie(foutRegelRef.current)),
+        letterVak.current.of(letterExtensie(schaalRef.current)),
       ];
 
       // De kleuren van de code: in licht en donker dezelfde soorten (codemirror.js).
@@ -204,6 +212,17 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
     if (!viewRef.current || !foutVak.current) return;
     viewRef.current.dispatch({ effects: foutVak.current.reconfigure(foutExtensie(foutRegel)) });
   }, [foutRegel]);
+
+  function letterExtensie(factor) {
+    const cm = cmRef.current;
+    if (!cm || factor === 1) return [];
+    return cm.EditorView.theme({ '&': { fontSize: `${factor}em` } });
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: letterExtensie leest refs
+  useEffect(() => {
+    if (!viewRef.current || !letterVak.current) return;
+    viewRef.current.dispatch({ effects: letterVak.current.reconfigure(letterExtensie(schaal)) });
+  }, [schaal]);
 
   // Update content when value prop changes externally
   useEffect(() => {

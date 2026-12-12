@@ -2,6 +2,7 @@ import { css } from '@codemirror/lang-css';
 import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
 import { Decoration, EditorView } from '@codemirror/view';
+import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
 import { vscodeDark } from '@uiw/codemirror-theme-vscode';
 import CodeMirror, { Prec, keymap } from '@uiw/react-codemirror';
 import React, { useMemo, useRef } from 'react';
@@ -48,10 +49,13 @@ export function EditorPane({
   const runRef = useRef(onRun);
   runRef.current = onRun;
   const heeftRun = !!onRun;
+  const { schaal } = useLettergrootte();
   const extensions = useMemo(
     () => [
       langExtension[language],
       EditorView.lineWrapping,
+      // A− en A+ (EditorHulp): een thema, zodat CodeMirror opnieuw meet.
+      ...(schaal !== 1 ? [EditorView.theme({ '&': { fontSize: `${schaal}em` } })] : []),
       ...(foutRegel ? [regelKlasse(foutRegel, styles.foutRegel)] : []),
       // Vóór de standaardtoetsen: daar voegt Ctrl+Enter een lege regel in.
       ...(heeftRun
@@ -70,7 +74,7 @@ export function EditorPane({
           ]
         : []),
     ],
-    [language, foutRegel, heeftRun],
+    [language, foutRegel, heeftRun, schaal],
   );
   return (
     <CodeMirror

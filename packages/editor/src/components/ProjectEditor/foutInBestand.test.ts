@@ -27,3 +27,12 @@ describe('de IDE geeft de fout aan de editor', () => {
     expect(pane).toContain('isWholeLine: true');
   });
 });
+
+describe('letters en sneltoetsen in de Online Editor', () => {
+  it('Monaco rekent met A− en A+, en de knop staat boven de code', () => {
+    const pane = readFileSync(new URL('../../monaco/MonacoPane.tsx', import.meta.url), 'utf8');
+    const editor = readFileSync(new URL('./ProjectEditorImpl.tsx', import.meta.url), 'utf8');
+    expect(pane).toContain('fontSize: Math.round(14 * schaal)');
+    expect(editor).toContain('<EditorHulp sneltoetsen={SNELTOETSEN_MONACO}');
+  });
+});

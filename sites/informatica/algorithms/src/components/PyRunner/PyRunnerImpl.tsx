@@ -9,6 +9,7 @@ import {
   tracePython,
 } from '@coderius/python-runner/PyodideProvider';
 import Stapper from '@coderius/python-runner/Stapper';
+import EditorHulp, { SNELTOETSEN_PYTHON } from '@coderius/shared/components/EditorHulp';
 import FoutMelding, { type Fout } from '@coderius/shared/components/FoutMelding';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
 import { useInLesTab, useLesDoel, useLesHulp } from '@coderius/shared/components/LesTabs/paneel';
@@ -600,6 +601,12 @@ export default function PyRunnerImpl({
             <span className={styles.label}>Python</span>
           )}
           <div className={styles.actions}>
+            {editable && (
+              <EditorHulp
+                sneltoetsen={SNELTOETSEN_PYTHON}
+                className={clsx('button button--sm button--secondary')}
+              />
+            )}
             {editable && (
               <button
                 type="button"

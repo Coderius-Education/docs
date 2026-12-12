@@ -9,8 +9,9 @@
 // BroadcastChannel-naam van een cursus gaat daarom door storageKey().
 //
 // Bewust gedeeld (geen storageKey): de kleurmodus van Docusaurus ('theme') en
-// zijn tab-keuzes ('docusaurus.tab.*'), want die horen voor de leerling over
-// alle cursussen gelijk te zijn.
+// zijn tab-keuzes ('docusaurus.tab.*'), en de lettergrootte van de editors
+// ('coderius:editor-lettergrootte', components/EditorHulp), want die horen voor
+// de leerling over alle cursussen gelijk te zijn.
 //
 // CommonJS, net als sites.js: bruikbaar vanuit TS-componenten, tests en node.
 

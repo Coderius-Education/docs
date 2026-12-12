@@ -1,3 +1,4 @@
+import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
 // De editor: een transparante textarea boven een Prism-gekleurde <pre>. Staat
 // los van PythonPlayground omdat ook CodeExercise en de Stapper hem gebruiken —
 // en met de Stapper erbij zou een import uit PythonPlayground een cirkel maken.
@@ -114,8 +115,16 @@ export function HighlightedEditor({
   // Tab springt in, Shift+Tab haalt de inspringing weg en Enter houdt de
   // inspringing vast (een niveau dieper na een dubbele punt). Een eigen
   // onKeyDown gaat voor en kan die toetsen overnemen met preventDefault.
+  const losNaEsc = useRef(false);
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      // Esc en dan Tab gaat uit de editor, zoals in CodeMirror: anders zit wie
+      // met het toetsenbord werkt erin vast, want Tab springt in.
+      const naEsc = losNaEsc.current;
+      if (!['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) {
+        losNaEsc.current = e.key === 'Escape';
+      }
+      if (naEsc && e.key === 'Tab') return;
       onKeyDown?.(e);
       if (e.defaultPrevented || readOnly || disabled || e.nativeEvent.isComposing) return;
       const target = e.currentTarget;
@@ -187,6 +196,7 @@ export function HighlightedEditor({
     handleScroll();
   }, [highlightLine, maxHeight]);
 
+  const { schaal } = useLettergrootte();
   const lineCount = code.split('\n').length;
   // De regel met de cursor, en het haakje naast de cursor met zijn paar.
   const cursorRegel = cursor && !readOnly ? regelEnKolom(code, cursor.start).regel + 1 : undefined;
@@ -210,6 +220,8 @@ export function HighlightedEditor({
       style={{
         minHeight,
         background: theme.plain.backgroundColor,
+        // De keuze van A− en A+ (EditorHulp); de opmaak rekent ermee.
+        ...({ '--editor-schaal': schaal } as React.CSSProperties),
         ...(maxHeight ? { maxHeight, overflow: 'hidden' } : {}),
       }}
     >
@@ -301,7 +313,10 @@ export function HighlightedEditor({
         onKeyDown={handleKeyDown}
         onSelect={leesCursor}
         onFocus={leesCursor}
-        onBlur={() => setCursor(null)}
+        onBlur={() => {
+          setCursor(null);
+          losNaEsc.current = false;
+        }}
         onScroll={handleScroll}
         spellCheck={false}
         placeholder={placeholder}

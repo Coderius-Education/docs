@@ -1,3 +1,4 @@
+import EditorHulp, { sneltoetsenCodeMirror } from '@coderius/shared/components/EditorHulp';
 import { HulpKeuze, HulpVak } from '@coderius/shared/components/LesTabs/Hulp';
 import {
   hulpBreedte,
@@ -394,6 +395,12 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
       <button type="button" onClick={handleCopy} className={styles.copyButton}>
         {copied ? '✓ Gekopieerd' : 'Kopieer code'}
       </button>
+      <EditorHulp
+        sneltoetsen={sneltoetsenCodeMirror({
+          uitvoeren: canRunInBrowser ? 'Je spel spelen' : undefined,
+        })}
+        className={styles.copyButton}
+      />
       {/* Alleen als er iets terug te zetten valt: de rij blijft kort. */}
       {editableCode !== code && (
         <button type="button" onClick={handleReset} className={styles.copyButton}>

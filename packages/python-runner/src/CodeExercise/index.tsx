@@ -1,3 +1,4 @@
+import EditorHulp, { SNELTOETSEN_PYTHON } from '@coderius/shared/components/EditorHulp';
 import FoutMelding, { type Fout, type FoutUitleg } from '@coderius/shared/components/FoutMelding';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
 import {
@@ -386,6 +387,10 @@ function CodeExerciseInner({
             )}
           </span>
           <div className={styles.buttons}>
+            <EditorHulp
+              sneltoetsen={SNELTOETSEN_PYTHON}
+              className={`${styles.resetButton} ${styles.hulpKnop}`}
+            />
             <button
               type="button"
               className={styles.resetButton}
