@@ -59,17 +59,41 @@ export function typTeken(
     const midden = code.slice(start, end);
     return bewerking(code, start, end, `${teken}${midden}${sluit}`, start + 1, end + 1);
   }
+  // Wat erna mag staan om iets vanzelf te sluiten: niets dat erbij hoort.
+  const vrij = na === '' || /[\s)\]}:,]/.test(na);
   if (QUOTES.has(teken)) {
-    if (na === teken) return verplaats(code, start + 1);
-    if (WOORD.test(voor) || voor === teken || WOORD.test(na)) return null;
+    // Over het aanhalingsteken dat de string sluit waar de cursor in staat;
+    // vóór een string staat zijn openende, en daar komt er gewoon een bij.
+    if (na === teken && start > 0) {
+      const isCode = codeTekens(code);
+      if (!isCode[start - 1] && !isCode[end]) return verplaats(code, start + 1);
+    }
+    if (!vrij || WOORD.test(voor) || voor === teken) return null;
     return bewerking(code, start, end, `${teken}${teken}`, start + 1);
   }
   if (sluit) {
-    if (na !== '' && !/[\s)\]}:,]/.test(na)) return null;
+    if (!vrij) return null;
     return bewerking(code, start, end, `${teken}${sluit}`, start + 1);
   }
-  if (SLUITEND.has(teken) && start === end && na === teken) return verplaats(code, start + 1);
+  // Over een sluithaakje dat er al staat, alleen als er van dat soort niet al
+  // te weinig zijn: in `print(len(x|)` is het haakje van de leerling nodig.
+  if (SLUITEND.has(teken) && start === end && na === teken && !teWeinig(code, teken)) {
+    return verplaats(code, start + 1);
+  }
   return null;
+}
+
+/** Staan er meer openende dan sluitende haakjes van deze soort, buiten strings en commentaar? */
+function teWeinig(code: string, sluitend: string): boolean {
+  const open = SLUIT_HAAKJE[sluitend];
+  const isCode = codeTekens(code);
+  let saldo = 0;
+  for (let i = 0; i < code.length; i++) {
+    if (!isCode[i]) continue;
+    if (code[i] === open) saldo++;
+    else if (code[i] === sluitend) saldo--;
+  }
+  return saldo > 0;
 }
 
 /** Backspace tussen een leeg paar (`(|)`, `"|"`) haalt beide weg. Null: gewoon. */

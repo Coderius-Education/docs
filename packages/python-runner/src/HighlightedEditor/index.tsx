@@ -1,4 +1,3 @@
-import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
 // De editor: een transparante textarea boven een Prism-gekleurde <pre>. Staat
 // los van PythonPlayground omdat ook CodeExercise en de Stapper hem gebruiken —
 // en met de Stapper erbij zou een import uit PythonPlayground een cirkel maken.
@@ -6,6 +5,8 @@ import { useLettergrootte } from '@coderius/shared/components/EditorHulp/letterg
 // De CSS blijft in PythonPlayground/styles.module.css: die classes horen bij
 // elkaar (gutter, highlight-laag en textarea moeten exact dezelfde
 // font-metrics houden) en staan daar met de uitleg waarom er !important bij moet.
+
+import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
 import { donker, licht } from '@coderius/shared/prism-thema';
 import { Highlight } from 'prism-react-renderer';
 import type React from 'react';

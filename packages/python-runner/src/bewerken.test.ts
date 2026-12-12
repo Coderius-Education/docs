@@ -55,6 +55,16 @@ describe('typTeken: haakjes en aanhalingstekens sluiten vanzelf', () => {
     expect(typ('print(|', ')')).toBeNull();
   });
 
+  it('alleen over een sluitteken dat bij een paar hoort', () => {
+    // Eén haakje te weinig: dan is het sluithaakje van de leerling nodig, en
+    // typt hij het gewoon (null).
+    expect(typ('print(len(x|)', ')')).toBeNull();
+    expect(typ('print(len(x)|)', ')')).toBe('print(len(x))|');
+    // Vóór een string staat zijn openende aanhalingsteken, geen sluitende.
+    expect(typ('x = |"b"', '"')).toBeNull();
+    expect(typ("print('b', |'c')", "'")).toBeNull();
+  });
+
   it('een aanhalingsteken sluit niet na een letter of voor een woord', () => {
     expect(typ('print(|)', '"')).toBe('print("|")');
     expect(typ("print('it|", "'")).toBeNull();
