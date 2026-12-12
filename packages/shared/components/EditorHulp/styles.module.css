@@ -67,15 +67,31 @@
 .tabel th {
   text-align: left;
   font-weight: normal;
-  white-space: nowrap;
 }
 
 .tabel kbd {
   font-size: 0.8rem;
 }
 
+/* Een combinatie breekt niet af; tussen twee combinaties ("of") wel. */
 .combinatie {
   display: inline;
+  white-space: nowrap;
+}
+
+/* Op een telefoon staan de toetsen boven wat ze doen: naast elkaar bleef er
+   voor de uitleg een woord per regel over, en viel de rest buiten het venster. */
+@media (max-width: 600px) {
+  .tabel tr,
+  .tabel th,
+  .tabel td {
+    display: block;
+  }
+
+  .tabel td {
+    padding-top: 0;
+    border-top: none;
+  }
 }
 
 .tussen {
