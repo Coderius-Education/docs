@@ -24,6 +24,7 @@ export function startSpeler(vak) {
   let geladen = Promise.resolve();
   let runId = null; // de run van de editor die nu draait
   let entry = 'main.py';
+  let omhuld = false; // het startbestand staat in ensureAsync (alleen pygame)
   let klaar = true; // de vorige run is teruggekeerd (play) of er was geen
 
   const zeg = (type, extra) => {
@@ -58,11 +59,12 @@ export function startSpeler(vak) {
     // Alles daarna hoort bij een run; van een eerdere run niet doorgeven.
     if (runId === null || d.requestId !== runId) return;
     if (d.type === 'stdout') zeg('uitvoer', { id: runId, tekst: d.text });
-    else if (d.type === 'stderr') zeg('fout', { id: runId, tekst: netteMelding(d.text, entry) });
+    else if (d.type === 'stderr')
+      zeg('fout', { id: runId, tekst: netteMelding(d.text, entry, omhuld) });
     else if (d.type === 'run-done') klaar = true;
     else if (d.type === 'error') {
       klaar = true;
-      zeg('fout', { id: runId, tekst: `${netteMelding(d.message, entry)}\n`, einde: true });
+      zeg('fout', { id: runId, tekst: `${netteMelding(d.message, entry, omhuld)}\n`, einde: true });
     }
   }
 
@@ -75,6 +77,7 @@ export function startSpeler(vak) {
     if (!klaar) nieuweZandbak();
     runId = bericht.id;
     entry = bericht.entry;
+    omhuld = run.mode === 'pygame';
     klaar = false;
     await geladen;
     if (runId !== bericht.id) return; // intussen opnieuw gestart of gestopt

@@ -138,11 +138,18 @@ export function maakRun(bestanden, entry, ensureAsync) {
 /**
  * Een melding zoals de leerling zijn bestanden kent: het startbestand heet in
  * de zandbak `<jouw_code>` en de andere staan onder de projectmap.
+ *
+ * Een programma met alleen pygame zet de zandbak in `async def main()` en roept
+ * die onderaan aan (`ensureAsync`, mode `pygame`). Die aanroep staat voorbij
+ * het eind van het bestand ("runner.py, line 149" in een bestand van 146
+ * regels), en de code van de leerling heette daardoor `main`. Met `omhuld`
+ * valt de aanroep weg en heet de regel eronder weer `<module>`.
  * @param {string} tekst
  * @param {string} entry
+ * @param {boolean} [omhuld] de run is omhuld door ensureAsync
  */
-export function netteMelding(tekst, entry) {
-  const regels = String(tekst)
+export function netteMelding(tekst, entry, omhuld = false) {
+  const regels = (omhuld ? zonderOmhulling(String(tekst)) : String(tekst))
     .split('File "<jouw_code>"')
     .join(`File "${entry}"`)
     .split(`${PROJECTMAP}/`)
@@ -158,6 +165,37 @@ export function netteMelding(tekst, entry) {
       binnenkant = /^ {2}File "\/lib\/python[^"]*\/_pyodide\//.test(regel);
     else if (!/^ {4}/.test(regel)) binnenkant = false;
     if (!binnenkant) uit.push(regel);
+  }
+  return uit.join('\n');
+}
+
+/**
+ * Haalt de aanroep van de omhulling uit een traceback: in een omhulde run staat
+ * alle code van het startbestand in `main`, dus een regel van `<jouw_code>` op
+ * het hoofdniveau is die aanroep. De `main` direct eronder is het hoofdniveau
+ * van de leerling; een eigen functie `main` verderop blijft `main`.
+ * @param {string} tekst
+ */
+function zonderOmhulling(tekst) {
+  const uit = [];
+  let weg = false;
+  let naAanroep = false;
+  for (const regel of tekst.split('\n')) {
+    if (/^ {2}File "/.test(regel)) {
+      weg = /^ {2}File "<jouw_code>", line \d+, in <module>$/.test(regel);
+      if (weg) {
+        naAanroep = true;
+        continue;
+      }
+      if (naAanroep && /^ {2}File "<jouw_code>", line \d+, in main$/.test(regel)) {
+        uit.push(regel.replace(/, in main$/, ', in <module>'));
+      } else uit.push(regel);
+      naAanroep = false;
+      continue;
+    }
+    if (weg && /^ {4}/.test(regel)) continue;
+    weg = false;
+    uit.push(regel);
   }
   return uit.join('\n');
 }
