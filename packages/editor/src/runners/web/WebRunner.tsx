@@ -1,8 +1,10 @@
+import { type Plek, foutVan } from '@coderius/shared/components/FoutMelding/web';
 import { Monitor, Smartphone, Tablet } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import type { RunContext, Runner, RunnerHostProps } from '../types';
+import { UITLEG_WEB } from '../uitleg';
 import { APPARATEN, type Apparaat, schaal } from './apparaten';
-import { MESSAGE_SOURCE, buildDoc } from './buildDoc';
+import { MESSAGE_SOURCE, bouwDoc } from './buildDoc';
 import { Bezoek, linkDoel } from './navigatie';
 import styles from './styles.module.css';
 
@@ -16,14 +18,24 @@ export function createWebRunner(): Runner {
   // Iedere runner-instantie filtert berichten op een eigen token, zodat
   // meerdere web-editors op één pagina elkaars console niet vervuilen.
   const token = Math.random().toString(36).slice(2);
-  let huidig: Pick<RunContext, 'files' | 'emit' | 'setData'> | null = null;
+  let huidig: Pick<RunContext, 'files' | 'emit' | 'setData' | 'meldFout'> | null = null;
+  // Waar elke regel van het getoonde document vandaan komt (bouwDoc): de
+  // browser noemt bij een fout de regel in het document.
+  let plek: (docRegel: number) => Plek | null = () => null;
+  // De melding boven de editor toont de eerste fout van deze pagina: een
+  // fout daarna is vaak een gevolg van de eerste.
+  let gemeld = false;
   // Op welke pagina het voorbeeld staat: het startbestand, of een pagina
   // waar de leerling via een link naartoe klikte (zie navigatie.ts).
   const bezoek = new Bezoek();
 
   const toon = (pad: string) => {
     if (!huidig) return;
-    huidig.setData('srcdoc', buildDoc(huidig.files, pad, token));
+    const gebouwd = bouwDoc(huidig.files, pad, token);
+    plek = gebouwd.plek;
+    gemeld = false;
+    huidig.meldFout?.(null);
+    huidig.setData('srcdoc', gebouwd.doc);
     const data: BezoekData = { pagina: pad, terugNaar: bezoek.terugNaar };
     huidig.setData('bezoek', data);
   };
@@ -47,6 +59,12 @@ export function createWebRunner(): Runner {
       // Net als een browser: een nieuwe pagina begint met een lege console.
       huidig.emit({ kind: 'clear' });
       toon(bezoek.ga(doel.pad));
+      return;
+    }
+    if (data.type === 'fout') {
+      if (!huidig || gemeld) return;
+      gemeld = true;
+      huidig.meldFout?.(foutVan(data, plek));
       return;
     }
     if (data.type !== 'console') return;
@@ -171,6 +189,7 @@ export function createWebRunner(): Runner {
     label: 'Website',
     languages: { html: 'html', css: 'css', js: 'javascript', json: 'json', svg: 'xml' },
     capabilities: { stop: false, preview: true, connect: false, autoRun: true },
+    foutUitleg: UITLEG_WEB,
 
     async init(onState) {
       window.addEventListener('message', onMessage);

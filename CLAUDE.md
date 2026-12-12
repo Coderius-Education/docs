@@ -2200,7 +2200,7 @@ soort een adres, en twee algemene links). Wat vastligt:
 - **Een cursus zet hem aan** door het veld te zeggen waar zijn uitleg staat
   (`foutUitleg` van `CodeExercise` en `PythonPlayground`; python doet dat in
   `src/components/CodeExercise` en `src/pages/playground.tsx`). Zonder is er
-  geen melding: ctf en de IDE hebben geen pagina om naar te linken.
+  geen melding: ctf heeft geen pagina om naar te linken.
 - **Algoritmes linkt naar de pagina van de python-cursus.** De cursus heeft
   geen eigen pagina en leert dezelfde taal. De lijst met soorten staat
   daarom in `@coderius/python-runner/foutuitleg` (`foutUitlegPython(adres)`):
@@ -2241,6 +2241,35 @@ soort een adres, en twee algemene links). Wat vastligt:
   dat meeloopt met het typen staat de fout alleen in de console: halve code
   is daar telkens een fout. De uitleg staat op `/hulp` van web. Zie
   `sites/informatica/web/CLAUDE.md`.
+- **De Online Editor heeft hem in elk project** (december 2026, op verzoek
+  van de opdrachtgever), boven de code (`ProjectEditorImpl`). Een runner geeft
+  zijn fout met `ctx.meldFout` en zegt met `foutUitleg` waar de uitleg staat
+  (`runners/uitleg.ts`, adressen uit de registry): Python, FastAPI en
+  MicroPython linken naar Hulp van python, een spel met play naar de pagina
+  van play, een website naar Hulp van web. De lijsten van web en play staan
+  daarom in `@coderius/shared/components/FoutMelding/uitleg`, en het lezen
+  van een fout in een website in `…/FoutMelding/web` (`foutVan`): het
+  oefenveld van web en de editor delen ze. De melding noemt altijd het
+  bestand ("Fout op regel 7 van tictactoe.py"), want een project heeft er
+  meer. Python en FastAPI nemen de fout uit de traceback van Pyodide
+  (`foutVanRun` in `runners/fout.ts`); FastAPI ook bij een fout in een
+  endpoint, uit het paneel of uit een script. Play en MicroPython krijgen hun
+  uitvoer in stukken, en `TracebackLezer` geeft de fout zodra de regel van de
+  fout af is (op het board heet het startbestand `main.py`, `bordNamen`). Een
+  website-project draait live mee met het typen: daar komt de melding pas als
+  de fout er na twee seconden zonder typen nog is (`foutNaPauze.ts`, de keuze
+  van de opdrachtgever), en een run zonder fout haalt hem weg. Daarvoor
+  onthoudt `bouwDoc` van de editor per regel van het document uit welk
+  bestand hij komt, net als in de web-cursus, en staat een script zonder
+  `try` eromheen in het document: met `try` ving de editor elke fout zelf,
+  zonder regel. Een nieuwe run en een ander project beginnen zonder melding
+  (`useRunSession`); een script naast een FastAPI-app laat hem staan.
+  `fout.test.ts`, `foutNaPauze.test.ts`, `buildDoc.test.ts`,
+  `useRunSession.test.tsx` en `FastApiRunner.test.ts` pinnen het vast; in
+  Chromium nagespeeld op de gebouwde IDE en play (een NameError in Python,
+  delen door nul in een endpoint, een TypeError in `script.js` na de pauze,
+  een NameError in een spel). De console van een spel in de editor kort de
+  traceback nog niet in, zoals de speeltuin van play doet.
 
 In Chromium nagespeeld op de gebouwde python-site (een NameError, een
 vergeten haakje, delen door nul, een ValueError (toen nog zonder eigen

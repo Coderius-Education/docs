@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { getPyodide, setPyodideLoader } from '@coderius/python-runner/PyodideProvider';
 import { PYODIDE_DIR } from '@coderius/python-runner/pyodide-in-node';
+import type { Fout as FoutMelding } from '@coderius/shared/components/FoutMelding';
 import { siteDir } from '@coderius/shared/sites';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BUILTIN_TEMPLATES } from '../../vfs/templates';
@@ -22,6 +23,8 @@ const WHEELS = join(ROOT, siteDir('ide'), 'static', 'pyodide');
 let runner: FastApiRunner;
 const uitvoer: OutputEvent[] = [];
 const data: Record<string, unknown> = {};
+// Wat de runner boven de editor zet (ctx.meldFout).
+const meldingen: (FoutMelding | null)[] = [];
 
 const tekst = () =>
   uitvoer.map((ev) => ('text' in ev ? `[${ev.kind}] ${ev.text}` : `[${ev.kind}]`)).join('');
@@ -39,10 +42,12 @@ const KLEINE_APP =
 async function voerUit(files: Record<string, string>, entry = 'main.py'): Promise<Stand> {
   laatste = files;
   uitvoer.length = 0;
+  meldingen.length = 0;
   await runner.run({
     files,
     entry,
     emit: (ev) => uitvoer.push(ev),
+    meldFout: (f) => meldingen.push(f),
     setData: (key, value) => {
       data[key] = value;
     },
@@ -164,6 +169,25 @@ describe('de runner van FastAPI', () => {
     expect(tekst()).toContain(
       '[stderr] Fout op regel 2 van reken.py (in deel)\nZeroDivisionError: division by zero\n',
     );
+    // En boven de editor, zoals in de oefenvelden van python.
+    expect(meldingen.at(-1)).toEqual({
+      tekst: 'ZeroDivisionError: division by zero',
+      soort: 'ZeroDivisionError',
+      regel: 2,
+      bestand: 'reken.py',
+    });
+  });
+
+  it('een fout bij het starten staat boven de editor, met de regel in main.py', async () => {
+    await voerUit({ 'main.py': 'from fastapi import FastAPI\nprint(leeftijd)\napp = FastAPI()\n' });
+    expect(meldingen).toEqual([
+      {
+        tekst: "NameError: name 'leeftijd' is not defined",
+        soort: 'NameError',
+        regel: 2,
+        bestand: 'main.py',
+      },
+    ]);
   });
 
   it('zonder app zegt de runner wat er ontbreekt', async () => {

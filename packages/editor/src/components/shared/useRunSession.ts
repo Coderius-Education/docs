@@ -1,3 +1,4 @@
+import type { Fout } from '@coderius/shared/components/FoutMelding';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createRunner } from '../../runners/registry';
 import type {
@@ -21,6 +22,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
   const [naastRunning, setNaastRunning] = useState(false);
   const [events, setEvents] = useState<OutputEvent[]>([]);
   const [data, setDataState] = useState<Record<string, unknown>>({});
+  const [fout, setFout] = useState<Fout | null>(null);
 
   const runnerRef = useRef<Runner | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -108,6 +110,13 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
       const setDataRun = (key: string, value: unknown) => {
         if (vanNu()) setData(key, value);
       };
+      // Een nieuwe run begint zonder melding: "Fout op regel 7" stond anders
+      // boven code waarin die fout al weg was. Een bestand naast het
+      // programma (runFile) laat de melding van de app staan.
+      if (soort === 'run') setFout(null);
+      const meldFoutRun = (f: Fout | null) => {
+        if (vanNu() && !disposedRef.current) setFout(f);
+      };
 
       try {
         await r.init(onState);
@@ -136,6 +145,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
           mappen: options?.mappen,
           emit: emitRun,
           setData: setDataRun,
+          meldFout: meldFoutRun,
           signal: abort.signal,
         };
         await (soort === 'run' ? r.run(ctx) : r.runFile?.(ctx));
@@ -200,6 +210,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     setRunnerState((nu) => (nu === 'running' ? 'ready' : nu));
     setEvents([]);
     setDataState({});
+    setFout(null);
   }, []);
 
   return {
@@ -210,6 +221,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     naastRunning,
     events,
     data,
+    fout,
     run,
     runFile,
     stop,

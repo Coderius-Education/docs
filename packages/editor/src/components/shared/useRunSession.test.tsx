@@ -27,6 +27,14 @@ const nepRunner = (id: string): Runner => ({
     await wachtBijRun;
     ctx.setData('stand', `${id} draait`);
     ctx.emit({ kind: 'stdout', text: 'hallo\n' });
+    if (ctx.files['main.py']?.includes('kapot')) {
+      ctx.meldFout?.({
+        tekst: 'NameError: kapot',
+        soort: 'NameError',
+        regel: 1,
+        bestand: 'main.py',
+      });
+    }
   },
   runFile: async () => {
     await wachtBijRun;
@@ -49,6 +57,24 @@ afterEach(() => {
 });
 
 describe('useRunSession', () => {
+  // De melding boven de editor bij een fout: een nieuwe run begint zonder,
+  // want "Fout op regel 1" stond anders boven code waarin hij al weg was.
+  // Een script naast de app laat hem staan; een ander project niet.
+  it('houdt de fout van de run vast tot de volgende run of een ander project', async () => {
+    const { result } = renderHook(() => useRunSession('python'));
+    await waitFor(() => expect(result.current.runner).not.toBeNull());
+    expect(result.current.fout).toBeNull();
+    await act(() => result.current.run({ 'main.py': 'kapot' }, 'main.py'));
+    expect(result.current.fout).toMatchObject({ soort: 'NameError', regel: 1 });
+    await act(() => result.current.runFile({ 'b.py': '' }, 'b.py'));
+    expect(result.current.fout).not.toBeNull();
+    await act(() => result.current.run({ 'main.py': 'heel' }, 'main.py'));
+    expect(result.current.fout).toBeNull();
+    await act(() => result.current.run({ 'main.py': 'kapot' }, 'main.py'));
+    act(() => result.current.reset());
+    expect(result.current.fout).toBeNull();
+  });
+
   // Na een wissel van project bleef de knop van het script op Bezig… staan,
   // en praatte een script met de app van het vorige project.
   it('reset stopt een script naast het programma, en zegt het de runner', async () => {

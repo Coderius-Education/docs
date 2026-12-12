@@ -5,7 +5,9 @@ import {
   runPythonStream,
   sluitVerseMain,
 } from '@coderius/python-runner/PyodideProvider';
+import { foutVanRun } from '../fout';
 import type { RunContext, Runner, RunnerState } from '../types';
+import { UITLEG_PYTHON } from '../uitleg';
 import { laadPakketten, teLaden } from './pakketten';
 import { RESET_USER_MODULES, schrijfProject } from './project';
 
@@ -16,6 +18,7 @@ export function createPythonRunner(): Runner {
   return {
     id: 'python',
     label: 'Python',
+    foutUitleg: UITLEG_PYTHON,
     languages: { py: 'python', txt: 'plaintext', json: 'json', csv: 'plaintext' },
     capabilities: {
       // Pyodide draait op de main thread; hard stoppen vergt een worker met
@@ -83,6 +86,7 @@ export function createPythonRunner(): Runner {
             ? `Fout op regel ${waar.regel} van ${waar.bestand}\n${waar.tekst}`
             : result.error;
           ctx.emit({ kind: 'stderr', text: `${melding}\n` });
+          ctx.meldFout?.(foutVanRun(result.ruw ?? '', ctx.entry));
         }
       } finally {
         sluitVerseMain(pyodide, namespace);

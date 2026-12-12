@@ -1,5 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { TracebackLezer } from '../fout';
 import type { RunContext, Runner } from '../types';
+import { UITLEG_PLAY } from '../uitleg';
 import styles from '../web/styles.module.css';
 import { type SpelerStatus, Verbinding, playSpelerUrl, spelerStatus } from './verbinding';
 
@@ -106,6 +108,7 @@ export function createPlayRunner(): Runner {
     id: 'play',
     label: 'Python met play',
     previewLabel: 'Spel',
+    foutUitleg: UITLEG_PLAY,
     languages: { py: 'python', txt: 'plaintext', json: 'json', csv: 'plaintext' },
     capabilities: { stop: true, preview: true, connect: false, autoRun: false },
 
@@ -123,10 +126,19 @@ export function createPlayRunner(): Runner {
       if (ctx.signal.aborted) return;
       // Een spel loopt tot de leerling op Stop drukt of opnieuw start; zolang
       // blijft de run open, zodat de knop Stop er staat.
+      // Een fout komt als traceback, regel voor regel: de melding boven de
+      // editor komt als hij compleet is, met de regel in het bestand van het
+      // project waar het misging (netteMelding van de speler noemt ze bij
+      // hun naam).
+      const lezer = new TracebackLezer(() => Object.keys(ctx.files));
       await new Promise<void>((klaar) => {
         verbinding.start(ctx.files, ctx.entry, (g) => {
-          if (g.soort === 'einde') klaar();
-          else ctx.emit({ kind: g.soort === 'fout' ? 'stderr' : 'stdout', text: g.tekst });
+          if (g.soort === 'einde') {
+            klaar();
+            return;
+          }
+          ctx.emit({ kind: g.soort === 'fout' ? 'stderr' : 'stdout', text: g.tekst });
+          if (g.soort === 'fout') for (const f of lezer.lees(g.tekst)) ctx.meldFout?.(f);
         });
         ctx.signal.addEventListener('abort', () => verbinding.stop(), { once: true });
         // De toetsen horen bij het spel, niet bij de editor.

@@ -1,3 +1,4 @@
+import FoutMelding from '@coderius/shared/components/FoutMelding';
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import { bevestig, meld, vraag } from '@coderius/shared/dialoog';
 import { PREFIX } from '@coderius/shared/projectlink';
@@ -59,6 +60,7 @@ import { useRunSession } from '../shared/useRunSession';
 import BalkKnop from './BalkKnop';
 import BestandVoorbeeld from './BestandVoorbeeld';
 import FileTree from './FileTree';
+import { useFoutNaPauze } from './foutNaPauze';
 import type { ProjectEditorProps } from './index';
 import { naastBestand } from './naast';
 import {
@@ -582,6 +584,11 @@ export default function ProjectEditorImpl({
     return () => window.clearTimeout(timer);
   }, [wantAutoRun, project, session.run]);
 
+  // De melding boven de code bij een fout, met links naar de uitleg van de
+  // cursus die deze taal leert (Runner.foutUitleg). Bij een live project
+  // (web) pas als de leerling even niet typt.
+  const zichtbareFout = useFoutNaPauze(session.fout, wantAutoRun, project?.files);
+
   // ---- render ----
 
   if (summaries === null) {
@@ -849,6 +856,9 @@ export default function ProjectEditorImpl({
                 />
               )}
             </div>
+            {session.runner?.foutUitleg && (
+              <FoutMelding fout={zichtbareFout} uitleg={session.runner.foutUitleg} />
+            )}
             <div className={styles.editorPane}>
               {activePath !== null && isDataUrl(project.files[activePath] ?? '') ? (
                 <BestandVoorbeeld

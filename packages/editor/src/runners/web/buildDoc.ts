@@ -5,7 +5,19 @@
 // met willekeurige bestandsnamen en mappen in plaats van vaste
 // style.css/script.js.)
 
+import type { Plek } from '@coderius/shared/components/FoutMelding/web';
+
 export const MESSAGE_SOURCE = 'coderius-editor';
+
+/**
+ * De regel in de console bij een fout die niemand ving, als JavaScript voor
+ * in het voorbeeld: `f` is de fout zelf (`e.error`), `m` de tekst van het
+ * event. Chromium zet "Uncaught" en de soort in die tekst, Firefox en Safari
+ * niet; uit de fout zelf is hij in elke browser dezelfde, zoals in de
+ * web-cursus. Een `throw 'stop'` gooit geen Error: dan de tekst van het event.
+ */
+export const FOUT_MELDING =
+  "'JavaScript fout: ' + (f !== null && typeof f === 'object' && f.name ? 'Uncaught ' + f.name + ': ' + f.message : m)";
 
 function consoleInterceptor(token: string): string {
   return `<script>
@@ -27,12 +39,35 @@ function consoleInterceptor(token: string): string {
   ['log', 'warn', 'error', 'info'].forEach(function(m) {
     console[m] = function() { send(m, arguments); };
   });
+  // Naast de regel in de console gaat een fout ook als eigen bericht naar
+  // de editor: de soort, de tekst, de regel in dit document en de stapel. De
+  // editor zet daar een melding van boven de code, met de regel in het
+  // bestand van de leerling (bouwDoc onthoudt waar elke regel vandaan komt).
+  var meldFout = function(fout, regel, bron) {
+    var ding = fout !== null && typeof fout === 'object';
+    window.parent.postMessage({
+      source: '${MESSAGE_SOURCE}',
+      token: '${token}',
+      type: 'fout',
+      naam: ding && fout.name ? String(fout.name) : null,
+      tekst: ding && fout.message !== undefined ? String(fout.message) : String(fout),
+      regel: typeof regel === 'number' && regel > 0 ? regel : null,
+      bron: typeof bron === 'string' ? bron : null,
+      stapel: ding && fout.stack ? String(fout.stack) : null
+    }, '*');
+  };
   window.addEventListener('error', function(e) {
-    send('error', ['JavaScript fout: ' + e.message]);
+    var f = e.error === undefined ? null : e.error;
+    var m = e.message;
+    send('error', [${FOUT_MELDING}]);
+    meldFout(f === null ? m : f, e.lineno, e.filename);
   });
   window.addEventListener('unhandledrejection', function(e) {
+    // Zoals de browser het zegt: met de soort, net als bij een gewone fout.
     var r = e.reason;
-    send('error', ['JavaScript fout: ' + (r && r.message ? r.message : String(r))]);
+    var soort = r !== null && typeof r === 'object' && r.name ? r.name + ': ' : '';
+    send('error', ['JavaScript fout: Uncaught (in promise) ' + soort + (r && r.message ? r.message : String(r))]);
+    meldFout(r, null, null);
   });
   // Een link naar een ander bestand in het project (<a href="over.html">):
   // de iframe heeft geen bestandslocatie, dus zo'n klik liep dood op een
@@ -111,28 +146,85 @@ function rewriteCssUrls(
   });
 }
 
-export function buildDoc(
+/** Een stuk van het document: van een bestand van de leerling, of van de editor. */
+interface Stuk {
+  tekst: string;
+  bestand: string | null;
+  /** De regel in dat bestand waarop het stuk begint. */
+  regel: number | null;
+}
+
+const eigen = (tekst: string): Stuk => ({ tekst, bestand: null, regel: null });
+
+export interface Gebouwd {
+  /** Het document voor het voorbeeld. */
+  doc: string;
+  /**
+   * Bij een regel van het document (vanaf 1, zoals de browser hem bij een
+   * fout noemt): de regel in het bestand van de leerling, of null voor een
+   * regel die de editor erin zette.
+   */
+  plek: (docRegel: number) => Plek | null;
+}
+
+/**
+ * Bouwt het document van het voorbeeld, en onthoudt van elke regel uit welk
+ * bestand hij komt. De browser noemt bij een fout de regel in het document,
+ * en dat is niet het bestand van de leerling: bovenaan staat het script van
+ * de editor, zijn CSS staat op de plek van de `<link>`, en een script met
+ * defer onderaan. Regel 4 van script.js is zo regel 130.
+ *
+ * De stukken komen op hun plek met slice, niet met `replace`: daar is `$&` in
+ * de CSS of de JavaScript van de leerling een patroon.
+ */
+export function bouwDoc(
   files: Readonly<Record<string, string>>,
   entry: string,
   token: string,
-): string {
-  let result = files[entry] ?? '';
+): Gebouwd {
+  const html = files[entry] ?? '';
   const baseDir = entry.includes('/') ? entry.slice(0, entry.lastIndexOf('/')) : '';
+  const wijzigingen: { begin: number; eind: number; door: Stuk[] }[] = [];
+
+  // Console-interceptor als allereerste script, zodat ook inline <script>-tags
+  // en laadfouten in de console van de editor terechtkomen.
+  const interceptor = consoleInterceptor(token);
+  const hoofd = html.indexOf('<head>');
+  if (hoofd >= 0) {
+    const na = hoofd + '<head>'.length;
+    wijzigingen.push({ begin: na, eind: na, door: [eigen(`\n${interceptor}`)] });
+  } else {
+    wijzigingen.push({ begin: 0, eind: 0, door: [eigen(`${interceptor}\n`)] });
+  }
 
   // <link rel="stylesheet" href="..."> -> <style> met de projectinhoud
   // (met url(...) daarbinnen herschreven naar data-URL's van bekende
   // afbeeldingen).
-  result = result.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*\/?>/gi, (linkTag) => {
-    const href = linkTag.match(/href=["']([^"']+)["']/i)?.[1];
-    if (!href || isExternalRef(href)) return linkTag;
+  for (const link of html.matchAll(/<link\b[^>]*rel=["']stylesheet["'][^>]*\/?>/gi)) {
+    const href = link[0].match(/href=["']([^"']+)["']/i)?.[1];
+    if (!href || isExternalRef(href)) continue;
     const path = resolvePath(baseDir, href);
     const css = files[path];
-    if (css === undefined) return linkTag;
+    if (css === undefined) continue;
     const cssBaseDir = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
-    return `<style>\n${escapeForInline(rewriteCssUrls(css, cssBaseDir, files), 'style')}\n</style>`;
-  });
+    wijzigingen.push({
+      begin: link.index,
+      eind: link.index + link[0].length,
+      door: [
+        eigen('<style>\n'),
+        {
+          tekst: escapeForInline(rewriteCssUrls(css, cssBaseDir, files), 'style'),
+          bestand: path,
+          regel: 1,
+        },
+        eigen('\n</style>'),
+      ],
+    });
+  }
 
-  // <script src="..."></script> -> inline script met foutafhandeling.
+  // <script src="..."></script> -> inline script. Zonder try eromheen: een
+  // fout komt zo in het error-event, met de regel, en een vergeten accolade
+  // gaf anders een melding over de catch van de editor.
   // defer/async betekent normaal "voer pas uit ná het parsen van de hele
   // pagina" — een inline script kan dat niet nabootsen, dus zulke scripts
   // worden apart verzameld en pas vlak vóór </body> ingevoegd (in
@@ -141,38 +233,86 @@ export function buildDoc(
   // `<script src="script.js" defer>`-in-<head>-conventie volgt: DOM-elementen
   // bestaan dan nog niet op het moment dat het script anders inline zou
   // draaien.
-  const deferredScripts: string[] = [];
-  result = result.replace(
-    /<script\b[^>]*src=["']([^"']+)["'][^>]*>\s*<\/script>/gi,
-    (scriptTag, src: string) => {
-      if (isExternalRef(src)) return scriptTag;
-      const path = resolvePath(baseDir, src);
-      const js = files[path];
-      if (js === undefined) return scriptTag;
-      const inline = `<script>
-try {
-${escapeForInline(js, 'script')}
-} catch (e) {
-  console.error('JavaScript fout: ' + e.message);
-}
-<\/script>`;
-      // Het attribuut zoeken we in de tag zónder het src-deel: anders telt
-      // een bestandsnaam als "async.js" ook als uitgesteld.
-      const attributes = scriptTag.replace(/src=["'][^"']*["']/i, '');
-      if (/\s(defer|async)(?=[\s>=/])/i.test(attributes)) {
-        deferredScripts.push(inline);
-        return '';
-      }
-      return inline;
-    },
-  );
-
-  if (deferredScripts.length > 0) {
-    const block = deferredScripts.join('\n');
-    result = result.includes('</body>')
-      ? result.replace('</body>', `${block}\n</body>`)
-      : `${result}\n${block}`;
+  const uitgesteld: Stuk[] = [];
+  for (const script of html.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>\s*<\/script>/gi)) {
+    const src = script[1];
+    if (isExternalRef(src)) continue;
+    const path = resolvePath(baseDir, src);
+    const js = files[path];
+    if (js === undefined) continue;
+    const inline: Stuk[] = [
+      eigen('<script>\n'),
+      { tekst: escapeForInline(js, 'script'), bestand: path, regel: 1 },
+      eigen('\n</script>'),
+    ];
+    // Het attribuut zoeken we in de tag zónder het src-deel: anders telt
+    // een bestandsnaam als "async.js" ook als uitgesteld.
+    const attributes = script[0].replace(/src=["'][^"']*["']/i, '');
+    const eind = script.index + script[0].length;
+    if (/\s(defer|async)(?=[\s>=/])/i.test(attributes)) {
+      if (uitgesteld.length > 0) uitgesteld.push(eigen('\n'));
+      uitgesteld.push(...inline);
+      wijzigingen.push({ begin: script.index, eind, door: [] });
+    } else {
+      wijzigingen.push({ begin: script.index, eind, door: inline });
+    }
   }
+  if (uitgesteld.length > 0) {
+    const slot = html.indexOf('</body>');
+    if (slot >= 0) {
+      wijzigingen.push({ begin: slot, eind: slot, door: [...uitgesteld, eigen('\n')] });
+    } else {
+      wijzigingen.push({
+        begin: html.length,
+        eind: html.length,
+        door: [eigen('\n'), ...uitgesteld],
+      });
+    }
+  }
+
+  // De HTML in stukken, met de wijzigingen ertussen. Bij dezelfde plek gaat
+  // een invoeging (de interceptor) voor een vervanging.
+  wijzigingen.sort((a, b) => a.begin - b.begin || a.eind - a.begin - (b.eind - b.begin));
+  const stukken: Stuk[] = [];
+  let pos = 0;
+  let regel = 1;
+  const neem = (tot: number) => {
+    if (tot > pos) stukken.push({ tekst: html.slice(pos, tot), bestand: entry, regel });
+  };
+  for (const w of wijzigingen) {
+    const begin = Math.max(w.begin, pos);
+    neem(begin);
+    stukken.push(...w.door);
+    const eind = Math.max(w.eind, begin);
+    regel += html.slice(pos, eind).split('\n').length - 1;
+    pos = eind;
+  }
+  neem(html.length);
+
+  // Van elke regel van het document: het stuk waar zijn eerste teken uit komt.
+  const herkomst: (Plek | null)[] = [null];
+  let gezet = false;
+  for (const stuk of stukken) {
+    stuk.tekst.split('\n').forEach((tekst, k) => {
+      if (k > 0) {
+        herkomst.push(null);
+        gezet = false;
+      }
+      if (!gezet && tekst !== '') {
+        if (stuk.bestand) {
+          herkomst[herkomst.length - 1] = {
+            bestand: stuk.bestand,
+            regel: stuk.regel === null ? null : stuk.regel + k,
+          };
+        }
+        gezet = true;
+      }
+    });
+  }
+
+  // Wat hieronder nog verandert, blijft op dezelfde regel: een data-URL heeft
+  // geen regeleinde.
+  let result = stukken.map((stuk) => stuk.tekst).join('');
 
   // <img src="..."> -> data-URL van het bekende bestand, want de
   // preview-iframe heeft geen echte bestandslocatie (alleen srcDoc) waar een
@@ -199,12 +339,13 @@ ${escapeForInline(js, 'script')}
     return linkTag.replace(/href=["'][^"']+["']/i, `href="${asset}"`);
   });
 
-  // Console-interceptor als allereerste script, zodat ook inline <script>-tags
-  // en laadfouten in de console van de editor terechtkomen.
-  const interceptor = consoleInterceptor(token);
-  result = result.includes('<head>')
-    ? result.replace('<head>', `<head>\n${interceptor}`)
-    : `${interceptor}\n${result}`;
+  return { doc: result, plek: (docRegel) => herkomst[docRegel - 1] ?? null };
+}
 
-  return result;
+export function buildDoc(
+  files: Readonly<Record<string, string>>,
+  entry: string,
+  token: string,
+): string {
+  return bouwDoc(files, entry, token).doc;
 }

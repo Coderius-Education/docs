@@ -92,6 +92,8 @@
     "./components/Voorkennis": "./components/Voorkennis/index.tsx",
     "./components/Puzzel": "./components/Puzzel/index.tsx",
     "./components/FoutMelding": "./components/FoutMelding/index.tsx",
+    "./components/FoutMelding/uitleg": "./components/FoutMelding/uitleg.ts",
+    "./components/FoutMelding/web": "./components/FoutMelding/web.ts",
     "./components/Begrip": "./components/Begrip/index.tsx",
     "./components/Woordenlijst": "./components/Woordenlijst/index.tsx",
     "./components/Keuzelijst": "./components/Keuzelijst/index.tsx",
