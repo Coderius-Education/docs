@@ -634,6 +634,7 @@ export default function PyRunnerImpl({
             code={code}
             onChange={setCode}
             onKeyDown={handleKeyDown}
+            fout={fout}
             readOnly={!editable}
             disabled={busy}
             minHeight={

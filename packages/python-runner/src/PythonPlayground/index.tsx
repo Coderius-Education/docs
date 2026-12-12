@@ -220,6 +220,7 @@ export default function PythonPlayground({
           code={code}
           onChange={setCode}
           onKeyDown={handleKeyDown}
+          fout={fout}
           disabled={isLoading}
           readOnly={!bewaard.geladen}
         />

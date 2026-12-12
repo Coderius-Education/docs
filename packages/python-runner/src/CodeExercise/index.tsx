@@ -417,6 +417,7 @@ function CodeExerciseInner({
           code={code}
           onChange={setCode}
           onKeyDown={handleKeyDown}
+          fout={fout}
           // Tot het bewaarde werk er is: wat de leerling eerder typte, zou
           // eroverheen komen.
           disabled={isLoading || !bewaard.geladen}

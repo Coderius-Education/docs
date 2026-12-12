@@ -197,6 +197,34 @@
   border-radius: 2px;
 }
 
+/* De regel met de cursor: een lichte tint die in licht en donker werkt. */
+.regelCursor {
+  background: rgba(127, 127, 127, 0.1);
+}
+
+/* De regel van een fout uit de laatste run (FoutMelding), tot de code
+   verandert. Na .regelCursor, zodat hij wint. */
+.regelFout {
+  background: var(--ifm-color-danger-contrast-background);
+  box-shadow: -0.35rem 0 0 var(--ifm-color-danger-contrast-background);
+  border-radius: 2px;
+}
+
+.gutterLineFout {
+  color: var(--ifm-color-danger-contrast-foreground);
+  font-weight: 700;
+  background: var(--ifm-color-danger-contrast-background);
+}
+
+/* Het haakje naast de cursor en zijn paar. Een outline en geen border: die
+   telt niet mee voor de breedte, en de gekleurde laag moet teken voor teken
+   onder de textarea blijven liggen. */
+.haakjePaar {
+  outline: 1px solid rgba(127, 127, 127, 0.7);
+  border-radius: 2px;
+  background: rgba(127, 127, 127, 0.18);
+}
+
 .gutterLineActief {
   color: var(--ifm-color-warning-contrast-foreground);
   font-weight: 700;
