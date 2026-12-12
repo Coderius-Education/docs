@@ -13,19 +13,33 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   padding: 0.4rem 0.75rem;
   background: var(--ifm-color-primary);
   color: var(--coderius-on-primary);
 }
 
+/* In een smalle codekolom (de oplossing open naast de code) kort het label
+   in, en blijft de balk één regel: op twee regels was hij 17 pixels hoger, en
+   paste het scherm niet meer. De knoppen houden hun breedte. */
 .label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   font-size: 0.8rem;
 }
 
 .buttons {
   display: flex;
+  flex: none;
   gap: 0.5rem;
+}
+
+.buttons > button {
+  white-space: nowrap;
 }
 
 .runButton {
