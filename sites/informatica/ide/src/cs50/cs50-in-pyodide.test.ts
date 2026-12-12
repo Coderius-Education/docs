@@ -43,6 +43,7 @@ function project(naam: string): Record<string, string> {
 // biome-ignore lint/suspicious/noExplicitAny: Pyodide levert geen TypeScript-types.
 let pyodide: any;
 let uitvoer: string[] = [];
+let fouten: string[] = [];
 
 beforeAll(async () => {
   const mod = await import(/* @vite-ignore */ pathToFileURL(join(PYODIDE_DIR, 'pyodide.mjs')).href);
@@ -50,6 +51,7 @@ beforeAll(async () => {
     indexURL: PYODIDE_DIR,
     packageBaseUrl: `${WHEELS}/`,
     stdout: (regel: string) => uitvoer.push(regel),
+    stderr: (regel: string) => fouten.push(regel),
   });
 }, 120_000);
 
@@ -73,6 +75,7 @@ async function draai(files: Record<string, string>, entry: string, erna = ''): P
 /** Het startbestand als module, met de functies van de leerling vervangen, en dan main(). */
 async function draaiUitgewerkt(files: Record<string, string>, module: string, uitwerking: string) {
   uitvoer = [];
+  fouten = [];
   schrijfProject(pyodide, { ...files, 'proef.py': '' }, 'proef.py', []);
   pyodide.runPython(RESET_USER_MODULES);
   const meldingen: string[] = [];
@@ -208,5 +211,9 @@ shopping.evaluate = evaluate
     );
     // 40 procent van de 12330 bezoeken is de toets.
     expect(goed + fout).toBe(4932);
+    // threadpoolctl (onder scikit-learn) gaf in de uitvoer van de leerling
+    // "RuntimeWarning: JsProxy.as_object_map() is deprecated", bij elke
+    // eerste training. Die waarschuwing is niet voor hem.
+    expect(fouten.join('\n')).not.toContain('as_object_map');
   }, 180_000);
 });

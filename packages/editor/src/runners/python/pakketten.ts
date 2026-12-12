@@ -32,6 +32,12 @@ export function teLaden(files: Record<string, string>): string[] {
   return Object.keys(PAKKETTEN_PYTHON).filter((naam) => gevonden.has(naam));
 }
 
+// threadpoolctl (onder scikit-learn) roept in Pyodide een functie aan die
+// Pyodide afkeurt, en dan stond er bij de eerste training "RuntimeWarning:
+// JsProxy.as_object_map() is deprecated" in de uitvoer van de leerling. Alleen
+// die waarschuwing, en alleen uit threadpoolctl, gaat weg.
+export const ZONDER_WAARSCHUWING = String.raw`__import__('warnings').filterwarnings('ignore', message=r'JsProxy\.as_object_map\(\) is deprecated', category=RuntimeWarning, module='threadpoolctl')`;
+
 interface PyodideMetPakketten {
   loadPackage(
     namen: string[],
@@ -70,5 +76,6 @@ export async function laadPakketten(
       return false;
     }
   }
+  if (namen.includes('sklearn')) pyodide.runPython(ZONDER_WAARSCHUWING);
   return true;
 }

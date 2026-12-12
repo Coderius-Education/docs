@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { PYODIDE_DIR } from '@coderius/python-runner/pyodide-in-node';
 import { siteDir } from '@coderius/shared/sites';
 import { describe, expect, it } from 'vitest';
-import { PAKKETTEN_PYTHON, laadPakketten, teLaden } from './pakketten';
+import { PAKKETTEN_PYTHON, ZONDER_WAARSCHUWING, laadPakketten, teLaden } from './pakketten';
 
 // Shopping van CS50 AI importeert sklearn. De Python-runner laadde geen
 // pakketten, dus de eerste run gaf "No module named 'sklearn'", terwijl de
@@ -39,14 +39,18 @@ describe('teLaden', () => {
 
 function nep(opties: { geladen?: string[]; kapot?: string[] } = {}) {
   const geladen: string[][] = [];
+  const gedraaid: string[] = [];
   return {
     geladen,
+    gedraaid,
     pyodide: {
       loadedPackages: Object.fromEntries((opties.geladen ?? []).map((p) => [p, 'default channel'])),
       async loadPackage(namen: string[]) {
         geladen.push(namen);
       },
       runPython(code: string) {
+        gedraaid.push(code);
+        if (code === ZONDER_WAARSCHUWING) return;
         const naam = /^__import__\('(\w+)'\)$/.exec(code)?.[1];
         if (!naam) throw new Error(`onverwachte code: ${code}`);
         if (opties.kapot?.includes(naam)) throw new Error(`No module named '${naam}'`);
@@ -62,6 +66,15 @@ describe('laadPakketten', () => {
     expect(await laadPakketten(pyodide, ['sklearn'], (t) => meldingen.push(t))).toBe(true);
     expect(geladen).toEqual([['scikit-learn']]);
     expect(meldingen.join('')).toContain('scikit-learn laden');
+  });
+
+  it('zet de waarschuwing van threadpoolctl uit, alleen met scikit-learn', async () => {
+    const met = nep();
+    await laadPakketten(met.pyodide, ['sklearn'], () => {});
+    expect(met.gedraaid.at(-1)).toBe(ZONDER_WAARSCHUWING);
+    const zonder = nep();
+    await laadPakketten(zonder.pyodide, ['numpy'], () => {});
+    expect(zonder.gedraaid).not.toContain(ZONDER_WAARSCHUWING);
   });
 
   it('zegt niets als het pakket er al is', async () => {

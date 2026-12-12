@@ -2964,6 +2964,14 @@ PageRank en Shopping in Python. Wat vastligt, elk met een test
   de uitvoer dat het laden even duurt. Komt een wheel niet aan, dan zegt hij
   dat het netwerk het tegenhield, en draait de code niet. De wheels staan in
   `static/pyodide/` (`scikit-learn` in `haal:wheels`).
+  threadpoolctl (onder scikit-learn) gaf bij de eerste training een Engelse
+  `RuntimeWarning` over `JsProxy.as_object_map()` in de uitvoer; die ene
+  waarschuwing staat uit (`ZONDER_WAARSCHUWING`).
+- **Een fout in Tic-Tac-Toe noemt de regel in `runner.py`.** De speler zet een
+  programma met alleen pygame in `async def main()` (`ensureAsync`), en de
+  melding noemde die aanroep: "runner.py, line 149" bij een bestand van 146
+  regels, en "in main" voor het hoofdniveau. `netteMelding` laat de aanroep
+  weg als de run omhuld is (`Speler/protocol.test.ts`).
 - **De lessen van Algoritmes wijzen erheen**: Aan de slag met Shopping en met
   PageRank, Draai het zelf bij minimax (optie B), de routepagina en de
   inleiding van de leerdoelen noemen de Online Editor en de kaart zoals hij
