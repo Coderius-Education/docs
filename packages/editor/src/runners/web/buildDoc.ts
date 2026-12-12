@@ -192,7 +192,9 @@ export function bouwDoc(
   const hoofd = html.indexOf('<head>');
   if (hoofd >= 0) {
     const na = hoofd + '<head>'.length;
-    wijzigingen.push({ begin: na, eind: na, door: [eigen(`\n${interceptor}`)] });
+    // Met een regeleinde erna: wat na <head> staat, begint op een eigen regel
+    // en hoort zo bij de HTML (een inline script daar heeft dan een regel).
+    wijzigingen.push({ begin: na, eind: na, door: [eigen(`\n${interceptor}\n`)] });
   } else {
     wijzigingen.push({ begin: 0, eind: 0, door: [eigen(`${interceptor}\n`)] });
   }
@@ -217,7 +219,8 @@ export function bouwDoc(
           bestand: path,
           regel: 1,
         },
-        eigen('\n</style>'),
+        // Ook hier begint wat erna in de HTML staat op een eigen regel.
+        eigen('\n</style>\n'),
       ],
     });
   }

@@ -2255,10 +2255,14 @@ soort een adres, en twee algemene links). Wat vastligt:
   (`foutVanRun` in `runners/fout.ts`); FastAPI ook bij een fout in een
   endpoint, uit het paneel of uit een script. Play en MicroPython krijgen hun
   uitvoer in stukken, en `TracebackLezer` geeft de fout zodra de regel van de
-  fout af is (op het board heet het startbestand `main.py`, `bordNamen`). Een
-  website-project draait live mee met het typen: daar komt de melding pas als
-  de fout er na twee seconden zonder typen nog is (`foutNaPauze.ts`, de keuze
-  van de opdrachtgever), en een run zonder fout haalt hem weg. Daarvoor
+  fout af is (op het board heet het startbestand `main.py`, `bordNamen`; een
+  fout uit de REPL geeft geen melding, `vanProject`). Een
+  website-project draait live mee met het typen: daar verandert de melding
+  alleen na twee seconden zonder typen (`foutNaPauze.ts`, de keuze van de
+  opdrachtgever): dan komt hij, wisselt hij, of gaat hij weg als de run geen
+  fout gaf. Tijdens het typen blijft staan wat er stond; eerst ging hij bij de
+  eerste toets weg en kwam hij na de pauze terug, en sprong de code op en
+  neer. Daarvoor
   onthoudt `bouwDoc` van de editor per regel van het document uit welk
   bestand hij komt, net als in de web-cursus. Een script staat in een blok
   (`{ … }`) en niet meer in een `try`: met `try` ving de editor elke fout
@@ -2270,7 +2274,9 @@ soort een adres, en twee algemene links). Wat vastligt:
   bouwt (de leerling typte in een ander bestand), houdt zijn token, zodat het
   voorbeeld niet opnieuw laadt en wat erin ingevuld stond blijft. Na de tag
   van een script begint een nieuwe regel, zodat een inline script erachter
-  bij de HTML hoort. Een fout zonder regel noemt geen bestand (`plekVan`), en
+  bij de HTML hoort, net als na de `</style>` van een stylesheet en na het
+  script van de editor bovenaan. Een ander project begint zonder de pagina
+  van het vorige (`reset`). Een fout zonder regel noemt geen bestand (`plekVan`), en
   achter de fout van de logger van play valt " (game_loop_wrapper.py:31)"
   weg. Een nieuwe run en een ander
   project beginnen zonder melding (`useRunSession`), en een run die al

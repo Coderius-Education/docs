@@ -372,6 +372,22 @@ describe('bouwDoc — de regel van een fout in het bestand van de leerling', () 
     expect(met.plek(r + 1)).toEqual({ bestand: 'index.html', regel: 2 });
   });
 
+  it('een inline script na een stylesheet of direct na <head> hoort bij de HTML', () => {
+    const met = bouwDoc(
+      {
+        'index.html':
+          '<head><script>eerst()</script>\n<link rel="stylesheet" href="s.css"><script>kapot()</script>\n</head>',
+        's.css': 'p {}',
+      },
+      'index.html',
+      TOKEN,
+    );
+    const regels = met.doc.split('\n');
+    const regelVan = (tekst: string) => met.plek(regels.findIndex((x) => x.includes(tekst)) + 1);
+    expect(regelVan('eerst()')).toEqual({ bestand: 'index.html', regel: 1 });
+    expect(regelVan('kapot()')).toEqual({ bestand: 'index.html', regel: 2 });
+  });
+
   it('een $& in de code blijft letterlijk staan', () => {
     const met = bouwDoc(
       { 'index.html': pagina('', '<script src="s.js"></script>'), 's.js': "x = '$&';" },

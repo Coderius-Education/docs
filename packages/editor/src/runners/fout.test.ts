@@ -1,7 +1,7 @@
 import { routeUrl } from '@coderius/shared/sites';
 import { describe, expect, it } from 'vitest';
 import { TracebackLezer, foutUitTraceback, foutVanRun, meldingVan, plekVan } from './fout';
-import { bordNamen } from './micropython/MicroPythonRunner';
+import { bordNamen, vanProject } from './micropython/MicroPythonRunner';
 import { UITLEG_PLAY, UITLEG_PYTHON, UITLEG_WEB } from './uitleg';
 
 // De melding boven de editor bij een fout, zoals in de oefenvelden van
@@ -158,6 +158,28 @@ describe('TracebackLezer: uitvoer die in stukken binnenkomt', () => {
       'ValueError: eerste',
       'TypeError: tweede',
     ]);
+  });
+
+  it("een traceback achter uitvoer op dezelfde regel (print met end='')", () => {
+    const lezer = new TracebackLezer(() => ['main.py']);
+    const fouten = lezer.lees(
+      'scoreTraceback (most recent call last):\r\n  File "main.py", line 5, in <module>\r\nNameError: x\r\n',
+    );
+    expect(fouten).toEqual([
+      { tekst: 'NameError: x', soort: 'NameError', regel: 5, bestand: 'main.py' },
+    ]);
+  });
+
+  it('een fout uit de REPL van het board geeft geen melding boven de code', () => {
+    const lezer = new TracebackLezer(
+      () => ['robot.py'],
+      bordNamen({ files: { 'robot.py': '' }, entry: 'robot.py' }),
+    );
+    const repl = lezer.lees(
+      'Traceback (most recent call last):\n  File "<stdin>", line 1, in <module>\nNameError: x\n',
+    );
+    expect(repl).toHaveLength(1);
+    expect(vanProject(repl)).toEqual([]);
   });
 
   it('regeleinden van een seriële poort (\\r\\n) tellen als gewone', () => {

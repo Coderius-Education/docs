@@ -587,7 +587,7 @@ export default function ProjectEditorImpl({
   // De melding boven de code bij een fout, met links naar de uitleg van de
   // cursus die deze taal leert (Runner.foutUitleg). Bij een live project
   // (web) pas als de leerling even niet typt.
-  const zichtbareFout = useFoutNaPauze(session.fout, wantAutoRun, project?.files);
+  const zichtbareFout = useFoutNaPauze(session.fout, wantAutoRun, project?.files, project?.id);
 
   // ---- render ----
 

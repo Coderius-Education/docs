@@ -72,6 +72,21 @@ describe('een fout van een website-project', () => {
   });
 });
 
+describe('een ander project', () => {
+  // Twee projecten die hetzelfde document bouwen (twee keer het startproject),
+  // kregen de fout van het vorige: de runner hield zijn pagina vast.
+  it('begint zonder de pagina en de fout van het vorige', async () => {
+    await runner.init(() => {});
+    const meldingen: (Fout | null)[] = [];
+    const token = await draai(meldingen);
+    fout(token);
+    runner.reset?.();
+    meldingen.length = 0;
+    expect(await draai(meldingen)).not.toBe(token);
+    expect(meldingen).toEqual([null]);
+  });
+});
+
 describe('een run met hetzelfde document', () => {
   // Typt de leerling in een ander bestand (notities.txt), dan draait de live
   // run, maar is het document hetzelfde. Met een nieuw token was de tekst

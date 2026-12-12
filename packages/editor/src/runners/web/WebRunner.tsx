@@ -231,6 +231,16 @@ export function createWebRunner(): Runner {
       toon(bezoek.bijRun(ctx.entry, ctx.files));
     },
 
+    // Een ander project: niets van de pagina van het vorige telt nog. Twee
+    // projecten die hetzelfde document bouwen (het startproject), kregen
+    // anders de fout van het vorige.
+    reset() {
+      docToken = '';
+      laatsteDoc = '';
+      laatsteFout = null;
+      gemeld = false;
+    },
+
     dispose() {
       huidig = null;
       window.removeEventListener('message', onMessage);

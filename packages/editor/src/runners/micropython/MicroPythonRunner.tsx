@@ -1,6 +1,6 @@
 import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from 'react';
 import { inhoudNaarBytes } from '../../vfs/bestanden';
-import { TracebackLezer } from '../fout';
+import { type Fout, TracebackLezer } from '../fout';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps } from '../types';
 import { UITLEG_PYTHON } from '../uitleg';
 import { writeBoardFile } from './protocol';
@@ -25,6 +25,12 @@ export function bordNamen(ctx: Pick<RunContext, 'files' | 'entry'>): Record<stri
   naam['main.py'] = ctx.entry;
   return naam;
 }
+
+/**
+ * Alleen een fout in een bestand van het project geeft een melding: een fout
+ * die de leerling in de REPL typte (<stdin>), hoort niet boven zijn code.
+ */
+export const vanProject = (fouten: Fout[]): Fout[] => fouten.filter((f) => f.bestand);
 
 export function createMicroPythonRunner(): Runner {
   let client: SerialClient | null = null;
@@ -59,7 +65,7 @@ export function createMicroPythonRunner(): Runner {
       client = new SerialClient();
       client.onData = (text) => {
         currentEmit?.({ kind: 'stdout', text });
-        for (const f of lezer?.lees(text) ?? []) currentMeld?.(f);
+        for (const f of vanProject(lezer?.lees(text) ?? [])) currentMeld?.(f);
       };
       client.onDisconnect = () => {
         client = null;

@@ -86,7 +86,13 @@ export function foutUitTraceback(
   naam: Readonly<Record<string, string>> = {},
 ): Fout | null {
   const regels = tekst.replace(KLEUR, '').split('\n');
-  const laatste = regels.lastIndexOf(TRACEBACK);
+  // De laatste regel die op de kop van een traceback eindigt: op een board
+  // delen de uitvoer en de fout één stroom, en een print(…, end='') ervoor
+  // staat dan op dezelfde regel.
+  let laatste = -1;
+  for (let i = regels.length - 1; i >= 0 && laatste < 0; i--) {
+    if (regels[i].trimEnd().endsWith(TRACEBACK)) laatste = i;
+  }
   if (laatste < 0) return null;
   let bestand: string | null = null;
   let regel: number | null = null;
