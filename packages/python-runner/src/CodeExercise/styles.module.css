@@ -53,12 +53,15 @@
    285 pixels): het label valt weg en de knoppen krijgen minder ruimte om hun
    tekst, zodat Reset, Stap voor stap en Uitvoeren op één regel passen. Op
    twee regels waren 15j.2 en 15k.1 met de oplossing open 25 pixels te lang
-   (op main 9: daar brak het label af). */
+   (op main 9: daar brak het label af). Ook op een telefoon (een balk van
+   zo'n 360 pixels): daar paste "Laden..." net wel en "▶ Uitvoeren" net
+   niet, en was het veld na het laden van Python 33 pixels hoger (de
+   rooktest van de speeltuin). */
 .toolbar {
   container-type: inline-size;
 }
 
-@container (max-width: 340px) {
+@container (max-width: 420px) {
   .label {
     display: none;
   }

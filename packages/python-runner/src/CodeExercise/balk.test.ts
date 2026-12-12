@@ -35,7 +35,9 @@ describe('de balk van het oefenveld', () => {
   });
   it('in een heel smalle balk valt het label weg en passen de knoppen op één regel', () => {
     expect(css).toContain('container-type: inline-size');
-    const smal = css.split('@container (max-width: 340px)')[1] ?? '';
+    // Tot 420: ook de balk op een telefoon (zo'n 360 pixels), waar de knoppen
+    // na het laden van Python anders afbraken.
+    const smal = css.split('@container (max-width: 420px)')[1] ?? '';
     expect(smal).toMatch(/\.label \{\s*display: none/);
     expect(smal).toMatch(/\.buttons > button \{\s*padding-inline: 0\.4rem/);
   });
