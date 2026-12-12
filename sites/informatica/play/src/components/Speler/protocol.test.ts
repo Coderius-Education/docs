@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ensureAsync } from '../CodeRunner/puur';
+import { ensureAsync, rewriteTraceback } from '../CodeRunner/puur';
 import {
   MAX_BESTANDEN,
   VAK_STIJL,
@@ -106,6 +106,52 @@ describe('meldingen', () => {
     const uit = netteMelding(tekst, 'main.py');
     expect(uit).toContain('File "main.py", line 3');
     expect(uit).toContain('File "vogel.py", line 5');
+  });
+
+  // Tic-Tac-Toe van CS50 in de IDE: runner.py (pygame) zet de speler in
+  // `async def main()`. De melding noemde "runner.py, line 149, in <module>"
+  // bij een bestand van 146 regels, en "in main" voor code op het hoofdniveau.
+  // In Chromium gevangen; de getallen hier rekent ensureAsync zelf uit.
+  it('van een omhuld pygame-programma: zonder de aanroep van de omhulling', () => {
+    const code = [
+      'import pygame',
+      'import tictactoe as ttt',
+      'while True:',
+      '    klaar = ttt.terminal(bord)',
+      'def main():',
+      '    return 1',
+    ].join('\n');
+    const run = maakRun({ 'runner.py': code }, 'runner.py', ensureAsync);
+    if ('fout' in run) throw new Error(run.fout);
+    expect(run.mode).toBe('pygame');
+    const omhuld = run.code.split('\n');
+    const aanroep = omhuld.indexOf('await main()') + 1;
+    const regel = omhuld.indexOf('        klaar = ttt.terminal(bord)') + 1;
+    const ruw = [
+      'Traceback (most recent call last):',
+      `  File "<jouw_code>", line ${aanroep}, in <module>`,
+      `  File "<jouw_code>", line ${regel}, in main`,
+      '  File "/home/pyodide/project/tictactoe.py", line 53, in terminal',
+      '    raise NotImplementedError',
+      '  File "<jouw_code>", line 6, in main',
+      'NotImplementedError',
+    ].join('\n');
+    const uit = netteMelding(
+      rewriteTraceback(ruw, run.lineOffset, run.ingevoegd),
+      'runner.py',
+      true,
+    ).split('\n');
+    expect(uit).toEqual([
+      'Traceback (most recent call last):',
+      '  File "runner.py", line 4, in <module>',
+      '  File "tictactoe.py", line 53, in terminal',
+      '    raise NotImplementedError',
+      // Een eigen functie main verderop blijft main.
+      `  File "runner.py", line ${rewriteTraceback('File "<jouw_code>", line 6', run.lineOffset, run.ingevoegd).match(/\d+$/)?.[0]}, in main`,
+      'NotImplementedError',
+    ]);
+    // Zonder omhulling (een programma met play) blijft alles staan.
+    expect(netteMelding(ruw, 'runner.py')).toContain(`line ${aanroep}, in <module>`);
   });
 
   it('zonder de regels uit de binnenkant van Pyodide', () => {

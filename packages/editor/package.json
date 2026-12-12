@@ -10,6 +10,8 @@
     "./runners": "./src/runners/registry.ts",
     "./runners/types": "./src/runners/types.ts",
     "./runners/play": "./src/runners/play/verbinding.ts",
+    "./runners/python/pakketten": "./src/runners/python/pakketten.ts",
+    "./runners/python/project": "./src/runners/python/project.ts",
     "./monaco": "./src/monaco/loader.ts",
     "./monaco-pane": "./src/monaco/MonacoPane.tsx",
     "./vfs/store": "./src/vfs/store.ts",

@@ -2932,6 +2932,77 @@ wheel-commit er is, net als `pyodide-kopie.test.ts`; loop daarna in de preview
 ook een FastAPI-project na, want een nieuwe lock brengt een andere fastapi,
 starlette en anyio mee, en de runner hangt aan `anyio.to_thread.run_sync`.
 
+## CS50-projecten in de Online Editor
+
+Op niveau 1 van Algoritmes maakt iedereen Shopping en Tic-Tac-Toe van CS50 AI,
+en PageRank is een van de keuzeprojecten. De opdrachtgever wilde ze zonder
+installatie kunnen maken (december 2026). De IDE heeft daarom drie
+startprojecten met de bestanden van CS50 (`sites/informatica/ide/src/cs50/`):
+Tic-Tac-Toe in de speler van play (`runner.py` met pygame, zoals bij CS50), en
+PageRank en Shopping in Python. Wat vastligt, elk met een test
+(`cs50.test.ts`, `bron.test.ts`, `pakketten.test.ts`, `cs50-in-pyodide.test.ts`):
+
+- **De bestanden staan in `static/cs50/` van de IDE, niet in de bundel**:
+  `shopping.csv` is een megabyte. Een startproject met een `bron`
+  (`TemplateBron` in `vfs/types.ts`) haalt ze op als de leerling hem kiest
+  (`haalBron`). Wat geen tekst is (het lettertype), wordt een data:-URL. Komt
+  één bestand niet aan, dan is er geen project, maar een melding.
+- **Ze zijn letterlijk CS50, op één aanpassing na.** `pnpm haal:cs50` haalt
+  de drie zips bij cdn.cs50.net, legt ze tegen een vaste sha256 en schrijft
+  per bestand de sha256 naar `src/cs50/bestanden.json`. De editor geeft geen
+  argument op de opdrachtregel mee, dus `pagerank.py` en `shopping.py` krijgen
+  bovenaan `main()` vier regels die `corpus0` of `shopping.csv` invullen, en
+  bovenaan een regel met de bron (`aanpassing.mjs`). De test haalt die
+  aanpassing er weer af en legt het resultaat tegen het origineel.
+- **De licentie is CC BY-NC-SA 4.0, niet die van de site**: `static/cs50/LEESMIJ.md`
+  noemt de bron, de dataset van UCI achter `shopping.csv` (CC BY 4.0) en het
+  lettertype (Apache 2.0). De oplossing van een project staat nergens: de
+  uitwerking in `cs50-in-pyodide.test.ts` staat alleen in de test.
+- **De Python-runner laadt scikit-learn als het project het importeert**
+  (`pakketten.ts`: `sklearn`, `numpy` en `scipy`). Daarvoor stond er niets,
+  en gaf `import numpy` in de IDE `ModuleNotFoundError`. De eerste keer zegt
+  de uitvoer dat het laden even duurt. Komt een wheel niet aan, dan zegt hij
+  dat het netwerk het tegenhield, en draait de code niet. De wheels staan in
+  `static/pyodide/` (`scikit-learn` in `haal:wheels`).
+  threadpoolctl (onder scikit-learn) gaf bij de eerste training een Engelse
+  `RuntimeWarning` over `JsProxy.as_object_map()` in de uitvoer; die ene
+  waarschuwing staat uit (`ZONDER_WAARSCHUWING`).
+- **Een fout in Tic-Tac-Toe noemt de regel in `runner.py`.** De speler zet een
+  programma met alleen pygame in `async def main()` (`ensureAsync`), en de
+  melding noemde die aanroep: "runner.py, line 149" bij een bestand van 146
+  regels, en "in main" voor het hoofdniveau. `netteMelding` laat de aanroep
+  weg als de run omhuld is (`Speler/protocol.test.ts`).
+- **De lessen van Algoritmes wijzen erheen**: Aan de slag met Shopping en met
+  PageRank, Draai het zelf bij minimax (optie B), de routepagina en de
+  inleiding van de leerdoelen noemen de Online Editor en de kaart zoals hij
+  daar heet. Hernoem je een kaart in `templates.ts`, dan valt
+  `online-editor.test.ts` van algoritmes om.
+
+Een review vond daarna, elk nu met een test:
+
+- **Optie B van "Draai het zelf" zei "De imports staan er al"**, terwijl
+  `tictactoe.py` van CS50 alleen `math` importeert. De `result` uit bouwsteen
+  10 gebruikt `copy`, en de eerste klik gaf `NameError`; in Chromium
+  nagespeeld, met en zonder `import copy`. `online-editor.test.ts` legt elke
+  import van de minimax-lessen naast het bestand van CS50 en optie B.
+- **De beginpagina's zeggen dat het project in de browser staat** en dat je
+  het met Downloaden (.zip) bewaart en inlevert. Een zip openen kan de editor
+  niet; op een andere computer maak je het project opnieuw en upload je je
+  eigen bestand.
+- **De kiezer zegt dat hij ophaalt** ("Bestanden van … ophalen…") en zet de
+  kaarten uit (`bestandenVan` in `vfs/bron.ts`); een tweede klik gaf eerst een
+  tweede project. Annuleren tijdens het ophalen maakt geen project, en een
+  afgebroken ophalen raakt de kiezer niet meer aan als er al een nieuwe keuze
+  loopt (`ophaalVersieRef`; in Chromium nagespeeld met een vertraagde server).
+- De docentenhandleidingen van algoritmes en de IDE noemen de projecten.
+- **`cs50-in-pyodide.test.ts` staat in de IDE, niet in de editor.** Hij laadt
+  scikit-learn en kost zo tien seconden. In de editor las hij de IDE met
+  `siteDir`, en een test die een andere site leest, draait CI bij elke
+  wijziging die geen code is (`LEEST_ANDERE_SITES`), ook een les van een
+  andere cursus. Nu leest hij alleen zijn eigen site, en haalt hij de runner
+  uit de exports van `@coderius/editor`; `cs50.test.ts` legt de keuze van het
+  plan vast.
+
 ## Leerdoelen
 
 Een cursus met leerdoelen heeft één bestand, `src/leerdoelen.json`: de tabel

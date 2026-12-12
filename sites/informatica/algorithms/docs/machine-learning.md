@@ -54,7 +54,9 @@ van de laatste kolom staat.
 
 ### Shopping en Tic-Tac-Toe
 
-De CS50-projecten zijn Engelstalig, en je maakt ze op je eigen computer. Bij
+De CS50-projecten zijn Engelstalig. Shopping, Tic-Tac-Toe en PageRank maak je
+in de [Online Editor](site:ide/), waar de bestanden van CS50 al klaarstaan;
+Nim, Degrees en Traffic maak je op je eigen computer. Bij
 elk project hoort een gratis hoorcollege dat de theorie uitlegt; begin daar.
 Shopping en Tic-Tac-Toe maakt iedereen. Voor de basis van niveau 1 maak je er
 één project naar keuze bij. Op welke concepten je docent je beoordeelt, staat bij

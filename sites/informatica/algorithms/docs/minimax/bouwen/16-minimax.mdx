@@ -11,12 +11,13 @@ sidebar_position: 16
 />
 
 **Leerdoel:** je schrijft de functie die alle vorige bouwstenen gebruikt
-om de beste zet terug te geven, direct in je lokale `tictactoe.py`.
+om de beste zet terug te geven, direct in je `tictactoe.py`.
 
 ## Wat doet deze functie?
 
 Bij [draai het zelf](site:algorithms/docs/minimax/bouwen/15-zelf-draaien) heb je je negen functies in één
-lokaal bestand gezet, of in de verzamel-PyRunner. Nu de tiende.
+bestand gezet, op je computer of in de Online Editor, of in de
+verzamel-PyRunner. Nu de tiende.
 
 `minimax(bord)` geeft de beste zet terug voor de speler die nu aan zet
 is: niet het getal, dat doen `max_value` en `min_value`, maar de tuple
@@ -73,7 +74,7 @@ precies één de waarde `1`, en die geeft `minimax` terug.
 
 ## Bouw zelf in `tictactoe.py`
 
-Open je lokale `tictactoe.py` (gemaakt bij draai het zelf). Plak deze
+Open je `tictactoe.py` (gemaakt bij draai het zelf). Plak deze
 **starter** onderaan, ná je negen functies:
 
 ```python
@@ -136,7 +137,7 @@ naast de beste score ook bij welke zet die hoorde.
 
 ## Test je minimax
 
-Plak deze tests **onderaan** je lokale `tictactoe.py` (na minimax):
+Plak deze tests **onderaan** je `tictactoe.py` (na minimax):
 
 {/* niet-draaien: hoort onderaan het lokale tictactoe.py van de leerling */}
 ```python
@@ -168,6 +169,10 @@ python tictactoe.py
 ```
 
 Verwachte output: `Alle tests gehaald ✓`.
+
+In de Online Editor druk je op **Uitvoeren**: `runner.py` importeert
+`tictactoe.py`, dus de tests draaien eerst, en hun uitvoer staat onder het
+spel.
 
 ## AI tegen AI
 
@@ -212,6 +217,10 @@ Run opnieuw:
 python tictactoe.py
 ```
 
+In de Online Editor draait dit blok bij **Uitvoeren**, vóór het spel. In de
+browser duurt dat tien seconden tot een halve minuut, afhankelijk van je
+computer.
+
 Je AI speelt nu tegen zichzelf, en dat eindigt altijd in remise: zo zit
 tic-tac-toe in elkaar bij optimaal spel.
 
@@ -220,7 +229,15 @@ tussen Python in de browser en Python op je eigen computer.
 
 ## Bonus: speel tegen je AI
 
-### Het project van CS50
+### In de Online Editor
+
+In de Online Editor staat `runner.py` er al, met pygame. Haal het blok AI
+tegen AI onderaan `tictactoe.py` weg, druk op **Uitvoeren** en speel in het
+paneel Spel: je klikt op een vakje en je AI antwoordt. Speel je als O, dan
+denkt de computer bij zijn eerste zet even na, in de browser tien seconden
+of langer.
+
+### Op je eigen computer
 
 CS50 levert bij dit project een tweede bestand, `runner.py`, dat een
 venster opent waarin jij tegen je eigen AI speelt. Het gebruikt het
@@ -259,7 +276,8 @@ boter-kaas-en-eieren tegen een tegenstander die nooit blundert.
 
 ## Noodoplossing
 
-Geen lokale Python? Dan kun je `minimax` ook in de browser testen.
+Geen lokale Python en geen Online Editor? Dan kun je `minimax` ook hier in
+de browser testen.
 
 <details>
 <summary>Open dit alleen als je echt niet lokaal kan draaien</summary>

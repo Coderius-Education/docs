@@ -1,6 +1,7 @@
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import { bevestig, meld, vraag } from '@coderius/shared/dialoog';
 import { PREFIX } from '@coderius/shared/projectlink';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import clsx from 'clsx';
 import {
   Check,
@@ -41,6 +42,7 @@ import {
   uploadPad,
   veiligeBestandsnaam,
 } from '../../vfs/bestanden';
+import { bestandenVan } from '../../vfs/bron';
 import {
   deleteProject,
   listProjects,
@@ -84,6 +86,7 @@ export default function ProjectEditorImpl({
 }: ProjectEditorProps): ReactNode {
   // Standaard de database van deze site (projectOpslag), niet één voor het hele vak.
   const siteId = useSiteId();
+  const basisUrl = useBaseUrl('/');
   const storagePrefix = eigenPrefix ?? projectOpslag(siteId);
   const allTemplates = useMemo(
     () => [...BUILTIN_TEMPLATES, ...(templates ?? [])].filter((t) => runners.includes(t.runnerId)),
@@ -95,6 +98,11 @@ export default function ProjectEditorImpl({
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
   const [showTemplates, setShowTemplates] = useState(false);
+  // De naam van het startproject waarvan de bestanden nu worden opgehaald.
+  const [ophalen, setOphalen] = useState<string | null>(null);
+  // Telt de keren dat er iets werd opgehaald of afgebroken: Annuleren tijdens
+  // het ophalen maakt daarna geen project meer.
+  const ophaalVersieRef = useRef(0);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
 
   const sessionResetRef = useRef<() => void>(() => {});
@@ -225,6 +233,28 @@ export default function ProjectEditorImpl({
         bevestigLabel: 'Maken',
       });
       if (name === null) return;
+      // Bestanden die het startproject pas nu ophaalt (de CS50-projecten). Zolang
+      // dat duurt, zegt de kiezer het en staan de kaarten uit: een tweede klik
+      // gaf anders een tweede project.
+      let files: Record<string, string>;
+      const versie = ++ophaalVersieRef.current;
+      if (template.bron) setOphalen(template.name);
+      try {
+        files = await bestandenVan(template, basisUrl);
+      } catch (err) {
+        console.error('Startproject ophalen mislukt:', err);
+        // Afgebroken met Annuleren: geen melding over iets wat niet meer hoeft.
+        if (versie !== ophaalVersieRef.current) return;
+        await meld(
+          'De bestanden van dit project konden niet opgehaald worden. Controleer je internetverbinding en probeer het opnieuw.',
+          { titel: 'Project niet gemaakt' },
+        );
+        return;
+      } finally {
+        // Na Annuleren is de staat al opgeruimd, en kan er een nieuw ophalen lopen.
+        if (versie === ophaalVersieRef.current) setOphalen(null);
+      }
+      if (versie !== ophaalVersieRef.current) return;
       // Openstaande wijzigingen van het huidige project niet kwijtraken.
       if (projectRef.current) void persist(projectRef.current);
       const now = Date.now();
@@ -233,7 +263,7 @@ export default function ProjectEditorImpl({
         name: name || template.name,
         runnerId: template.runnerId,
         entry: template.entry,
-        files: { ...template.files },
+        files,
         folders: [],
         createdAt: now,
         updatedAt: now,
@@ -241,7 +271,7 @@ export default function ProjectEditorImpl({
       switchToProject(next);
       void persist(next);
     },
-    [persist, switchToProject],
+    [basisUrl, persist, switchToProject],
   );
 
   const openProject = useCallback(
@@ -666,12 +696,16 @@ export default function ProjectEditorImpl({
           <h2 className={styles.templateTitle}>
             {project ? 'Nieuw project' : 'Waar wil je mee aan de slag?'}
           </h2>
+          {ophalen && (
+            <output className={styles.templateOphalen}>Bestanden van {ophalen} ophalen…</output>
+          )}
           <div className={styles.templateGrid}>
             {allTemplates.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 className={styles.templateCard}
+                disabled={ophalen !== null}
                 onClick={() => void createFromTemplate(t)}
               >
                 <span className={styles.templateName}>{t.name}</span>
@@ -684,7 +718,11 @@ export default function ProjectEditorImpl({
               icoon={X}
               label="Annuleren"
               title="Terug naar je project"
-              onClick={() => setShowTemplates(false)}
+              onClick={() => {
+                ophaalVersieRef.current++;
+                setOphalen(null);
+                setShowTemplates(false);
+              }}
             />
           )}
         </div>
