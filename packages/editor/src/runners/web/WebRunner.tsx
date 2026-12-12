@@ -18,6 +18,12 @@ export function createWebRunner(): Runner {
   // Iedere runner-instantie filtert berichten op een eigen token, zodat
   // meerdere web-editors op één pagina elkaars console niet vervuilen.
   const token = Math.random().toString(36).slice(2);
+  // En elk document dat het voorbeeld toont, een eigen nummer erbij: een
+  // timer van de vorige pagina die nog afgaat terwijl de nieuwe laadt, gaf
+  // anders zijn fout als de eerste van de nieuwe pagina, met een regel uit
+  // de kaart van de nieuwe (en de echte eerste fout kwam dan niet meer).
+  let documentNr = 0;
+  let docToken = '';
   let huidig: Pick<RunContext, 'files' | 'emit' | 'setData' | 'meldFout'> | null = null;
   // Waar elke regel van het getoonde document vandaan komt (bouwDoc): de
   // browser noemt bij een fout de regel in het document.
@@ -31,7 +37,9 @@ export function createWebRunner(): Runner {
 
   const toon = (pad: string) => {
     if (!huidig) return;
-    const gebouwd = bouwDoc(huidig.files, pad, token);
+    documentNr += 1;
+    docToken = `${token}-${documentNr}`;
+    const gebouwd = bouwDoc(huidig.files, pad, docToken);
     plek = gebouwd.plek;
     gemeld = false;
     huidig.meldFout?.(null);
@@ -48,7 +56,9 @@ export function createWebRunner(): Runner {
 
   const onMessage = (event: MessageEvent) => {
     const data = event.data;
-    if (!data || data.source !== MESSAGE_SOURCE || data.token !== token) return;
+    // Alleen het document dat er nu staat: wat de vorige pagina nog stuurt
+    // (een console-regel, een fout uit een timer), hoort daar.
+    if (!data || data.source !== MESSAGE_SOURCE || data.token !== docToken) return;
     if (data.type === 'navigate' && typeof data.href === 'string') {
       if (!huidig) return;
       const doel = linkDoel(bezoek.pagina, data.href, huidig.files);

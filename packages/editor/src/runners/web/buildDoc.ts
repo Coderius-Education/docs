@@ -222,9 +222,14 @@ export function bouwDoc(
     });
   }
 
-  // <script src="..."></script> -> inline script. Zonder try eromheen: een
-  // fout komt zo in het error-event, met de regel, en een vergeten accolade
-  // gaf anders een melding over de catch van de editor.
+  // <script src="..."></script> -> inline script, in een blok: zo houdt elk
+  // bestand zijn eigen let en const, zoals met de try die er eerst stond (twee
+  // scripts met elk een `const knop` werkten, en moeten blijven werken), en
+  // zoals in de web-cursus. Geen try meer: een fout komt zo in het
+  // error-event, met de regel, en een vergeten accolade gaf een melding over
+  // de catch van de editor. De accolade en de sluittag van het blok horen bij
+  // het bestand, zonder regel: een vergeten accolade meldt de browser daar,
+  // en dan zegt de melding "Fout in script.js".
   // defer/async betekent normaal "voer pas uit ná het parsen van de hele
   // pagina" — een inline script kan dat niet nabootsen, dus zulke scripts
   // worden apart verzameld en pas vlak vóór </body> ingevoegd (in
@@ -241,9 +246,9 @@ export function bouwDoc(
     const js = files[path];
     if (js === undefined) continue;
     const inline: Stuk[] = [
-      eigen('<script>\n'),
+      eigen('<script>\n{\n'),
       { tekst: escapeForInline(js, 'script'), bestand: path, regel: 1 },
-      eigen('\n</script>'),
+      { tekst: '\n}\n</script>', bestand: path, regel: null },
     ];
     // Het attribuut zoeken we in de tag zónder het src-deel: anders telt
     // een bestandsnaam als "async.js" ook als uitgesteld.

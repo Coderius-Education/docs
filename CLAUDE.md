@@ -2260,10 +2260,16 @@ soort een adres, en twee algemene links). Wat vastligt:
   de fout er na twee seconden zonder typen nog is (`foutNaPauze.ts`, de keuze
   van de opdrachtgever), en een run zonder fout haalt hem weg. Daarvoor
   onthoudt `bouwDoc` van de editor per regel van het document uit welk
-  bestand hij komt, net als in de web-cursus, en staat een script zonder
-  `try` eromheen in het document: met `try` ving de editor elke fout zelf,
-  zonder regel. Een nieuwe run en een ander project beginnen zonder melding
-  (`useRunSession`); een script naast een FastAPI-app laat hem staan.
+  bestand hij komt, net als in de web-cursus. Een script staat in een blok
+  (`{ … }`) en niet meer in een `try`: met `try` ving de editor elke fout
+  zelf, zonder regel. Het blok houdt `let` en `const` per bestand, zoals de
+  `try` deed (twee scripts met elk een `const knop`), en zijn sluitende
+  accolade hoort bij het bestand: een vergeten accolade geeft "Fout in
+  script.js". Elk document heeft een eigen token: een fout uit een timer van
+  de vorige pagina telt niet voor de nieuwe. Een nieuwe run en een ander
+  project beginnen zonder melding (`useRunSession`), en een run die al
+  vervangen is, zet er geen meer. Een script naast een FastAPI-app laat de
+  melding van de app staan; die van een vorig script haalt het weg.
   `fout.test.ts`, `foutNaPauze.test.ts`, `buildDoc.test.ts`,
   `useRunSession.test.tsx` en `FastApiRunner.test.ts` pinnen het vast; in
   Chromium nagespeeld op de gebouwde IDE en play (een NameError in Python,

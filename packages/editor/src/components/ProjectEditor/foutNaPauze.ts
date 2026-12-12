@@ -29,11 +29,15 @@ export function wachtOpMelding(
 /** De fout die de melding nu toont, met de pauze voor een live project. */
 export function useFoutNaPauze(fout: Fout | null, live: boolean, files: unknown): Fout | null {
   const laatsteWijziging = useRef(Date.now());
+  const vorige = useRef(files);
   const [, setTik] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: een andere stand van de bestanden is typen
-  useEffect(() => {
+  // Een andere stand van de bestanden is typen. In de render zelf en niet in
+  // een effect: anders zag de eerste toets na een pauze de oude tijd, en bleef
+  // de melding staan terwijl de leerling typte.
+  if (vorige.current !== files) {
+    vorige.current = files;
     laatsteWijziging.current = Date.now();
-  }, [files]);
+  }
   const wacht = wachtOpMelding(fout, live, Date.now() - laatsteWijziging.current);
   useEffect(() => {
     if (!wacht) return;

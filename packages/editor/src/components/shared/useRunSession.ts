@@ -23,6 +23,8 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
   const [events, setEvents] = useState<OutputEvent[]>([]);
   const [data, setDataState] = useState<Record<string, unknown>>({});
   const [fout, setFout] = useState<Fout | null>(null);
+  // Van wie de melding is: de app (run) of een script ernaast (runFile).
+  const foutVanRef = useRef<'run' | 'runFile' | null>(null);
 
   const runnerRef = useRef<Runner | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -111,11 +113,20 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
         if (vanNu()) setData(key, value);
       };
       // Een nieuwe run begint zonder melding: "Fout op regel 7" stond anders
-      // boven code waarin die fout al weg was. Een bestand naast het
-      // programma (runFile) laat de melding van de app staan.
-      if (soort === 'run') setFout(null);
+      // boven code waarin die fout al weg was. Een script naast het programma
+      // (runFile) haalt alleen de melding van een vorig script weg; die van de
+      // app blijft staan.
+      if (soort === 'run' || foutVanRef.current === 'runFile') {
+        setFout(null);
+        foutVanRef.current = null;
+      }
       const meldFoutRun = (f: Fout | null) => {
-        if (vanNu() && !disposedRef.current) setFout(f);
+        if (!vanNu() || disposedRef.current) return;
+        // Een run die al vervangen is (de leerling drukte opnieuw op
+        // Uitvoeren terwijl hij nog liep), zet geen melding boven de nieuwe.
+        if (soort === 'run' && abortRef.current !== abort) return;
+        setFout(f);
+        foutVanRef.current = f ? soort : null;
       };
 
       try {
@@ -211,6 +222,7 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
     setEvents([]);
     setDataState({});
     setFout(null);
+    foutVanRef.current = null;
   }, []);
 
   return {

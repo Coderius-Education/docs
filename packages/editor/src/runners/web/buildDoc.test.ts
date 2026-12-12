@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { MESSAGE_SOURCE, bouwDoc, buildDoc, resolvePath } from './buildDoc';
 
@@ -141,17 +142,40 @@ describe('buildDoc — stylesheets', () => {
 describe('buildDoc — scripts', () => {
   const js = 'document.getElementById("x")';
 
-  it('zet een script inline, zonder try eromheen', () => {
+  it('zet een script inline in een blok, zonder try eromheen', () => {
     // Met try { … } catch rond de code ving de editor elke fout zelf, zonder
-    // regel, en gaf een vergeten accolade een melding over zijn catch.
+    // regel, en gaf een vergeten accolade een melding over zijn catch. Het
+    // blok houdt let en const bij het bestand: twee scripts met elk een
+    // `const knop` werkten met de try, en blijven werken.
     const result = buildDoc(
       { 'index.html': pagina('', '<script src="script.js"></script>'), 'script.js': js },
       'index.html',
       TOKEN,
     );
-    expect(result).toContain(`<script>\n${js}\n</script>`);
+    expect(result).toContain(`<script>\n{\n${js}\n}\n</script>`);
     expect(result).not.toContain(`try {\n${js}`);
     expect(result).not.toContain('src=');
+  });
+
+  it('twee scripts met dezelfde const draaien allebei, zoals met de try van eerst', () => {
+    const result = buildDoc(
+      {
+        'index.html': pagina(
+          '',
+          '<script src="menu.js"></script><script src="slider.js"></script>',
+        ),
+        'menu.js': 'const knoppen = 1;\nvolgorde.push("menu");',
+        'slider.js': 'const knoppen = 2;\nvolgorde.push("slider");',
+      },
+      'index.html',
+      TOKEN,
+    );
+    // De scripts zoals de browser ze krijgt, na elkaar in één globale ruimte.
+    const scripts = [...result.matchAll(/<script>\n(\{[\s\S]*?\})\n<\/script>/g)].map((m) => m[1]);
+    expect(scripts).toHaveLength(2);
+    const ruimte = { volgorde: [] as string[] };
+    for (const code of scripts) runInNewContext(code, ruimte);
+    expect(ruimte.volgorde).toEqual(['menu', 'slider']);
   });
 
   it('escapet een letterlijke </script> in de code', () => {
@@ -185,7 +209,7 @@ describe('buildDoc — scripts', () => {
     const head = result.slice(0, result.indexOf('</head>'));
     expect(head).not.toContain(js);
     expect(result.indexOf(js)).toBeGreaterThan(result.indexOf('<p id="x"></p>'));
-    expect(result).toContain(`${js}\n</script>\n</body>`);
+    expect(result).toContain(`${js}\n}\n</script>\n</body>`);
   });
 
   it('houdt de volgorde van meerdere uitgestelde scripts aan', () => {
@@ -322,6 +346,16 @@ describe('bouwDoc — de regel van een fout in het bestand van de leerling', () 
   it('een regel van de CSS, en geen plek voor het script van de editor', () => {
     expect(plek(docRegel('  color: red;'))).toEqual({ bestand: 'css/stijl.css', regel: 2 });
     expect(plek(docRegel("window.addEventListener('error'"))).toBeNull();
+  });
+
+  it('de accolade die het blok sluit, hoort bij het bestand, zonder regel', () => {
+    // Een vergeten accolade meldt de browser op de regel van die accolade:
+    // de melding zegt dan "Fout in hulp.js", zoals in de web-cursus.
+    const regels = doc.split('\n');
+    const sluit = regels.findIndex((r, i) => r === '}' && regels[i - 1] === 'const b = a.x.y;');
+    expect(sluit).toBeGreaterThan(0);
+    expect(plek(sluit + 1)).toEqual({ bestand: 'hulp.js', regel: null });
+    expect(plek(sluit + 2)).toEqual({ bestand: 'hulp.js', regel: null });
   });
 
   it('een $& in de code blijft letterlijk staan', () => {
