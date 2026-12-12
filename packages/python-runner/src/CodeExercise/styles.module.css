@@ -23,11 +23,12 @@
    label in, en blijft de balk één regel: op twee regels was hij 17 pixels
    hoger, en paste het scherm niet meer. De knoppen krimpen niet (met krimpen
    brak de laatste al af bij een halve pixel te weinig), maar worden hooguit
-   zo breed als de balk min het kleinste label: alleen dan, op een telefoon,
-   breken ze af in hun eigen rij. */
+   zo breed als de balk: past de rij zelfs dan niet (een telefoon), dan
+   breken ze af in hun eigen rij. Het label mag tot niets inkorten; een
+   gereserveerde breedte liet in vier opdrachten de knoppen afbreken. */
 .label {
   flex: 0 1 auto;
-  min-width: 2.5rem;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -40,7 +41,7 @@
   flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
-  max-width: calc(100% - 3rem);
+  max-width: 100%;
   gap: 0.5rem;
 }
 

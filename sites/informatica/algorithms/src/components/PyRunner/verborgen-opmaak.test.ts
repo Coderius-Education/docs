@@ -51,13 +51,16 @@ describe('de werkbalk boven de code', () => {
     // Met flex-wrap op de hele balk ging het label met de tip of het antwoord
     // open naar een tweede regel; in tien metingen paste het scherm niet meer.
     expect(regel('.toolbar')).toContain('flex-wrap: nowrap');
-    expect(css).toMatch(
-      /\.label,\n\.klaarKnop \{[^}]*min-width: 2\.5rem[^}]*text-overflow: ellipsis/,
-    );
+    expect(css).toMatch(/\.label,\n\.klaarKnop \{[^}]*min-width: 0[^}]*text-overflow: ellipsis/);
     // De knoppen krimpen niet: krimpend brak de laatste al af bij een halve
     // pixel te weinig.
     expect(regel('.actions')).toContain('flex: none');
-    expect(regel('.actions')).toContain('max-width: calc(100% - 2.875rem)');
+    expect(regel('.actions')).toContain('max-width: 100%');
     expect(regel('.actions')).toContain('flex-wrap: wrap');
+  });
+  it('de knop Aa staat er niet zolang een tip of antwoord open staat', () => {
+    // De codekolom is dan 279 tot 314 pixels; met Aa erbij pasten de knoppen
+    // niet meer, en waren zeven metingen 17 tot 20 pixels te lang.
+    expect(bron).toContain('editable && !hulpOpen && (');
   });
 });

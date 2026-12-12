@@ -12,7 +12,8 @@
    label naar een tweede regel, en was het veld 27 tot 34 pixels hoger: in
    tien metingen van algoritmes paste het scherm dan niet meer. De knoppen
    krimpen niet (dan brak de laatste al af bij een halve pixel te weinig),
-   maar worden hooguit zo breed als de balk min het kleinste label. */
+   maar worden hooguit zo breed als de balk; het label mag tot niets
+   inkorten. */
 .toolbar {
   display: flex;
   flex-wrap: nowrap;
@@ -27,7 +28,7 @@
 .label,
 .klaarKnop {
   flex: 0 1 auto;
-  min-width: 2.5rem;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -46,7 +47,7 @@
   flex: none;
   flex-wrap: wrap;
   justify-content: flex-end;
-  max-width: calc(100% - 2.875rem);
+  max-width: 100%;
   gap: 0.375rem;
 }
 

@@ -601,7 +601,9 @@ export default function PyRunnerImpl({
             <span className={styles.label}>Python</span>
           )}
           <div className={styles.actions}>
-            {editable && (
+            {/* Met een tip of antwoord open is de codekolom te smal voor nog een
+                knop (279 tot 314 pixels): de werkbalk brak dan af. */}
+            {editable && !hulpOpen && (
               <EditorHulp
                 sneltoetsen={SNELTOETSEN_PYTHON}
                 className={clsx('button button--sm button--secondary')}
