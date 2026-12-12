@@ -4,6 +4,7 @@ import { python } from '@codemirror/lang-python';
 import { indentUnit } from '@codemirror/language';
 import { type Extension, Prec } from '@codemirror/state';
 import { Decoration, EditorView, keymap } from '@codemirror/view';
+import EditorHulp, { sneltoetsenCodeMirror } from '@coderius/shared/components/EditorHulp';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import CodeMirror from '@uiw/react-codemirror';
@@ -190,6 +191,11 @@ const pythonTabExtensions = [
 const LEAPHY_REPO_STORAGE_KEY = storageKey('robotica', 'webMicroEditor.leaphyRepo');
 const LEAPHY_BRANCH_STORAGE_KEY = storageKey('robotica', 'webMicroEditor.leaphyBranch');
 const FONT_STORAGE_KEY = storageKey('robotica', 'webMicroEditor.fontSize');
+// De sneltoetsen van deze editor (sneltoetsen hieronder en in de basicSetup).
+const SNELTOETSEN = sneltoetsenCodeMirror({
+  uitvoeren: 'Je code op het board draaien',
+  bewaren: 'Het open bestand op het board bewaren',
+});
 const PALET_STORAGE_KEY = storageKey('robotica', 'webMicroEditor.bouwstenen');
 
 // Officiële MicroPython-firmware voor de Arduino Nano RP2040 Connect.
@@ -1010,7 +1016,7 @@ export default function WebMicroEditor(): React.JSX.Element {
 
         <span className={styles.spacer} />
 
-        <fieldset className={styles.knopGroep} aria-label="Lettergrootte">
+        <fieldset className={styles.knopGroep} aria-label="Lettergrootte en sneltoetsen">
           <button
             type="button"
             className={styles.btn}
@@ -1031,6 +1037,7 @@ export default function WebMicroEditor(): React.JSX.Element {
           >
             <AArrowUp aria-hidden="true" size={17} />
           </button>
+          <EditorHulp sneltoetsen={SNELTOETSEN} letters={false} className={styles.btn} />
         </fieldset>
       </div>
 

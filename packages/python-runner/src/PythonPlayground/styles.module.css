@@ -72,6 +72,8 @@
   min-height: 250px;
 }
 
+/* --editor-schaal is de keuze van A− en A+ (EditorHulp); de regelnummers, de
+   gekleurde laag en de textarea houden zo precies dezelfde maat. */
 .gutter {
   position: absolute;
   top: 0;
@@ -79,7 +81,7 @@
   width: 2.5rem;
   padding: 1rem 0;
   font-family: var(--ifm-font-family-monospace);
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--editor-schaal, 1));
   line-height: 1.5;
   color: var(--ifm-color-emphasis-500);
   background: var(--ifm-color-emphasis-100);
@@ -106,7 +108,7 @@
      !important wijkt de highlight-laag af van de textarea (0.9rem/1.5) en
      landt de caret naast de geklikte plek. */
   font-family: var(--ifm-font-family-monospace) !important;
-  font-size: 0.9rem !important;
+  font-size: calc(0.9rem * var(--editor-schaal, 1)) !important;
   line-height: 1.5 !important;
   min-height: 250px;
   overflow: auto;
@@ -124,7 +126,7 @@
   height: 100%;
   padding: 1rem 1rem 1rem 3.5rem;
   font-family: var(--ifm-font-family-monospace);
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--editor-schaal, 1));
   line-height: 1.5;
   border: none;
   outline: none;
@@ -195,6 +197,34 @@
   background: var(--ifm-color-warning-contrast-background);
   box-shadow: -0.35rem 0 0 var(--ifm-color-warning-contrast-background);
   border-radius: 2px;
+}
+
+/* De regel met de cursor: een lichte tint die in licht en donker werkt. */
+.regelCursor {
+  background: rgba(127, 127, 127, 0.1);
+}
+
+/* De regel van een fout uit de laatste run (FoutMelding), tot de code
+   verandert. Na .regelCursor, zodat hij wint. */
+.regelFout {
+  background: var(--ifm-color-danger-contrast-background);
+  box-shadow: -0.35rem 0 0 var(--ifm-color-danger-contrast-background);
+  border-radius: 2px;
+}
+
+.gutterLineFout {
+  color: var(--ifm-color-danger-contrast-foreground);
+  font-weight: 700;
+  background: var(--ifm-color-danger-contrast-background);
+}
+
+/* Het haakje naast de cursor en zijn paar. Een outline en geen border: die
+   telt niet mee voor de breedte, en de gekleurde laag moet teken voor teken
+   onder de textarea blijven liggen. */
+.haakjePaar {
+  outline: 1px solid rgba(127, 127, 127, 0.7);
+  border-radius: 2px;
+  background: rgba(127, 127, 127, 0.18);
 }
 
 .gutterLineActief {

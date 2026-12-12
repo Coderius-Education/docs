@@ -1,3 +1,4 @@
+import EditorHulp, { SNELTOETSEN_MONACO } from '@coderius/shared/components/EditorHulp';
 import FoutMelding from '@coderius/shared/components/FoutMelding';
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import { bevestig, meld, vraag } from '@coderius/shared/dialoog';
@@ -60,6 +61,7 @@ import { useRunSession } from '../shared/useRunSession';
 import BalkKnop from './BalkKnop';
 import BestandVoorbeeld from './BestandVoorbeeld';
 import FileTree from './FileTree';
+import { foutInBestand } from './foutInBestand';
 import { useFoutNaPauze } from './foutNaPauze';
 import type { ProjectEditorProps } from './index';
 import { naastBestand } from './naast';
@@ -846,6 +848,7 @@ export default function ProjectEditorImpl({
                   </span>
                 ))}
               </div>
+              <EditorHulp sneltoetsen={SNELTOETSEN_MONACO} className={styles.balkKnop} />
               {editorVol.kan && (
                 <BalkKnop
                   icoon={editorVol.aan ? Minimize2 : Maximize2}
@@ -874,6 +877,7 @@ export default function ProjectEditorImpl({
                   language={languageForPath(activePath)}
                   path={`project-${project.id}/${activePath}`}
                   height="100%"
+                  fout={foutInBestand(zichtbareFout, activePath)}
                   onMount={(editor, monaco) => {
                     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
                       runRef.current();

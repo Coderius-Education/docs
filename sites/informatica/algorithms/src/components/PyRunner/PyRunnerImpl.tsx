@@ -9,6 +9,7 @@ import {
   tracePython,
 } from '@coderius/python-runner/PyodideProvider';
 import Stapper from '@coderius/python-runner/Stapper';
+import EditorHulp, { SNELTOETSEN_PYTHON } from '@coderius/shared/components/EditorHulp';
 import FoutMelding, { type Fout } from '@coderius/shared/components/FoutMelding';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
 import { useInLesTab, useLesDoel, useLesHulp } from '@coderius/shared/components/LesTabs/paneel';
@@ -600,6 +601,14 @@ export default function PyRunnerImpl({
             <span className={styles.label}>Python</span>
           )}
           <div className={styles.actions}>
+            {/* Met een tip of antwoord open is de codekolom te smal voor nog een
+                knop (279 tot 314 pixels): de werkbalk brak dan af. */}
+            {editable && !hulpOpen && (
+              <EditorHulp
+                sneltoetsen={SNELTOETSEN_PYTHON}
+                className={clsx('button button--sm button--secondary')}
+              />
+            )}
             {editable && (
               <button
                 type="button"
@@ -634,6 +643,7 @@ export default function PyRunnerImpl({
             code={code}
             onChange={setCode}
             onKeyDown={handleKeyDown}
+            fout={fout}
             readOnly={!editable}
             disabled={busy}
             minHeight={

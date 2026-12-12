@@ -1,3 +1,4 @@
+import EditorHulp, { SNELTOETSEN_PYTHON } from '@coderius/shared/components/EditorHulp';
 import FoutMelding, { type Fout, type FoutUitleg } from '@coderius/shared/components/FoutMelding';
 import MijnProgrammas from '@coderius/shared/components/MijnProgrammas';
 import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
@@ -180,6 +181,7 @@ export default function PythonPlayground({
         <div className={styles.toolbar}>
           <span className={styles.label}>Python Code</span>
           <div className={styles.knoppen}>
+            <EditorHulp sneltoetsen={SNELTOETSEN_PYTHON} className={styles.clearButton} />
             {site && (
               <MijnProgrammas<Code>
                 programmas={programmasVoor(site)}
@@ -220,6 +222,7 @@ export default function PythonPlayground({
           code={code}
           onChange={setCode}
           onKeyDown={handleKeyDown}
+          fout={fout}
           disabled={isLoading}
           readOnly={!bewaard.geladen}
         />

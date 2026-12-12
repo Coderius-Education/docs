@@ -1,3 +1,4 @@
+import EditorHulp, { sneltoetsenCodeMirror } from '@coderius/shared/components/EditorHulp';
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import MijnProgrammas from '@coderius/shared/components/MijnProgrammas';
 import { bevestig, meld } from '@coderius/shared/dialoog';
@@ -36,6 +37,10 @@ type CodeEditorComponent = React.ComponentType<{
   onChange: (code: string) => void;
   readOnly?: boolean;
   height?: string;
+  /** De fout van de laatste run: zijn regel licht op tot de code verandert. */
+  fout?: { regel?: number | null; tekst?: string } | null;
+  /** Ctrl+Enter in de editor. */
+  onRun?: () => void;
 }>;
 type ConsoleLine = { text: string; isError: boolean };
 type PendingRun = { code: string; mode: string; lineOffset: number; ingevoegd: number[] };
@@ -328,6 +333,10 @@ function PlaygroundInner({
           />
         </div>
         <div className={styles.toolbarRight}>
+          <EditorHulp
+            sneltoetsen={sneltoetsenCodeMirror({ uitvoeren: 'Je programma uitvoeren' })}
+            className={styles.presetsButton}
+          />
           <MijnProgrammas<SpeeltuinWerk>
             programmas={speeltuinProgrammas}
             huidig={huidig}
@@ -399,7 +408,14 @@ function PlaygroundInner({
       <div className={styles.splitView}>
         <div className={styles.editorPanel}>
           <div className={styles.editorVak}>
-            <CodeEditor value={code} onChange={setCode} readOnly={!bewaard.geladen} height="100%" />
+            <CodeEditor
+              value={code}
+              onChange={setCode}
+              readOnly={!bewaard.geladen}
+              height="100%"
+              fout={consoleKort.laatste}
+              onRun={handleRun}
+            />
           </div>
           {/* De console staat onder de code: daar kijk je naar als je
               programma een fout geeft. Hij blijft staan als het spel stopt;

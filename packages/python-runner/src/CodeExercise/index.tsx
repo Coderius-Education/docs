@@ -1,3 +1,4 @@
+import EditorHulp, { SNELTOETSEN_PYTHON } from '@coderius/shared/components/EditorHulp';
 import FoutMelding, { type Fout, type FoutUitleg } from '@coderius/shared/components/FoutMelding';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
 import {
@@ -386,6 +387,14 @@ function CodeExerciseInner({
             )}
           </span>
           <div className={styles.buttons}>
+            {/* Met de tip of oplossing open is de codekolom soms te smal voor
+                nog een knop: de werkbalk brak dan af (16f.2, 15j.2, 15k.1). */}
+            {(!hulp || weergave === 'uitvoer') && (
+              <EditorHulp
+                sneltoetsen={SNELTOETSEN_PYTHON}
+                className={`${styles.resetButton} ${styles.hulpKnop}`}
+              />
+            )}
             <button
               type="button"
               className={styles.resetButton}
@@ -417,6 +426,7 @@ function CodeExerciseInner({
           code={code}
           onChange={setCode}
           onKeyDown={handleKeyDown}
+          fout={fout}
           // Tot het bewaarde werk er is: wat de leerling eerder typte, zou
           // eroverheen komen.
           disabled={isLoading || !bewaard.geladen}

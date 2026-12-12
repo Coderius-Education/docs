@@ -13,19 +13,66 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   padding: 0.4rem 0.75rem;
   background: var(--ifm-color-primary);
   color: var(--coderius-on-primary);
 }
 
+/* In een smalle codekolom (de oplossing open naast de code) kort eerst het
+   label in, en blijft de balk één regel: op twee regels was hij 17 pixels
+   hoger, en paste het scherm niet meer. De knoppen krimpen niet (met krimpen
+   brak de laatste al af bij een halve pixel te weinig), maar worden hooguit
+   zo breed als de balk: past de rij zelfs dan niet (een telefoon), dan
+   breken ze af in hun eigen rij. Het label mag tot niets inkorten; een
+   gereserveerde breedte liet in vier opdrachten de knoppen afbreken. */
 .label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   font-size: 0.8rem;
 }
 
 .buttons {
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
   gap: 0.5rem;
+}
+
+.buttons > button {
+  white-space: nowrap;
+}
+
+/* Een heel smalle balk (een lange regel in de oplossing laat de codekolom
+   285 pixels): het label valt weg en de knoppen krijgen minder ruimte om hun
+   tekst, zodat Reset, Stap voor stap en Uitvoeren op één regel passen. Op
+   twee regels waren 15j.2 en 15k.1 met de oplossing open 25 pixels te lang
+   (op main 9: daar brak het label af). Ook op een telefoon (een balk van
+   zo'n 360 pixels): daar paste "Laden..." net wel en "▶ Uitvoeren" net
+   niet, en was het veld na het laden van Python 33 pixels hoger (de
+   rooktest van de speeltuin). */
+.toolbar {
+  container-type: inline-size;
+}
+
+@container (max-width: 420px) {
+  .label {
+    display: none;
+  }
+
+  .buttons {
+    gap: 0.375rem;
+  }
+
+  .buttons > button {
+    padding-inline: 0.4rem;
+  }
 }
 
 .runButton {
@@ -56,6 +103,10 @@
   border-radius: var(--ifm-global-radius);
   cursor: pointer;
   font-size: 0.8rem;
+}
+
+.hulpKnop {
+  padding: 0.25rem 0.5rem;
 }
 
 .resetButton:hover {
