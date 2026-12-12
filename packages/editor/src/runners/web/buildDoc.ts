@@ -249,13 +249,15 @@ export function bouwDoc(
       eigen('<script>\n{\n'),
       { tekst: escapeForInline(js, 'script'), bestand: path, regel: 1 },
       { tekst: '\n}\n</script>', bestand: path, regel: null },
+      // Wat in de HTML na de tag stond, begint op een eigen regel: anders
+      // telde een inline script daar mee als dit bestand.
+      eigen('\n'),
     ];
     // Het attribuut zoeken we in de tag zónder het src-deel: anders telt
     // een bestandsnaam als "async.js" ook als uitgesteld.
     const attributes = script[0].replace(/src=["'][^"']*["']/i, '');
     const eind = script.index + script[0].length;
     if (/\s(defer|async)(?=[\s>=/])/i.test(attributes)) {
-      if (uitgesteld.length > 0) uitgesteld.push(eigen('\n'));
       uitgesteld.push(...inline);
       wijzigingen.push({ begin: script.index, eind, door: [] });
     } else {
@@ -265,7 +267,7 @@ export function bouwDoc(
   if (uitgesteld.length > 0) {
     const slot = html.indexOf('</body>');
     if (slot >= 0) {
-      wijzigingen.push({ begin: slot, eind: slot, door: [...uitgesteld, eigen('\n')] });
+      wijzigingen.push({ begin: slot, eind: slot, door: uitgesteld });
     } else {
       wijzigingen.push({
         begin: html.length,

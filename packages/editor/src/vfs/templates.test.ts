@@ -30,7 +30,8 @@ describe('BUILTIN_TEMPLATES', () => {
     expect(doc).not.toContain('<link');
     expect(doc).not.toContain('src="script.js"');
     expect(doc).toContain('<style>');
-    expect(doc).toContain('try {');
+    // Het script staat in een blok in het document (buildDoc).
+    expect(doc).toContain(`<script>\n{\n${web.files['script.js']}`);
   });
 
   it('het web-startproject heeft een tweede pagina waar de link heen en terug werkt', () => {

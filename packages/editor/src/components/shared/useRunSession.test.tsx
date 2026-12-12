@@ -90,6 +90,25 @@ describe('useRunSession', () => {
     expect(result.current.fout).toBeNull();
   });
 
+  it('een script dat al vervangen is, zet geen melding boven het nieuwe', async () => {
+    const { result } = renderHook(() => useRunSession('fastapi'));
+    await waitFor(() => expect(result.current.runner).not.toBeNull());
+    let klaar = () => {};
+    wachtBijRun = new Promise<void>((r) => {
+      klaar = r;
+    });
+    let oud: Promise<void> = Promise.resolve();
+    act(() => {
+      oud = result.current.runFile({ 'b.py': 'kapot' }, 'b.py');
+    });
+    await waitFor(() => expect(result.current.naastRunning).toBe(true));
+    wachtBijRun = null;
+    await act(() => result.current.runFile({ 'b.py': 'heel' }, 'b.py'));
+    klaar();
+    await act(() => oud);
+    expect(result.current.fout).toBeNull();
+  });
+
   it('een run die al vervangen is, zet geen melding boven de nieuwe', async () => {
     const { result } = renderHook(() => useRunSession('python'));
     await waitFor(() => expect(result.current.runner).not.toBeNull());

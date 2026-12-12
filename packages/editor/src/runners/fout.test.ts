@@ -1,6 +1,6 @@
 import { routeUrl } from '@coderius/shared/sites';
 import { describe, expect, it } from 'vitest';
-import { TracebackLezer, foutUitTraceback, foutVanRun, meldingVan } from './fout';
+import { TracebackLezer, foutUitTraceback, foutVanRun, meldingVan, plekVan } from './fout';
 import { bordNamen } from './micropython/MicroPythonRunner';
 import { UITLEG_PLAY, UITLEG_PYTHON, UITLEG_WEB } from './uitleg';
 
@@ -80,6 +80,19 @@ describe('foutUitTraceback (play en MicroPython)', () => {
       regel: 9,
       bestand: 'map/hulp.py',
     });
+  });
+
+  it('zonder het bestand van play achter de fout van de logger', () => {
+    // De logger van play zet " (game_loop_wrapper.py:31)" achter de fout:
+    // een bestand van play, niet van de leerling.
+    const tekst = [
+      'Traceback (most recent call last):',
+      '  File "main.py", line 7, in beweeg',
+      "NameError: name 'snelheid' is not defined (game_loop_wrapper.py:31)",
+    ].join('\n');
+    expect(foutUitTraceback(tekst, ['main.py'])?.tekst).toBe(
+      "NameError: name 'snelheid' is not defined",
+    );
   });
 
   it('zonder traceback geen melding: een waarschuwing van play, de speler die niet laadt', () => {
@@ -192,6 +205,17 @@ describe('foutVanRun (Python en FastAPI in Pyodide)', () => {
       ),
     ).toBeNull();
     expect(foutVanRun('Kan pyodide.asm.js niet laden', 'main.py')).toBeNull();
+  });
+});
+
+describe('plekVan', () => {
+  it('zonder regel noemt de melding geen bestand', () => {
+    // Een fout in FastAPI zelf (een antwoord dat niet bij het model past):
+    // "Fout in main.py" stuurde de leerling naar een bestand zonder die fout.
+    expect(plekVan(null, null, 'main.py')).toBeNull();
+    expect(plekVan(null, 'reken.py', 'main.py')).toBeNull();
+    expect(plekVan(4, null, 'main.py')).toBe('main.py');
+    expect(plekVan(4, 'reken.py', 'main.py')).toBe('reken.py');
   });
 });
 

@@ -125,6 +125,8 @@ export function useRunSession(runnerId: RunnerId): RunSessionApi {
         // Een run die al vervangen is (de leerling drukte opnieuw op
         // Uitvoeren terwijl hij nog liep), zet geen melding boven de nieuwe.
         if (soort === 'run' && abortRef.current !== abort) return;
+        // Net zo voor een script naast de app dat al vervangen is.
+        if (soort === 'runFile' && naastRef.current !== abort) return;
         setFout(f);
         foutVanRef.current = f ? soort : null;
       };

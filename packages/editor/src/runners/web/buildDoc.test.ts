@@ -358,6 +358,20 @@ describe('bouwDoc — de regel van een fout in het bestand van de leerling', () 
     expect(plek(sluit + 2)).toEqual({ bestand: 'hulp.js', regel: null });
   });
 
+  it('een inline script na een extern script op dezelfde regel hoort bij de HTML', () => {
+    const met = bouwDoc(
+      {
+        'index.html': '<body>\n<script src="a.js"></script><script>kapot()</script>\n</body>',
+        'a.js': 'const a = 1;',
+      },
+      'index.html',
+      TOKEN,
+    );
+    const regels = met.doc.split('\n');
+    const r = regels.findIndex((x) => x.includes('kapot()'));
+    expect(met.plek(r + 1)).toEqual({ bestand: 'index.html', regel: 2 });
+  });
+
   it('een $& in de code blijft letterlijk staan', () => {
     const met = bouwDoc(
       { 'index.html': pagina('', '<script src="s.js"></script>'), 's.js': "x = '$&';" },

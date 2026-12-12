@@ -1,3 +1,4 @@
+import type { Fout } from '@coderius/shared/components/FoutMelding';
 import { type Plek, foutVan } from '@coderius/shared/components/FoutMelding/web';
 import { Monitor, Smartphone, Tablet } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -31,19 +32,35 @@ export function createWebRunner(): Runner {
   // De melding boven de editor toont de eerste fout van deze pagina: een
   // fout daarna is vaak een gevolg van de eerste.
   let gemeld = false;
+  // Het document dat er staat, en zijn eerste fout.
+  let laatsteDoc = '';
+  let laatsteFout: Fout | null = null;
   // Op welke pagina het voorbeeld staat: het startbestand, of een pagina
   // waar de leerling via een link naartoe klikte (zie navigatie.ts).
   const bezoek = new Bezoek();
 
   const toon = (pad: string) => {
     if (!huidig) return;
-    documentNr += 1;
-    docToken = `${token}-${documentNr}`;
-    const gebouwd = bouwDoc(huidig.files, pad, docToken);
-    plek = gebouwd.plek;
-    gemeld = false;
-    huidig.meldFout?.(null);
-    huidig.setData('srcdoc', gebouwd.doc);
+    // Is het document hetzelfde als dat er staat (de leerling typte in een
+    // ander bestand), dan houdt het zijn nummer: met een nieuw nummer was de
+    // tekst anders, laadde het voorbeeld opnieuw en was wat de leerling in
+    // zijn pagina had ingevuld weg. De run begon zonder melding; de fout van
+    // de pagina die blijft staan, geldt nog.
+    const zelfde = docToken ? bouwDoc(huidig.files, pad, docToken) : null;
+    if (zelfde && zelfde.doc === laatsteDoc) {
+      plek = zelfde.plek;
+      huidig.meldFout?.(laatsteFout);
+    } else {
+      documentNr += 1;
+      docToken = `${token}-${documentNr}`;
+      const gebouwd = bouwDoc(huidig.files, pad, docToken);
+      plek = gebouwd.plek;
+      laatsteDoc = gebouwd.doc;
+      gemeld = false;
+      laatsteFout = null;
+      huidig.meldFout?.(null);
+    }
+    huidig.setData('srcdoc', laatsteDoc);
     const data: BezoekData = { pagina: pad, terugNaar: bezoek.terugNaar };
     huidig.setData('bezoek', data);
   };
@@ -74,7 +91,8 @@ export function createWebRunner(): Runner {
     if (data.type === 'fout') {
       if (!huidig || gemeld) return;
       gemeld = true;
-      huidig.meldFout?.(foutVan(data, plek));
+      laatsteFout = foutVan(data, plek);
+      huidig.meldFout?.(laatsteFout);
       return;
     }
     if (data.type !== 'console') return;

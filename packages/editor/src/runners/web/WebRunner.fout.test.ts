@@ -14,14 +14,14 @@ import { MESSAGE_SOURCE } from './buildDoc';
 const runner = createWebRunner();
 afterEach(() => runner.dispose());
 
-const FILES = {
+let FILES: Record<string, string> = {
   'index.html': '<html><head></head><body>\n<script src="script.js"></script>\n</body></html>',
   'script.js': 'setInterval(() => kapot(), 300);\n',
 };
 
 /** Een run, en het token van het document dat hij toont. */
+let doc = '';
 async function draai(meldingen: (Fout | null)[]): Promise<string> {
-  let doc = '';
   const ctx: RunContext = {
     files: FILES,
     entry: 'index.html',
@@ -59,6 +59,7 @@ describe('een fout van een website-project', () => {
     await runner.init(() => {});
     const meldingen: (Fout | null)[] = [];
     const eerste = await draai(meldingen);
+    FILES = { ...FILES, 'script.js': 'setInterval(() => stuk(), 300);\n' };
     const tweede = await draai(meldingen);
     expect(tweede).not.toBe(eerste);
     meldingen.length = 0;
@@ -68,5 +69,25 @@ describe('een fout van een website-project', () => {
     fout(tweede);
     expect(meldingen).toHaveLength(1);
     expect(meldingen[0]).toMatchObject({ soort: 'ReferenceError' });
+  });
+});
+
+describe('een run met hetzelfde document', () => {
+  // Typt de leerling in een ander bestand (notities.txt), dan draait de live
+  // run, maar is het document hetzelfde. Met een nieuw token was de tekst
+  // anders, en laadde het voorbeeld opnieuw: wat de leerling in zijn pagina
+  // had ingevuld, was weg.
+  it('houdt hetzelfde document, en zet de fout van die pagina terug', async () => {
+    await runner.init(() => {});
+    const meldingen: (Fout | null)[] = [];
+    FILES = { ...FILES, 'notities.txt': 'a' };
+    const token = await draai(meldingen);
+    const eerst = doc;
+    fout(token);
+    FILES = { ...FILES, 'notities.txt': 'ab' };
+    meldingen.length = 0;
+    expect(await draai(meldingen)).toBe(token);
+    expect(doc).toBe(eerst);
+    expect(meldingen.at(-1)).toMatchObject({ soort: 'ReferenceError' });
   });
 });

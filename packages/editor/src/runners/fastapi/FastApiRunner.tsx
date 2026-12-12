@@ -10,7 +10,7 @@ import {
 import type { Fout as FoutMelding } from '@coderius/shared/components/FoutMelding';
 import type { ReactNode } from 'react';
 import { isVerouderd } from '../../components/ProjectEditor/verouderd';
-import { foutVanRun, meldingVan } from '../fout';
+import { foutVanRun, meldingVan, plekVan } from '../fout';
 import {
   PROJECTMAP,
   RESET_USER_MODULES,
@@ -49,7 +49,7 @@ import {
 
 /** Een fout van de app (verzoek.ts) als melding boven de editor. */
 const alsMelding = (fout: Fout, entry: string): FoutMelding | null =>
-  meldingVan(fout.tekst, fout.regel, fout.bestand ?? entry);
+  meldingVan(fout.tekst, fout.regel, plekVan(fout.regel, fout.bestand, entry));
 
 // Een project Python met FastAPI. In de browser is er geen server en geen
 // poort: Uitvoeren draait main.py in Pyodide en zoekt de app erin, en het

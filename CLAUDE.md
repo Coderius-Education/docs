@@ -2266,7 +2266,13 @@ soort een adres, en twee algemene links). Wat vastligt:
   `try` deed (twee scripts met elk een `const knop`), en zijn sluitende
   accolade hoort bij het bestand: een vergeten accolade geeft "Fout in
   script.js". Elk document heeft een eigen token: een fout uit een timer van
-  de vorige pagina telt niet voor de nieuwe. Een nieuwe run en een ander
+  de vorige pagina telt niet voor de nieuwe. Een run die hetzelfde document
+  bouwt (de leerling typte in een ander bestand), houdt zijn token, zodat het
+  voorbeeld niet opnieuw laadt en wat erin ingevuld stond blijft. Na de tag
+  van een script begint een nieuwe regel, zodat een inline script erachter
+  bij de HTML hoort. Een fout zonder regel noemt geen bestand (`plekVan`), en
+  achter de fout van de logger van play valt " (game_loop_wrapper.py:31)"
+  weg. Een nieuwe run en een ander
   project beginnen zonder melding (`useRunSession`), en een run die al
   vervangen is, zet er geen meer. Een script naast een FastAPI-app laat de
   melding van de app staan; die van een vorig script haalt het weg.

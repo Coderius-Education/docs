@@ -41,10 +41,29 @@ export function foutVanRun(ruw: string, entry: string): Fout | null {
   if (!foutVoorMelding(ruw)) return null;
   const waar = foutInProject(ruw);
   if (!waar) return null;
-  return meldingVan(waar.tekst, waar.regel, waar.bestand ?? entry);
+  return meldingVan(waar.tekst, waar.regel, plekVan(waar.regel, waar.bestand, entry));
+}
+
+/**
+ * Het bestand van de melding. Zonder regel noemt de melding geen bestand: de
+ * uitvoer zegt dan alleen de fout, en "Fout in main.py" stuurde de leerling
+ * naar een bestand waar de fout op geen regel staat (een antwoord dat niet
+ * bij het model van FastAPI past, een fout in Starlette).
+ */
+export function plekVan(
+  regel: number | null,
+  bestand: string | null,
+  entry: string,
+): string | null {
+  if (regel === null) return null;
+  return bestand ?? entry;
 }
 
 const TRACEBACK = 'Traceback (most recent call last):';
+// De logger van play zet achter de fout waar hij hem meldde:
+// " (game_loop_wrapper.py:31)", een bestand van play zelf. De speeltuin van
+// play haalt het weg (LOGSTAART in foutmelding.js).
+const LOGSTAART = / \([\w.]+\.py:\d+\)$/;
 const STAP = /^\s*File "([^"]+)", line (\d+)/;
 // Kleurcodes van een terminal (de logger van play zet ze om een fout).
 // biome-ignore lint/suspicious/noControlCharactersInRegex: de escape van een kleurcode
@@ -83,7 +102,7 @@ export function foutUitTraceback(
       continue;
     }
     if (!r.trim() || /^\s/.test(r)) continue;
-    return meldingVan(r, regel, bestand);
+    return meldingVan(r.replace(LOGSTAART, ''), regel, bestand);
   }
   return null;
 }
