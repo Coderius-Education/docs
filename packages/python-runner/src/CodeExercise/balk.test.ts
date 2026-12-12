@@ -27,4 +27,16 @@ describe('de balk van het oefenveld', () => {
     expect(regel('.buttons')).toContain('flex-wrap: wrap');
     expect(regel('.toolbar')).not.toContain('flex-wrap: wrap');
   });
+  it('de knop Aa staat er niet zolang de tip of oplossing open staat', () => {
+    // Daar is de codekolom soms smaller dan de knoppen samen; met Aa erbij
+    // waren vier metingen 25 pixels te lang (16f.2, 15j.2, 15k.1).
+    const bron = readFileSync(new URL('./index.tsx', import.meta.url), 'utf8');
+    expect(bron).toContain("{(!hulp || weergave === 'uitvoer') && (");
+  });
+  it('in een heel smalle balk valt het label weg en passen de knoppen op één regel', () => {
+    expect(css).toContain('container-type: inline-size');
+    const smal = css.split('@container (max-width: 340px)')[1] ?? '';
+    expect(smal).toMatch(/\.label \{\s*display: none/);
+    expect(smal).toMatch(/\.buttons > button \{\s*padding-inline: 0\.4rem/);
+  });
 });

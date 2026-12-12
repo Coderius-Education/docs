@@ -49,6 +49,29 @@
   white-space: nowrap;
 }
 
+/* Een heel smalle balk (een lange regel in de oplossing laat de codekolom
+   285 pixels): het label valt weg en de knoppen krijgen minder ruimte om hun
+   tekst, zodat Reset, Stap voor stap en Uitvoeren op één regel passen. Op
+   twee regels waren 15j.2 en 15k.1 met de oplossing open 25 pixels te lang
+   (op main 9: daar brak het label af). */
+.toolbar {
+  container-type: inline-size;
+}
+
+@container (max-width: 340px) {
+  .label {
+    display: none;
+  }
+
+  .buttons {
+    gap: 0.375rem;
+  }
+
+  .buttons > button {
+    padding-inline: 0.4rem;
+  }
+}
+
 .runButton {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
