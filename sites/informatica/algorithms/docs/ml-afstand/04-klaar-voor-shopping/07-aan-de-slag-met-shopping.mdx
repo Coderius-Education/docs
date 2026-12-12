@@ -41,6 +41,8 @@ percentage goed.
 
 ## Wat je bij Shopping maakt
 
+### De drie functies
+
 CS50 geeft je `shopping.py` met de code die alles aanroept: het bestand
 lezen, 40 procent achterhouden voor de toets, voorspellen en de uitslag
 printen. Jij schrijft drie functies. Voor elk heb je geoefend:
@@ -51,9 +53,64 @@ printen. Jij schrijft drie functies. Voor elk heb je geoefend:
 | `train_model` | maakt een k-NN-voorspeller met `k = 1` en geeft hem de oefenset | [de voorspeller uit scikit-learn](site:algorithms/docs/ml-afstand/04-klaar-voor-shopping/04-de-voorspeller-uit-scikit-learn) |
 | `evaluate` | geeft de gevoeligheid en de specificiteit terug | [gevoeligheid en specificiteit](site:algorithms/docs/ml-afstand/04-klaar-voor-shopping/05-gevoeligheid-en-specificiteit), en `beoordeel` in een eigen Shopping |
 
-Het bestand heeft zeventien kenmerken per bezoek: aantallen, kommagetallen,
-een maand en twee kolommen met tekst. In de opdracht staat per kolom welk
-soort getal het moet worden, en welke tekst een 1 wordt.
+### Wat load_data teruggeeft
+
+`load_data(filename)` krijgt de naam van het CSV-bestand en geeft twee
+lijsten terug, samen als tuple: `return evidence, labels`.
+
+- `evidence` heeft per bezoek een lijst van zeventien getallen: de kenmerken.
+  Dat zijn alle kolommen van het bestand behalve de laatste, in dezelfde
+  volgorde als in het bestand.
+- `labels` heeft per bezoek een 1 als de bezoeker iets kocht, en anders een 0.
+  Het label op plek 5 hoort bij de kenmerken op plek 5.
+
+De kopregel met de namen van de kolommen hoort er niet bij.
+
+### De zeventien kolommen
+
+In het bestand is alles tekst. Van de meeste kolommen maak je een `int` of
+een `float`. De eerste tien kolommen, in de volgorde van het bestand:
+
+| Kolom | Wordt |
+|:---|:---|
+| `Administrative` | een `int` |
+| `Administrative_Duration` | een `float` |
+| `Informational` | een `int` |
+| `Informational_Duration` | een `float` |
+| `ProductRelated` | een `int` |
+| `ProductRelated_Duration`, `BounceRates`, `ExitRates`, `PageValues`, `SpecialDay` | een `float` |
+
+### Van Month tot het label
+
+Na `SpecialDay` komen in het bestand nog acht kolommen. Drie daarvan zijn
+woorden, en de laatste is het label:
+
+| Kolom | Wordt |
+|:---|:---|
+| `Month` | 0 voor januari tot en met 11 voor december |
+| `OperatingSystems`, `Browser`, `Region`, `TrafficType` | een `int` |
+| `VisitorType` | 1 bij `Returning_Visitor`, anders 0 |
+| `Weekend` | 1 bij `TRUE`, anders 0 |
+| `Revenue`, de laatste kolom | het label: 1 bij `TRUE`, anders 0 |
+
+### train_model en evaluate
+
+`train_model(evidence, labels)` maakt een `KNeighborsClassifier` met
+`n_neighbors=1`, geeft hem met `fit` de kenmerken en de labels, en geeft het
+getrainde model terug. Splitsen in een oefenset en een toetsset hoeft niet:
+dat doet `main` al.
+
+`evaluate(labels, predictions)` krijgt de echte labels en de voorspellingen,
+in dezelfde volgorde. Hij geeft twee kommagetallen tussen 0 en 1 terug:
+`return sensitivity, specificity`.
+
+- `sensitivity` is de gevoeligheid: het deel van de kopers (label 1) dat
+  ook 1 voorspeld kreeg.
+- `specificity` is de specificiteit: het deel van de bezoekers die niets
+  kochten (label 0) dat ook 0 voorspeld kreeg.
+
+`main` print ze als percentage, bij `True Positive Rate` en
+`True Negative Rate`.
 
 ## Aan de slag met Shopping
 

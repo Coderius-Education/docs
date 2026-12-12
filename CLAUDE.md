@@ -2358,9 +2358,11 @@ en in robotica (`WebMicroEditor`), en Monaco in de Online Editor
   (`letters={false}`). De balk boven de code blijft één regel, ook met de
   tip of oplossing open, als de codekolom tot 280 pixels smal wordt: het
   label kort in tot niets, de knoppen krimpen niet (krimpend brak de laatste
-  al af bij een halve pixel te weinig), Aa staat er zolang niet, en onder 340
-  pixels (een container query) valt het label weg en hebben de knoppen
-  minder ruimte om hun tekst. Een balk op twee regels maakte het scherm 17
+  al af bij een halve pixel te weinig), Aa staat er zolang niet, en onder 420
+  pixels (een container query, ook de balk op een telefoon: daar paste
+  "Laden..." wel en "▶ Uitvoeren" niet, en was het veld na het laden van
+  Python 33 pixels hoger) valt het label weg en hebben de knoppen minder
+  ruimte om hun tekst. Een balk op twee regels maakte het scherm 17
   tot 58 pixels te lang (`balk.test.ts` van python-runner,
   `verborgen-opmaak.test.ts` van algoritmes); alleen `--klik` meet dat.
   De lijst van CodeMirror wordt in de test van play

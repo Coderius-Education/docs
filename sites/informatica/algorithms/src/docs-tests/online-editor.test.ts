@@ -105,3 +105,62 @@ describe('de lessen wijzen naar de CS50-projecten in de Online Editor', () => {
     expect(meldingen.at(-1)).toContain(lesmelding);
   });
 });
+
+// Wat elke functie van Shopping moet doen, staat in het Nederlands in de les
+// (de stappen onder Wat je bij Shopping maakt). De opdracht van CS50 en de
+// docstrings in shopping.py zijn Engels. De tabel met de zeventien kolommen
+// moet kloppen met de docstring van load_data: elke kolom, in de volgorde van
+// het bestand, met het soort getal dat CS50 vraagt.
+describe('Shopping: de kolommen in de les zijn die van CS50', () => {
+  const shopping = readFileSync(
+    fileURLToPath(new URL('../../../ide/static/cs50/shopping/shopping.py', import.meta.url)),
+    'utf8',
+  );
+  const docstring = shopping.split('def load_data')[1]?.split('"""')[1] ?? '';
+  const cs50 = [...docstring.matchAll(/^\s+- (\w+), (.+)$/gm)].map(([, kolom, soort]) => ({
+    kolom,
+    soort,
+  }));
+  const les = lees(BEGIN['cs50-shopping']);
+  // Twee stappen: De zeventien kolommen en Van Month tot het label.
+  const tabel = (les.split('### De zeventien kolommen')[1]?.split('### train_model')[0] ?? '')
+    .split('\n')
+    .filter((r) => r.startsWith('| `'))
+    .map((r) => {
+      const [kolommen, wordt] = r.split('|').slice(1, 3);
+      return { kolommen: [...kolommen.matchAll(/`(\w+)`/g)].map((m) => m[1]), wordt };
+    });
+
+  it('de docstring noemt zeventien kolommen', () => {
+    expect(cs50).toHaveLength(17);
+  });
+
+  it('elke kolom staat er één keer, in de volgorde van CS50, met het label als laatste', () => {
+    const inLes = tabel.flatMap((r) => r.kolommen);
+    expect(inLes).toEqual([...cs50.map((k) => k.kolom), 'Revenue']);
+  });
+
+  it('elke kolom wordt het soort getal dat CS50 vraagt', () => {
+    const wordt = new Map(tabel.flatMap((r) => r.kolommen.map((k) => [k, r.wordt] as const)));
+    for (const { kolom, soort } of cs50) {
+      const cel = wordt.get(kolom) ?? '';
+      if (soort === 'an integer') expect(cel, kolom).toContain('`int`');
+      else if (soort === 'a floating point number') expect(cel, kolom).toContain('`float`');
+      else if (kolom === 'Month') expect(cel, kolom).toMatch(/0 voor januari.*11 voor december/);
+      else if (kolom === 'VisitorType') expect(cel, kolom).toContain('1 bij `Returning_Visitor`');
+      else if (kolom === 'Weekend') expect(cel, kolom).toContain('1 bij `TRUE`');
+      else throw new Error(`onbekende kolom in de docstring: ${kolom} (${soort})`);
+    }
+    expect(docstring).toContain('each label\n    is 1 if Revenue is true');
+    expect(wordt.get('Revenue')).toContain('het label: 1 bij `TRUE`');
+  });
+
+  it('de les noemt de terugkeerwaarden die de docstrings vragen', () => {
+    expect(shopping).toContain('Return a tuple (evidence, labels)');
+    expect(les).toContain('`return evidence, labels`');
+    expect(shopping).toContain('fitted k-nearest neighbor model (k=1)');
+    expect(les).toContain('`n_neighbors=1`');
+    expect(shopping).toContain('return a tuple (sensitivity, specificity)');
+    expect(les).toContain('`return sensitivity, specificity`');
+  });
+});
