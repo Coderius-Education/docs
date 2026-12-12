@@ -8,13 +8,14 @@ import { CODEMIRROR, codeMirrorStijlen } from '@coderius/shared/prism-thema';
 import { tags } from '@lezer/highlight';
 
 export {
+  Decoration,
   EditorView,
   keymap,
   lineNumbers,
   highlightActiveLine,
   highlightActiveLineGutter,
 } from '@codemirror/view';
-export { EditorState } from '@codemirror/state';
+export { Compartment, EditorState, Prec } from '@codemirror/state';
 export { python } from '@codemirror/lang-python';
 export { oneDarkTheme } from '@codemirror/theme-one-dark';
 export {
@@ -29,7 +30,15 @@ export {
   bracketMatching,
   syntaxHighlighting,
 } from '@codemirror/language';
-export { closeBrackets } from '@codemirror/autocomplete';
+export {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from '@codemirror/autocomplete';
+// Zoeken en vervangen (Ctrl+F), zoals in de editors van web en robotica, en
+// de andere plekken van het woord onder de cursor.
+export { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 
 // De kleuren van de code, in licht en donker uit één lijst (CODEMIRROR in
 // packages/shared/prism-thema.js): een soort code heeft in beide standen een

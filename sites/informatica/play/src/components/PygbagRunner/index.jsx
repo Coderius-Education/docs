@@ -374,6 +374,8 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
         onChange={setEditableCode}
         readOnly={!bewaard.geladen}
         height="auto"
+        fout={consoleKort.laatste}
+        onRun={canRunInBrowser ? handleRun : undefined}
       />
     </div>
   );

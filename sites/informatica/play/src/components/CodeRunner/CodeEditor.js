@@ -1,6 +1,7 @@
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import React, { useEffect, useRef, useState } from 'react';
 import styles from './CodeEditor.module.css';
+import { foutRegelNu } from './foutregel';
 
 /**
  * Safely detect color mode without depending on ColorModeProvider context.
@@ -29,10 +30,24 @@ function useColorModeSafe() {
   return colorMode;
 }
 
-function CodeEditorInner({ value, onChange, readOnly = false, height = '300px' }) {
+function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', fout, onRun }) {
   const containerRef = useRef(null);
   const viewRef = useRef(null);
   const colorMode = useColorModeSafe();
+  // Wat na het bouwen nog verandert, zonder de editor opnieuw te maken (de
+  // undo-geschiedenis blijft): de regel van een fout.
+  const cmRef = useRef(null);
+  const foutVak = useRef(null);
+  const onRunRef = useRef(onRun);
+  onRunRef.current = onRun;
+  // De code waarbij de fout hoort. Een fout zonder regel, of geen fout: niets.
+  const foutSleutel = fout ? `${fout.regel ?? ''}|${fout.tekst ?? ''}` : '';
+  const [codeBijFout, setCodeBijFout] = useState(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: alleen een andere fout legt de code vast
+  useEffect(() => {
+    setCodeBijFout(foutSleutel ? value : null);
+  }, [foutSleutel]);
+  const foutRegel = foutRegelNu(fout, value, codeBijFout);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: value/onChange zijn bewust weggelaten — deze effect herbouwt de hele CodeMirror-instantie en mag dat alleen bij thema/readOnly-wissel doen (zie comment onderaan de deps); de aparte effect hieronder zet value-wijzigingen door zonder herbouw.
   useEffect(() => {
@@ -58,7 +73,17 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px' }
         syntaxHighlighting,
         kleuren,
         closeBrackets,
+        closeBracketsKeymap,
+        autocompletion,
+        completionKeymap,
+        highlightSelectionMatches,
+        searchKeymap,
+        Compartment,
+        Decoration,
+        Prec,
       } = await import('./codemirror');
+      cmRef.current = { EditorView, Decoration };
+      foutVak.current = new Compartment();
 
       if (destroyed || !containerRef.current) return;
 
@@ -78,9 +103,34 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px' }
         indentUnit.of('    '),
         bracketMatching(),
         closeBrackets(),
+        // Aanvullen: de woorden van Python en de namen uit de eigen code.
+        autocompletion(),
+        highlightSelectionMatches(),
         python(),
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        // Ctrl+Enter speelt, zoals in de Python-editor en de IDE; vóór de
+        // standaardtoetsen, waar Ctrl+Enter een lege regel invoegt.
+        Prec.high(
+          keymap.of([
+            {
+              key: 'Mod-Enter',
+              run: () => {
+                if (!onRunRef.current) return false;
+                onRunRef.current();
+                return true;
+              },
+            },
+          ]),
+        ),
+        keymap.of([
+          ...closeBracketsKeymap,
+          ...completionKeymap,
+          ...searchKeymap,
+          ...defaultKeymap,
+          ...historyKeymap,
+          indentWithTab,
+        ]),
         EditorView.lineWrapping,
+        foutVak.current.of(foutExtensie(foutRegelRef.current)),
       ];
 
       // De kleuren van de code: in licht en donker dezelfde soorten (codemirror.js).
@@ -134,6 +184,26 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px' }
       }
     };
   }, [colorMode, readOnly]); // Recreate on theme or readOnly change
+
+  // De regel van de fout, ook voor de editor gebouwd is (foutExtensie leest
+  // hem dan bij het bouwen).
+  const foutRegelRef = useRef(foutRegel);
+  foutRegelRef.current = foutRegel;
+  function foutExtensie(regel) {
+    const cm = cmRef.current;
+    if (!cm || !regel) return [];
+    return cm.EditorView.decorations.compute(['doc'], (state) => {
+      if (regel < 1 || regel > state.doc.lines) return cm.Decoration.none;
+      return cm.Decoration.set([
+        cm.Decoration.line({ class: styles.foutRegel }).range(state.doc.line(regel).from),
+      ]);
+    });
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: foutExtensie leest refs
+  useEffect(() => {
+    if (!viewRef.current || !foutVak.current) return;
+    viewRef.current.dispatch({ effects: foutVak.current.reconfigure(foutExtensie(foutRegel)) });
+  }, [foutRegel]);
 
   // Update content when value prop changes externally
   useEffect(() => {
