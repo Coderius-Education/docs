@@ -3,8 +3,8 @@ import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
 import { Decoration, EditorView } from '@codemirror/view';
 import { vscodeDark } from '@uiw/codemirror-theme-vscode';
-import CodeMirror from '@uiw/react-codemirror';
-import React, { useMemo } from 'react';
+import CodeMirror, { Prec, keymap } from '@uiw/react-codemirror';
+import React, { useMemo, useRef } from 'react';
 import styles from './CodeEditor.module.css';
 
 const langExtension = {
@@ -23,6 +23,8 @@ interface EditorPaneProps {
   autoHeight?: boolean;
   /** De regel van een fout (vanaf 1): hij licht op, zoals in de Python-editor. */
   foutRegel?: number;
+  /** Ctrl+Enter: Run, in een veld met een Run-knop. */
+  onRun?: () => void;
 }
 
 /** Een klasse op één regel, die de regel houdt zolang hij bestaat. */
@@ -40,14 +42,35 @@ export function EditorPane({
   height,
   autoHeight,
   foutRegel,
+  onRun,
 }: EditorPaneProps) {
+  // De nieuwste Run, zonder de extensies opnieuw te maken bij elke render.
+  const runRef = useRef(onRun);
+  runRef.current = onRun;
+  const heeftRun = !!onRun;
   const extensions = useMemo(
     () => [
       langExtension[language],
       EditorView.lineWrapping,
       ...(foutRegel ? [regelKlasse(foutRegel, styles.foutRegel)] : []),
+      // Vóór de standaardtoetsen: daar voegt Ctrl+Enter een lege regel in.
+      ...(heeftRun
+        ? [
+            Prec.high(
+              keymap.of([
+                {
+                  key: 'Mod-Enter',
+                  run: () => {
+                    runRef.current?.();
+                    return true;
+                  },
+                },
+              ]),
+            ),
+          ]
+        : []),
     ],
-    [language, foutRegel],
+    [language, foutRegel, heeftRun],
   );
   return (
     <CodeMirror

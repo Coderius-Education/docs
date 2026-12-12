@@ -550,24 +550,27 @@ function CodeEditorInner({
               <div className={styles.loading}>Editor laden...</div>
             ) : (
               <Suspense fallback={<div className={styles.loading}>Editor laden...</div>}>
-                <EditorPane
-                  key={activeTab}
-                  language={activeTab}
-                  value={values[activeTab]}
-                  onChange={handlers[activeTab]}
-                  foutRegel={regelInTab(
-                    fout,
-                    activeTab,
-                    values[activeTab],
-                    codeBijFout?.[activeTab],
-                  )}
-                  // Uitgeklapt vult de editor zijn helft van het scherm. In de
-                  // gestapelde vorm meet hij zich normaal naar de code, met de
-                  // height-prop als maximum; dat maximum is de lespagina-hoogte en
-                  // liet uitgeklapt 150px van de editorkant leeg staan.
-                  height={groot ? '100%' : hoogte}
-                  autoHeight={gestapeld && !groot}
-                />
+                {/* Elk tabblad houdt zijn eigen editor: met één editor die bij
+                    elke wissel opnieuw begon (een key op het tabblad), was Ongedaan
+                    maken na het wisselen van tabblad leeg. */}
+                {visibleTabs.map((tab) => (
+                  <div key={tab} hidden={tab !== activeTab} className={styles.paneTab}>
+                    <EditorPane
+                      language={tab}
+                      value={values[tab]}
+                      onChange={handlers[tab]}
+                      foutRegel={regelInTab(fout, tab, values[tab], codeBijFout?.[tab])}
+                      // Ctrl+Enter is Run, in een veld met een Run-knop.
+                      onRun={livePreview ? undefined : handleRun}
+                      // Uitgeklapt vult de editor zijn helft van het scherm. In de
+                      // gestapelde vorm meet hij zich normaal naar de code, met de
+                      // height-prop als maximum; dat maximum is de lespagina-hoogte en
+                      // liet uitgeklapt 150px van de editorkant leeg staan.
+                      height={groot ? '100%' : hoogte}
+                      autoHeight={gestapeld && !groot}
+                    />
+                  </div>
+                ))}
               </Suspense>
             )}
           </div>

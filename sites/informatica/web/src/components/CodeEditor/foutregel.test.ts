@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { regelInTab } from './foutregel';
 
@@ -17,5 +18,20 @@ describe('regelInTab', () => {
     expect(regelInTab(fout, 'javascript', 'a\nb\nc!', 'a\nb\nc')).toBeUndefined();
     expect(regelInTab({ ...fout, regel: null }, 'javascript', 'x', 'x')).toBeUndefined();
     expect(regelInTab(null, 'javascript', 'x', 'x')).toBeUndefined();
+  });
+});
+
+describe('de editor van het oefenveld', () => {
+  const bron = readFileSync(new URL('./CodeEditor.tsx', import.meta.url), 'utf8');
+  const pane = readFileSync(new URL('./EditorPane.tsx', import.meta.url), 'utf8');
+  it('elk tabblad houdt zijn eigen editor, zodat Ongedaan maken blijft werken', () => {
+    // Met een key op het tabblad begon de editor bij elke wissel opnieuw, en was de
+    // geschiedenis van het vorige tabblad weg.
+    expect(bron).not.toContain('key={activeTab}');
+    expect(bron).toContain('hidden={tab !== activeTab}');
+  });
+  it('Ctrl+Enter is Run, alleen in een veld met een Run-knop', () => {
+    expect(pane).toContain("key: 'Mod-Enter'");
+    expect(bron).toContain('onRun={livePreview ? undefined : handleRun}');
   });
 });
