@@ -2459,8 +2459,15 @@ van de cursussen kan. De editor zet de pagina in een iframe naast de code
 `data:`-URL) en het startbestand, en `stop`. Beide kanten kijken naar de
 herkomst: de editor alleen naar de origin van de speler, de speler alleen naar
 een ouder op dezelfde host (`isVertrouwd`, bij `pnpm start` ook twee poorten van
-localhost). Het adres zet de IDE uit de registry (`runtime-paths.ts`), zonder
-slash erachter: play bouwt met `trailingSlash: false`.
+localhost), of naar de IDE op zijn oude subdomein (ide.coderius.nl, tot
+`legacyLiveUntil`): die opent de speler met het volle adres op de vak-host
+(`spelerAdres.ts` in `sites/informatica/ide/src/client`). Met het pad op de eigen
+host kwam de speler daar uit op informatica.coderius.nl, en stuurde de editor zijn
+berichten naar de verkeerde origin ("Failed to execute 'postMessage'"). Na
+`legacyLiveUntil` (een datum in Nederland) vertrouwt de speler dat subdomein
+niet meer (`oudeEditorLeeft`); staat de klok van een computer maanden vooruit,
+dan start een spel daar dus niet, en dat risico is genomen. Het adres zet de IDE uit de registry (`runtime-paths.ts`),
+zonder slash erachter: play bouwt met `trailingSlash: false`.
 
 De zandbak zet de bestanden bij elke run in een lege `/home/pyodide/project`
 (`zetProjectKlaar` in `engine.js`): eerst de werkmap uit (een map die de
