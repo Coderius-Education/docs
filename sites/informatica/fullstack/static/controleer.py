@@ -471,7 +471,10 @@ class Controle:
         self.s = server
         self.goed = 0
         self.totaal = 0
-        self.marker = f"controle-{random.randint(1000, 9999)}"
+        # Acht cijfers: het account van het hoofdstuk accounts blijft in
+        # gebruikers.db staan, en met vier trok een latere controle soms een
+        # naam die er al stond ("Deze naam is al bezet" bij een goede server).
+        self.marker = f"controle-{random.randint(10_000_000, 99_999_999)}"
         # Berichten schrijft het script onder een vast account, zodat er
         # niet bij elke controle een account bij komt. Alleen het hoofdstuk
         # accounts maakt een nieuw account met de marker als naam.
