@@ -51,9 +51,17 @@ const OUDE_EDITOR = new URL(SITES_BY_ID.ide.legacyUrl ?? 'https://ide.invalid').
 const VAK = new URL(SITES_BY_ID.play.url).hostname.split('.')[0];
 const OUDE_EDITOR_TOT = SITES_BY_ID.ide.legacyLiveUntil ?? '';
 
-/** Of de IDE op zijn oude subdomein nog draait (tot en met legacyLiveUntil). */
+/**
+ * Of de IDE op zijn oude subdomein nog draait: tot en met legacyLiveUntil,
+ * een datum in Nederland (in UTC liep hij er twee uur over). Het hangt af van
+ * de klok van de computer: staat die maanden vooruit, dan start een spel op
+ * ide.coderius.nl niet. Dat risico is genomen; anders bleef de speler het
+ * subdomein vertrouwen als de IDE er al lang weg is.
+ * @param {Date} [nu]
+ */
 export function oudeEditorLeeft(nu = new Date()) {
-  return OUDE_EDITOR_TOT !== '' && nu.toISOString().slice(0, 10) <= OUDE_EDITOR_TOT;
+  const vandaag = nu.toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' });
+  return OUDE_EDITOR_TOT !== '' && vandaag <= OUDE_EDITOR_TOT;
 }
 
 /**

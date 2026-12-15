@@ -30,26 +30,42 @@ describe('wie de speler mag aansturen', () => {
   // De IDE draait tot juli 2027 ook op ide.coderius.nl, en zet de speler dan
   // op informatica.coderius.nl in een iframe. Zonder deze regel kwam er geen
   // hallo, en stuurde de editor naar de verkeerde origin.
+  // Een vaste datum waarop de IDE daar nog draait: met de echte datum werd
+  // deze test na legacyLiveUntil vanzelf rood.
+  const NOG_LIVE = new Date('2027-01-01T12:00:00Z');
+
   it('de IDE op zijn oude subdomein, naast de vak-host', () => {
-    expect(isVertrouwd('https://ide.coderius.nl', 'https://informatica.coderius.nl')).toBe(true);
     expect(
-      isVertrouwd('http://ide.localtest.me:8080', 'http://informatica.localtest.me:8080'),
+      isVertrouwd('https://ide.coderius.nl', 'https://informatica.coderius.nl', NOG_LIVE),
+    ).toBe(true);
+    expect(
+      isVertrouwd('http://ide.localtest.me:8080', 'http://informatica.localtest.me:8080', NOG_LIVE),
     ).toBe(true);
   });
 
   it('niet het oude subdomein bij een ander domein, protocol, poort of vak', () => {
-    expect(isVertrouwd('https://ide.evil.example', 'https://informatica.coderius.nl')).toBe(false);
     expect(
-      isVertrouwd('https://ide.coderius.nl.evil.example', 'https://informatica.coderius.nl'),
+      isVertrouwd('https://ide.evil.example', 'https://informatica.coderius.nl', NOG_LIVE),
     ).toBe(false);
-    expect(isVertrouwd('http://ide.coderius.nl', 'https://informatica.coderius.nl')).toBe(false);
-    expect(isVertrouwd('https://ide.coderius.nl:8443', 'https://informatica.coderius.nl')).toBe(
+    expect(
+      isVertrouwd(
+        'https://ide.coderius.nl.evil.example',
+        'https://informatica.coderius.nl',
+        NOG_LIVE,
+      ),
+    ).toBe(false);
+    expect(isVertrouwd('http://ide.coderius.nl', 'https://informatica.coderius.nl', NOG_LIVE)).toBe(
       false,
     );
-    expect(isVertrouwd('https://ide.coderius.nl', 'https://wiskunde.coderius.nl')).toBe(false);
-    expect(isVertrouwd('https://python.coderius.nl', 'https://informatica.coderius.nl')).toBe(
+    expect(
+      isVertrouwd('https://ide.coderius.nl:8443', 'https://informatica.coderius.nl', NOG_LIVE),
+    ).toBe(false);
+    expect(isVertrouwd('https://ide.coderius.nl', 'https://wiskunde.coderius.nl', NOG_LIVE)).toBe(
       false,
     );
+    expect(
+      isVertrouwd('https://python.coderius.nl', 'https://informatica.coderius.nl', NOG_LIVE),
+    ).toBe(false);
   });
 
   // Na legacyLiveUntil draait de IDE niet meer op ide.coderius.nl: dan
@@ -57,9 +73,10 @@ describe('wie de speler mag aansturen', () => {
   it('het oude subdomein alleen zolang de IDE er draait', () => {
     const ide = 'https://ide.coderius.nl';
     const vak = 'https://informatica.coderius.nl';
-    expect(isVertrouwd(ide, vak, new Date('2027-07-31T21:00:00Z'))).toBe(true);
-    expect(isVertrouwd(ide, vak, new Date('2027-08-01T01:00:00Z'))).toBe(false);
-    expect(oudeEditorLeeft(new Date('2027-08-01T01:00:00Z'))).toBe(false);
+    // Tot en met 31 juli in Nederland: om 23:30 nog wel, om 00:30 niet meer.
+    expect(isVertrouwd(ide, vak, new Date('2027-07-31T21:30:00Z'))).toBe(true);
+    expect(isVertrouwd(ide, vak, new Date('2027-07-31T22:30:00Z'))).toBe(false);
+    expect(oudeEditorLeeft(new Date('2027-07-31T22:30:00Z'))).toBe(false);
     // Dezelfde host blijft altijd vertrouwd.
     expect(isVertrouwd(vak, vak, new Date('2030-01-01T00:00:00Z'))).toBe(true);
   });
