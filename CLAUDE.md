@@ -2463,8 +2463,10 @@ localhost), of naar de IDE op zijn oude subdomein (ide.coderius.nl, tot
 `legacyLiveUntil`): die opent de speler met het volle adres op de vak-host
 (`spelerAdres.ts` in `sites/informatica/ide/src/client`). Met het pad op de eigen
 host kwam de speler daar uit op informatica.coderius.nl, en stuurde de editor zijn
-berichten naar de verkeerde origin ("Failed to execute 'postMessage'"). Het adres zet de IDE uit de registry (`runtime-paths.ts`), zonder
-slash erachter: play bouwt met `trailingSlash: false`.
+berichten naar de verkeerde origin ("Failed to execute 'postMessage'"). Na
+`legacyLiveUntil` vertrouwt de speler dat subdomein niet meer
+(`oudeEditorLeeft`). Het adres zet de IDE uit de registry (`runtime-paths.ts`),
+zonder slash erachter: play bouwt met `trailingSlash: false`.
 
 De zandbak zet de bestanden bij elke run in een lege `/home/pyodide/project`
 (`zetProjectKlaar` in `engine.js`): eerst de werkmap uit (een map die de

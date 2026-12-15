@@ -8,6 +8,7 @@ import {
   isVertrouwd,
   maakRun,
   netteMelding,
+  oudeEditorLeeft,
 } from './protocol';
 
 describe('wie de speler mag aansturen', () => {
@@ -49,6 +50,18 @@ describe('wie de speler mag aansturen', () => {
     expect(isVertrouwd('https://python.coderius.nl', 'https://informatica.coderius.nl')).toBe(
       false,
     );
+  });
+
+  // Na legacyLiveUntil draait de IDE niet meer op ide.coderius.nl: dan
+  // vertrouwt de speler dat adres ook niet meer.
+  it('het oude subdomein alleen zolang de IDE er draait', () => {
+    const ide = 'https://ide.coderius.nl';
+    const vak = 'https://informatica.coderius.nl';
+    expect(isVertrouwd(ide, vak, new Date('2027-07-31T21:00:00Z'))).toBe(true);
+    expect(isVertrouwd(ide, vak, new Date('2027-08-01T01:00:00Z'))).toBe(false);
+    expect(oudeEditorLeeft(new Date('2027-08-01T01:00:00Z'))).toBe(false);
+    // Dezelfde host blijft altijd vertrouwd.
+    expect(isVertrouwd(vak, vak, new Date('2030-01-01T00:00:00Z'))).toBe(true);
   });
 
   it('bij pnpm start twee poorten van localhost', () => {

@@ -41,24 +41,34 @@ export const MAX_BYTES = 30 * 1024 * 1024;
 
 const LOKAAL = new Set(['localhost', '127.0.0.1', '[::1]']);
 
-// De IDE draait tot legacyLiveUntil ook nog op zijn oude subdomein
-// (ide.coderius.nl), en zet de speler dan in een iframe op de vak-host.
+// De IDE draait tot en met legacyLiveUntil ook nog op zijn oude subdomein
+// (ide.coderius.nl), en zet de speler dan in een iframe op de host van play.
+// Het vak komt, net als in spelerAdres.ts van de IDE, uit het adres van play:
+// het adres dat de IDE opent en de host die hier vertrouwt, zijn dezelfde.
 const OUDE_EDITOR = new URL(SITES_BY_ID.ide.legacyUrl ?? 'https://ide.invalid').hostname.split(
   '.',
 )[0];
-const VAK = new URL(SITES_BY_ID.ide.url).hostname.split('.')[0];
+const VAK = new URL(SITES_BY_ID.play.url).hostname.split('.')[0];
+const OUDE_EDITOR_TOT = SITES_BY_ID.ide.legacyLiveUntil ?? '';
+
+/** Of de IDE op zijn oude subdomein nog draait (tot en met legacyLiveUntil). */
+export function oudeEditorLeeft(nu = new Date()) {
+  return OUDE_EDITOR_TOT !== '' && nu.toISOString().slice(0, 10) <= OUDE_EDITOR_TOT;
+}
 
 /**
  * Alleen een editor op dezelfde host mag de speler aansturen: de cursussen van
  * een vak staan onder één host (informatica.coderius.nl/ide/ en /play/). De
  * enige andere is de IDE op zijn oude subdomein: ide.<domein> naast
- * informatica.<domein>, met hetzelfde protocol en dezelfde poort. Bij
+ * informatica.<domein>, met hetzelfde protocol en dezelfde poort, en alleen
+ * zolang de IDE daar draait (`oudeEditorLeeft`). Bij
  * `pnpm start` draait elke site op een eigen poort van localhost; die mogen
  * elkaar ook.
  * @param {string} herkomst de origin van het bericht
  * @param {string} eigen de origin van de spelerpagina
+ * @param {Date} [nu]
  */
-export function isVertrouwd(herkomst, eigen) {
+export function isVertrouwd(herkomst, eigen, nu = new Date()) {
   if (typeof herkomst !== 'string' || typeof eigen !== 'string') return false;
   if (herkomst === eigen) return true;
   try {
@@ -67,6 +77,7 @@ export function isVertrouwd(herkomst, eigen) {
     if (a.protocol !== b.protocol) return false;
     if (LOKAAL.has(a.hostname) && LOKAAL.has(b.hostname)) return true;
     return (
+      oudeEditorLeeft(nu) &&
       a.port === b.port &&
       b.hostname.startsWith(`${VAK}.`) &&
       a.hostname === `${OUDE_EDITOR}.${b.hostname.slice(VAK.length + 1)}`
