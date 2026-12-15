@@ -10,6 +10,8 @@
  * (protocol.test.ts). De pagina zelf staat in index.js.
  */
 
+import { SITES_BY_ID } from '@coderius/shared/sites';
+
 /** Elk bericht van en naar de editor draagt een `bron`, zodat geen van beide
  * een bericht van iets anders op de pagina voor het zijne houdt. */
 export const VAN_EDITOR = 'coderius-editor';
@@ -39,9 +41,18 @@ export const MAX_BYTES = 30 * 1024 * 1024;
 
 const LOKAAL = new Set(['localhost', '127.0.0.1', '[::1]']);
 
+// De IDE draait tot legacyLiveUntil ook nog op zijn oude subdomein
+// (ide.coderius.nl), en zet de speler dan in een iframe op de vak-host.
+const OUDE_EDITOR = new URL(SITES_BY_ID.ide.legacyUrl ?? 'https://ide.invalid').hostname.split(
+  '.',
+)[0];
+const VAK = new URL(SITES_BY_ID.ide.url).hostname.split('.')[0];
+
 /**
  * Alleen een editor op dezelfde host mag de speler aansturen: de cursussen van
- * een vak staan onder één host (informatica.coderius.nl/ide/ en /play/). Bij
+ * een vak staan onder één host (informatica.coderius.nl/ide/ en /play/). De
+ * enige andere is de IDE op zijn oude subdomein: ide.<domein> naast
+ * informatica.<domein>, met hetzelfde protocol en dezelfde poort. Bij
  * `pnpm start` draait elke site op een eigen poort van localhost; die mogen
  * elkaar ook.
  * @param {string} herkomst de origin van het bericht
@@ -53,7 +64,13 @@ export function isVertrouwd(herkomst, eigen) {
   try {
     const a = new URL(herkomst);
     const b = new URL(eigen);
-    return LOKAAL.has(a.hostname) && LOKAAL.has(b.hostname) && a.protocol === b.protocol;
+    if (a.protocol !== b.protocol) return false;
+    if (LOKAAL.has(a.hostname) && LOKAAL.has(b.hostname)) return true;
+    return (
+      a.port === b.port &&
+      b.hostname.startsWith(`${VAK}.`) &&
+      a.hostname === `${OUDE_EDITOR}.${b.hostname.slice(VAK.length + 1)}`
+    );
   } catch {
     return false;
   }
