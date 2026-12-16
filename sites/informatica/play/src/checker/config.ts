@@ -85,7 +85,6 @@ const DETECTIE: Record<string, ConceptDetect> = {
   'play-circle': py(/\bplay\.new_circle\s*\(/g),
   'play-box': py(/\bplay\.new_box\s*\(/g),
   'play-text': py(/\bplay\.new_text\s*\(/g),
-  'play-image': py(/\bplay\.new_image\s*\(/g),
   'play-backdrop': py(/\bplay\.set_backdrop\w*\s*\(/g),
   'play-vorm-aanpassen': py(/\b\w+\.(color|radius|words|size|angle|transparency|x|y)\s*=/g),
   'play-physics': py(/\.start_physics\s*\(/g),

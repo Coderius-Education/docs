@@ -17,7 +17,6 @@
     { "id": "play-circle", "onderwerp": "play", "concept": "play.new_circle", "1": "basis", "2": "basis", "groep": "1 Vormen", "les": "vormen/je_eerste_cirkel" },
     { "id": "play-box", "onderwerp": "play", "concept": "play.new_box", "1": "basis", "2": "basis", "groep": "1 Vormen", "les": "vormen/je_eerste_rechthoek" },
     { "id": "play-text", "onderwerp": "play", "concept": "play.new_text", "1": "basis", "2": "basis", "groep": "1 Vormen", "les": "vormen/je_eerste_tekst" },
-    { "id": "play-image", "onderwerp": "play", "concept": "play.new_image", "1": "basis", "2": "basis", "groep": "1 Vormen", "les": "vormen/je_eerste_afbeelding" },
     { "id": "play-backdrop", "onderwerp": "play", "concept": "de achtergrond aanpassen", "1": "basis", "2": "basis", "groep": "1 Vormen", "les": "vormen/je_eerste_cirkel" },
     { "id": "play-vorm-aanpassen", "onderwerp": "play", "concept": "een vorm aanpassen na het maken", "1": "basis", "2": "basis", "groep": "1 Vormen", "les": "vormen/vorm_aanpassen" },
     { "id": "play-physics", "onderwerp": "play", "concept": "start_physics", "1": "basis", "2": "basis", "groep": "2 Fysica", "les": "fysica/links_en_rechts" },

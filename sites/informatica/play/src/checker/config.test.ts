@@ -101,6 +101,19 @@ describe('play-nakijker', () => {
     expect(gevonden).not.toContain('play-menu-ui');
   });
 
+  // Op verzoek van de opdrachtgever (december 2026) is play.new_image geen
+  // leerdoel meer, op niveau 1 en 2: een plaatje laden telt niet mee voor het
+  // cijfer. Een programma met alleen een plaatje krijgt er dus niets voor.
+  it('telt play.new_image niet als leerdoel', () => {
+    expect(leerdoelenJson.concepten.some((c) => /new_image/.test(c.concept))).toBe(false);
+    expect(playConfig.concepts.some((c) => /new_image/.test(c.label))).toBe(false);
+    const rapport = analyze(
+      bestanden({ 'main.py': 'import play\n\nkat = play.new_image(image="kat.png")\n' }),
+      playConfig,
+    );
+    expect(rapport.concepts.filter((m) => m.used).map((m) => m.id)).not.toContain('play-image');
+  });
+
   it('telt voor een startmenu met UI elk element, en noemt welk', () => {
     const menu = (code: string) =>
       analyze(bestanden({ 'main.py': `import play\n${code}` }), playConfig).concepts.find(
