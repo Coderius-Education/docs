@@ -13,9 +13,16 @@ code .
 ```
 
 <details>
-<summary>Op een Mac of Linux</summary>
+<summary>Op een Mac</summary>
 
-Typ het commando in je Terminal. Zegt die `zsh: command not found: code`, druk dan in VS Code op Cmd+Shift+P (op Linux Ctrl+Shift+P), kies **Shell Command: Install 'code' command in PATH** en open een nieuwe Terminal vanuit je projectmap. Lukt dat niet, kies dan in VS Code **File** → **Open Folder...** en je projectmap.
+Zegt de Terminal `zsh: command not found: code`, druk dan in VS Code op Cmd+Shift+P, kies **Shell Command: Install 'code' command in PATH** en open een nieuwe Terminal. Lukt dat niet, kies in VS Code **File** → **Open Folder...**.
+
+</details>
+
+<details>
+<summary>Op Linux</summary>
+
+Het installatiepakket van VS Code zet `code` zelf klaar. Zegt de terminal toch `code: command not found`, kies in VS Code **File** → **Open Folder...**.
 
 </details>
 

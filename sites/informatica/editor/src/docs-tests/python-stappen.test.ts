@@ -313,6 +313,18 @@ describe('op een Mac', () => {
     expect(fout).toEqual([]);
   });
 
+  it('stuurt alleen een Mac naar Shell Command', () => {
+    // Die opdracht bestaat alleen in VS Code voor macOS; op Linux zet het
+    // pakket `code` zelf in het pad, en bash zegt het anders dan zsh.
+    const stap5 = tekst('stap-5-vscode.md');
+    const linux = stap5.match(/<summary>Op Linux<\/summary>([\s\S]*?)<\/details>/)?.[1] ?? '';
+    expect(linux).not.toBe('');
+    expect(linux).not.toContain('Shell Command');
+    expect(linux).not.toContain('zsh');
+    expect(macBlok(stap5)).toContain('Shell Command');
+    expect(stap5).not.toMatch(/<summary>Op een Mac of Linux<\/summary>[\s\S]*?Shell Command/);
+  });
+
   it('zet het commando code aan bij de installatie van VS Code', () => {
     const mac = macBlok(readFileSync(join(VSCODE, 'stap-2-installatie.md'), 'utf8'));
     expect(mac).toContain("Shell Command: Install 'code' command in PATH");
@@ -334,5 +346,8 @@ describe('op een Mac', () => {
     expect(check3).toContain('python3.14 --version');
     const check2 = installatie.split('## 2. ')[1].split('## 3. ')[0];
     expect(check2).toContain('Nieuwe Terminal bij map');
+    // Wie bij check 4 de omgeving nog moet maken, heeft op een Mac geen `python`.
+    const check4 = installatie.split('## 4. ')[1].split('## 5. ')[0];
+    expect(check4).toContain('python3.14 -m venv .venv');
   });
 });
