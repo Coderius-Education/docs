@@ -15,7 +15,7 @@ code .
 <details>
 <summary>Op een Mac</summary>
 
-Zegt de Terminal `zsh: command not found: code`, druk dan in VS Code op Cmd+Shift+P, kies **Shell Command: Install 'code' command in PATH** en open een nieuwe Terminal. Lukt dat niet, kies in VS Code **File** → **Open Folder...**.
+Zegt de Terminal `zsh: command not found: code`, druk dan in VS Code op Cmd+Shift+P, typ `shell command` en kies **Shell Command: Install 'code' command in PATH**. Open daarna een nieuwe Terminal vanuit je projectmap, zoals in [stap 2](site:editor/python/stap-2-powershell). Lukt dat niet, kies in VS Code **File** → **Open Folder...** en je projectmap.
 
 </details>
 

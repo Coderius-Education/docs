@@ -333,6 +333,10 @@ describe('op een Mac', () => {
     expect(linux).not.toContain('Shell Command');
     expect(linux).not.toContain('zsh');
     expect(macBlok(stap5)).toContain('Shell Command');
+    // Een nieuwe Terminal via Cmd+spatie staat in je thuismap: `code .` opende
+    // dan die map, zonder `.venv`.
+    expect(macBlok(stap5)).toContain('`shell command`');
+    expect(macBlok(stap5)).toMatch(/nieuwe Terminal vanuit je projectmap/);
     expect(stap5).not.toMatch(/<summary>Op een Mac of Linux<\/summary>[\s\S]*?Shell Command/);
   });
 
