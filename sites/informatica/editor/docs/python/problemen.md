@@ -57,6 +57,16 @@ Meer uitleg: [Stap 3: Python installeren](site:editor/python/stap-3-installeren)
 
 Meer uitleg: [Stap 2: PowerShell openen vanuit je map](site:editor/python/stap-2-powershell).
 
+## `ensurepip is not available`
+
+De hele melding begint met `The virtual environment was not successfully created because ensurepip is not available`.
+
+**Oorzaak:** op Ubuntu en Debian zit het maken van een virtual environment in een eigen pakket, los van Python zelf.
+
+**Oplossing:** installeer dat pakket, met het versienummer erin: `sudo apt install python3.14-venv`. Gooi de halve map `.venv` weg als die er staat, en typ `python3.14 -m venv .venv` opnieuw.
+
+Meer uitleg: [Stap 3: Python installeren](site:editor/python/stap-3-installeren) en [Stap 4: een virtual environment aanmaken](site:editor/python/stap-4-venv).
+
 ## Er verschijnt geen map `.venv`
 
 **Oorzaak:** `python -m venv .venv` maakt de map aan op de plek waar PowerShell staat. Staat het venster in een andere map, dan is de omgeving daar terechtgekomen.

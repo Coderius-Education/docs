@@ -313,6 +313,17 @@ describe('op een Mac', () => {
     expect(fout).toEqual([]);
   });
 
+  it('op Linux noemt de installatie het pakket voor de omgeving', () => {
+    // Op Ubuntu en Debian (ook met deadsnakes) zit venv in een los pakket;
+    // zonder liep stap 4 vast op "ensurepip is not available".
+    const linux =
+      tekst('stap-3-installeren.md').match(
+        /<summary>Op Linux<\/summary>([\s\S]*?)<\/details>/,
+      )?.[1] ?? '';
+    expect(linux).toContain('python3.14-venv');
+    expect(tekst('problemen.md')).toContain('## `ensurepip is not available`');
+  });
+
   it('stuurt alleen een Mac naar Shell Command', () => {
     // Die opdracht bestaat alleen in VS Code voor macOS; op Linux zet het
     // pakket `code` zelf in het pad, en bash zegt het anders dan zsh.

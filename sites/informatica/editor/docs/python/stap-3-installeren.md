@@ -49,7 +49,7 @@ Tot je project in stap 5 open staat in VS Code, typ je `python3.14` waar `python
 <details>
 <summary>Op Linux</summary>
 
-Daar opent `python` geen Store, en het commando heet er `python3`. Kijk met `python3.14 --version` of Python 3.14 er al staat. Zo niet, installeer het met de pakketbeheerder van je systeem (op Ubuntu vaak via de PPA deadsnakes) of van [python.org/downloads](https://www.python.org/downloads/). Typ daarna `python3.14` waar in deze tutorial `python` staat, tot je project in stap 5 open staat in VS Code.
+Daar opent `python` geen Store, en het commando heet er `python3`. Kijk met `python3.14 --version` of Python 3.14 er al staat. Zo niet, installeer het met de pakketbeheerder van je systeem (op Ubuntu vaak via de PPA deadsnakes) of van [python.org/downloads](https://www.python.org/downloads/). Installeer op Ubuntu en Debian ook het pakket `python3.14-venv`, bijvoorbeeld met `sudo apt install python3.14 python3.14-venv`: zonder dat pakket lukt stap 4 niet. Typ daarna `python3.14` waar in deze tutorial `python` staat, tot je project in stap 5 open staat in VS Code.
 
 </details>
 
