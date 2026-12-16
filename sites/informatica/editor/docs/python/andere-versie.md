@@ -23,9 +23,9 @@ python --version
 <details>
 <summary>Op een Mac of Linux</summary>
 
-Controleer eerst met `python3 --version` in de terminal van VS Code. Begint het antwoord met `Python 3.14`, dan hoef je niets te doen.
+Controleer eerst met `python --version` in de terminal van VS Code, met `(.venv)` voor de prompt: in de omgeving heet het commando ook op een Mac `python`. Begint het antwoord met `Python 3.14`, dan hoef je niets te doen.
 
-Staat er een ander nummer, installeer dan Python 3.14 zoals in [stap 3](site:editor/python/stap-3-installeren). Een andere versie hoef je niet weg te halen: je noemt de versie in het commando. Sluit VS Code en typ in de Terminal, in je projectmap:
+Staat er een ander nummer, installeer dan Python 3.14 zoals in [stap 3](site:editor/python/stap-3-installeren). Een andere versie hoef je niet weg te halen: je noemt de versie in het commando. Sluit VS Code en typ in de Terminal, in je projectmap (open hem zoals in [stap 2](site:editor/python/stap-2-powershell)):
 
 ```bash
 rm -rf .venv
@@ -33,7 +33,7 @@ python3.14 -m venv .venv
 code .
 ```
 
-In de terminal van VS Code is `python3 --version` daarna `Python 3.14`, en je installeert de packages opnieuw met `python3 -m pip`.
+In de terminal van VS Code is `python --version` daarna `Python 3.14`, en je installeert de packages opnieuw met `python -m pip`, zoals verderop op deze pagina.
 
 </details>
 

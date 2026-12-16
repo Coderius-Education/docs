@@ -11,7 +11,7 @@ Start Visual Studio Code. Je ziet het welkomstscherm of het project waar je het 
 <details>
 <summary>Heb je dit nog niet? Klik hier.</summary>
 
-Visual Studio Code is de editor waarin je in deze cursus werkt. Hij is gratis. Laat tijdens de installatie op Windows het vakje **Add to PATH** aangevinkt staan; zonder dat vakje werkt het commando `code .` niet, waarmee je bij check 4 je project opent.
+Visual Studio Code is de editor waarin je in deze cursus werkt. Hij is gratis. Laat tijdens de installatie op Windows het vakje **Add to PATH** aangevinkt staan; zonder dat vakje werkt het commando `code .` niet, waarmee je bij check 4 je project opent. Op een Mac zet je dat commando na de installatie zelf aan.
 
 [VS Code installeren](site:editor/installatie-vscode)
 
@@ -24,6 +24,8 @@ Je hebt een projectmap: daar komt alles van deze cursus te staan. Open PowerShel
 ```
 PS C:\Users\jij\Documenten\fullstack-project>
 ```
+
+Op een Mac werk je in de Terminal: klik in Finder met twee vingers op je projectmap en kies **Diensten** → **Nieuwe Terminal bij map**. De prompt eindigt dan op de naam van je map en een `%`.
 
 <details>
 <summary>Heb je dit nog niet? Klik hier.</summary>
@@ -42,7 +44,7 @@ Typ in PowerShell:
 python --version
 ```
 
-Het antwoord begint met `Python 3.14`. Een nieuwere versie is niet beter: op Python 3.15 liet FastAPI zich bij check 5 niet installeren.
+Op een Mac typ je `python3.14 --version`: een Mac heeft geen commando `python`. Het antwoord begint met `Python 3.14`. Een nieuwere versie is niet beter: op Python 3.15 liet FastAPI zich bij check 5 niet installeren.
 
 <details>
 <summary>Heb je dit nog niet? Klik hier.</summary>
@@ -66,7 +68,7 @@ Deze check gaat het vaakst mis. Zonder `(.venv)` installeer je FastAPI straks op
 <details>
 <summary>Heb je dit nog niet? Klik hier.</summary>
 
-Een virtual environment is een afgesloten omgeving voor dit project. Packages die je hier installeert, komen niet in de weg van andere projecten. Je maakt hem aan met `python -m venv .venv` en opent je project daarna met `code .`; VS Code zet de omgeving in zijn eigen terminal vanzelf aan.
+Een virtual environment is een afgesloten omgeving voor dit project. Packages die je hier installeert, komen niet in de weg van andere projecten. Je maakt hem aan met `python -m venv .venv` (op een Mac `python3.14 -m venv .venv`) en opent je project daarna met `code .`; VS Code zet de omgeving in zijn eigen terminal vanzelf aan.
 
 Heb je al een `.venv` met een andere versie, gooi hem dan weg en maak hem opnieuw.
 

@@ -19,11 +19,13 @@ Het commando zegt niets terug en duurt een paar seconden.
 <details>
 <summary>Op een Mac of Linux</summary>
 
+Typ in je Terminal, in je projectmap:
+
 ```bash
-python3 -m venv .venv
+python3.14 -m venv .venv
 ```
 
-Verder gaat het precies hetzelfde.
+Finder laat een map waarvan de naam met een punt begint niet zien. Druk in Finder op **Cmd+Shift+.** (de punt) om zulke mappen te tonen, of typ in de Terminal `ls -a`: tussen de namen staat dan `.venv`.
 
 </details>
 

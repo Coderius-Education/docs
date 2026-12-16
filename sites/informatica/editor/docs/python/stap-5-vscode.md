@@ -13,9 +13,16 @@ code .
 ```
 
 <details>
-<summary>Op een Mac of Linux</summary>
+<summary>Op een Mac</summary>
 
-Het commando `code` bestaat daar pas nadat je het zelf hebt toegevoegd. Open VS Code, klik op **View** → **Command Palette...**, typ `Shell Command: Install 'code' command in PATH` en klik erop. Daarna werkt `code .` ook in je Terminal.
+Zegt de Terminal `zsh: command not found: code`, druk dan in VS Code op Cmd+Shift+P, typ `shell command` en kies **Shell Command: Install 'code' command in PATH**. Open daarna een nieuwe Terminal vanuit je projectmap, zoals in [stap 2](site:editor/python/stap-2-powershell). Lukt dat niet, kies in VS Code **File** → **Open Folder...** en je projectmap.
+
+</details>
+
+<details>
+<summary>Op Linux</summary>
+
+Het installatiepakket van VS Code zet `code` zelf klaar. Zegt de terminal toch `code: command not found`, kies in VS Code **File** → **Open Folder...**.
 
 </details>
 

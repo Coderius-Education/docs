@@ -219,10 +219,11 @@ describe('de schermen van de editor-cursus', () => {
       }
     }
     expect(fout).toEqual([]);
-    // En de python-tutorial heeft die blokken nog: Windows is de hoofdroute.
+    // En de python-tutorial heeft die blokken nog: Windows is de hoofdroute. Waar
+    // een Mac anders is dan Linux, heeft hij een eigen blok (Op een Mac).
     const metBlok = paginas.filter(
       (p) =>
-        /^python\/stap-/.test(p.naam) && /<summary>Op een Mac of Linux<\/summary>/.test(p.bron),
+        /^python\/stap-/.test(p.naam) && /<summary>Op een Mac( of Linux)?<\/summary>/.test(p.bron),
     );
     expect(metBlok.length).toBeGreaterThanOrEqual(6);
   });
