@@ -25,7 +25,7 @@ De aanhalingstekens horen erbij: zonder die tekens leest PowerShell de blokhaken
 <details>
 <summary>Op een Mac of Linux</summary>
 
-Overal `python3 -m pip` in plaats van `python -m pip`, ook verderop in deze stap. De aanhalingstekens rond `"fastapi[standard]"` blijven nodig.
+In de terminal van VS Code, met `(.venv)` ervoor, heet het commando ook daar `python`. Typ dus wat hier staat, met de aanhalingstekens: zonder zegt een Mac `zsh: no matches found: fastapi[standard]`.
 
 </details>
 

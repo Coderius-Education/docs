@@ -250,7 +250,9 @@ describe('iedereen werkt met dezelfde Python', () => {
       expect(voor, weg).toMatch(/python3? --version/);
     }
     const mac = wissel.match(/<summary>Op een Mac of Linux<\/summary>([\s\S]*?)<\/details>/)?.[1];
-    expect(mac?.indexOf('python3 --version')).toBeLessThan(mac?.indexOf('rm -rf .venv') ?? -1);
+    // In de omgeving heet het commando ook op een Mac `python`.
+    expect(mac?.indexOf('python --version')).toBeGreaterThan(-1);
+    expect(mac?.indexOf('python --version')).toBeLessThan(mac?.indexOf('rm -rf .venv') ?? -1);
   });
 
   it('wijst bij een verkeerde versie naar die uitleg', () => {
@@ -266,5 +268,71 @@ describe('iedereen werkt met dezelfde Python', () => {
       .map(([naam]) => naam);
 
     expect(zonder).toEqual([]);
+  });
+});
+
+describe('op een Mac', () => {
+  // Issue 295. Een Mac heeft geen `python`, en `python3` gaf op een verse Mac
+  // een venster voor de ontwikkelaarstools, of een oudere Python dan 3.14.
+  // Tot de omgeving bestaat, noemt de Mac-route daarom het versienummer;
+  // in de omgeving heet het commando ook daar `python`.
+  const VSCODE = fileURLToPath(new URL('../../docs/installatie-vscode', import.meta.url));
+  const installatie = readFileSync(
+    join(FULLSTACK, 'FastAPI/eerste-server/installatie.mdx'),
+    'utf8',
+  );
+  const macBlok = (inhoud: string) =>
+    inhoud.match(/<summary>Op een Mac( of Linux)?<\/summary>([\s\S]*?)<\/details>/)?.[2] ?? '';
+
+  it('installeert Python 3.14 van python.org en controleert met het versienummer', () => {
+    const mac = macBlok(tekst('stap-3-installeren.md'));
+    expect(mac).toContain('python.org/downloads/macos');
+    expect(mac).toContain('python3.14 --version');
+    expect(mac).toMatch(/ontwikkelaarstools/);
+  });
+
+  it('maakt de omgeving met python3.14, en zegt waar Finder hem verstopt', () => {
+    const mac = macBlok(tekst('stap-4-venv.md'));
+    expect(mac).toContain('python3.14 -m venv .venv');
+    expect(mac).toContain('Cmd+Shift+.');
+  });
+
+  it('noemt nergens python3 zonder versie als commando', () => {
+    const fout: string[] = [];
+    for (const pad of [
+      ...lesbestanden(PYTHON),
+      join(FULLSTACK, 'FastAPI/eerste-server/installatie.mdx'),
+    ]) {
+      readFileSync(pad, 'utf8')
+        .split('\n')
+        .forEach((regel, i) => {
+          if (/`python3 /.test(regel) || /^python3 /.test(regel))
+            fout.push(`${relative(WORTEL, pad)}:${i + 1} — ${regel.trim()}`);
+        });
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('zet het commando code aan bij de installatie van VS Code', () => {
+    const mac = macBlok(readFileSync(join(VSCODE, 'stap-2-installatie.md'), 'utf8'));
+    expect(mac).toContain("Shell Command: Install 'code' command in PATH");
+  });
+
+  it('heeft de meldingen van zsh op de pagina Er gaat iets mis', () => {
+    const problemen = tekst('problemen.md');
+    for (const melding of [
+      'zsh: command not found: python`',
+      'zsh: command not found: python3.14',
+      'zsh: command not found: code',
+      'zsh: no matches found: fastapi[standard]',
+    ])
+      expect(problemen, melding).toContain(`## \`${melding.replace(/`$/, '')}\``);
+  });
+
+  it('de fullstack-checklist zegt wat je op een Mac typt', () => {
+    const check3 = installatie.split('## 3. ')[1].split('## 4. ')[0];
+    expect(check3).toContain('python3.14 --version');
+    const check2 = installatie.split('## 2. ')[1].split('## 3. ')[0];
+    expect(check2).toContain('Nieuwe Terminal bij map');
   });
 });

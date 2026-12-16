@@ -16,7 +16,7 @@ Alles van dit project komt in één map te staan: je code, en straks ook de afge
 <details>
 <summary>Op een Mac of Linux</summary>
 
-Dezelfde stap in Finder (**Archief** → **Nieuwe map**) of in je bestandsbeheerder. De rest van deze tutorial werkt ook daar: bij elke stap staat in een blok als dit wat er anders gaat.
+Dezelfde stap in Finder (**Archief** → **Nieuwe map**) of in je bestandsbeheerder. De rest van deze tutorial werkt ook daar: bij elke stap staat in een blok als dit, met de naam van je systeem erop, wat er anders gaat.
 
 </details>
 

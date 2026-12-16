@@ -27,9 +27,20 @@ Het resultaat is hetzelfde: een prompt die op je projectmap staat.
 </details>
 
 <details>
-<summary>Op een Mac of Linux</summary>
+<summary>Op een Mac</summary>
 
-Daar heet het de Terminal. In Finder klik je met de rechtermuisknop op de map en kies je **Diensten** → **Nieuwe terminal bij map**. Staat die optie er niet, open dan de Terminal en typ `cd`, een spatie, en sleep de map het venster in; druk daarna op Enter.
+Daar heet het de **Terminal**. Klik in Finder met twee vingers op je projectmap (of met Control ingedrukt) en kies **Diensten** → **Nieuwe Terminal bij map**.
+
+Staat die keuze er niet, druk dan op Cmd+spatie, typ `Terminal` en druk op Enter. Typ `cd` en een spatie, sleep je projectmap het venster in en druk op Enter.
+
+De prompt eindigt op de naam van je map en een `%`, bijvoorbeeld `jij@MacBook-Air python-project %`.
+
+</details>
+
+<details>
+<summary>Op Linux</summary>
+
+Klik in je bestandsbeheerder met de rechtermuisknop in je projectmap en kies **Open in Terminal**. Staat die keuze er niet, open dan een terminal, typ `cd` en een spatie, sleep de map het venster in en druk op Enter.
 
 </details>
 

@@ -34,9 +34,22 @@ Op een computer van school staat de Store vaak dicht. Dan installeer je Python v
 </details>
 
 <details>
-<summary>Op een Mac of Linux</summary>
+<summary>Op een Mac</summary>
 
-Daar opent `python` geen Store. Download Python 3.14 van [python.org/downloads](https://www.python.org/downloads/) (de nieuwste release die met 3.14 begint, niet 3.15) en installeer het. Het commando heet er `python3`, dus je controleert met `python3 --version`. In de rest van deze tutorial lees je overal `python3` waar `python` staat.
+Een Mac heeft geen commando `python`. Typ ook geen `python3`: op een Mac zonder Python vraagt dat om de ontwikkelaarstools, met een oudere Python erin. Klik dat venster weg met **Annuleer**.
+
+1. Download op [python.org/downloads/macos](https://www.python.org/downloads/macos/) bij de bovenste release van **Python 3.14** (niet 3.15) de **macOS 64-bit universal2 installer**, en installeer hem
+2. Finder opent daarna een map **Python 3.14**. Dubbelklik daarin op **Install Certificates.command**: zonder kan Python geen beveiligde websites openen
+3. Open een nieuwe Terminal vanuit je projectmap en controleer met `python3.14 --version`
+
+Tot je project in stap 5 open staat in VS Code, typ je `python3.14` waar `python` staat. Zo krijg je 3.14, ook als er nog een andere Python op je Mac staat.
+
+</details>
+
+<details>
+<summary>Op Linux</summary>
+
+Daar opent `python` geen Store, en het commando heet er `python3`. Kijk met `python3.14 --version` of Python 3.14 er al staat. Zo niet, installeer het met de pakketbeheerder van je systeem (op Ubuntu vaak via de PPA deadsnakes) of van [python.org/downloads](https://www.python.org/downloads/). Typ daarna `python3.14` waar in deze tutorial `python` staat, tot je project in stap 5 open staat in VS Code.
 
 </details>
 

@@ -5,7 +5,7 @@ title: "Stap 5: een bestand aanmaken"
 
 # Stap 5: een bestand aanmaken
 
-1. Beweeg met je muis over de mapnaam in de Explorer. Rechts ervan verschijnen kleine iconen; het eerste is **New File...** Klik erop. Rechtsklikken op de mapnaam en **New File...** kiezen werkt ook.
+1. Beweeg met je muis over de mapnaam in de Explorer. Rechts ervan verschijnen kleine iconen; het eerste is **New File...** Klik erop. Rechtsklikken op de mapnaam en **New File...** kiezen werkt ook. Op een Mac klik je rechts met twee vingers op het trackpad, of je houdt Control ingedrukt terwijl je klikt.
 2. Typ een naam, bijvoorbeeld `test.txt`, en druk op **Enter**. Het bestand opent meteen in de editor.
 3. Typ iets in het bestand en sla het op met **Ctrl+S** (op een Mac **Cmd+S**), of via **File** → **Save**.
 

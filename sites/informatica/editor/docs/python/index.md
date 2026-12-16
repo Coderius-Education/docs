@@ -9,7 +9,9 @@ In zeven stappen zet je Python klaar voor een eigen project: je maakt een map, i
 
 ## Voorbereiding
 
-VS Code moet al op je computer staan, en tijdens die installatie moet het vakje **Add to PATH** aangevinkt zijn geweest. Zonder dat vakje kent je terminal het commando `code` niet, en dat gebruik je in stap 5. Zie [Installatie VS Code](site:editor/installatie-vscode).
+VS Code moet al op je computer staan, en tijdens die installatie moet het vakje **Add to PATH** aangevinkt zijn geweest. Zonder dat vakje kent je terminal het commando `code` niet, en dat gebruik je in stap 5. Op een Mac zet je dat commando zelf aan, met **Shell Command: Install 'code' command in PATH**. Zie [Installatie VS Code](site:editor/installatie-vscode).
+
+Werk je op een Mac, dan staat bij elke stap in een uitklapblok wat er anders gaat: je werkt in de Terminal in plaats van PowerShell, en je typt `python3.14` waar `python` staat, tot je project in VS Code open staat.
 
 ## De route
 

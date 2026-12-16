@@ -17,6 +17,30 @@ De foutmeldingen die je bij deze zeven stappen tegenkomt, met de reden erbij. Zo
 
 Meer uitleg: [Stap 3: Python installeren](site:editor/python/stap-3-installeren).
 
+## `zsh: command not found: python`
+
+**Oorzaak:** een Mac heeft geen commando `python`. In de Terminal heet het met het versienummer erbij `python3.14`. Alleen in een virtual environment bestaat `python` wel.
+
+**Oplossing:** typ `python3.14` waar de stap `python` zegt, tot je project open staat in VS Code. In de terminal van VS Code, met `(.venv)` voor de prompt, werkt `python` wel. Staat `(.venv)` er niet, kijk dan bij Er staat geen `(.venv)` voor de prompt, verderop op deze pagina.
+
+Meer uitleg: [Stap 3: Python installeren](site:editor/python/stap-3-installeren).
+
+## Een venster vraagt of je de ontwikkelaarstools wilt installeren
+
+**Oorzaak:** je typte `python3` op een Mac waar Python 3.14 nog niet staat. macOS biedt dan zijn eigen *command line developer tools* aan, met een oudere Python.
+
+**Oplossing:** klik op **Annuleer** en installeer Python 3.14 van python.org. Controleer daarna met `python3.14 --version`, met het versienummer in het commando.
+
+Meer uitleg: [Stap 3: Python installeren](site:editor/python/stap-3-installeren).
+
+## `zsh: command not found: python3.14`
+
+**Oorzaak:** Python 3.14 staat nog niet op je Mac, of je Terminal stond al open tijdens de installatie. Een venster leest de lijst met commando's één keer, bij het openen.
+
+**Oplossing:** sluit de Terminal en open hem opnieuw vanuit je projectmap. Blijft de melding staan, installeer Python 3.14 dan van python.org.
+
+Meer uitleg: [Stap 3: Python installeren](site:editor/python/stap-3-installeren).
+
 ## De Microsoft Store blijft opengaan
 
 **Oorzaak:** Windows heeft een snelkoppeling voor `python` die naar de Store wijst zolang Python er niet is. Zie je die pagina opnieuw, dan is de installatie afgebroken of nooit begonnen.
@@ -39,6 +63,8 @@ Meer uitleg: [Stap 2: PowerShell openen vanuit je map](site:editor/python/stap-2
 
 **Oplossing:** kijk naar het pad vóór de `>` in PowerShell. Klopt dat niet met je projectmap, sluit het venster dan en open PowerShell opnieuw vanuit de goede map. De map `.venv` die op de verkeerde plek staat mag je weggooien.
 
+Op een Mac kan de map er wel zijn, terwijl Finder hem niet laat zien: een map waarvan de naam met een punt begint, verbergt Finder. Druk in Finder op **Cmd+Shift+.** (de punt), of typ in de Terminal `ls -a`.
+
 Meer uitleg: [Stap 4: een virtual environment aanmaken](site:editor/python/stap-4-venv).
 
 ## `code : The term 'code' is not recognized`
@@ -48,6 +74,14 @@ Meer uitleg: [Stap 4: een virtual environment aanmaken](site:editor/python/stap-
 **Oplossing:** installeer VS Code opnieuw en laat dat vakje aangevinkt staan. Wil je dat nu niet, open VS Code dan met de hand en kies **File** → **Open Folder...**; kies je projectmap.
 
 Meer uitleg: [Installatie VS Code](site:editor/installatie-vscode) en [Stap 5: je project openen in VS Code](site:editor/python/stap-5-vscode).
+
+## `zsh: command not found: code`
+
+**Oorzaak:** op een Mac bestaat het commando `code` pas als je het zelf aanzet.
+
+**Oplossing:** druk in VS Code op Cmd+Shift+P, typ `shell command` en kies **Shell Command: Install 'code' command in PATH**. Open daarna een nieuwe Terminal vanuit je projectmap. Lukt dat niet, open VS Code dan met de hand en kies **File** → **Open Folder...** en je projectmap.
+
+Meer uitleg: [Installatie VS Code](site:editor/installatie-vscode/stap-2-installatie) en [Stap 5: je project openen in VS Code](site:editor/python/stap-5-vscode).
 
 ## Er staat geen `(.venv)` voor de prompt
 
@@ -62,6 +96,14 @@ Meer uitleg: [Stap 5: je project openen in VS Code](site:editor/python/stap-5-vs
 **Oorzaak:** je hebt geïnstalleerd in een terminal zonder `(.venv)`, bijvoorbeeld in het losse PowerShell-venster waarin je de omgeving aanmaakte. Het package staat dan buiten je project, en de Python die je code draait kent het niet.
 
 **Oplossing:** open een terminal in VS Code, controleer dat `(.venv)` voor de prompt staat en installeer het package daar opnieuw met `python -m pip install`.
+
+Meer uitleg: [Stap 7: packages installeren met pip](site:editor/python/stap-7-pip).
+
+## `zsh: no matches found: fastapi[standard]`
+
+**Oorzaak:** de terminal van een Mac leest blokhaken als een patroon voor bestandsnamen, en vindt geen bestand dat zo heet. pip krijgt het commando dan niet eens.
+
+**Oplossing:** zet aanhalingstekens om de naam: `python -m pip install "fastapi[standard]"`.
 
 Meer uitleg: [Stap 7: packages installeren met pip](site:editor/python/stap-7-pip).
 
