@@ -1153,6 +1153,70 @@ describe('godotConfig — review van de upload tool', () => {
     ).toBe(false);
   });
 
+  // Issue 298: de upload tool bevroor op het script van een leerling. De
+  // herkenning van het volgende level las een regel met alleen tabs op twee
+  // manieren, en probeerde in een functie zonder scènewissel elke combinatie:
+  // 26 van zulke regels kostte 10 seconden, 40 meer dan een dag. Het script
+  // uit het issue had er genoeg voor 78 seconden. Met 26 regels faalt deze
+  // test bij een terugval, in plaats van te blijven hangen.
+  it('een functie met veel lege regels laat de nakijker niet vastlopen', () => {
+    const leeg = (regel: string) =>
+      `extends CharacterBody2D\n\nfunc _physics_process(delta: float) -> void:\n${regel.repeat(26)}\tmove_and_slide()\n`;
+    for (const regel of ['\t\n', '\t\t\n', '  \n', ' \t \n', '\n']) {
+      const start = performance.now();
+      expect(een('gd-volgend-level', { 'speler.gd': leeg(regel) }), JSON.stringify(regel)).toBe(
+        false,
+      );
+      expect(performance.now() - start, JSON.stringify(regel)).toBeLessThan(1000);
+    }
+    // En hij vindt de wissel nog, ook met zulke regels ertussen.
+    for (const regel of ['\t\n', '  \n', '\n', '\t# uitleg\n'])
+      expect(
+        een('gd-volgend-level', {
+          'vlag.gd': `func _on_body_entered(body):\n${regel.repeat(3)}\tif body.name == "Speler":\n${regel}\t\tget_tree().change_scene_to_file("res://level2.tscn")\n`,
+        }),
+        JSON.stringify(regel),
+      ).toBe(true);
+    // Een regel zonder inspringing hoort niet meer bij de functie.
+    expect(
+      een('gd-volgend-level', {
+        'a.gd': 'func a():\n\tpass\nvar x = 1\n\tget_tree().change_scene_to_file("res://b.tscn")\n',
+      }),
+    ).toBe(false);
+  });
+
+  // Dezelfde val voor elke herkenning: een kop met daaronder veel regels die
+  // leeg zijn of alleen uit spaties en tabs bestaan, en dan een regel code.
+  // Zonder die slotregel gaf de oude herkenning het snel op; met hem
+  // probeerde ze elke combinatie. Geen herkenning mag de analyse merkbaar
+  // ophouden.
+  it('geen herkenning loopt vast op een blok lege regels', () => {
+    const koppen = [
+      'func a():',
+      'if x:',
+      'for i in x:',
+      'while x:',
+      'match x:',
+      'signal geraakt',
+      '@export var snelheid = 1',
+      'var x = [',
+      'extends Node',
+      '[node name="A" type="Area2D"]',
+      '[connection signal="pressed" from="A" to="." method="b"]',
+    ];
+    const traag: string[] = [];
+    for (const kop of koppen)
+      for (const regel of ['\t\n', '  \n', '\n', ' \t \n', '\t# a\n', '\tpass\n'])
+        for (const pad of ['a.gd', 'a.tscn', 'project.godot']) {
+          const start = performance.now();
+          analyze(files({ [pad]: `${kop}\n${regel.repeat(26)}\tmove_and_slide()\n` }), godotConfig);
+          const ms = performance.now() - start;
+          if (ms > 1000)
+            traag.push(`${pad}: ${kop} + ${JSON.stringify(regel)} (${Math.round(ms)} ms)`);
+        }
+    expect(traag).toEqual([]);
+  });
+
   it('een signal: gekoppeld in de editor, ook met een eigen naam, en niet zonder koppeling', () => {
     const muntje =
       '[node name="Muntje" type="Area2D"]\n[connection signal="body_entered" from="." to="." method="muntje_geraakt"]\n';

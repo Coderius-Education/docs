@@ -460,8 +460,14 @@ const DETECTIE: Record<string, ConceptDetect> = {
   // Een scène wisselen, ook uitgesteld (call_deferred). Niet vanuit een knop
   // (`_on_start_pressed`): de knop Start van het menu laadt level 1, en dat is
   // geen volgend level. Eerst haalde een startmenu alleen deze rij al.
+  // Een regel van de functie begint met een spatie of tab, of is helemaal
+  // leeg (`\n`): elke regel past op precies één manier. Eerst stond er
+  // `[ \t]*\n` voor de lege regel, en een regel met alleen tabs paste dan op
+  // twee manieren. Een functie zonder scènewissel met veertig van zulke
+  // regels kostte de browser 2^40 pogingen: de upload tool bevroor (issue
+  // 298).
   'gd-volgend-level': gd(
-    /^func\s+(?!\w*pressed\b)\w+[^\n]*\n(?:[ \t][^\n]*\n|[ \t]*\n)*?[ \t][^\n]*\bchange_scene_to_(?:file|packed)\b/gm,
+    /^func\s+(?!\w*pressed\b)\w+[^\n]*\n(?:[ \t][^\n]*\n|\n)*?[ \t][^\n]*\bchange_scene_to_(?:file|packed)\b/gm,
   ),
 
   // --- GDScript: verder met code ---
