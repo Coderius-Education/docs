@@ -437,6 +437,11 @@ describe('play-nakijker', () => {
       expect(
         opruimen('def volgende_level():', '    global level', '', '    bal.remove()', 'x = 1'),
       ).toBe(true);
+      expect(opruimen('for i, vorm in enumerate(vormen):', '    vorm.remove()')).toBe(true);
+      // Een spel zonder functies: het level wisselt in een if.
+      expect(opruimen('if level == 2:', '    bal.hide()', '    blok.remove()')).toBe(true);
+      expect(opruimen('if score > 3:', '    muntje.remove()')).toBe(false);
+      expect(opruimen('if level == 2:', '    bal.hide()', 'muntje.remove()')).toBe(false);
       expect(opruimen('muntje.remove()')).toBe(false);
       expect(
         opruimen('for kogel in kogels:', '    if kogel.y > 300:', '        kogel.remove()'),
@@ -469,14 +474,15 @@ describe('play-nakijker', () => {
         'from play import new_box',
       ])
         expect(gebruikt(regel), regel).not.toContain('py-import-extra');
+      expect(gebruikt('for naam, punten in scores.items():\n    pass')).toContain('py-for');
       expect(gebruikt('if(score > 3):\n    pass')).toContain('py-if');
       expect(gebruikt('print("wat als if x: y")')).not.toContain('py-if');
     });
 
     it('herkent aanpassen met +=, en de twee vragen van de cheatsheet', () => {
-      for (const regel of ['bal.x += 10', 'bal.y -= 1', 'ballen[0].radius = 3'])
+      for (const regel of ['bal.x += 10', 'bal.y -= 1', 'ballen[0].radius = 3', 'rect.x = 5'])
         expect(gebruikt(regel), regel).toContain('play-vorm-aanpassen');
-      for (const regel of ['if bal.x == 10:', 'if bal.x <= 10:', 'rect.x += 5'])
+      for (const regel of ['if bal.x == 10:', 'if bal.x <= 10:'])
         expect(gebruikt(regel), regel).not.toContain('play-vorm-aanpassen');
       expect(gebruikt('if play.key_is_pressed("up"):')).toContain('play-key');
       expect(gebruikt('if bal.is_touching(batje):')).toContain('play-touching');
@@ -502,6 +508,8 @@ describe('play-nakijker', () => {
         'for vorm in vormen:',
         ...Array(3000).fill('    vorm.hide()'),
         ...Array(500).fill('for vorm in vormen:\n    \n\n    vorm.hide()'),
+        ...Array(500).fill(`if ${'level '.repeat(60)}`),
+        ...Array(500).fill(`    ${'level '.repeat(60)}`),
         `import ${'a, '.repeat(2000)}play`,
         'x = 1',
       ].join('\n');

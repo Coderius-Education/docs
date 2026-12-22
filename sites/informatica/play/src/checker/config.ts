@@ -62,7 +62,7 @@ function py(pattern: RegExp, minCount?: number) {
 }
 
 // Een level opruimen: remove() op elke vorm in een lus (zo leert hoofdstuk 9
-// het), of remove() in een functie die naar het level heet. Eén losse
+// het), of remove() in een functie of `if` over het level. Eén losse
 // remove() is les 3.4 ("Verwijderen met remove"), en die telde eerst mee: de
 // oplossing van opdracht 3.4.e kreeg zo op niveau 1 het voorstel expert.
 // In de lus staat de remove() direct in het blok, niet achter een `if`: een
@@ -72,9 +72,9 @@ function py(pattern: RegExp, minCount?: number) {
 const LEVEL_OPRUIMEN = new RegExp(
   [
     // for vorm in vormen: … vorm.remove(), of vormen[i].remove()
-    String.raw`^[ \t]*for[ \t]+(\w+)[ \t]+in\b[^\n]*:[ \t]*(?:\r?\n([ \t]+)(?:[^\n]*\n(?:\r?\n)*\2){0,8}?)?(?:\1|\w+\[\1\])\.remove[ \t]*\([ \t]*\)`,
-    // def volgende_level(): … bal.remove()
-    String.raw`^([ \t]*)(?:async[ \t]+)?def[ \t]+\w*(?:[Ll]evel|[Nn]iveau|[Oo]pruim)\w*[ \t]*\([^\n]*\n(?:\r?\n|\3[ \t][^\n]*\n){0,40}?\3[ \t][^\n]*?\.remove[ \t]*\([ \t]*\)`,
+    String.raw`^[ \t]*for[ \t]+(?:\w+[ \t]*,[ \t]*)?(\w+)[ \t]+in\b[^\n]*:[ \t]*(?:\r?\n([ \t]+)(?:[^\n]*\n(?:\r?\n)*\2){0,8}?)?(?:\1|\w+\[\1\])\.remove[ \t]*\([ \t]*\)`,
+    // def volgende_level(): … bal.remove(), of if level == 2: … bal.remove()
+    String.raw`^([ \t]*)(?:(?:async[ \t]+)?def[ \t]+\w*(?:[Ll]evel|[Nn]iveau|[Oo]pruim)\w*[ \t]*\(|(?:el)?if\b(?=[^\n]*(?:level|niveau)))[^\n]*\n(?:\r?\n|\3[ \t][^\n]*\n){0,40}?\3[ \t][^\n]*?\.remove[ \t]*\([ \t]*\)`,
   ].join('|'),
   'gm',
 );
@@ -94,7 +94,7 @@ const DETECTIE: Record<string, ConceptDetect> = {
   'py-functie': py(/^[ \t]*(async\s+)?def\s+\w+/gm),
   'py-global': py(/^[ \t]*global\s+\w+/gm),
   'py-lijst': py(/=\s*\[|\.append\s*\(/g),
-  'py-for': py(/^[ \t]*for\s+\w+\s+in\b/gm),
+  'py-for': py(/^[ \t]*for\s+\w+(?:\s*,\s*\w+)*\s+in\b/gm),
   // Ook een dictionary in een lijst, zoals 9.1 hem leert:
   // levels = [{'snelheid': 100}, …]; daar staat geen = { voor.
   'py-dict': py(/=\s*\{|\{\s*['"][^'"\n]*['"]\s*:|\.get\s*\(\s*['"]/g),
@@ -109,10 +109,9 @@ const DETECTIE: Record<string, ConceptDetect> = {
   'play-box': py(/\bplay\.new_box\s*\(/g),
   'play-text': py(/\bplay\.new_text\s*\(/g),
   'play-backdrop': py(/\bplay\.set_backdrop\w*\s*\(/g),
-  // Ook `bal.x += 10`, en niet de vergelijking `bal.x == 10`. Een `rect` is
-  // van pygame, geen vorm van play.
+  // Ook `bal.x += 10`, en niet de vergelijking `bal.x == 10`.
   'play-vorm-aanpassen': py(
-    /[\w\])](?<!rect)\.(color|radius|words|size|angle|transparency|x|y)\s*[-+*/]?=(?!=)/g,
+    /[\w\])]\.(color|radius|words|size|angle|transparency|x|y)\s*[-+*/]?=(?!=)/g,
   ),
   'play-physics': py(/\.start_physics\s*\(/g),
   'play-physics-type': py(/\b(can_move|obeys_gravity|stable)\s*=/g),
