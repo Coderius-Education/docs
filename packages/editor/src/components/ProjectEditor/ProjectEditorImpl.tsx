@@ -105,6 +105,8 @@ export default function ProjectEditorImpl({
   const [project, setProject] = useState<Project | null>(null);
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
+  const actiefRef = useRef(activePath);
+  actiefRef.current = activePath;
   const [showTemplates, setShowTemplates] = useState(false);
   // De naam van het startproject waarvan de bestanden nu worden opgehaald.
   const [ophalen, setOphalen] = useState<string | null>(null);
@@ -307,8 +309,13 @@ export default function ProjectEditorImpl({
       bewaarder.geladen(nieuw);
       setProject(nieuw);
       const over = (pad: string) => nieuw.files[pad] !== undefined;
-      setOpenTabs((tabs) => tabs.filter(over));
-      setActivePath((pad) => (pad && over(pad) ? pad : nieuw.entry));
+      const open = actiefRef.current;
+      const actief = open && over(open) ? open : nieuw.entry;
+      setOpenTabs((tabs) => {
+        const nog = tabs.filter(over);
+        return nog.includes(actief) ? nog : [...nog, actief];
+      });
+      setActivePath(actief);
     };
     const luister = () => void kijk();
     window.addEventListener('focus', luister);

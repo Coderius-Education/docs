@@ -1,3 +1,4 @@
+import { wachttijdInvoer } from '@coderius/python-runner/PyodideProvider';
 import { MODULE, vanDeEditor } from './server';
 
 // Een lus die nooit stopt (`while True:` zonder break) hield de hoofdthread
@@ -40,7 +41,12 @@ export interface Bewaking {
 export function maakBewaking(pyodide: MetOnderbreking): Bewaking {
   let grens = 0;
   let einde = 0;
+  let gewacht = 0;
   let inBeurt = false;
+  const begin = (nu: number) => {
+    einde = nu + grens;
+    gewacht = wachttijdInvoer();
+  };
   let onderbroken = false;
   const eindeBeurt = () => {
     inBeurt = false;
@@ -53,11 +59,13 @@ export function maakBewaking(pyodide: MetOnderbreking): Bewaking {
       const nu = performance.now();
       if (!inBeurt) {
         inBeurt = true;
-        einde = nu + grens;
+        begin(nu);
         queueMicrotask(eindeBeurt);
       }
-      if (nu < einde) return 0;
+      // Wachten op input() met prompt() telt niet mee.
+      if (nu < einde + wachttijdInvoer() - gewacht) return 0;
       einde = nu + OPNIEUW_NA;
+      gewacht = wachttijdInvoer();
       onderbroken = true;
       return 2;
     },
@@ -67,6 +75,8 @@ export function maakBewaking(pyodide: MetOnderbreking): Bewaking {
   return {
     aan(nieuw) {
       grens = nieuw;
+      // Ook als er al een beurt loopt, met de grens van daarvoor.
+      begin(performance.now());
       pyodide.runPython(
         `__import__(${JSON.stringify(MODULE)}).grens(${nieuw / 1000})`,
         vanDeEditor(),

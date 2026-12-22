@@ -190,6 +190,50 @@ describe('de pagina sluit voordat er is opgeslagen', () => {
     expect(await code(kopie?.id)).toBe('net getypt in A');
   });
 
+  it('kwam hij er toch in en werkte een ander tabblad daarop door, dan komt er geen kopie', async () => {
+    // Het opslaan lukte nog net, maar de pagina was weg voordat de noodkopie
+    // opgeruimd werd. Tabblad B neemt die versie over en werkt verder.
+    const lade = nepLade();
+    const a = maakBewaarder(prefix, lade);
+    a.geladen(start);
+    const laatste = met(start, 'laatste in A', 10);
+    a.noodkopie(laatste);
+    await saveProject(prefix, laatste);
+    const b = maakBewaarder(prefix, lade);
+    b.geladen(laatste);
+    await b.bewaar(met(laatste, 'verder in B', 20));
+    await maakBewaarder(prefix, lade).herstel();
+    expect((await listProjects(prefix)).map((p) => p.name)).toEqual(['Gastenboek']);
+    expect(await code()).toBe('verder in B');
+  });
+
+  it('een ander tabblad gooit een noodkopie die nergens anders staat niet weg', async () => {
+    const lade = nepLade();
+    const a = maakBewaarder(prefix, lade);
+    const b = maakBewaarder(prefix, lade);
+    a.geladen(start);
+    b.geladen(start);
+    a.noodkopie(met(start, 'net getypt in A', 10));
+    await b.bewaar(met(start, 'werk in B', 20));
+    await maakBewaarder(prefix, lade).herstel();
+    expect((await listProjects(prefix)).map((p) => p.name).sort()).toEqual([
+      'Gastenboek',
+      'Gastenboek (2)',
+    ]);
+  });
+
+  it('past de nieuwe noodkopie niet, dan blijft er geen oude staan', () => {
+    const lade = nepLade();
+    const a = maakBewaarder(prefix, lade);
+    a.geladen(start);
+    a.noodkopie(met(start, 'klein', 10));
+    lade.setItem = () => {
+      throw new DOMException('vol', 'QuotaExceededError');
+    };
+    a.noodkopie(met(start, 'met een grote foto', 11));
+    expect(lade.kaart.size).toBe(0);
+  });
+
   it('blijft staan als de opslag weigert, en een kapotte houdt niets tegen', async () => {
     const lade = nepLade();
     lade.kaart.set(`${prefix}:noodkopie:x`, '{kapot');

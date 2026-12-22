@@ -135,6 +135,33 @@ def lus4():
     expect((await get('/'))?.status).toBe(200);
   });
 
+  it('telt niet mee hoe lang de leerling over input() doet', async () => {
+    // Zonder JSPI (Safari, Firefox) vraagt input() het met prompt(), en die
+    // houdt alles tegen tot de leerling antwoordt.
+    const venster = globalThis as unknown as { window?: { prompt(): string } };
+    const eerst = venster.window;
+    venster.window = {
+      prompt: () => {
+        const eind = performance.now() + 900;
+        while (performance.now() < eind);
+        return 'Sam';
+      },
+    };
+    try {
+      const files = {
+        'main.py': `${APP}@app.get("/")\ndef a():\n    return 1\n`,
+        'vraag.py':
+          'naam = input("Naam? ")\nfor i in range(200000):\n    pass\nprint("Hoi", naam)\n',
+      };
+      await runner.run(ctx(files));
+      await runner.runFile?.(ctx(files, 'vraag.py'));
+      expect(tekst()).toContain('Hoi Sam');
+      expect(tekst()).not.toContain('Afgebroken');
+    } finally {
+      venster.window = eerst;
+    }
+  });
+
   it('telt alleen wat achter elkaar rekent: korte stukken samen mogen langer duren', async () => {
     await runner.run(
       ctx({

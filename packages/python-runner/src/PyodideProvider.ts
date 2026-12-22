@@ -243,8 +243,16 @@ export function filterTraceback(raw: string): string {
 // dat venster, en komt het antwoord achter de vraag in de uitvoer: eerst kwam
 // er twee keer "Invoer (input):" zonder vraag, en wist een leerling met twee
 // input()-regels niet welke vraag welke was.
+// Zo lang stond er in totaal een prompt() open, in ms. Die houdt alles tegen tot
+// de leerling antwoordt, en dat is geen rekentijd van zijn programma
+// (bewaking.ts van de editor).
+let gewachtOpInvoer = 0;
+export const wachttijdInvoer = (): number => gewachtOpInvoer;
+
 function vraagDirect(tekst: string): string {
+  const begin = performance.now();
   const answer = window.prompt(tekst || 'Je programma wacht op invoer.');
+  gewachtOpInvoer += performance.now() - begin;
   return answer === null ? '' : answer;
 }
 

@@ -89,9 +89,15 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
   };
   const vuil = (project: Project) => opgeslagen.get(project.id) !== project.updatedAt;
 
+  // Na het opslaan. Alleen een noodkopie waarvan dit tabblad de versie kent:
+  // die staat er, of er is op doorgewerkt. Een versie die het niet kent, komt
+  // uit een ander tabblad dat sloot, en staat misschien nergens anders.
   const ruimNoodkopieOp = (id: string) => {
     try {
-      lade?.removeItem(NOOD + id);
+      const tekst = lade?.getItem(NOOD + id);
+      if (!tekst) return;
+      const { project } = JSON.parse(tekst) as Noodkopie;
+      if (bekend.get(id)?.has(project.updatedAt)) lade?.removeItem(NOOD + id);
     } catch {
       // Zonder opslag is er ook geen noodkopie.
     }
@@ -147,7 +153,13 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
       try {
         lade?.setItem(NOOD + project.id, JSON.stringify(kopie));
       } catch {
-        // Te groot (een project met foto's) of geweigerd: dan alleen de gewone opslag.
+        // Te groot (een project met foto's) of geweigerd: dan alleen de gewone
+        // opslag. Een oudere noodkopie mag dan niet blijven staan.
+        try {
+          lade?.removeItem(NOOD + project.id);
+        } catch {
+          // De browser weigert localStorage helemaal.
+        }
       }
     },
     async herstel() {
