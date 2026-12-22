@@ -23,7 +23,7 @@
 
 import { storageKey } from '@coderius/shared/opslag';
 import { STARTCODE } from './bouwstenen';
-import { friendlyError } from './errorMessages';
+import { friendlyError, isGeannuleerd } from './errorMessages';
 import type { InstallProgress } from './leaphyInstaller';
 import { SerialClient, type SerialPort, type SerialStatus } from './serial';
 
@@ -32,12 +32,13 @@ const MAX_SHELL = 20000;
 // Per site: alle informatica-cursussen delen één origin en dus één opslag.
 export const WAS_VERBONDEN_KEY = storageKey('robotica', 'webMicroEditor.wasVerbonden');
 const CODE_KEY = storageKey('robotica', 'webMicroEditor.code');
+const OPGESLAGEN_KEY = storageKey('robotica', 'webMicroEditor.loadedCode');
 const FILE_KEY = storageKey('robotica', 'webMicroEditor.currentFile');
 
 /** 'verbindt': er loopt een stille herverbind-poging na een herlaad. */
 export type SessieStatus = SerialStatus | 'verbindt';
 
-/** De stand van de editor die operaties veranderen; code en bestand blijven in localStorage. */
+/** De stand van de editor die operaties veranderen; alles behalve de voortgang blijft in localStorage. */
 export type Stand = {
   code: string;
   /** De code zoals die het laatst geladen of opgeslagen is, om wijzigingen te zien. */
@@ -91,9 +92,14 @@ export class EditorSessie {
     blijvend: Opslag | null,
   ) {
     const code = blijvend?.getItem(CODE_KEY) ?? STARTCODE;
+    // Zonder deze sleutel gold de bewaarde code na een herlaad als opgeslagen,
+    // en haalde "Nieuw" hem zonder vraag weg. Staat er nog geen (een eerdere
+    // versie van de editor), dan is alles behalve de startcode en een leeg
+    // veld werk van de leerling.
+    const opgeslagen = blijvend?.getItem(OPGESLAGEN_KEY) ?? (code.trim() === '' ? code : STARTCODE);
     this.stand = {
       code,
-      loadedCode: code,
+      loadedCode: opgeslagen,
       currentFile: blijvend?.getItem(FILE_KEY) ?? null,
       progress: null,
     };
@@ -139,10 +145,11 @@ export class EditorSessie {
     this.replText = '';
   }
 
-  /** Verander de stand; code en bestand gaan meteen naar localStorage. */
+  /** Verander de stand; code, opgeslagen code en bestand gaan meteen naar localStorage. */
   zet(deel: Partial<Stand>): void {
     this.stand = { ...this.stand, ...deel };
     if (deel.code !== undefined) this.blijvend?.setItem(CODE_KEY, deel.code);
+    if (deel.loadedCode !== undefined) this.blijvend?.setItem(OPGESLAGEN_KEY, deel.loadedCode);
     if (deel.currentFile !== undefined) {
       if (deel.currentFile === null) this.blijvend?.removeItem(FILE_KEY);
       else this.blijvend?.setItem(FILE_KEY, deel.currentFile);
@@ -161,6 +168,12 @@ export class EditorSessie {
     try {
       await client.connect();
     } catch (err) {
+      if (isGeannuleerd(err)) {
+        this.schrijf(
+          '[geen board gekozen] Staat je board niet in de lijst? Controleer of de kabel goed in het board en de computer zit; sommige kabels laden alleen op.\n',
+        );
+        return false;
+      }
       this.schrijf(`[verbinden mislukt: ${friendlyError(err)}]\n`);
       return false;
     }

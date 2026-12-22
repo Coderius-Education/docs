@@ -12,6 +12,7 @@ import clsx from 'clsx';
 import {
   AArrowDown,
   AArrowUp,
+  ArrowDown,
   Blocks,
   Download,
   FilePlus,
@@ -27,7 +28,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 // Lees de kleurmodus van het `data-theme`-attribuut op <html> i.p.v. via
 // useColorMode uit @docusaurus/theme-common. Met pnpm krijgt theme-common
@@ -222,6 +223,7 @@ export default function WebMicroEditor(): React.JSX.Element {
   const supported = useMemo(() => SerialClient.isSupported(), []);
   const { colorMode } = useColorMode();
   const replRef = useRef<HTMLDivElement | null>(null);
+  const vorigeTopRef = useRef<number>(0);
 
   // Code, geopend bestand en installer-voortgang leven in de sessie; deze
   // component toont ze alleen. Zie sessie.ts voor waarom.
@@ -229,6 +231,12 @@ export default function WebMicroEditor(): React.JSX.Element {
   const { code, loadedCode, currentFile, progress } = stand;
   const [status, setStatus] = useState<Status>(() => sessie.status);
   const [replText, setReplText] = useState<string>(() => sessie.replText);
+  // Wie omhoog schuift om een meting terug te lezen, houdt de tekst van dat
+  // moment tot hij weer onderaan is. Alleen niet meeschuiven was niet genoeg:
+  // de sessie knipt vooraan weg wat boven haar maximum komt, en dan liep de
+  // tekst alsnog onder de lezer door.
+  const [teruggekeken, setTeruggekeken] = useState<string | null>(null);
+  const shellTekst = teruggekeken ?? replText;
   const [files, setFiles] = useState<Array<{ name: string; isDir: boolean; path: string }> | null>(
     null,
   );
@@ -307,11 +315,16 @@ export default function WebMicroEditor(): React.JSX.Element {
     }
   }, [leaphyBranch]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: replText triggert bewust een her-scroll bij nieuwe REPL-output; de body zelf leest alleen de ref.
-  useEffect(() => {
+  // In een layout-effect: bij een gewoon effect kan de browser tussen de
+  // nieuwe tekst en het schuiven een scroll melden, en dan leek het alsof de
+  // leerling zelf omhoog was gegaan.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: shellTekst en toonVoorbeeld zijn de aanleiding (nieuwe uitvoer, de shell weer in beeld).
+  useLayoutEffect(() => {
     const el = replRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [replText]);
+    if (!el || teruggekeken !== null) return;
+    el.scrollTop = el.scrollHeight;
+    vorigeTopRef.current = el.scrollTop;
+  }, [shellTekst, teruggekeken, toonVoorbeeld]);
 
   const appendRepl = useCallback((text: string) => {
     // Voed de plotter met complete regels; de rest wacht op de volgende chunk.
@@ -337,6 +350,7 @@ export default function WebMicroEditor(): React.JSX.Element {
     lineBufRef.current = '';
     plotVersieRef.current += 1;
     setFoutWeggedrukt(null);
+    setTeruggekeken(null);
     sessie.wis();
     setReplText('');
   }, []);
@@ -1206,9 +1220,9 @@ export default function WebMicroEditor(): React.JSX.Element {
           </div>
           {fout.melding && <code className={styles.foutBannerMelding}>{fout.melding}</code>}
           <p className={styles.foutBannerUitleg}>
-            {fout.uitleg} Kom je er niet uit? Kijk op de{' '}
+            {fout.uitleg} Kom je er niet uit? Kijk op de pagina{' '}
             <a href={debugDocsUrl} target="_blank" rel="noreferrer">
-              Debuggen-pagina
+              Er gaat iets mis
             </a>
             .
           </p>
@@ -1291,11 +1305,12 @@ export default function WebMicroEditor(): React.JSX.Element {
 
           <div className={styles.editorWrap} style={{ fontSize }}>
             <CodeMirror
+              className={styles.editorVak}
               value={code}
               onChange={(nieuw) => sessie.zet({ code: nieuw })}
               extensions={editorExtensions}
               theme={editorThema(colorMode === 'dark')}
-              height="380px"
+              height="100%"
               basicSetup={{
                 lineNumbers: true,
                 highlightActiveLine: true,
@@ -1381,11 +1396,25 @@ export default function WebMicroEditor(): React.JSX.Element {
               {plotterAan && (
                 <canvas ref={canvasRef} className={styles.plot} width={600} height={160} />
               )}
-              <div className={styles.repl} ref={replRef} style={{ fontSize }}>
-                {replText
+              <div
+                className={styles.repl}
+                data-shell
+                ref={replRef}
+                style={{ fontSize }}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  // Dicht (het voorbeeld staat open) heeft hij geen maten.
+                  if (el.clientHeight === 0) return;
+                  const onder = el.scrollHeight - el.scrollTop - el.clientHeight;
+                  if (onder < 8) setTeruggekeken(null);
+                  else if (el.scrollTop < vorigeTopRef.current) setTeruggekeken(shellTekst);
+                  vorigeTopRef.current = el.scrollTop;
+                }}
+              >
+                {shellTekst
                   ? (() => {
                       let positie = 0;
-                      return splitsFoutSegmenten(replText).map((segment) => {
+                      return splitsFoutSegmenten(shellTekst).map((segment) => {
                         const key = positie;
                         positie += segment.tekst.length;
                         return segment.fout ? (
@@ -1399,6 +1428,16 @@ export default function WebMicroEditor(): React.JSX.Element {
                     })()
                   : '(geen output)'}
               </div>
+              {teruggekeken !== null && teruggekeken !== replText && (
+                <button
+                  type="button"
+                  className={clsx(styles.btn, styles.btnKlein, styles.nieuweUitvoer)}
+                  onClick={() => setTeruggekeken(null)}
+                >
+                  <ArrowDown aria-hidden="true" size={14} />
+                  Nieuwe uitvoer
+                </button>
+              )}
               <input
                 type="text"
                 className={styles.replInput}
@@ -1408,6 +1447,7 @@ export default function WebMicroEditor(): React.JSX.Element {
                 onKeyDown={handleReplKeyDown}
                 disabled={status !== 'connected'}
                 placeholder=">>> voer een regel in"
+                aria-label="Regel voor de shell"
                 spellCheck={false}
                 autoComplete="off"
               />

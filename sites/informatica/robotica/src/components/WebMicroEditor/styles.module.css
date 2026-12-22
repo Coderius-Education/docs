@@ -1,13 +1,16 @@
 .root {
   display: flex;
   flex-direction: column;
+  /* Alle ruimte tussen de navbar en de footer. Staat er een melding boven de
+     code, dan wordt .workArea lager in plaats van de pagina langer. */
+  flex: 1 0 auto;
   gap: 12px;
   padding: 16px;
   /* De main-wrapper van het thema is een kolom-flexbox; met alleen `margin:
      0 auto` krimpt de editor daarin tot de breedte van zijn inhoud zodra de
      hint-tekst verdwijnt. Vandaar de expliciete breedte. */
   width: 100%;
-  max-width: 1200px;
+  max-width: 1600px;
   margin: 0 auto;
 }
 
@@ -98,8 +101,11 @@
   border-color: var(--ifm-color-primary);
 }
 
+/* Met de letterkleur erbij: .btn:hover zet anders de kleur van gewone tekst op
+   de cursuskleur (2,7:1 in licht, 2,2:1 in donker). */
 .btnPrimary:hover:not(:disabled) {
   background: var(--ifm-color-primary-dark);
+  color: var(--coderius-on-primary);
 }
 
 /* De knop waar het om draait: groter en vetter dan de rest. */
@@ -133,7 +139,7 @@
    geen aandacht weg van Run. */
 .btnStop {
   border-color: color-mix(in srgb, var(--ifm-color-danger) 55%, transparent);
-  color: var(--ifm-color-danger-dark);
+  color: var(--ifm-color-danger-darker);
 }
 
 [data-theme="dark"] .btnStop {
@@ -141,8 +147,8 @@
 }
 
 .btnStop:hover:not(:disabled) {
-  background: var(--ifm-color-danger);
-  border-color: var(--ifm-color-danger);
+  background: var(--ifm-color-danger-darker);
+  border-color: var(--ifm-color-danger-darker);
   color: #fff;
 }
 
@@ -206,6 +212,12 @@
   flex-direction: row;
   gap: 12px;
   align-items: stretch;
+  /* De kolommen krijgen wat er op het scherm over is, en minstens 320 pixels:
+     daaronder schuift de pagina. Een vaste hoogte van 380 liet op een groot
+     scherm negentien regels code zien, en op 1280×720 viel het invoerveld van
+     de shell onder de rand zodra er een foutmelding stond. */
+  flex: 1 0 320px;
+  min-height: 0;
 }
 
 .workPane {
@@ -238,21 +250,25 @@
 }
 
 @media (max-width: 900px) {
-  .workPaneNarrow {
-    flex: 1 1 auto;
-  }
-}
-
-@media (max-width: 900px) {
   .workArea {
     flex-direction: column;
   }
 }
 
+/* De code vult zijn kolom: het vak is zo hoog als er ruimte is, niet zo hoog
+   als het programma. */
 .editorWrap {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 8px;
   overflow: hidden;
+}
+
+.editorVak {
+  position: absolute;
+  inset: 0;
 }
 
 .fileLabel {
@@ -274,6 +290,8 @@
 
 .replWrap {
   display: flex;
+  flex: 1 1 0;
+  min-height: 0;
   flex-direction: column;
   gap: 6px;
 }
@@ -291,20 +309,11 @@
   font-size: 13px;
   padding: 10px 12px;
   border-radius: 6px;
-  height: 380px;
-  min-height: 160px;
+  flex: 1 1 0;
+  min-height: 80px;
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-all;
-  flex: 1 1 auto;
-  /* sleepbaar aan de onderrand: lange sensor-uitvoer verdient meer ruimte */
-  resize: vertical;
-}
-
-@media (max-width: 900px) {
-  .repl {
-    height: 240px;
-  }
 }
 
 .warning {
@@ -377,15 +386,9 @@
   padding: 10px 12px;
   font-size: 14px;
   background: var(--ifm-background-surface-color);
-  height: 380px;
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
-}
-
-@media (max-width: 900px) {
-  .fileList {
-    height: auto;
-    max-height: 240px;
-  }
 }
 
 .fileRow {
@@ -619,18 +622,11 @@
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 8px;
   background: var(--ifm-background-surface-color);
-  height: 380px;
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
   font-size: 13px;
   line-height: 1.3;
-}
-
-/* Op een telefoon schuift de pagina al; een tweede schuifvak erin verborg
-   de koppen van de andere groepen. */
-@media (max-width: 900px) {
-  .palet {
-    height: auto;
-  }
 }
 
 .paletGroep {
@@ -721,9 +717,21 @@
 /* De shell onder zijn kop: dicht terwijl het voorbeeld open staat. */
 .shellDeel {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-height: 0;
   flex-direction: column;
   gap: 6px;
+  position: relative;
+}
+
+/* Over de onderrand van de shell, boven het invoerveld: het vak wordt er niet
+   lager door. */
+.nieuweUitvoer {
+  position: absolute;
+  right: 24px;
+  bottom: 48px;
+  height: 28px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 .shellDeel[hidden] {
@@ -737,12 +745,15 @@
 }
 
 /* Het voorbeeld van een bouwsteen: code om over te typen, een zin uitleg en
-   links naar de lessen. Even hoog als de shell die het vervangt. */
+   links naar de lessen. Even hoog als de shell die het vervangt;
+   past alles er niet in, dan schuift het vak. */
 .voorbeeld {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  height: 426px;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
   padding: 10px 6px;
   border: 1px solid var(--ifm-color-emphasis-300);
   border-radius: 8px;
@@ -777,10 +788,35 @@
   text-indent: -2ch;
 }
 
-/* Op een telefoon schuift de pagina; het voorbeeld is zo hoog als het is. */
+/* Op een smal scherm staan de kolommen onder elkaar en schuift de pagina. Elk
+   vak heeft daar zijn eigen maat; het palet en het voorbeeld zijn zo hoog als
+   hun inhoud, want een tweede schuifvak verborg de koppen van de andere
+   groepen. */
 @media (max-width: 900px) {
+  .workArea,
+  .workPane,
+  .workPaneWide,
+  .workPaneNarrow,
+  .replWrap,
+  .shellDeel,
+  .palet,
   .voorbeeld {
-    height: auto;
+    flex: none;
+  }
+
+  .editorWrap {
+    flex: none;
+    height: 380px;
+  }
+
+  .repl {
+    flex: none;
+    height: 240px;
+  }
+
+  .fileList {
+    flex: none;
+    max-height: 240px;
   }
 
   .voorbeeldCode {
