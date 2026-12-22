@@ -362,6 +362,172 @@ describe('play-nakijker', () => {
     }
   });
 
+  describe('review van de upload tool (december 2026)', () => {
+    const gebruikt = (code: string) =>
+      analyze(bestanden({ 'main.py': code }), playConfig)
+        .concepts.filter((c) => c.used)
+        .map((c) => c.id);
+    const voorstel = (code: string, niveau: string) =>
+      moeilijkheidVoorstel(
+        voorstelOnderdelen(analyze(bestanden({ 'main.py': code }), playConfig), playConfig, niveau),
+      ).moeilijkheid;
+    const LEVELRIJEN = ['play-level-instellingen', 'play-level-opruimen', 'play-level-bouwen'];
+
+    it('geeft geen enkel programma van buiten hoofdstuk 9 een rij van Levels', () => {
+      // De oplossing van 3.4.e haalt cirkels een voor een weg met remove(), en
+      // kreeg op niveau 1 het voorstel expert; niveau_gekozen (7.3) telde als
+      // een functie die een level opbouwt.
+      const fout: string[] = [];
+      let programmas = 0;
+      for (const map of readdirSync(DOCS, { withFileTypes: true })) {
+        if (!map.isDirectory() || map.name === 'levels') continue;
+        for (const naam of readdirSync(join(DOCS, map.name)).filter((n) => /\.mdx?$/.test(n))) {
+          const tekst = readFileSync(join(DOCS, map.name, naam), 'utf8');
+          for (const [, code] of [
+            ...tekst.matchAll(/<PygbagRunner code=\{`([\s\S]*?)`\}/g),
+            ...tekst.matchAll(/```python[^\n]*\n([\s\S]*?)```/g),
+          ]) {
+            programmas++;
+            const rijen = gebruikt(code).filter((id) => LEVELRIJEN.includes(id));
+            if (rijen.length > 0) fout.push(`${map.name}/${naam}: ${rijen.join(', ')}`);
+          }
+        }
+      }
+      expect(programmas).toBeGreaterThan(100);
+      expect(fout).toEqual([]);
+    });
+
+    it('stelt op niveau 1 geen expert voor bij remove() of een scherm zonder levels', () => {
+      const cirkels = [
+        'import play',
+        'cirkels = [play.new_circle(), play.new_circle(x=100)]',
+        'teller = 0',
+        '@play.when_key_pressed("space")',
+        'def verwijder():',
+        '    global teller',
+        '    if teller < len(cirkels):',
+        '        cirkels[teller].remove()',
+        '        teller = teller + 1',
+      ].join('\n');
+      expect(voorstel(cirkels, '1')).toBe('basis');
+      const gameOver = [
+        'import play',
+        'score = 0',
+        'def game_over_scherm():',
+        '    play.new_text(words="Game over")',
+        'if score > 3:',
+        '    game_over_scherm()',
+        'elif score < 0:',
+        '    score = 0',
+      ].join('\n');
+      expect(voorstel(gameOver, '1')).toBe('basis');
+    });
+
+    it('telt remove() alleen als een level opgeruimd wordt', () => {
+      const opruimen = (...regels: string[]) =>
+        gebruikt(regels.join('\n')).includes('play-level-opruimen');
+      expect(opruimen('for vorm in vormen:', '    vorm.remove()')).toBe(true);
+      expect(opruimen('for vorm in vormen: vorm.remove()')).toBe(true);
+      expect(
+        opruimen('for vorm in vormen:\r', '    vorm.hide()\r', '\r', '    vorm.remove()'),
+      ).toBe(true);
+      expect(opruimen('for i in range(3):', '    # weg ermee', '    vormen[i].remove()')).toBe(
+        true,
+      );
+      expect(
+        opruimen('def volgende_level():', '    global level', '', '    bal.remove()', 'x = 1'),
+      ).toBe(true);
+      expect(opruimen('for i, vorm in enumerate(vormen):', '    vorm.remove()')).toBe(true);
+      // Een spel zonder functies: het level wisselt in een if.
+      expect(opruimen('if level == 2:', '    bal.hide()', '    blok.remove()')).toBe(true);
+      expect(opruimen('if score > 3:', '    muntje.remove()')).toBe(false);
+      expect(opruimen('if level == 2:', '    bal.hide()', 'muntje.remove()')).toBe(false);
+      expect(opruimen('muntje.remove()')).toBe(false);
+      expect(
+        opruimen('for kogel in kogels:', '    if kogel.y > 300:', '        kogel.remove()'),
+      ).toBe(false);
+      // Na de functie, dus er niet in.
+      expect(opruimen('def volgende_level():', '    pass', '', 'muntje.remove()')).toBe(false);
+    });
+
+    it('herkent instellingen per level onder elke naam', () => {
+      const instellingen = (code: string) => gebruikt(code).includes('play-level-instellingen');
+      // Het eerste voorbeeld van 9.1.
+      expect(instellingen('snelheden = [100, 200]\nbal.physics.x_speed = snelheden[level]')).toBe(
+        true,
+      );
+      expect(instellingen('straal = stralen[huidig_level - 1]')).toBe(true);
+      expect(instellingen('LEVELS = [{"snelheid": 1}]')).toBe(true);
+      expect(instellingen('bal = ballen[teller]\nlevel = 1')).toBe(false);
+    });
+
+    it('herkent gewone schrijfwijzen van pygame, een import en een if', () => {
+      const spel = 'scherm = pg.display.set_mode((400, 300))\nwhile True:\n    pg.display.flip()';
+      expect(gebruikt(`import pygame as pg\n${spel}`)).toContain('pygame-spel');
+      expect(voorstel(`import pygame as pg\n${spel}`, '2')).toBe('basis');
+      expect(gebruikt('import pymunk as pm\nruimte = pm.Space()')).toContain('pymunk');
+      for (const regel of ['import play, random', 'import pygame as pg, random', 'import random'])
+        expect(gebruikt(regel), regel).toContain('py-import-extra');
+      for (const regel of [
+        'import play, pygame',
+        'import pygame as pg',
+        'from play import new_box',
+      ])
+        expect(gebruikt(regel), regel).not.toContain('py-import-extra');
+      expect(gebruikt('for naam, punten in scores.items():\n    pass')).toContain('py-for');
+      expect(gebruikt('if(score > 3):\n    pass')).toContain('py-if');
+      expect(gebruikt('print("wat als if x: y")')).not.toContain('py-if');
+    });
+
+    it('herkent aanpassen met +=, en de twee vragen van de cheatsheet', () => {
+      for (const regel of ['bal.x += 10', 'bal.y -= 1', 'ballen[0].radius = 3', 'rect.x = 5'])
+        expect(gebruikt(regel), regel).toContain('play-vorm-aanpassen');
+      for (const regel of ['if bal.x == 10:', 'if bal.x <= 10:'])
+        expect(gebruikt(regel), regel).not.toContain('play-vorm-aanpassen');
+      expect(gebruikt('if play.key_is_pressed("up"):')).toContain('play-key');
+      expect(gebruikt('if bal.is_touching(batje):')).toContain('play-touching');
+    });
+
+    it('wijst de regel aan waar het staat, niet de lege regel ervoor', () => {
+      // `^\\s*def` begon al bij de lege regels boven de functie: de docent
+      // kwam na een klik op een concept dan te hoog in de code uit.
+      const rapport = analyze(
+        bestanden({ 'main.py': 'import play\n\n\n\ndef stap():\n    pass\n' }),
+        playConfig,
+      );
+      const functie = rapport.concepts.find((c) => c.id === 'py-functie');
+      expect(functie?.plekken).toEqual([{ bestand: 'main.py', regel: 5 }]);
+    });
+
+    it('loopt niet vast op een lang bestand', () => {
+      // Een patroon dat dezelfde regel op twee manieren kan lezen, bevriest de
+      // pagina (issue 298). De laatste regel is code die niet past.
+      const code = [
+        'def volgende_level():',
+        ...Array(3000).fill(`    # ${'niets '.repeat(60)}`),
+        'for vorm in vormen:',
+        ...Array(3000).fill('    vorm.hide()'),
+        ...Array(500).fill('for vorm in vormen:\n    \n\n    vorm.hide()'),
+        ...Array(500).fill(`if ${'level '.repeat(60)}`),
+        ...Array(500).fill(`    ${'level '.repeat(60)}`),
+        `import ${'a, '.repeat(2000)}play`,
+        'x = 1',
+      ].join('\n');
+      const start = performance.now();
+      gebruikt(code);
+      expect(performance.now() - start).toBeLessThan(2000);
+    });
+
+    it('belooft de leerling niet wat alleen de docent ziet', () => {
+      // De leerlingweergave zoekt geen concepten: hij toont de aantallen
+      // bestanden en de beelden.
+      for (const pagina of ['spel-checken.mdx', 'docenten.mdx']) {
+        const tekst = readFileSync(join(DOCS, '../src/pages', pagina), 'utf8');
+        expect(tekst, pagina).not.toMatch(/zie(t|n)? welke onderdelen/);
+      }
+    });
+  });
+
   it('een functie die play een waarde geeft (def toets(key)), telt niet als eigen parameter', () => {
     // Play leert geen eigen functie met parameters, alleen functies die bij
     // een gebeurtenis een waarde van play meekrijgen. Een rij "functie met
