@@ -25,6 +25,8 @@ Op [Leerdoelen](site:play/leerdoelen) staat per niveau op welke concepten je beo
 
 - Een `import pygame` alleen, ook niet als tweede module.
 - Uitgezette code.
+- Eén losse `remove()`, zoals in les 3.4. Een level opruimen telt pas als een lus vormen weghaalt, of als `remove()` in een functie staat die naar het level heet, zoals `volgende_level()`.
+- Een functie als `game_over_scherm()`. Een functie die een level opbouwt, heeft `level` of `niveau` in haar naam.
 - Geluid en video, op geen van beide niveaus.
 - `clone()`, op geen van beide niveaus. Les 3.4 leert het wel.
 
