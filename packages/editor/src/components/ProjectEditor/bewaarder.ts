@@ -18,11 +18,16 @@ import { vrijeNaam } from './projectnaam';
 //
 // Eerst kijken wat er staat en dan schrijven kost twee stappen in IndexedDB, en
 // een pagina die sluit, haalt de tweede niet altijd: wie typte en binnen een
-// halve seconde herlaadde, was die wijziging kwijt. Bij het sluiten gaat het
-// project daarom ook als noodkopie naar localStorage, dat meteen schrijft (zo
-// doen de oefenvelden het ook, packages/shared/oefenveld). De volgende keer
-// dat de editor opent, zet `herstel` hem in de opslag, met dezelfde regels
-// voor een versie uit een ander tabblad.
+// halve seconde herlaadde, was die wijziging kwijt. Het project gaat daarom ook
+// als noodkopie naar localStorage, dat meteen schrijft (zo doen de oefenvelden
+// het ook, packages/shared/oefenveld). De volgende keer dat de editor opent,
+// zet `herstel` hem in de opslag, met dezelfde regels voor een versie uit een
+// ander tabblad.
+//
+// Niet alleen bij het sluiten: laadt Python op dat moment op de achtergrond,
+// dan sluit de browser de pagina zonder op haar te wachten. Bij het typen is de
+// pagina altijd aan de beurt. Een groot project doet het alleen bij het
+// sluiten, want dit gebeurt bij elke toets.
 
 export type Uitkomst =
   | { soort: 'niets' }
@@ -37,7 +42,14 @@ interface Noodkopie {
   project: Project;
   /** De versies die het tabblad kende: staat er een andere, dan was een ander tabblad voor. */
   bekend: number[];
+  /** Geschreven bij het sluiten: het tabblad is er niet meer. */
+  dicht: boolean;
 }
+
+/** Tot zoveel tekens krijgt een project bij elke wijziging een noodkopie. */
+const KLEIN = 200_000;
+const tekens = (project: Project) =>
+  Object.values(project.files).reduce((som, inhoud) => som + inhoud.length, 0);
 
 /** localStorage, of niets als de browser hem weigert. */
 function eigenLade(): Lade | null {
@@ -60,10 +72,16 @@ export interface Bewaarder {
    * hier niets veranderd is. Wie hem overneemt, roept daarna `geladen` aan.
    */
   ververs(project: Project): Promise<Project | null>;
-  /** De pagina sluit: zet het project meteen weg als het nog niet opgeslagen is. */
-  noodkopie(project: Project): void;
-  /** Zet noodkopieën van een vorige keer in de opslag. Vóór het laden van de projecten. */
-  herstel(): Promise<void>;
+  /** Zet het project meteen weg als het nog niet opgeslagen is: na een wijziging, of als de pagina sluit. */
+  noodkopie(project: Project, dicht: boolean): void;
+  /**
+   * Zet noodkopieën in de opslag: vóór het laden van de projecten. Met
+   * `alleenDicht` alleen die van een tabblad dat net sloot; dat schrijft soms
+   * nog als het volgende al open is.
+   */
+  herstel(alleenDicht?: boolean): Promise<void>;
+  /** Hoort deze sleutel van localStorage bij een noodkopie? */
+  isNoodkopie(sleutel: string | null): boolean;
 }
 
 export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): Bewaarder {
@@ -89,15 +107,16 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
   };
   const vuil = (project: Project) => opgeslagen.get(project.id) !== project.updatedAt;
 
-  // Na het opslaan. Alleen een noodkopie waarvan dit tabblad de versie kent:
-  // die staat er, of er is op doorgewerkt. Een versie die het niet kent, komt
-  // uit een ander tabblad dat sloot, en staat misschien nergens anders.
-  const ruimNoodkopieOp = (id: string) => {
+  // Na het opslaan van versie `tot`. Een nieuwere noodkopie blijft: de leerling
+  // typte door. Een versie die dit tabblad niet kent ook: die komt uit een
+  // ander tabblad, en staat misschien nergens anders.
+  const ruimNoodkopieOp = (id: string, tot: number) => {
     try {
       const tekst = lade?.getItem(NOOD + id);
       if (!tekst) return;
       const { project } = JSON.parse(tekst) as Noodkopie;
-      if (bekend.get(id)?.has(project.updatedAt)) lade?.removeItem(NOOD + id);
+      if (project.updatedAt <= tot && bekend.get(id)?.has(project.updatedAt))
+        lade?.removeItem(NOOD + id);
     } catch {
       // Zonder opslag is er ook geen noodkopie.
     }
@@ -119,12 +138,12 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
     // halverwege en komt hij terug, dan is dit geen vreemde versie.
     if (await bewaarAlsBekend(prefix, doel, ken(doel))) {
       opgeslagen.set(doel.id, doel.updatedAt);
-      ruimNoodkopieOp(doel.id);
+      ruimNoodkopieOp(doel.id, doel.updatedAt);
       return kopie ? { soort: 'kopie', project: doel } : { soort: 'bewaard' };
     }
     const nieuw = await bewaarKopie(doel);
     opgeslagen.set(nieuw.id, nieuw.updatedAt);
-    ruimNoodkopieOp(doel.id);
+    ruimNoodkopieOp(doel.id, doel.updatedAt);
     verhuisd.set(project.id, nieuw);
     return { soort: 'kopie', project: nieuw };
   };
@@ -147,9 +166,9 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
       const nu = await loadProject(prefix, project.id);
       return nu && !bekend.get(project.id)?.has(nu.updatedAt) ? nu : null;
     },
-    noodkopie(project) {
-      if (!vuil(project)) return;
-      const kopie: Noodkopie = { project, bekend: [...ken(project)] };
+    noodkopie(project, dicht) {
+      if (!vuil(project) || (!dicht && tekens(project) > KLEIN)) return;
+      const kopie: Noodkopie = { project, bekend: [...ken(project)], dicht };
       try {
         lade?.setItem(NOOD + project.id, JSON.stringify(kopie));
       } catch {
@@ -162,7 +181,8 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
         }
       }
     },
-    async herstel() {
+    isNoodkopie: (sleutel) => sleutel?.startsWith(NOOD) ?? false,
+    async herstel(alleenDicht = false) {
       const sleutels: string[] = [];
       for (let i = 0; i < (lade?.length ?? 0); i++) {
         const sleutel = lade?.key(i);
@@ -176,6 +196,7 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
           lade?.removeItem(sleutel);
           continue;
         }
+        if (alleenDicht && !kopie.dicht) continue;
         const { project } = kopie;
         // Lukt het opslaan niet, dan blijft de noodkopie staan (en gooit dit).
         if (!(await bewaarAlsBekend(prefix, project, new Set(kopie.bekend)))) {

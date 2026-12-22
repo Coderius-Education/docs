@@ -2640,7 +2640,14 @@ nagespeeld op de gebouwde IDE, vóór en na de reparatie:
   in de opslag zet, meldt dat met `bewaarder.geladen`.
 - **Sluiten vlak na het typen**: het project gaat ook als noodkopie naar
   localStorage (`noodkopie`, `herstel`), zoals bij de oefenvelden. Kijken en
-  dan schrijven in IndexedDB haalt een sluitende pagina niet altijd.
+  dan schrijven in IndexedDB haalt een sluitende pagina niet altijd. De
+  noodkopie komt er in de toetsaanslag zelf (een project tot 200.000 tekens),
+  niet pas bij het sluiten: laadt Python dan net, dan sluit de browser de
+  pagina zonder op haar te wachten. Een tabblad dat al open is, pakt de
+  noodkopie van een sluitend tabblad op via het `storage`-event. Opslaan ruimt
+  alleen een noodkopie op die het kent en die niet nieuwer is. Gemeten rond het
+  automatische opslaan, terwijl Python laadt: 1 van de 217 keer was de laatste
+  wijziging toch weg; die ene is niet verklaard.
 - **Uitvoeren slaat eerst op**, en wacht daar hoogstens anderhalve seconde op.
   Lukt opslaan niet, dan staat er "Niet opgeslagen" in de balk en komt er één
   venster dat Downloaden (.zip) noemt.

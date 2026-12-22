@@ -159,9 +159,9 @@ describe('de pagina sluit voordat er is opgeslagen', () => {
     const lade = nepLade();
     const a = maakBewaarder(prefix, lade);
     a.geladen(start);
-    a.noodkopie(start);
+    a.noodkopie(start, true);
     expect(lade.kaart.size).toBe(0); // niets veranderd
-    a.noodkopie(met(start, 'net getypt', 10));
+    a.noodkopie(met(start, 'net getypt', 10), true);
     await maakBewaarder(prefix, lade).herstel();
     expect(await code()).toBe('net getypt');
     expect(lade.kaart.size).toBe(0);
@@ -171,7 +171,7 @@ describe('de pagina sluit voordat er is opgeslagen', () => {
     const lade = nepLade();
     const a = maakBewaarder(prefix, lade);
     a.geladen(start);
-    a.noodkopie(met(start, 'net getypt', 10));
+    a.noodkopie(met(start, 'net getypt', 10), true);
     await a.bewaar(met(start, 'net getypt', 10));
     expect(lade.kaart.size).toBe(0);
     await maakBewaarder(prefix, lade).herstel();
@@ -182,7 +182,7 @@ describe('de pagina sluit voordat er is opgeslagen', () => {
     const lade = nepLade();
     const a = maakBewaarder(prefix, lade);
     a.geladen(start);
-    a.noodkopie(met(start, 'net getypt in A', 10));
+    a.noodkopie(met(start, 'net getypt in A', 10), true);
     await saveProject(prefix, met(start, 'werk in B', 11));
     await maakBewaarder(prefix, lade).herstel();
     expect(await code()).toBe('werk in B');
@@ -197,7 +197,7 @@ describe('de pagina sluit voordat er is opgeslagen', () => {
     const a = maakBewaarder(prefix, lade);
     a.geladen(start);
     const laatste = met(start, 'laatste in A', 10);
-    a.noodkopie(laatste);
+    a.noodkopie(laatste, true);
     await saveProject(prefix, laatste);
     const b = maakBewaarder(prefix, lade);
     b.geladen(laatste);
@@ -213,7 +213,7 @@ describe('de pagina sluit voordat er is opgeslagen', () => {
     const b = maakBewaarder(prefix, lade);
     a.geladen(start);
     b.geladen(start);
-    a.noodkopie(met(start, 'net getypt in A', 10));
+    a.noodkopie(met(start, 'net getypt in A', 10), true);
     await b.bewaar(met(start, 'werk in B', 20));
     await maakBewaarder(prefix, lade).herstel();
     expect((await listProjects(prefix)).map((p) => p.name).sort()).toEqual([
@@ -222,15 +222,53 @@ describe('de pagina sluit voordat er is opgeslagen', () => {
     ]);
   });
 
+  it('opslaan laat een nieuwere noodkopie staan: de leerling typte door', async () => {
+    const lade = nepLade();
+    const a = maakBewaarder(prefix, lade);
+    a.geladen(start);
+    a.noodkopie(met(start, 'een', 10), false);
+    const opslaan = a.bewaar(met(start, 'een', 10));
+    a.noodkopie(met(start, 'een twee', 11), false);
+    await opslaan;
+    await maakBewaarder(prefix, lade).herstel();
+    expect(await code()).toBe('een twee');
+  });
+
+  it('een open tabblad pakt alleen de noodkopie op van een tabblad dat dicht is', async () => {
+    const lade = nepLade();
+    const a = maakBewaarder(prefix, lade);
+    const b = maakBewaarder(prefix, lade);
+    a.geladen(start);
+    b.geladen(start);
+    a.noodkopie(met(start, 'nog aan het typen', 10), false);
+    await b.herstel(true);
+    expect(await code()).toBe('oud');
+    a.noodkopie(met(start, 'dicht', 11), true);
+    expect(b.isNoodkopie([...lade.kaart.keys()][0])).toBe(true);
+    await b.herstel(true);
+    expect((await b.ververs(start))?.files['main.py']).toBe('dicht');
+  });
+
+  it('een groot project krijgt alleen bij het sluiten een noodkopie', () => {
+    const lade = nepLade();
+    const a = maakBewaarder(prefix, lade);
+    a.geladen(start);
+    const groot = met(start, 'x'.repeat(300_000), 10);
+    a.noodkopie(groot, false);
+    expect(lade.kaart.size).toBe(0);
+    a.noodkopie(groot, true);
+    expect(lade.kaart.size).toBe(1);
+  });
+
   it('past de nieuwe noodkopie niet, dan blijft er geen oude staan', () => {
     const lade = nepLade();
     const a = maakBewaarder(prefix, lade);
     a.geladen(start);
-    a.noodkopie(met(start, 'klein', 10));
+    a.noodkopie(met(start, 'klein', 10), true);
     lade.setItem = () => {
       throw new DOMException('vol', 'QuotaExceededError');
     };
-    a.noodkopie(met(start, 'met een grote foto', 11));
+    a.noodkopie(met(start, 'met een grote foto', 11), true);
     expect(lade.kaart.size).toBe(0);
   });
 
@@ -239,7 +277,7 @@ describe('de pagina sluit voordat er is opgeslagen', () => {
     lade.kaart.set(`${prefix}:noodkopie:x`, '{kapot');
     const a = maakBewaarder(prefix, lade);
     a.geladen(start);
-    a.noodkopie(met(start, 'net getypt', 10));
+    a.noodkopie(met(start, 'net getypt', 10), true);
     idb.vol = true;
     await expect(maakBewaarder(prefix, lade).herstel()).rejects.toThrow('vol');
     expect([...lade.kaart.keys()]).toEqual([`${prefix}:noodkopie:p`]);

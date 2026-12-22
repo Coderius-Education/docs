@@ -282,7 +282,7 @@ export default function ProjectEditorImpl({
       if (document.visibilityState === 'hidden') flush();
     };
     const sluit = () => {
-      if (projectRef.current) bewaarder.noodkopie(projectRef.current);
+      if (projectRef.current) bewaarder.noodkopie(projectRef.current, true);
       flush();
     };
     document.addEventListener('visibilitychange', onVisibility);
@@ -307,6 +307,8 @@ export default function ProjectEditorImpl({
       // Intussen getypt, of een ander project geopend: laat het zo.
       if (!nieuw || projectRef.current !== huidig) return;
       bewaarder.geladen(nieuw);
+      // Meteen ook hier: wie nu typt, werkt verder op deze versie.
+      projectRef.current = nieuw;
       setProject(nieuw);
       const over = (pad: string) => nieuw.files[pad] !== undefined;
       const open = actiefRef.current;
@@ -318,21 +320,46 @@ export default function ProjectEditorImpl({
       setActivePath(actief);
     };
     const luister = () => void kijk();
+    // Een tabblad dat sluit, schrijft zijn noodkopie soms pas als dit al open is.
+    const opNoodkopie = async (e: StorageEvent) => {
+      if (!e.newValue || !bewaarder.isNoodkopie(e.key)) return;
+      try {
+        await bewaarder.herstel(true);
+        setSummaries(await listProjects(storagePrefix));
+      } catch (err) {
+        console.error('Noodkopie herstellen:', err);
+      }
+      await kijk();
+    };
+    const luisterNaarLade = (e: StorageEvent) => void opNoodkopie(e);
+    window.addEventListener('storage', luisterNaarLade);
     window.addEventListener('focus', luister);
     document.addEventListener('visibilitychange', luister);
     return () => {
+      window.removeEventListener('storage', luisterNaarLade);
       window.removeEventListener('focus', luister);
       document.removeEventListener('visibilitychange', luister);
     };
-  }, [bewaarder]);
+  }, [bewaarder, storagePrefix]);
 
-  const mutateProject = useCallback((mutate: (p: Project) => Project) => {
-    setSaveState((nu) => (nu === 'mislukt' ? nu : 'saving'));
-    // Altijd een nieuwe versie, ook bij twee wijzigingen in dezelfde milliseconde.
-    setProject((prev) =>
-      prev ? { ...mutate(prev), updatedAt: Math.max(Date.now(), prev.updatedAt + 1) } : prev,
-    );
-  }, []);
+  const mutateProject = useCallback(
+    (mutate: (p: Project) => Project) => {
+      const huidig = projectRef.current;
+      if (!huidig) return;
+      setSaveState((nu) => (nu === 'mislukt' ? nu : 'saving'));
+      // Altijd een nieuwe versie, ook bij twee wijzigingen in dezelfde milliseconde.
+      const volgende = {
+        ...mutate(huidig),
+        updatedAt: Math.max(Date.now(), huidig.updatedAt + 1),
+      };
+      projectRef.current = volgende;
+      setProject(volgende);
+      // Hier, in de toetsaanslag, en niet na de volgende render: laadt Python
+      // net, dan komt die pas als de browser weer vrij is.
+      bewaarder.noodkopie(volgende, false);
+    },
+    [bewaarder],
+  );
 
   // ---- projectbeheer ----
 

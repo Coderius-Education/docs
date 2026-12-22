@@ -110,6 +110,7 @@ beforeEach(() => {
   wereld.kast.set('project-index', [
     { id: 'p', name: 'Gastenboek', runnerId: 'fastapi', updatedAt: 1 },
   ]);
+  localStorage.clear();
   Object.assign(wereld, { vol: false, bijRun: [], init: 0, meldingen: [] });
 });
 afterEach(cleanup);
@@ -156,6 +157,19 @@ describe('de editor: opslaan en draaien', () => {
       window.dispatchEvent(new Event('pagehide'));
     });
     expect(inOpslag()).toBe('nieuw');
+  });
+
+  it('zet elke wijziging meteen als noodkopie weg, en ruimt die op na het opslaan', async () => {
+    // Laadt Python net op de achtergrond, dan wacht de browser bij het sluiten
+    // niet op de pagina: de noodkopie moet er dan al staan.
+    const veld = await open();
+    const nood = () => Object.keys(localStorage).filter((k) => k.includes('noodkopie'));
+    typ(veld, 'net getypt');
+    expect(nood()).toHaveLength(1);
+    expect(localStorage.getItem(nood()[0])).toContain('net getypt');
+    expect(await screen.findByText('Opgeslagen')).toBeTruthy();
+    await waitFor(() => expect(inOpslag()).toBe('net getypt'));
+    await waitFor(() => expect(nood()).toEqual([]));
   });
 
   it('laadt de runner zodra de code in beeld is, zonder klik', async () => {
