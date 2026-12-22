@@ -255,6 +255,79 @@ describe('EditorSessie.stand: wat een operatie na een await verandert', () => {
   });
 });
 
+describe('EditorSessie.stand: niet-opgeslagen werk na een herlaad', () => {
+  // `loadedCode` stond alleen in het geheugen: na een herlaad gold de bewaarde
+  // code als opgeslagen, en haalden Nieuw en het openen van een bestand hem
+  // zonder vraag weg.
+  const isGewijzigd = (s: EditorSessie) => s.stand.code !== s.stand.loadedCode;
+
+  it('blijft gewijzigd als de leerling typte na het laatste opslaan', () => {
+    const blijvend = nepOpslag();
+    const eerst = new EditorSessie(nepOpslag(), blijvend);
+    eerst.zet({ code: 'print(1)\n', loadedCode: 'print(1)\n', currentFile: '/main.py' });
+    eerst.zet({ code: 'print(2)\n' });
+    const later = new EditorSessie(nepOpslag(), blijvend);
+    expect(later.stand.code).toBe('print(2)\n');
+    expect(later.stand.loadedCode).toBe('print(1)\n');
+  });
+
+  it('blijft ongewijzigd als alles op het board staat', () => {
+    const blijvend = nepOpslag();
+    new EditorSessie(nepOpslag(), blijvend).zet({ code: 'x = 1\n', loadedCode: 'x = 1\n' });
+    expect(isGewijzigd(new EditorSessie(nepOpslag(), blijvend))).toBe(false);
+  });
+
+  it('is gewijzigd als alleen de startcode is aangepast', () => {
+    const blijvend = nepOpslag();
+    new EditorSessie(nepOpslag(), blijvend).zet({ code: `${STARTCODE}print(1)\n` });
+    expect(isGewijzigd(new EditorSessie(nepOpslag(), blijvend))).toBe(true);
+  });
+
+  it('vraagt niets over een leeg veld, ook niet uit een oudere versie van de editor', () => {
+    const blijvend = nepOpslag();
+    blijvend.setItem(storageKey('robotica', 'webMicroEditor.code'), '');
+    expect(isGewijzigd(new EditorSessie(nepOpslag(), blijvend))).toBe(false);
+  });
+});
+
+describe('EditorSessie.verbind: wat de shell zegt als het niet lukt', () => {
+  function mislukt(naam: string, tekst: string) {
+    const client = new SerialClient();
+    client.connect = async () => {
+      const err = new Error(tekst);
+      err.name = naam;
+      throw err;
+    };
+    return client;
+  }
+
+  it('noemt een gesloten poortkiezer geen fout', async () => {
+    const sessie = new EditorSessie(nepOpslag(), nepOpslag());
+    const gelukt = await sessie.verbind(() =>
+      mislukt(
+        'NotFoundError',
+        "Failed to execute 'requestPort' on 'Serial': No port selected by the user.",
+      ),
+    );
+    expect(gelukt).toBe(false);
+    expect(sessie.replText).toContain('[geen board gekozen]');
+    expect(sessie.replText).toContain('kabel');
+    expect(sessie.replText).not.toMatch(/mislukt|technische info/);
+  });
+
+  it('zegt bij een bezette poort wat de leerling kan doen', async () => {
+    const sessie = new EditorSessie(nepOpslag(), nepOpslag());
+    await sessie.verbind(() =>
+      mislukt(
+        'NetworkError',
+        "Failed to execute 'open' on 'SerialPort': Failed to open serial port.",
+      ),
+    );
+    expect(sessie.replText).toContain('verbinden mislukt');
+    expect(sessie.replText).toContain('Thonny');
+  });
+});
+
 describe('EditorSessie.herverbind: na een herlaad zonder kiezer', () => {
   function sessieMetVlag() {
     const tab = nepOpslag();
