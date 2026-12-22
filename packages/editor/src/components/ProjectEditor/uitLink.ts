@@ -2,6 +2,7 @@ import { BIBLIOTHEKEN, PREFIX, leesProjectHash } from '@coderius/shared/projectl
 import { SITES_BY_ID } from '@coderius/shared/sites';
 import { listProjects, loadProject, newProjectId, saveProject } from '../../vfs/store';
 import type { Project } from '../../vfs/types';
+import { kaleNaam, vrijeNaam } from './projectnaam';
 
 // Een link "Open in de editor" uit een les (fullstack) draagt een project mee
 // in het #-deel (@coderius/shared/projectlink). De editor maakt er een project
@@ -44,18 +45,6 @@ async function haalVanSite(naam: string): Promise<string | null> {
     return null;
   }
 }
-
-/** De naam van het nieuwe project: met (2), (3) … als de naam al bestaat. */
-function vrijeNaam(naam: string, bezet: readonly string[]): string {
-  if (!bezet.includes(naam)) return naam;
-  for (let i = 2; ; i++) {
-    const kandidaat = `${naam} (${i})`;
-    if (!bezet.includes(kandidaat)) return kandidaat;
-  }
-}
-
-/** De naam zonder het nummer dat vrijeNaam erachter zette. */
-const kaleNaam = (naam: string) => naam.replace(/ \(\d+\)$/, '');
 
 const zelfde = (a: Readonly<Record<string, string>>, b: Readonly<Record<string, string>>) => {
   const sleutels = Object.keys(a);

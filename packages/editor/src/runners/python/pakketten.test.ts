@@ -44,9 +44,13 @@ function nep(opties: { geladen?: string[]; kapot?: string[] } = {}) {
     geladen,
     gedraaid,
     pyodide: {
-      loadedPackages: Object.fromEntries((opties.geladen ?? []).map((p) => [p, 'default channel'])),
+      loadedPackages: Object.fromEntries(
+        (opties.geladen ?? []).map((p) => [p, 'default channel']),
+      ) as Record<string, string>,
       async loadPackage(namen: string[]) {
         geladen.push(namen);
+        // Zoals Pyodide: wat aankwam, staat daarna als geladen te boek.
+        for (const naam of namen) this.loadedPackages[naam] = 'default channel';
       },
       runPython(code: string) {
         gedraaid.push(code);

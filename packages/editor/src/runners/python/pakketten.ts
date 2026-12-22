@@ -1,3 +1,5 @@
+import { type PyodideMetWheels, laadWheels } from './wheels';
+
 // Pakketten uit Pyodide die de Python-runner laadt als het project ze
 // importeert: scikit-learn voor Shopping van CS50 AI, en wat het nodig heeft.
 // De IDE serveert hun wheels uit static/pyodide/ (haal:wheels in zijn
@@ -38,13 +40,8 @@ export function teLaden(files: Record<string, string>): string[] {
 // die waarschuwing, en alleen uit threadpoolctl, gaat weg.
 export const ZONDER_WAARSCHUWING = String.raw`__import__('warnings').filterwarnings('ignore', message=r'JsProxy\.as_object_map\(\) is deprecated', category=RuntimeWarning, module='threadpoolctl')`;
 
-interface PyodideMetPakketten {
-  loadPackage(
-    namen: string[],
-    opties: { messageCallback: (m: string) => void; errorCallback: (m: string) => void },
-  ): Promise<unknown>;
+interface PyodideMetPakketten extends PyodideMetWheels {
   runPython(code: string): unknown;
-  loadedPackages?: Record<string, unknown>;
 }
 
 /**
@@ -63,8 +60,10 @@ export async function laadPakketten(
   const nieuw = pakketten.filter((p) => !pyodide.loadedPackages?.[p]);
   if (nieuw.length > 0) {
     meld(`${nieuw.join(' en ')} laden… De eerste keer duurt dat even.\n`);
-    await pyodide.loadPackage(nieuw, { messageCallback: () => {}, errorCallback: () => {} });
   }
+  // Ook als het pakket zelf al geladen is: een wheel waar het van afhangt kan
+  // de vorige keer gemist zijn (wheels.ts).
+  await laadWheels(pyodide, pakketten);
   for (const naam of namen) {
     try {
       // __import__ en geen import: de naam komt zo niet in de gedeelde globals.

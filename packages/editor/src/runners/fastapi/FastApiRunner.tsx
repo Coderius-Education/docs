@@ -17,9 +17,11 @@ import {
   onthoudGeschreven,
   schrijfProject,
 } from '../python/project';
+import { laadWheels } from '../python/wheels';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps, RunnerState } from '../types';
 import { UITLEG_PYTHON } from '../uitleg';
 import Paneel, { type Stand } from './Paneel';
+import { type Bewaking, GRENS_APP, GRENS_SCRIPT, maakBewaking } from './bewaking';
 import { BEZOEKER_MODULE, DRAAIT_APP, GEEN_APP_VOOR_SCRIPT, INSTALLEER_BEZOEKER } from './bezoeker';
 import {
   CONTROLE,
@@ -35,6 +37,7 @@ import {
   STOP,
   gooiWegCode,
   startCode,
+  vanDeEditor,
   verzoekCode,
 } from './server';
 import {
@@ -57,8 +60,8 @@ const alsMelding = (fout: Fout, entry: string): FoutMelding | null =>
 // (server.ts). Opnieuw uitvoeren is de server opnieuw starten: wat de app in
 // zijn variabelen onthield, is dan weg.
 //
-// Pyodide draait op de hoofdthread, net als bij de Python-runner: een
-// endpoint dat eindeloos loopt, laat het tabblad van de browser hangen.
+// Pyodide draait op de hoofdthread, net als bij de Python-runner. Code die
+// eindeloos rekent, houdt de browser vast tot de grens van bewaking.ts.
 
 /** Wat de runner onthoudt van de run waar de app uit komt. */
 interface Lopend {
@@ -99,6 +102,8 @@ export interface FastApiOpties {
    * Zonder: van het adres van de site. De tests lezen van schijf.
    */
   lees?(naam: string): Promise<Uint8Array>;
+  /** Hoe lang code achter elkaar mag rekenen, in ms (bewaking.ts). Een test wacht geen tien seconden. */
+  grenzen?: { app: number; script: number };
 }
 
 async function leesVanSite(naam: string): Promise<Uint8Array> {
@@ -142,10 +147,24 @@ function schrijfCode(
 // run, en bleef zeggen dat de app niet draaide.
 let versie = 0;
 
-export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}): FastApiRunner {
+export function createFastApiRunner({
+  lees = leesVanSite,
+  grenzen = { app: GRENS_APP, script: GRENS_SCRIPT },
+}: FastApiOpties = {}): FastApiRunner {
   // biome-ignore lint/suspicious/noExplicitAny: Pyodide levert geen TypeScript-types.
   let pyodide: any = null;
   let klaar = false;
+  let bewaking: Bewaking | null = null;
+  // Het laden dat nu loopt. De editor begint ermee zodra het project open
+  // staat; een klik op Uitvoeren wacht dan op dezelfde keer laden, en ziet
+  // vanaf dat moment hoever het is.
+  let laden: Promise<void> | null = null;
+  let fase = '';
+  const kijkers = new Set<(state: RunnerState, detail?: string) => void>();
+  const meldFase = (nu: string) => {
+    fase = nu;
+    for (const kijk of kijkers) kijk('loading', nu);
+  };
   let lopend: Lopend | null = null;
   // De globals van de app die draait: een module __main__, die open blijft
   // zolang de app verzoeken krijgt. Met de echte __main__ terug faalde pickle
@@ -189,7 +208,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
       if (!pyodide || !doel || doel !== voor) return null;
       try {
         const ruw = await metUitvoer(doel, () =>
-          pyodide.runPythonAsync(verzoekCode(JSON.stringify(verzoek))),
+          pyodide.runPythonAsync(verzoekCode(JSON.stringify(verzoek)), vanDeEditor()),
         );
         const antwoord = JSON.parse(ruw as string) as Antwoord & { geen_app?: boolean };
         if (antwoord.geen_app) return null;
@@ -217,7 +236,9 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
   /** Stopt de app die draait, en geeft de echte __main__ terug. */
   const stopApp = async (doel: Lopend | null): Promise<void> => {
     try {
-      const werk = () => pyodide.runPythonAsync(STOP);
+      // Ook een shutdown kan een lus hebben die nooit stopt.
+      bewaking?.aan(grenzen.app);
+      const werk = () => pyodide.runPythonAsync(STOP, vanDeEditor());
       const fout = JSON.parse(
         (await (doel ? metUitvoer(doel, werk) : werk())) as string,
       ) as Fout | null;
@@ -226,6 +247,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         doel.emit({ kind: 'stderr', text: `Bij het stoppen: ${foutTekst(fout, doel.entry)}` });
       }
     } finally {
+      bewaking?.uit();
       pyodide.setStdout();
       pyodide.setStderr();
       if (ruimte) sluitVerseMain(pyodide, ruimte);
@@ -236,6 +258,41 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         // Opruimen is een gunst, geen voorwaarde voor de volgende run.
       }
     }
+  };
+
+  /** Laadt Python, FastAPI en de rest. Mislukt het, dan begint een volgende keer met wat er mist. */
+  const laad = async (): Promise<void> => {
+    meldFase('Python laden…');
+    pyodide = await getPyodide();
+    meldFase('FastAPI laden…');
+    // Elk bestand met zijn uitkomst: een dat mislukt terwijl de wheels nog
+    // laden, was anders een fout die niemand opving.
+    const extra = Promise.allSettled(
+      [...EXTRA, ...EXTRA_VEILIGHEID].map(async (naam) => [naam, await lees(naam)] as const),
+    );
+    const mist = await laadWheels(pyodide, PAKKETTEN);
+    // Wat alleen de route Veiligheid nodig heeft, mag ontbreken.
+    await laadWheels(pyodide, PAKKETTEN_VEILIGHEID);
+    pyodide.FS.mkdirTree(EXTRA_MAP);
+    const gehaald = new Set<string>();
+    for (const uitkomst of await extra) {
+      if (uitkomst.status !== 'fulfilled') continue;
+      const [naam, bytes] = uitkomst.value;
+      pyodide.FS.writeFile(`${EXTRA_MAP}/${naam}`, bytes);
+      gehaald.add(naam);
+    }
+    mist.push(...EXTRA.filter((naam) => !gehaald.has(naam)));
+    if (mist.length > 0) {
+      throw new Error(
+        `${mist.join(', ')} kwam niet aan. Controleer je internetverbinding en druk nog eens op Uitvoeren. Lukt het dan nog niet, dan houdt het netwerk het bestand misschien tegen.`,
+      );
+    }
+    pyodide.runPython(INSTALLEER_EXTRA);
+    pyodide.runPython(INSTALLEER);
+    pyodide.runPython(INSTALLEER_BEZOEKER);
+    pyodide.runPython(CONTROLE);
+    bewaking = maakBewaking(pyodide);
+    klaar = true;
   };
 
   const meld = (ev: OutputEvent) => lopend?.emit(ev);
@@ -295,61 +352,32 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
     // Geen Stop tijdens Uitvoeren: de app start of hij stopt na de tijdgrens.
     // Een script naast de app heeft wel een Stop (de knop staat er zolang het
     // draait): zijn volgende verzoek stopt met KeyboardInterrupt, zoals Ctrl+C
-    // (bezoeker.ts). Een lus zonder verzoeken houdt de browser bezig, net als
-    // bij een Python-project.
+    // (bezoeker.ts). Een lus zonder verzoeken stopt op de grens (bewaking.ts).
     capabilities: { stop: false, preview: true, connect: false, autoRun: false },
     foutUitleg: UITLEG_PYTHON,
+
+    laadVooraf: true,
 
     async init(onState: (state: RunnerState, detail?: string) => void) {
       if (klaar) {
         onState('ready');
         return;
       }
+      kijkers.add(onState);
       try {
-        onState('loading', 'Python laden…');
-        pyodide = await getPyodide();
-        onState('loading', 'FastAPI laden…');
-        const extra = Promise.all(EXTRA.map(async (naam) => [naam, await lees(naam)] as const));
-        // Wat alleen de route Veiligheid nodig heeft, mag ontbreken.
-        const extraVeiligheid = Promise.all(
-          EXTRA_VEILIGHEID.map((naam) =>
-            lees(naam).then(
-              (bytes) => [naam, bytes] as const,
-              () => null,
-            ),
-          ),
-        );
-        // loadPackage gooit niet als een wheel niet aankomt (een schoolnetwerk
-        // dat één bestand tegenhoudt): het meldt dat alleen. Zonder deze
-        // controle was de runner "klaar" en zei de uitvoer daarna bij elke
-        // run dat de editor het pakket niet kent.
-        const mislukt: string[] = [];
-        await pyodide.loadPackage(PAKKETTEN, {
-          messageCallback: () => {},
-          errorCallback: (melding: string) => mislukt.push(melding),
-        });
-        if (mislukt.length > 0) throw new Error(mislukt.join('\n'));
-        await pyodide.loadPackage(PAKKETTEN_VEILIGHEID, {
-          messageCallback: () => {},
-          errorCallback: () => {},
-        });
-        pyodide.FS.mkdirTree(EXTRA_MAP);
-        const bestanden: (readonly [string, Uint8Array] | null)[] = [
-          ...(await extra),
-          ...(await extraVeiligheid),
-        ];
-        for (const bestand of bestanden) {
-          if (bestand) pyodide.FS.writeFile(`${EXTRA_MAP}/${bestand[0]}`, bestand[1]);
+        if (laden) onState('loading', fase);
+        else {
+          laden = laad().finally(() => {
+            laden = null;
+          });
         }
-        pyodide.runPython(INSTALLEER_EXTRA);
-        pyodide.runPython(INSTALLEER);
-        pyodide.runPython(INSTALLEER_BEZOEKER);
-        pyodide.runPython(CONTROLE);
-        klaar = true;
+        await laden;
         onState('ready');
       } catch (err) {
         onState('error', 'FastAPI kon niet geladen worden. Controleer je internetverbinding.');
         throw err;
+      } finally {
+        kijkers.delete(onState);
       }
     },
 
@@ -382,6 +410,8 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         const namespace = openVerseMain(pyodide);
         ruimte = namespace;
         let draait = false;
+        // Tot de app stopt (stopApp): ook elk verzoek en elke taak van de app.
+        bewaking?.aan(grenzen.app);
         try {
           const result = await runPythonStream(pyodide, ctx.files[ctx.entry] ?? '', {
             onStdout: (text: string) => ctx.emit({ kind: 'stdout', text }),
@@ -405,7 +435,10 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
 
           const gestart = JSON.parse(
             (await metUitvoer(doel, () =>
-              pyodide.runPythonAsync(startCode(ctx.entry), { globals: namespace }),
+              pyodide.runPythonAsync(startCode(ctx.entry), {
+                globals: namespace,
+                ...vanDeEditor(),
+              }),
             )) as string,
           ) as {
             fout?: string;
@@ -554,6 +587,7 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
         const mapPy = JSON.stringify(map);
         pyodide.runPython(`import sys as _sys\n_sys.path.insert(0, ${mapPy})\ndel _sys`);
         bezoeker.scheid(PROJECTMAP);
+        bewaking?.aan(grenzen.script);
         try {
           const result = await runPythonStream(pyodide, ctx.files[ctx.entry] ?? '', {
             onStdout: (text: string) => ctx.emit({ kind: 'stdout', text }),
@@ -573,6 +607,9 @@ export function createFastApiRunner({ lees = leesVanSite }: FastApiOpties = {}):
             if (hint) ctx.emit({ kind: 'system', text: `${hint}\n` });
           }
         } finally {
+          // Terug naar de app, als die nog draait.
+          if (draait) bewaking?.aan(grenzen.app);
+          else bewaking?.uit();
           pyodide.runPython(
             `import sys as _sys\nif ${mapPy} in _sys.path: _sys.path.remove(${mapPy})\ndel _sys`,
           );

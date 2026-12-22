@@ -158,6 +158,14 @@
   color: var(--ifm-color-emphasis-600);
 }
 
+.nietOpgeslagen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+  color: var(--ifm-color-danger);
+}
+
 .draait {
   animation: draai 0.9s linear infinite;
 }
