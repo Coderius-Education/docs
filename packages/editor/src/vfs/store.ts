@@ -1,6 +1,6 @@
 import { storageKey } from '@coderius/shared/opslag';
 import { legacyHost } from '@coderius/shared/sites';
-import { createStore, del, get, set } from 'idb-keyval';
+import { createStore, del, get, set, update } from 'idb-keyval';
 import type { Project, ProjectSummary } from './types';
 
 // IndexedDB in plaats van localStorage: geen ~5 MB-plafond en async, zodat
@@ -29,27 +29,60 @@ export async function loadProject(prefix: string, id: string): Promise<Project |
   return get<Project>(`project:${id}`, getStore(prefix));
 }
 
-export async function saveProject(prefix: string, project: Project): Promise<void> {
-  const store = getStore(prefix);
-  await set(`project:${project.id}`, project, store);
-  const index = (await get<ProjectSummary[]>(INDEX_KEY, store)) ?? [];
+/** Zet de samenvatting van het project vooraan in de index. */
+async function zetInIndex(store: IdbStore, project: Project): Promise<void> {
   const summary: ProjectSummary = {
     id: project.id,
     name: project.name,
     runnerId: project.runnerId,
     updatedAt: project.updatedAt,
   };
-  const next = [summary, ...index.filter((p) => p.id !== project.id)];
-  await set(INDEX_KEY, next, store);
+  // update leest en schrijft in één keer: twee tabbladen die tegelijk een
+  // project opslaan, schreven anders elkaars regel uit de lijst.
+  await update<ProjectSummary[]>(
+    INDEX_KEY,
+    (index) => [summary, ...(index ?? []).filter((p) => p.id !== project.id)],
+    store,
+  );
+}
+
+/** Slaat het project op, wat er ook staat. Voor een nieuw of geïmporteerd project. */
+export async function saveProject(prefix: string, project: Project): Promise<void> {
+  const store = getStore(prefix);
+  await set(`project:${project.id}`, project, store);
+  await zetInIndex(store, project);
+}
+
+/**
+ * Slaat het project op, tenzij er een versie staat die niet in `bekend` zit:
+ * dan schreef een ander tabblad hem, en blijft hij staan. Geeft terug of het
+ * project is opgeslagen. Kijken en schrijven gebeurt in één keer.
+ */
+export async function bewaarAlsBekend(
+  prefix: string,
+  project: Project,
+  bekend: ReadonlySet<number>,
+): Promise<boolean> {
+  const store = getStore(prefix);
+  let bewaard = false;
+  await update<Project>(
+    `project:${project.id}`,
+    (nu) => {
+      bewaard = !nu || bekend.has(nu.updatedAt);
+      return bewaard || !nu ? project : nu;
+    },
+    store,
+  );
+  if (bewaard) await zetInIndex(store, project);
+  return bewaard;
 }
 
 export async function deleteProject(prefix: string, id: string): Promise<void> {
   const store = getStore(prefix);
   await del(`project:${id}`, store);
-  const index = (await get<ProjectSummary[]>(INDEX_KEY, store)) ?? [];
-  await set(
+  await update<ProjectSummary[]>(
     INDEX_KEY,
-    index.filter((p) => p.id !== id),
+    (index) => (index ?? []).filter((p) => p.id !== id),
     store,
   );
 }

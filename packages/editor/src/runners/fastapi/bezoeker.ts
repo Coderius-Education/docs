@@ -146,7 +146,7 @@ def _verzoek_zonder_lus(methode, pad, headers, body):
         gestopt_ = _zonder_lus(_server._roep(_server._app, _scope(methode, pad, headers, body), receive, send))
         if gestopt_ is not None:
             fout = _server._fout_van(gestopt_)
-    except Exception as e:
+    except (Exception, _server.Afgebroken) as e:
         # Geen 500 van de app: het ligt aan de browser, en het script krijgt
         # de fout zelf, met de uitleg erbij. Hij heet RuntimeError: dat leest
         # de leerling in zijn uitvoer.

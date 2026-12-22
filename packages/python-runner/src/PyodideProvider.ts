@@ -72,6 +72,31 @@ export function setPyodideLoader(loader: PyodideLoader | null): void {
   pyodidePromise = null;
 }
 
+/** De melding als een bestand van Pyodide niet aankomt. */
+export const PYODIDE_KWAM_NIET_AAN =
+  'Python kon niet geladen worden: een bestand kwam niet aan. Controleer je internetverbinding en probeer het opnieuw.';
+
+/**
+ * Laat het laden falen als de wasm niet aankomt. Pyodide vangt die fout zelf,
+ * schrijft hem naar de console en geeft daarna nooit meer antwoord: het veld
+ * bleef voor altijd op "Python laden…" staan, tot je de pagina herlaadde. De
+ * wasm gaat door WebAssembly.instantiateStreaming; dat kijkt hier zolang mee.
+ */
+function metWasmFout<T>(laad: () => Promise<T>): Promise<T> {
+  const echt = typeof WebAssembly === 'undefined' ? undefined : WebAssembly.instantiateStreaming;
+  if (!echt) return laad();
+  return new Promise<T>((ok, nee) => {
+    WebAssembly.instantiateStreaming = (bron, imports) => {
+      const poging = echt.call(WebAssembly, bron, imports);
+      poging.catch(nee);
+      return poging;
+    };
+    laad().then(ok, nee);
+  }).finally(() => {
+    WebAssembly.instantiateStreaming = echt;
+  });
+}
+
 export function getPyodide(): Promise<PyodideInterface> {
   if (pyodidePromise) return pyodidePromise;
 
@@ -86,13 +111,23 @@ export function getPyodide(): Promise<PyodideInterface> {
       script.async = true;
       await new Promise<void>((res, rej) => {
         script.onload = () => res();
-        script.onerror = () => rej(new Error('Failed to load Pyodide script'));
+        script.onerror = () => {
+          script.remove();
+          rej(new Error(PYODIDE_KWAM_NIET_AAN));
+        };
         document.head.appendChild(script);
       });
     }
     const loadPyodide = (window as WindowWithPyodide).loadPyodide;
     if (!loadPyodide) throw new Error('Pyodide script loaded but window.loadPyodide is missing');
-    return await loadPyodide({ indexURL: basis });
+    try {
+      return await metWasmFout(() => loadPyodide({ indexURL: basis }));
+    } catch (oorzaak) {
+      // Wat Pyodide gooit, zegt een leerling niets ("Failed to fetch"), en is
+      // soms geen Error: in de uitvoer stond dan "[object Object]".
+      console.error('Pyodide laden mislukt:', oorzaak);
+      throw new Error(PYODIDE_KWAM_NIET_AAN, { cause: oorzaak });
+    }
   })();
   pyodidePromise = poging;
   // Mislukt het laden, dan mag de volgende aanroep opnieuw proberen. Dit
@@ -208,8 +243,16 @@ export function filterTraceback(raw: string): string {
 // dat venster, en komt het antwoord achter de vraag in de uitvoer: eerst kwam
 // er twee keer "Invoer (input):" zonder vraag, en wist een leerling met twee
 // input()-regels niet welke vraag welke was.
+// Zo lang stond er in totaal een prompt() open, in ms. Die houdt alles tegen tot
+// de leerling antwoordt, en dat is geen rekentijd van zijn programma
+// (bewaking.ts van de editor).
+let gewachtOpInvoer = 0;
+export const wachttijdInvoer = (): number => gewachtOpInvoer;
+
 function vraagDirect(tekst: string): string {
+  const begin = performance.now();
   const answer = window.prompt(tekst || 'Je programma wacht op invoer.');
+  gewachtOpInvoer += performance.now() - begin;
   return answer === null ? '' : answer;
 }
 

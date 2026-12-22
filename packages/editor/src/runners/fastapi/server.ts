@@ -4,6 +4,14 @@
 // JSON. fastapi-in-pyodide.test.ts draait dit met de echte Pyodide en de
 // wheels van de IDE.
 
+/**
+ * De bestandsnaam voor wat de editor zelf in Python draait terwijl de bewaking
+ * aan staat. Zonder heet het <exec>, net als main.py, en dan brak bewaking.ts
+ * ook het werk van de editor af. Elke keer een nieuw object: Pyodide zet er zelf
+ * `globals` in.
+ */
+export const vanDeEditor = () => ({ filename: '<coderius-editor>' });
+
 /** De naam waaronder de hulpmodule in sys.modules staat. */
 export const MODULE = '_coderius_fastapi';
 
@@ -71,7 +79,7 @@ del _coderius_extra
 `;
 
 const BRON = `
-import asyncio, base64, json, os, sys, time, traceback, types, warnings
+import asyncio, base64, json, os, signal, sys, time, traceback, types, warnings
 from urllib.parse import quote, unquote
 
 # Pyodide kent geen threads. Starlette draait een gewone def-endpoint, een
@@ -434,8 +442,67 @@ async def stop():
 _PROJECT = '/home/pyodide/'
 
 
+class Afgebroken(BaseException):
+    """
+    De code van de leerling rekende te lang achter elkaar door (bewaking.ts).
+    Geen Exception: een except Exception in een lus ving hem anders op.
+    """
+
+# In de uitvoer heet hij Afgebroken, niet _coderius_fastapi.Afgebroken.
+Afgebroken.__module__ = 'builtins'
+_grens = 10
+
+def grens(seconden):
+    global _grens
+    _grens = seconden
+
+def _eigen(code):
+    return code.co_filename == '<exec>' or code.co_filename.startswith(_PROJECT)
+
+def _breek():
+    raise Afgebroken('je code rekende %g seconden achter elkaar door. Staat er een lus in die nooit stopt?' % _grens)
+
+# Een kale except: om een lange lus vangt de onderbreking zelf op, en rekent
+# verder. Komt er kort na de eerste nog een, dan geeft elke volgende regel van
+# de leerling de fout, ook die in de except: dan is er geen lus meer die
+# doorgaat. Niet meteen zo, want een finally of een with mag eerst opruimen.
+_STRENG = 4
+sys.monitoring.use_tool_id(_STRENG, 'coderius')
+_vorige = -1000.0
+
+def _bij_regel(code, regel):
+    if not _eigen(code):
+        return sys.monitoring.DISABLE
+    _breek()
+
+sys.monitoring.register_callback(_STRENG, sys.monitoring.events.LINE, _bij_regel)
+
+def soepel():
+    """Na de onderbreking: code van de leerling mag weer gewoon draaien."""
+    sys.monitoring.set_events(_STRENG, 0)
+
+def _onderbreek(nummer, frame):
+    global _vorige
+    # Alleen in code van de leerling, of in wat die aanroept. De editor zelf
+    # (de fout opmaken, opruimen) mag erna gewoon klaar worden.
+    while frame is not None and not _eigen(frame.f_code):
+        frame = frame.f_back
+    if frame is None:
+        return
+    nu = time.perf_counter()
+    if nu - _vorige < 1:
+        sys.monitoring.set_events(_STRENG, sys.monitoring.events.LINE)
+    _vorige = nu
+    _breek()
+
+signal.signal(signal.SIGINT, _onderbreek)
+
+
 def _fout_van(e):
     """De fout en de laatste regel in de code van de leerling waar hij langs kwam."""
+    # Een stream draait in een TaskGroup van anyio, en die pakt de fout in.
+    while isinstance(e, BaseExceptionGroup) and len(e.exceptions) == 1:
+        e = e.exceptions[0]
     uit = {'tekst': traceback.format_exception_only(e)[-1].strip(), 'bestand': None, 'regel': None, 'functie': None}
     for stap in traceback.extract_tb(e.__traceback__):
         # <exec> is het startbestand: dat draait de editor als tekst.
@@ -539,7 +606,7 @@ async def verzoek(tekst):
             gestopt = taak.result()
             if gestopt is not None:
                 fout = _fout_van(gestopt)
-        except (Exception, asyncio.CancelledError) as e:
+        except BaseException as e:
             fout = _fout_van(e)
     elif compleet.is_set():
         taak.add_done_callback(_na_antwoord)

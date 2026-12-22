@@ -112,6 +112,10 @@ export interface Runner {
   // evenveel. In het paneel API van FastAPI werkt de leerling, en de console
   // toont alleen een regel per verzoek.
   readonly previewAandeel?: number;
+  // De editor laadt deze runner alvast zodra het project open staat, in plaats
+  // van bij de eerste klik op Uitvoeren (useLaadVooraf). Bij FastAPI duurt dat
+  // op een trage laptop een kwart minuut, en tot dan leest of typt de leerling.
+  readonly laadVooraf?: boolean;
   // Een run die loopt, laat zich niet opnieuw starten: Ctrl+Enter doet dan
   // niets, zoals de knop Uitvoeren. Bij FastAPI liepen twee runs anders na
   // elkaar, met de uitvoer van main.py twee keer. Play start met Ctrl+Enter

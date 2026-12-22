@@ -2625,9 +2625,59 @@ uitvoeren is de server opnieuw starten.
   multipart), WebSockets, een synchrone XMLHttpRequest, pip, en een pakket
   dat niet
   in de lock of in `pyodide-pypi.json` staat. `browserHint` zegt het bij de
-  fout, in plaats van "pip install". Pyodide draait op de hoofdthread: een
-  endpoint dat eindeloos loopt, laat het tabblad van de browser hangen, net
-  als bij een Python-project.
+  fout, in plaats van "pip install".
+
+**Wat er misgaat, kost geen werk en geen herladen** (december 2026, op een
+vraag van de opdrachtgever naar de betrouwbaarheid). Elk punt is in Chromium
+nagespeeld op de gebouwde IDE, vóór en na de reparatie:
+
+- **Twee tabbladen met hetzelfde project** (`ProjectEditor/bewaarder.ts`, voor
+  elk soort project). Een oud tabblad schreef bij sluiten of wisselen zijn
+  versie over nieuw werk heen, ook als daar niets veranderd was. Nu slaat een
+  tabblad alleen op wat er veranderd is, neemt het bij terugkomst de nieuwere
+  versie over, en komt werk dat in allebei getypt is in een kopie ("(2)") met
+  een melding. Een versie is `updatedAt`; wie een project buiten de editor om
+  in de opslag zet, meldt dat met `bewaarder.geladen`.
+- **Sluiten vlak na het typen**: het project gaat ook als noodkopie naar
+  localStorage (`noodkopie`, `herstel`), zoals bij de oefenvelden. Kijken en
+  dan schrijven in IndexedDB haalt een sluitende pagina niet altijd. De
+  noodkopie komt er in de toetsaanslag zelf (een project tot 200.000 tekens),
+  niet pas bij het sluiten: laadt Python dan net, dan sluit de browser de
+  pagina zonder op haar te wachten. Een tabblad dat al open is, pakt de
+  noodkopie van een sluitend tabblad op via het `storage`-event. Opslaan ruimt
+  alleen een noodkopie op die het kent en die niet nieuwer is. Gemeten rond het
+  automatische opslaan, terwijl Python laadt: 1 van de 217 keer was de laatste
+  wijziging toch weg; die ene is niet verklaard.
+- **Uitvoeren slaat eerst op**, en wacht daar hoogstens anderhalve seconde op.
+  Lukt opslaan niet, dan staat er "Niet opgeslagen" in de balk en komt er één
+  venster dat Downloaden (.zip) noemt.
+- **Een lus die nooit stopt, wordt na tien seconden een gewone fout**
+  (`runners/fastapi/bewaking.ts`; een script naast de app krijgt er zestig,
+  want `meten.py` uit Wachtwoorden rekent op een trage laptop twintig). Pyodide
+  kijkt zelf af en toe in de buffer van `setInterruptBuffer`; die is hier een
+  object dat op de klok kijkt, en dat kost 5%. De tijd telt alleen wat achter
+  elkaar rekent: na elke `await` begint hij opnieuw. Vangt een kale `except:`
+  de onderbreking op, dan geeft bij de tweede elke volgende regel de fout
+  (`_onderbreek` in `server.ts`). Wat de editor zelf in Python draait, heet
+  `vanDeEditor()` en niet `<exec>`, anders brak de bewaking dat ook af; geef
+  het elke keer een nieuw object, want Pyodide zet er `globals` in. Alleen voor
+  FastAPI: een Python-project met een zware berekening mag doorrekenen, en een
+  `time.sleep(60)` onderbreekt dit niet.
+- **Een bestand dat niet aankomt bij het laden.** Pyodide vangt een gemiste
+  wasm zelf op en antwoordt dan nooit meer; `getPyodide` kijkt daarom mee
+  (`metWasmFout`, voor elke cursus met die lader). En `loadPackage` noemt een
+  pakket geladen als een afhankelijkheid miste, en vraagt die daarna nooit meer
+  op: `runners/python/wheels.ts` vraagt bij zijn eigen naam wat er mist, twee
+  keer per poging (ook voor scikit-learn). Nog eens Uitvoeren is dus genoeg.
+- **FastAPI laadt zodra de code in beeld is** (`laadVooraf`,
+  `ProjectEditor/laadVooraf.ts`), niet bij de eerste klik. Een klik tijdens het
+  laden wacht op dezelfde keer laden. Vijf seconden na het openen draait de app
+  0,2 s na de klik (was 4,5 s); op een kwart van de snelheid en 20 Mbit na
+  vijftien seconden 5 s in plaats van 15 tot 17 s.
+
+Bekend en niet opgelost: laadt Monaco niet, of weigert de browser IndexedDB,
+dan blijft "Editor laden…" of "Projecten laden…" staan; 30.000 regels uitvoer
+kosten vier seconden; en een database van de app is weg na het herladen.
 
 **Een project uit een link** (december 2026). "Open in de editor" onder een
 hele app in fullstack (zie `sites/informatica/fullstack/CLAUDE.md`) opent de
