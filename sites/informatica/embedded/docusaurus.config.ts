@@ -36,7 +36,6 @@ export default createConfig({
   ],
 
   themeConfig: {
-    image: 'img/logo.svg',
     navbar: {
       items: [
         {

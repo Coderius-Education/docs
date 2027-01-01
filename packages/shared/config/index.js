@@ -19,7 +19,7 @@ const {
   siteByUrl,
   sitesOfSubject,
 } = require('../sites');
-const { CURSUSSEN } = require('../huisstijl');
+const { CURSUSSEN, DEELPLAATJE } = require('../huisstijl');
 const { resolvePackageDir } = transpileShared;
 const { loadSettings, applySettings, deepMerge } = require('./managed-settings');
 const managedManifest = require('../plugins/managed-manifest');
@@ -347,6 +347,7 @@ function createConfig(course = {}) {
   if (keywords)
     seoTags.push({ tagName: 'meta', attributes: { name: 'keywords', content: keywords } });
 
+  const merk = merkVoorSite(registry);
   const themeConfig = deepMerge(
     {
       colorMode: { respectPrefersColorScheme: true },
@@ -360,6 +361,8 @@ function createConfig(course = {}) {
       // er een strook van 30 over en is de les 1218 pixels breed in plaats
       // van 948. Standaard staat hij open: wie hem dichtklapt, kiest dat zelf.
       docs: { sidebar: { hideable: true } },
+      // Het plaatje bij een gedeelde link (WhatsApp, Teams), uit de huisstijl.
+      ...(merk ? { image: DEELPLAATJE } : {}),
     },
     siteThemeConfig || {},
   );
@@ -394,7 +397,6 @@ function createConfig(course = {}) {
   );
   const heeftBegrippen = fs.existsSync(begrippenBestand(process.cwd()));
   const others = otherSites(registry);
-  const merk = merkVoorSite(registry);
 
   // Footer: één regel op elke pagina (theme/Footer). Links de cursus: de
   // leerdoelen, de docentenhandleiding en wat de site zelf in zijn footer zet;

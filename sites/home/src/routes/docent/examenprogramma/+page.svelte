@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Deelplaatje from "$lib/components/Deelplaatje.svelte";
 	import { ExternalLink } from "@lucide/svelte";
 	import type { Activity } from "$lib/Curriculum";
 	import { type CardChip, buildCardChipGroups } from "$lib/ExamProgram";
@@ -51,6 +52,8 @@
 		content="Welke examendomeinen van het examenprogramma informatica raakt elke cursus, en hoe sterk."
 	/>
 </svelte:head>
+
+<Deelplaatje />
 
 {#snippet chipsCel(chips: CardChip[], leeg: string)}
 	{#if chips.length}

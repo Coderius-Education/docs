@@ -377,7 +377,6 @@ export default createConfig({
   ],
 
   themeConfig: {
-    image: 'img/docusaurus-social-card.jpg',
     navbar: {
       items: [
         {

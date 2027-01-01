@@ -36,7 +36,6 @@ export default createConfig({
   ],
 
   themeConfig: {
-    image: 'img/docusaurus-social-card.jpg',
     navbar: {
       items: [
         { type: 'docSidebar', sidebarId: 'linuxSidebar', position: 'left', label: 'Linux' },

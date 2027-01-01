@@ -117,4 +117,9 @@ const LETTERS = {
   code: '"Atkinson Hyperlegible Mono Variable", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 
-module.exports = { NEUTRAAL, GRIJS, MARKEER, CURSUSSEN, CURSUS_KLEUREN, LETTERS };
+// Het plaatje dat WhatsApp of Teams toont als iemand een link deelt (og:image):
+// het pad in static/ van elke site. De tekening staat in deelplaatje.js; die
+// laadt opentype.js en hoort daarom niet in de config van een site.
+const DEELPLAATJE = 'img/deelplaatje.png';
+
+module.exports = { NEUTRAAL, GRIJS, MARKEER, CURSUSSEN, CURSUS_KLEUREN, LETTERS, DEELPLAATJE };
