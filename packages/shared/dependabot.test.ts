@@ -153,6 +153,16 @@ describe('dependabot.yml', () => {
     }
   });
 
+  it("houdt de letters van de logo's op de versie met .woff", () => {
+    // De PR met versie 6 was rood: het script dat de logo's tekent, vond zijn
+    // bestanden niet meer.
+    const regels = lijst(npm, 'ignore');
+    const i = regels.indexOf("- dependency-name: '@fontsource/*'");
+    expect(i, '@fontsource/* onder ignore').toBeGreaterThan(-1);
+    expect(regels[i + 1]).toBe("update-types: ['version-update:semver-major']");
+    expect(regels.some((r) => r.includes('@fontsource-variable'))).toBe(false);
+  });
+
   it('laat Monaco staan: de kopie in packages/editor gaat niet vanzelf mee', () => {
     // De eerste PR van Dependabot zette 0.52 op 0.58: een andere opbouw van
     // de distributie, en monaco-kopie.test.ts vond zijn bestanden niet meer.
