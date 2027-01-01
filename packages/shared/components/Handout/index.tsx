@@ -47,13 +47,16 @@ export default function Handout({
       Array.from(document.querySelectorAll<HTMLDetailsElement>('details.handout-antwoorden'));
     const openen = () => {
       for (const d of antwoorden()) {
-        d.dataset.stondOpen = d.open ? '1' : '';
+        // Komt beforeprint twee keer, dan stond het blad de tweede keer al
+        // open door ons: de stand van de eerste keer telt.
+        d.dataset.stondOpen ??= d.open ? '1' : '';
         d.open = true;
       }
     };
     const sluiten = () => {
       for (const d of antwoorden()) {
         if (!d.dataset.stondOpen) d.open = false;
+        d.removeAttribute('data-stond-open');
       }
     };
     window.addEventListener('beforeprint', openen);

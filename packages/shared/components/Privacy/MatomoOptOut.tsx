@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { matomoForgetOptOut, matomoIsOptedOut, matomoOptOut } from '../../matomo';
+import { matomoForgetOptOut, matomoOptOut, matomoVolgStatus } from '../../matomo';
 import type { MatomoOptOutStatus } from '../../matomo';
 import styles from './styles.module.css';
 
@@ -8,11 +8,11 @@ import styles from './styles.module.css';
 export default function MatomoOptOut(): ReactNode {
   const [status, setStatus] = useState<MatomoOptOutStatus | 'loading'>('loading');
 
-  useEffect(() => {
-    matomoIsOptedOut(setStatus);
-  }, []);
+  useEffect(() => matomoVolgStatus(setStatus), []);
 
-  if (status === 'loading') return null;
+  if (status === 'loading') {
+    return <p className={styles.optOutNote}>Kijken of de statistieken actief zijn…</p>;
+  }
 
   if (status === 'unavailable') {
     return (

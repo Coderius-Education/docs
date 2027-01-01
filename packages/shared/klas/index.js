@@ -89,7 +89,9 @@ function pasKlasToe(items, instelling) {
 /** De klascode uit `document.cookie`, of null. */
 function leesKlasCookie(cookies) {
   const match = String(cookies || '').match(/(?:^|;\s*)cdx_klas=([^;]*)/);
-  const code = match ? decodeURIComponent(match[1]) : '';
+  // Niet decoderen: een code heeft alleen letters en cijfers, en op een los
+  // procentteken gooide decodeURIComponent een fout die de les meenam.
+  const code = match ? match[1] : '';
   return CODE_RE.test(code) ? code : null;
 }
 

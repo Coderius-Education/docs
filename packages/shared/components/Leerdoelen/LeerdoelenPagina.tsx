@@ -1,5 +1,4 @@
 import Link from '@docusaurus/Link';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Heading from '@theme/Heading';
 import Layout from '@theme/Layout';
 import type { ReactNode } from 'react';
@@ -13,15 +12,14 @@ import {
   projectenOpNiveau,
   verschilTelling,
 } from '../../leerdoelen';
-import { siteByUrl } from '../../sites';
+import { useHuidigeSite } from '../SiteLink/doelsite';
 import Bloom from './Bloom';
 import ProjectenUitleg from './ProjectenUitleg';
 import styles from './styles.module.css';
 
 /** De cursus, voor in de titel. */
 export function useCursus(): string | null {
-  const { siteConfig } = useDocusaurusContext();
-  return siteByUrl(siteConfig.url + siteConfig.baseUrl)?.label ?? null;
+  return useHuidigeSite()?.label ?? null;
 }
 
 // De overzichtspagina /leerdoelen (plugins/leerdoelen.js): links naar de

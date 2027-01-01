@@ -68,6 +68,7 @@ export const MOET_APART = /\bvi\.[a-zA-Z]|@vitest-environment/;
 export const OOK_APART: Record<string, string> = {};
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
+const NEP = join(ROOT, 'packages/shared/nep-docusaurus');
 const NIET_IN = new Set(['node_modules', 'build', '__fixtures__']);
 
 /** Elk *.test.ts onder packages/ en sites/, als pad vanaf de root. */
@@ -123,6 +124,21 @@ export default defineConfig({
       // Het voorbeeld in de robotica-editor (WebMicroEditor/Voorbeeld) linkt
       // naar een les met de baseUrl ervoor; de test vervangt de hook.
       '@docusaurus/useBaseUrl': '@docusaurus/core/lib/client/exports/useBaseUrl.js',
+      // Wat alleen in de bundler van Docusaurus bestaat: voor een test van een
+      // gedeeld onderdeel staat er een nagemaakte (packages/shared/nep-docusaurus).
+      '@docusaurus/useDocusaurusContext': join(NEP, 'context.ts'),
+      '@docusaurus/useBrokenLinks': join(NEP, 'useBrokenLinks.ts'),
+      '@docusaurus/Head': join(NEP, 'door.tsx'),
+      '@theme/Heading': join(NEP, 'Heading.tsx'),
+      '@theme/Layout': join(NEP, 'Layout.tsx'),
+      '@theme/MDXContent': join(NEP, 'door.tsx'),
+      '@theme/Footer/LinkItem': join(NEP, 'LinkItem.tsx'),
+      '@docusaurus/theme-common': join(NEP, 'theme-common.ts'),
+      // Het onderdeel van het thema waar een wikkel uit packages/shared/theme omheen zit.
+      '@theme-init/DocPaginator': join(NEP, 'thema.tsx'),
+      '@theme-init/DocCard/Heading': join(NEP, 'thema.tsx'),
+      '@theme-init/DocSidebarItems': join(NEP, 'thema.tsx'),
+      '@theme-init/DocRoot/Layout/Main': join(NEP, 'thema.tsx'),
     },
   },
   test: {

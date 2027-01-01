@@ -8,11 +8,7 @@ import Niveau from './Niveau';
 // ervoor een labeltje. Een concept dat terugkwam (robotica: continue op 1 en
 // 4, niet op 3) heette eerst "nieuw", terwijl de vergelijking "weer erbij" zei.
 
-vi.mock('@docusaurus/Link', () => ({
-  default: ({ to, children }: { to: string; children: React.ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}));
+vi.mock('@docusaurus/Link', () => import('../../nep-docusaurus/Link'));
 
 afterEach(cleanup);
 

@@ -2136,6 +2136,35 @@ beloofde, haalde hij niet overal:
   zonder de soort, terwijl de les "Uncaught TypeError" citeert
   (`FOUT_MELDING` in `buildDoc.ts`).
 
+## Gedeelde onderdelen
+
+Een onderdeel in `packages/shared/components` of `packages/shared/theme` staat
+in elke cursus, en een fout erin dus ook. In januari 2027 had de helft geen
+test, en de meeste fouten die toen boven kwamen, zaten in die helft.
+Sindsdien:
+
+- **Elk gedeeld onderdeel heeft een componenttest** (`*.test.tsx`).
+  `components/componenten-getest.test.ts` loopt de imports van de tests af en
+  noemt wat geen enkele test toont; een uitzondering staat daar met een reden.
+- **Een test gebruikt de nagemaakte Docusaurus** in
+  `packages/shared/nep-docusaurus`. `vitest.config.ts` wijst
+  `useDocusaurusContext`, `@theme/Layout`, `@theme-init/…` en co. daarheen;
+  `zetCursus('web', { … })` kiest de cursus waarin het onderdeel staat. `Link`
+  en `useBaseUrl` vervangt een test zelf:
+  `vi.mock('@docusaurus/Link', () => import('../../nep-docusaurus/Link'))`.
+- **De pagina's met leerdoelen draaien met het echte bestand van elke cursus**
+  (`Leerdoelen/paginas.test.tsx`): elke route, elk adres en elk anker, de
+  volgorde van de koppen, en elk concept van het niveau.
+- **De privacypagina wacht op Matomo** (`matomoVolgStatus`). Matomo laadt pas
+  na de pagina: bij een rechtstreeks bezoek zei `/privacy` altijd dat de
+  statistieken niet actief waren, zonder knop om bezwaar te maken, terwijl het
+  bezoek wel telde. In Chromium nagespeeld, met Matomo na 0,8 en 5 seconden en
+  met een blokkade.
+- **Een anker uit het adres lees je met `ankerVan`** (`anker.ts`):
+  `decodeURIComponent` gooit op `#50%`, en dan is de pagina weg.
+- **Of een link naar een andere cursus gaat, zegt `useAndereSite`**
+  (`SiteLink/doelsite.ts`), voor elk onderdeel dezelfde.
+
 ## Code in MDX-expressies
 
 MDX eet van elke vervolgregel in een `{`…`}`-expressie tot twee spaties op.

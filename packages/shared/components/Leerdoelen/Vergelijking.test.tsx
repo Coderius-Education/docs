@@ -9,11 +9,7 @@ import Verschillen from './Verschillen';
 // tientallen gelijke rijen, met alleen een dun randje om één label; nu staan
 // standaard alleen de rijen die verschillen erin, en zegt een cel wat hij was.
 
-vi.mock('@docusaurus/Link', () => ({
-  default: ({ to, children }: { to: string; children: React.ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}));
+vi.mock('@docusaurus/Link', () => import('../../nep-docusaurus/Link'));
 
 afterEach(cleanup);
 

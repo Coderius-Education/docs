@@ -1,8 +1,6 @@
-import Link from '@docusaurus/Link';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import type { ReactNode } from 'react';
-// sites.js is CommonJS; named imports werken via de bundler-interop.
-import { SITES_BY_ID, normalizeUrl, siteByUrl } from '../../sites';
+import SiteLink from '../SiteLink';
+import { useAndereSite } from '../SiteLink/doelsite';
 import { opsomming } from './logica';
 import styles from './styles.module.css';
 
@@ -14,6 +12,25 @@ export type VoorkennisItem = {
   /** Linktekst. */
   label: string;
 };
+
+/** Eén onderwerp: een link, met de naam van de cursus ervoor als het een andere is. */
+function Onderwerp({ site, to, label }: VoorkennisItem): ReactNode {
+  const andere = useAndereSite(site);
+  return (
+    <li>
+      {andere && (
+        <>
+          <span className={styles.badge} title={andere.label}>
+            {andere.label}
+          </span>{' '}
+        </>
+      )}
+      <SiteLink site={site} to={to}>
+        {label}
+      </SiteLink>
+    </li>
+  );
+}
 
 /**
  * Inklapbaar "Hier bouw je op verder"-blok (standaard dicht) met voorkennis-
@@ -36,10 +53,6 @@ export default function Voorkennis({
   items?: VoorkennisItem[];
   title?: string;
 }): ReactNode {
-  const { siteConfig } = useDocusaurusContext();
-  // De cursus staat onder een pad van de vak-host: url + baseUrl wijst hem aan.
-  const current = siteByUrl(siteConfig.url + siteConfig.baseUrl);
-
   if (items.length === 0) return null;
 
   return (
@@ -54,31 +67,9 @@ export default function Voorkennis({
         Weet je dit niet meer zeker? Lees het terug voordat je verdergaat.
       </p>
       <ul>
-        {items.map((item) => {
-          const target = item.site ? SITES_BY_ID[item.site] : current;
-          const isExternal = !!target && (!current || target.id !== current.id);
-          const key = `${item.site ?? ''}:${item.to}`;
-
-          if (isExternal && target) {
-            const href = normalizeUrl(target.url) + item.to;
-            return (
-              <li key={key}>
-                <span className={styles.badge} title={target.label}>
-                  {target.label}
-                </span>{' '}
-                <a href={href} target="_blank" rel="noopener noreferrer">
-                  {item.label}
-                </a>
-              </li>
-            );
-          }
-
-          return (
-            <li key={key}>
-              <Link to={item.to}>{item.label}</Link>
-            </li>
-          );
-        })}
+        {items.map((item) => (
+          <Onderwerp key={`${item.site ?? ''}:${item.to}`} {...item} />
+        ))}
       </ul>
     </details>
   );

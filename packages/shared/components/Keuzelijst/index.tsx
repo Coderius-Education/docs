@@ -209,7 +209,9 @@ export default function Keuzelijst<T extends string | number>({
         return;
       }
       if (e.key === 'Tab') {
+        // Ook dicht als er niets te kiezen valt: de focus gaat weg van de knop.
         kies(actief);
+        sluiten();
         return;
       }
     }
@@ -238,6 +240,11 @@ export default function Keuzelijst<T extends string | number>({
         className={clsx(styles.knop, className)}
         onClick={() => (open ? sluiten() : openen())}
         onKeyDown={opToets}
+        // Firefox klikt een knop bij het loslaten van de spatiebalk, ook na
+        // preventDefault bij het indrukken: de lijst ging open en meteen dicht.
+        onKeyUp={(e) => {
+          if (e.key === ' ') e.preventDefault();
+        }}
       >
         {voor}
         <span className={clsx(styles.tekst, gekozen < 0 && styles.placeholder)}>{tekst}</span>
@@ -273,15 +280,17 @@ export default function Keuzelijst<T extends string | number>({
           popover={kanPopover ? 'manual' : undefined}
           className={clsx(styles.lijst, !kanPopover && styles.lijstZonderPopover)}
         >
-          {groepen.map((groep) => (
+          {groepen.map((groep, nummer) => (
             <div
               key={groep.naam ?? ''}
               role={groep.naam ? 'group' : undefined}
-              aria-labelledby={groep.naam ? `${basisId}-groep-${groep.naam}` : undefined}
+              // Het nummer, niet de naam: een id met een spatie ("Python met play")
+              // leest de browser in aria-labelledby als drie losse id's.
+              aria-labelledby={groep.naam ? `${basisId}-groep-${nummer}` : undefined}
               className={styles.groep}
             >
               {groep.naam && (
-                <div id={`${basisId}-groep-${groep.naam}`} className={styles.groepKop}>
+                <div id={`${basisId}-groep-${nummer}`} className={styles.groepKop}>
                   {groep.naam}
                 </div>
               )}

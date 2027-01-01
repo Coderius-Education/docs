@@ -113,6 +113,20 @@ describe("Mijn programma's", () => {
     expect(await programmas.lijst()).toEqual([]);
   });
 
+  it('zegt het als verwijderen niet lukte', async () => {
+    // De lijst werd daarna opnieuw geladen, en dat haalde de melding weg.
+    await programmas.bewaar('Vogel', { code: 'een' });
+    toon('');
+    fireEvent.click(knop("Mijn programma's"));
+    await screen.findByText('Vogel');
+    programmas.verwijder = async () => {
+      throw new Error('opslag weg');
+    };
+    fireEvent.click(knop('Verwijder Vogel'));
+    expect(await screen.findByText('Verwijderen lukte niet.')).toBeTruthy();
+    expect(screen.getByText('Vogel')).toBeTruthy();
+  });
+
   it('opent een .py-bestand, en meldt een ander bestand', async () => {
     const { container } = toon('', true);
     const invoer = container.ownerDocument.querySelector('input[type=file]') as HTMLInputElement;

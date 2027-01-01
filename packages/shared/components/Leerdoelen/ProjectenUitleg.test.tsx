@@ -10,11 +10,7 @@ import ProjectenUitleg from './ProjectenUitleg';
 // project gaat, en dat de lessen (bij Algoritmiek fase A tot en met F) hulp
 // zijn.
 
-vi.mock('@docusaurus/Link', () => ({
-  default: ({ to, children }: { to: string; children: React.ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}));
+vi.mock('@docusaurus/Link', () => import('../../nep-docusaurus/Link'));
 
 afterEach(cleanup);
 
