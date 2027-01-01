@@ -44,10 +44,6 @@ function hoofdstukken(): string[] {
     .sort();
 }
 
-function categorie(pad: string): { position: number; label: string } {
-  return JSON.parse(readFileSync(join(DOCS, pad, '_category_.json'), 'utf8'));
-}
-
 /** De lessen van een hoofdstuk, inclusief die in de submap bouwen/, op nummer. */
 function lessen(hoofdstuk: string): Les[] {
   const uit: Les[] = [];

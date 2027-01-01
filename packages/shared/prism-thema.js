@@ -36,7 +36,11 @@ const licht = {
   ],
 };
 
-/** Een stijl van dracula zonder cursief: dat is alleen voor commentaar. */
+/**
+ * Een stijl van dracula zonder cursief: dat is alleen voor commentaar.
+ *
+ * @param {import('prism-react-renderer').PrismTheme['styles'][number]['style']} stijl
+ */
 const recht = ({ fontStyle: _cursief, ...stijl }) => stijl;
 
 const donker = {

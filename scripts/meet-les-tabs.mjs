@@ -760,7 +760,7 @@ async function laad(scherm, les) {
       await pagina.goto(`${adres}${les}`);
       if (LIJST_DICHT) await klapLijstIn(pagina);
       return { context, pagina };
-    } catch (fout) {
+    } catch (/** @type {any} */ fout) {
       await context.close();
       if (poging >= 2 || fout?.name !== 'TimeoutError') throw fout;
       console.error(
@@ -1082,7 +1082,7 @@ async function meetLes(les) {
         if (OPEN && !scherm.telefoon) {
           try {
             naOpen = await meetNaOpen(pagina, paneel, id);
-          } catch (fout) {
+          } catch (/** @type {any} */ fout) {
             console.error(
               `${les} | ${naam} | ${scherm.width} (--open): ${fout.message.split('\n')[0]}`,
             );
@@ -1097,7 +1097,7 @@ async function meetLes(les) {
               ...(await meetNaAntwoord(pagina, paneel, id)),
               ...(await meetNaPuzzel(pagina, paneel, id)),
             };
-          } catch (fout) {
+          } catch (/** @type {any} */ fout) {
             // Een programma dat blijft draaien, houdt de hele pagina vast:
             // de rest van deze les op dit scherm vervalt.
             console.error(`${les} | ${naam} | ${scherm.width}: ${fout.message.split('\n')[0]}`);

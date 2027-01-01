@@ -70,7 +70,7 @@ export function startSpeler(vak) {
 
   async function draai(bericht) {
     const run = maakRun(bericht.bestanden, bericht.entry, ensureAsync);
-    if (run.fout) {
+    if ('fout' in run) {
       zeg('fout', { id: bericht.id, tekst: `${run.fout}\n`, einde: true });
       return;
     }

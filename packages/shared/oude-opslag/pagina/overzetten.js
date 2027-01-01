@@ -9,7 +9,8 @@
   const VERSIE = 1;
   const TIMEOUT_MS = 20000;
 
-  const $ = (id) => document.getElementById(id);
+  /** Een element van de eigen pagina (index.html naast dit script); het staat er altijd. */
+  const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
   const status = (tekst) => {
     $('status').textContent = tekst;
   };
@@ -157,8 +158,9 @@
     const nieuweOrigin = `${location.protocol}//${gegevens.vak}.${domein}${poort}`;
     const nieuweCursus = nieuweOrigin + gegevens.pad;
     $('naam').textContent = gegevens.naam;
-    $('nieuw-adres').href = nieuweCursus;
-    $('nieuw-adres').textContent = `${gegevens.vak}.${domein}${gegevens.pad}`;
+    const link = /** @type {HTMLAnchorElement} */ ($('nieuw-adres'));
+    link.href = nieuweCursus;
+    link.textContent = `${gegevens.vak}.${domein}${gegevens.pad}`;
 
     if (location.hostname.startsWith(`${gegevens.vak}.`)) {
       status('Deze pagina werkt alleen op het oude adres van de cursus.');

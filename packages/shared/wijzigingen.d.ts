@@ -42,6 +42,10 @@ export declare const PER_JOB: Record<
   string[]
 >;
 export declare const RUNNERS: Record<string, { site: string; leest: string[]; alles: string[] }>;
+/** De runners met een eigen job in build.yml; de rest draait samen in `blokken`. */
+export declare const EIGEN_JOB: string[];
+/** Moet de job `blokken` draaien: is een runner zonder eigen job nodig? */
+export declare function blokkenNodig(p: Pick<Plan, 'runners'>): boolean;
 export declare function parseDiff(diff: string): Bestanden;
 export declare function overlapt(
   bereiken: Bereik[] | undefined,

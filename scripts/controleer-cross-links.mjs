@@ -100,11 +100,14 @@ export function siteVanHost(host) {
  * telt als misvormd: die hoort gemeld te worden, niet stil genegeerd.
  * Alleen een <a> krijgt een `anker`: een fragment in src of in een SVG-<use>
  * is geen kop op een pagina.
+ * @typedef {{ href: string, site: string, pad: string, anker?: string, misvormd?: true, oudDomein?: true, nietOmgezet?: true }} Link
+ *
  * @param {string} html
  * @param {string} [paginaUrl]
- * @returns {{ href: string, site: string, pad: string, anker?: string, misvormd?: true, oudDomein?: true, nietOmgezet?: true }[]}
+ * @returns {Link[]}
  */
 export function hrefsUit(html, paginaUrl) {
+  /** @type {Link[]} */
   const uit = [];
   for (const m of html.matchAll(/\s(href|src|poster|data-obj-src|data-obj-mtl)="([^"]+)"/g)) {
     const href = decodeerEntiteiten(m[2]);
@@ -258,7 +261,7 @@ export function doelBestaat(buildMap, pad) {
  * Staat het anker op de doelpagina? Volgt tot drie doorstuurpagina's, zodat
  * een link naar een verhuisde les het anker op de nieuwe plek controleert.
  * @param {Map<string, string>} builds
- * @param {{ site: string, pad: string, anker: string }} link
+ * @param {{ site: string, pad: string, anker?: string }} link
  * @param {string} paginaUrl de URL van de doelpagina, om doorsturen op te lossen
  * @returns {boolean | null} null als de doelsite van een doorstuur niet gebouwd is
  */

@@ -10,7 +10,7 @@ import { merkVeld } from '@coderius/shared/components/LesTabs/pasHoogte';
 import { bevestig } from '@coderius/shared/dialoog';
 import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import BrowserOnly from '@docusaurus/BrowserOnly';
-import React, { useCallback, useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import CodeEditor from '../CodeRunner/CodeEditor';
 import FoutMelding from '../CodeRunner/FoutMelding';
 import SpelConsole from '../CodeRunner/SpelConsole';
@@ -33,10 +33,12 @@ import styles from './styles.module.css';
 
 let nextOwnerId = 1;
 
-function PygbagRunnerInner({ code, title, width, height, mode }) {
+function PygbagRunnerInner({ code, title, height, mode }) {
   const [editableCode, setEditableCode] = useState(code);
   const [isRunning, setIsRunning] = useState(false);
-  const [consoleLines, setConsoleLines] = useState([]);
+  const [consoleLines, setConsoleLines] = useState(
+    /** @type {{ text: string, isError: boolean }[]} */ ([]),
+  );
   // De code die nu draait, zoals hij in de editor stond: de console haalt er
   // de regel onder een foutmelding uit (foutmelding.js).
   const [gespeeld, setGespeeld] = useState('');
@@ -47,8 +49,12 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   const [beurt, setBeurt] = useState(0);
 
   const ownerId = useMemo(() => nextOwnerId++, []);
-  const slotRef = useRef(null);
-  const pendingRunRef = useRef(null);
+  const slotRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const pendingRunRef = useRef(
+    /** @type {{ code: string, mode: string, lineOffset: number, ingevoegd: number[] } | null} */ (
+      null
+    ),
+  );
 
   // Determine execution mode: explicit prop > auto-detect from code
   const execMode = mode || detectMode(editableCode) || 'pygame';
@@ -61,9 +67,9 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   // plek van de code, en versprong alles eronder. Zie maat.js voor de hoogte.
   const inTab = useInLesTab();
   const inBeeld = useInBeeld();
-  const veldRef = useRef(null);
-  const spelRef = useRef(null);
-  const [spel, setSpel] = useState(null);
+  const veldRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const spelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [spel, setSpel] = useState(/** @type {number | null} */ (null));
   // De kolom van de code volgt de langste regel van de code van de les.
   const tekens = useMemo(
     () =>
@@ -98,7 +104,9 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
     : bewaard.stand === 'vol'
       ? 'Niet bewaard: de opslag van je browser is vol. Kopieer je code als je hem wilt houden.'
       : 'Niet bewaard: deze browser slaat hier niets op (privévenster?). Kopieer je code als je hem wilt houden.';
-  const [weergave, setWeergave] = useState('uitvoer');
+  const [weergave, setWeergave] = useState(
+    /** @type {import('@coderius/shared/components/LesTabs/Hulp').Weergave} */ ('uitvoer'),
+  );
   const weergaveRef = useRef(weergave);
   weergaveRef.current = weergave;
   const [veldBreedte, setVeldBreedte] = useState(0);
@@ -106,7 +114,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   // scherm is het vak van het spel zoveel lager: het veld blijft even hoog,
   // en het spel is dan al gestopt. Gemeten voor het beeld er staat, anders
   // is het veld een beeld lang te hoog.
-  const meldingRef = useRef(null);
+  const meldingRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const [meldingHoogte, setMeldingHoogte] = useState(0);
   const heeftMelding = !!consoleKort.laatste;
   // biome-ignore lint/correctness/useExhaustiveDependencies: de melding komt en gaat met de fout; het effect leest alleen de ref
@@ -124,6 +132,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   useLayoutEffect(() => {
     const veld = veldRef.current;
     const kolom = spelRef.current;
+    /** @type {HTMLElement | null | undefined} */
     const paneel = veld?.closest('[data-les-tab]');
     if (!inTab || !veld || !kolom || !paneel || typeof ResizeObserver === 'undefined') return;
     const breed = window.matchMedia('(min-width: 997px)');
@@ -146,14 +155,16 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
       // Wat er om het vak van het spel heen staat. De melding bij een fout
       // telt niet mee: het vak is dan zoveel lager (hieronder), en met de
       // melding erbij werd het dat twee keer.
+      /** @type {HTMLElement | null} */
+      const spelVak = kolom.querySelector('[data-play-spel]');
       const rond =
-        veld.offsetHeight -
-        kolom.querySelector('[data-play-spel]').offsetHeight -
-        (meldingRef.current?.offsetHeight ?? 0);
+        veld.offsetHeight - (spelVak?.offsetHeight ?? 0) - (meldingRef.current?.offsetHeight ?? 0);
       // Het scherm van dit veld: de stap, of het tabblad zonder stappen.
       const stap = veld.closest('[data-les-stap]') ?? paneel;
       const teZien = (el) => el.getClientRects().length > 0;
-      const velden = Array.from(stap.querySelectorAll('[data-play-veld]')).filter(teZien);
+      /** @type {NodeListOf<HTMLElement>} */
+      const opScherm = stap.querySelectorAll('[data-play-veld]');
+      const velden = Array.from(opScherm).filter(teZien);
       // Het paneel met een veld dat zichzelf passend maakt: de vrije ruimte
       // is van het veld, niet van een codevak ernaast (speling.ts in LesTabs).
       merkVeld(veld, paneel);
@@ -286,6 +297,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
   // te raken. De console zegt wat er draait: het spel ziet er anders net zo
   // uit als dat van hemzelf.
   function speelOplossing() {
+    if (!hulp) return;
     setWeergave('uitvoer');
     speel(hulp.code, 'Dit is de oplossing van de les, niet jouw code.');
   }
@@ -455,7 +467,7 @@ function PygbagRunnerInner({ code, title, width, height, mode }) {
         data-play-veld=""
         data-zaad={bewaard.zaad || undefined}
         className={`${styles.runner} ${styles.inTab}${isRunning ? ` ${styles.loopt}` : ''}${hulp ? ` ${styles.metHulp}` : ''}`}
-        style={{ '--play-code-schaal': kolomMaat.schaal }}
+        style={/** @type {React.CSSProperties} */ ({ '--play-code-schaal': kolomMaat.schaal })}
       >
         {title && kop}
         {melding}

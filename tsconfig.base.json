@@ -9,6 +9,13 @@
     // Strict staat aan: null-checks en impliciete any's zijn precies de
     // fouten die anders pas bij een leerling in de browser opduiken.
     "strict": true,
+    // Wat er niet toe doet, hoort weg, en een tak die niets teruggeeft of
+    // doorvalt naar de volgende case is bijna altijd een vergissing.
+    "noUnusedLocals": true,
+    "noImplicitReturns": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "allowUnreachableCode": false,
     // Ambient declaraties voor @docusaurus/*, @theme/* en *.module.css.
     // Sites krijgen die normaal binnen via `import type ... from
     // '@docusaurus/preset-classic'` in hun config, maar onze configs

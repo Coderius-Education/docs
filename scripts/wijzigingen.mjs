@@ -140,7 +140,7 @@ function maakPlan(opties) {
     }
   }
 
-  let bestanden = {};
+  let bestanden = /** @type {import('../packages/shared/wijzigingen.js').Bestanden} */ ({});
   let geraakt = [];
   if (base) {
     bestanden = parseDiff(git('diff', '-U0', '--no-color', '--no-renames', '--no-ext-diff', base));
@@ -175,6 +175,7 @@ function maakPlan(opties) {
 
 /** { dir: { naam, deps } } voor elk workspace-package, zoals in site-hash.mjs. */
 function workspacePakketten(mappen) {
+  /** @type {Record<string, { naam: string, deps: string[] }>} */
   const uit = {};
   for (const dir of mappen) {
     const pkg = JSON.parse(readFileSync(join(ROOT, dir, 'package.json'), 'utf8'));
@@ -362,7 +363,7 @@ switch (opdracht) {
       console.log(regel);
       over += 1;
     }
-    process.exit(over > 0 ? 1 : 0);
+    process.exitCode = over > 0 ? 1 : 0;
     break;
   }
   default:

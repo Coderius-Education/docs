@@ -1,5 +1,4 @@
 import { BRONNEN, auteursEnJaar } from '@site/src/data/bronnen';
-import React from 'react';
 import styles from './styles.module.css';
 
 /**

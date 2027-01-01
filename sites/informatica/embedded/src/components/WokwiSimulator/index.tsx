@@ -1,6 +1,6 @@
 import { useInLesTab } from '@coderius/shared/components/LesTabs/paneel';
 import BrowserOnly from '@docusaurus/BrowserOnly';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { beschrijving } from './beschrijving';
 import styles from './styles.module.css';
 

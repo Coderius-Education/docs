@@ -176,12 +176,24 @@ function boek({ glyph, kaft, inkt, papier, markeer }) {
 const svg = (titel, inhoud) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="${xml(titel)}"><title>${xml(titel)}</title>${inhoud}</svg>\n`;
 
-/** Het merk: kaft in de cursuskleur, papier, inkt en een markeergeel lint. */
+/**
+ * @typedef {{ glyph: string, kaft: string, inkt: string, papier: string, markeer: string }} Kleuren
+ */
+
+/**
+ * Het merk: kaft in de cursuskleur, papier, inkt en een markeergeel lint.
+ *
+ * @param {{ titel: string } & Kleuren} opties
+ */
 function merk({ titel, ...kleuren }) {
   return svg(titel, boek(kleuren));
 }
 
-/** Het merk op een tegel in de cursuskleur, voor favicons; de kaft wordt donkerder. */
+/**
+ * Het merk op een tegel in de cursuskleur, voor favicons; de kaft wordt donkerder.
+ *
+ * @param {{ titel: string, tegelkleur: string } & Kleuren} opties
+ */
 function tegel({ titel, tegelkleur, ...kleuren }) {
   return svg(
     titel,

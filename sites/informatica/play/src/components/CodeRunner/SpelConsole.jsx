@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './SpelConsole.module.css';
 
 /**
@@ -10,7 +10,7 @@ import styles from './SpelConsole.module.css';
  * @param {{ inhoud: ReturnType<typeof import('./foutmelding').kortConsole>, className?: string }} props
  */
 export default function SpelConsole({ inhoud, className }) {
-  const vak = useRef(null);
+  const vak = useRef(/** @type {HTMLDivElement | null} */ (null));
   // De hele melding, voor wie hem wil zien. Een nieuwe run begint weer kort.
   const [heel, setHeel] = useState(false);
   const leeg = inhoud.regels.length === 0;
@@ -35,6 +35,7 @@ export default function SpelConsole({ inhoud, className }) {
   useEffect(() => {
     const el = vak.current;
     if (!el) return;
+    /** @type {NodeListOf<HTMLElement>} */
     const fouten = el.querySelectorAll('[data-fout]');
     const laatste = fouten[fouten.length - 1];
     el.scrollTop =

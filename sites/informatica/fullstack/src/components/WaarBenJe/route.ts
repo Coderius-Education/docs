@@ -166,7 +166,7 @@ function standOp(plek: Plek, nr: number): Exclude<Stand, 'hier'> {
 }
 
 /** De zin bij een plek die niet de plek is waar je typt. */
-export function standZin(plek: Plek, stand: Exclude<Stand, 'hier'>): string {
+function standZin(stand: Exclude<Stand, 'hier'>): string {
   if (stand === 'project') return 'je project';
   if (stand === 'oud') return 'niet meer gebruiken';
   if (stand === 'geen') return 'nog geen server';
@@ -189,7 +189,7 @@ export function kaartVoor(id: string): { les: Les; vakken: Vak[] } | null {
       };
     }
     const stand = standOp(plek, nr);
-    return { plek, stand, zin: standZin(plek, stand) };
+    return { plek, stand, zin: standZin(stand) };
   });
   return { les, vakken };
 }

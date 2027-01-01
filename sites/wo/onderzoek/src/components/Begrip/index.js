@@ -1,6 +1,5 @@
 import Link from '@docusaurus/Link';
 import begrippen from '@site/src/data/begrippen';
-import React from 'react';
 import styles from './styles.module.css';
 
 /**

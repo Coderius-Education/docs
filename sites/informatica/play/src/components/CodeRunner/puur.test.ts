@@ -220,7 +220,7 @@ describe('detectMode', () => {
 });
 
 describe('srcdoc-bouwers', () => {
-  const bouwers: Array<[string, () => string]> = [
+  const bouwers: [string, () => string][] = [
     ['buildPrewarmSrcDoc', () => buildPrewarmSrcDoc(['import play'])],
     ['buildSrcDoc', () => buildSrcDoc({ code: 'import play', mode: 'play' })],
     ['buildSharedRunnerSrcDoc', () => buildSharedRunnerSrcDoc(['import play'])],

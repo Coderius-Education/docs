@@ -3,7 +3,6 @@
 // leerling altijd de weg terug vindt.
 
 import Main from '@theme-init/DocRoot/Layout/Main';
-import React from 'react';
 import { useKlas, verlaatKlas } from '../../../../klas/useKlas';
 
 function KlasBalk() {

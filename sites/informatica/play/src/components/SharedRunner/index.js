@@ -84,7 +84,7 @@ function handleMessage(e) {
   // was preempted by another runner).
   if (!currentOwner) return;
   const besluit = routeerBericht(e.data, currentRequestId);
-  if (besluit.negeer) return;
+  if ('negeer' in besluit) return;
   const handlers = currentOwner.listeners || {};
   if (besluit.type === 'stdout') handlers.onStdout?.(besluit.tekst);
   else if (besluit.type === 'stderr') handlers.onStderr?.(besluit.tekst);
@@ -99,6 +99,7 @@ function handleMessage(e) {
  * (dat was de stijl van elke voorouder van het vak, zestig keer per seconde
  * naast het spel), maar bij het begin en daarna twee keer per seconde.
  */
+/** @type {{ slot: Element | null, vakken: Element[], navbar: Element | null, beeld: number }} */
 let klemmen = { slot: null, vakken: [], navbar: null, beeld: 0 };
 const KLEMMEN_OM_DE = 30;
 function klemmenVan(slotEl) {

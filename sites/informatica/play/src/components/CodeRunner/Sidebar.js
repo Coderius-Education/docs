@@ -1,6 +1,6 @@
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import BrowserOnly from '@docusaurus/BrowserOnly';
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import CodeEditor from './CodeEditor';
 import styles from './Sidebar.module.css';
 import { useCodeRunner } from './context';
@@ -44,7 +44,7 @@ function SidebarInner() {
   const srcDoc = isRunning ? buildSrcDoc({ code, mode }) : null;
 
   // De iframe heeft een opaque origin en vraagt de wheels aan deze pagina.
-  const uitvoerRef = useRef(null);
+  const uitvoerRef = useRef(/** @type {HTMLIFrameElement | null} */ (null));
   useEffect(() => {
     function onMessage(e) {
       beantwoordWielen(e, uitvoerRef.current?.contentWindow);

@@ -114,20 +114,6 @@ function adresVanBron(rel, bron, { nummers = false } = {}) {
 }
 
 /**
- * Meet CI in deze site elke les, en waarom? `null`: alleen de gewijzigde
- * lessen. Het plan van CI (`schermenMatrix` in wijzigingen.js) vraagt het ook:
- * een hele cursus verdeelt het over meer runners.
- *
- * @param {object} opties
- * @param {object} opties.plan changed.json van de plan-job
- * @param {string} opties.site het id van de site
- * @param {string} opties.siteMap de map van de site
- * @param {(pad: string) => string | null} [opties.leesBron] de bron van een
- *   bestand, of null als het er niet (meer) is: een weggehaald bestand telt
- *   niet mee
- * @returns {string | null}
- */
-/**
  * Bestanden van een site die geen scherm raken: een test, de tests van de
  * lessen, de notities van de cursus en de labels van de lessenlijst. Eerst
  * liet zo'n wijziging de hele cursus meten, en met de meting in delen kostte
@@ -146,6 +132,20 @@ function raaktGeenScherm(rel) {
   );
 }
 
+/**
+ * Meet CI in deze site elke les, en waarom? `null`: alleen de gewijzigde
+ * lessen. Het plan van CI (`schermenMatrix` in wijzigingen.js) vraagt het ook:
+ * een hele cursus verdeelt het over meer runners.
+ *
+ * @param {object} opties
+ * @param {object} opties.plan changed.json van de plan-job
+ * @param {string} opties.site het id van de site
+ * @param {string} opties.siteMap de map van de site
+ * @param {(pad: string) => string | null} [opties.leesBron] de bron van een
+ *   bestand, of null als het er niet (meer) is: een weggehaald bestand telt
+ *   niet mee
+ * @returns {string | null}
+ */
 function heleSite({ plan, site, siteMap, leesBron = () => '' }) {
   if (plan.volledig) return 'volledige run';
   if (plan.schermen?.alles) return 'het meetscript is veranderd';
@@ -356,15 +356,16 @@ function versplinterd(rijen) {
     const [tabA, stapA] = delen(a);
     const [tabB, stapB] = delen(b);
     const vraag = [stapA, stapB].some((stap) => VRAAG_ALS_STAP.test(stap ?? ''));
-    const zelfdeTab = tabA === tabB && stapA && stapB && !EIGEN_SCHERM.has(a.werkvorm) && !vraag;
+    const zelfdeTab =
+      tabA === tabB && stapA && stapB && !EIGEN_SCHERM.has(a.werkvorm ?? '') && !vraag;
     const zelfdeVorm =
       tabA !== tabB &&
       !stapA &&
       !stapB &&
       a.werkvorm === b.werkvorm &&
-      SAMEN_PER_TAB.has(a.werkvorm);
+      SAMEN_PER_TAB.has(a.werkvorm ?? '');
     if (!zelfdeTab && !zelfdeVorm) continue;
-    const vrij = -a.over - b.inhoud - TUSSENKOP;
+    const vrij = -a.over - (b.inhoud ?? 0) - TUSSENKOP;
     if (vrij >= 0) uit.push({ eerste: a.tab, tweede: b.tab, over: vrij });
   }
   return uit;

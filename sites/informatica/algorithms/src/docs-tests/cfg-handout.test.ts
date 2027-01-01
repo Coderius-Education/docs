@@ -47,7 +47,7 @@ function bouwsteenZin(naam: string): string {
 }
 
 /** Woord plus woordsoort, overal op de hand-out: `Holmes (N)`. */
-function getagdeWoorden(tekst: string): Array<[string, string]> {
+function getagdeWoorden(tekst: string): [string, string][] {
   const soorten = WOORDSOORTEN.join('|');
   return [...tekst.matchAll(new RegExp(`\\b([A-Za-z]+)\\*{0,2} \\((${soorten})\\)`, 'g'))].map(
     (m) => [m[1].toLowerCase(), m[2]],

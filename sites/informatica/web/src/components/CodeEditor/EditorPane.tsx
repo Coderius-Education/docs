@@ -5,7 +5,7 @@ import { Decoration, EditorView } from '@codemirror/view';
 import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
 import { vscodeDark } from '@uiw/codemirror-theme-vscode';
 import CodeMirror, { Prec, keymap } from '@uiw/react-codemirror';
-import React, { useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import styles from './CodeEditor.module.css';
 
 const langExtension = {

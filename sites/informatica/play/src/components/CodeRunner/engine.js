@@ -27,18 +27,12 @@ const PLAY_WHEEL = '/whl/coderius_play-3.5.0-py3-none-any.whl';
 
 // De pure helpers (geen DOM, geen Pyodide) staan in puur.js zodat ze in node
 // te testen zijn; callers importeren ze nog steeds vanaf hier.
-import {
-  IS_BERICHT_VAN_OUDER_SNIPPET,
-  REWRITE_TRACEBACK_SNIPPET,
-  detectMode,
-  ensureAsync,
-} from './puur';
-
+import { IS_BERICHT_VAN_OUDER_SNIPPET, REWRITE_TRACEBACK_SNIPPET, ensureAsync } from './puur';
 import { siteBasis } from './sitebasis';
+import { LAAD_WIELEN_SNIPPET } from './wielen';
 
 /** Waar de iframe Pyodide vandaan haalt (via de pagina, zie wielen.js). */
 const pyodideBasis = (siteOrigin) => `${siteOrigin}/pyodide/`;
-import { LAAD_WIELEN_SNIPPET } from './wielen';
 
 export { detectMode, ensureAsync, isBerichtVanOuder, rewriteTraceback } from './puur';
 

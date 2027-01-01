@@ -104,7 +104,7 @@ export function fragment(
   if (alle === null) return { regels: [], meer: 0, ontbreekt: true };
   if (v.van > alle.length) return { regels: [], meer: 0, ontbreekt: true };
   const tot = Math.min(v.tot, alle.length);
-  const regels = [];
+  const regels: Fragment['regels'] = [];
   for (let nr = v.van; nr <= Math.min(tot, v.van + max - 1); nr++) {
     regels.push({ nr, tekst: alle[nr - 1] });
   }

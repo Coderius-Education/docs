@@ -1,7 +1,20 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import { detectMode } from './engine';
 
-const CodeRunnerContext = createContext(null);
+/**
+ * @typedef {object} CodeRunner
+ * @property {boolean} isOpen
+ * @property {string} code
+ * @property {string} mode
+ * @property {boolean} isRunning
+ * @property {(code: string) => void} setCode
+ * @property {(mode: string) => void} setMode
+ * @property {(loopt: boolean) => void} setIsRunning
+ * @property {(code: string, mode?: string) => void} openWithCode
+ * @property {() => void} close
+ */
+
+const CodeRunnerContext = createContext(/** @type {CodeRunner | null} */ (null));
 
 export function CodeRunnerProvider({ children }) {
   const [isOpen, setIsOpen] = useState(false);

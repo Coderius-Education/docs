@@ -35,6 +35,7 @@
 // pyodide-cache.test.ts hem in node kan naspelen.
 
 // Bij de build vervangen door plugins/pyodide-cache.js: { bestandsnaam: sha256 }.
+/** @type {Record<string, string>} */
 const INHOUD = {};
 
 async function sha256(buffer) {
@@ -142,14 +143,16 @@ function maakAfhandeling({ caches, fetch, scope, inhoud }) {
 
 if (typeof module !== 'undefined') {
   module.exports = { INHOUD, cacheNamen, maakAfhandeling, ruimOp, sha256 };
-} else if (typeof self !== 'undefined' && self.registration) {
-  const omgeving = { caches: self.caches, scope: self.registration.scope, inhoud: INHOUD };
-  const afhandeling = maakAfhandeling({ ...omgeving, fetch: self.fetch.bind(self) });
-  self.addEventListener('install', () => self.skipWaiting());
-  self.addEventListener('activate', (event) =>
-    event.waitUntil(ruimOp(omgeving).then(() => self.clients.claim())),
+} else if (typeof self !== 'undefined' && 'registration' in self) {
+  // TypeScript kent self hier als het venster van een pagina.
+  const sw = /** @type {any} */ (self);
+  const omgeving = { caches: sw.caches, scope: sw.registration.scope, inhoud: INHOUD };
+  const afhandeling = maakAfhandeling({ ...omgeving, fetch: sw.fetch.bind(self) });
+  sw.addEventListener('install', () => sw.skipWaiting());
+  sw.addEventListener('activate', (event) =>
+    event.waitUntil(ruimOp(omgeving).then(() => sw.clients.claim())),
   );
-  self.addEventListener('fetch', (event) => {
+  sw.addEventListener('fetch', (event) => {
     const antwoord = afhandeling(event.request, event.clientId, (p) => event.waitUntil(p));
     if (antwoord) event.respondWith(antwoord);
   });

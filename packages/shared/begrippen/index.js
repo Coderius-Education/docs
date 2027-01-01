@@ -17,7 +17,7 @@ function begrippenBestand(siteDir) {
  * Controleer het bestand en vul de standaardwaarden in. Alle fouten komen in
  * één melding, met het bestand erbij: een fout stopt de build.
  *
- * @param {unknown} data de inhoud van begrippen.json
+ * @param {any} data de inhoud van begrippen.json
  * @param {string} [bron] voor in de foutmelding
  */
 function leesBegrippen(data, bron = 'begrippen.json') {

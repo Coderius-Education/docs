@@ -1,0 +1,10 @@
+{
+  "extends": ["../tsconfig.base.json", "../tsconfig.javascript.json"],
+  "compilerOptions": {
+    // De rooktesten en het meetscript vragen de DOM om elementen die er moeten
+    // zijn; ontbreekt er een, dan hoort het script te stoppen. Een controle op
+    // null bij elke querySelector voegt daar niets aan toe.
+    "strictNullChecks": false
+  },
+  "include": ["**/*.mjs", "../packages/*/scripts/**/*.mjs", "../sites/*/*/scripts/**/*.mjs"]
+}

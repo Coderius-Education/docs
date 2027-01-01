@@ -669,12 +669,15 @@ jobs:
             pnpm exec biome check --changed --since="$(jq -r .base changed.json)" --no-errors-on-unmatched
           fi
 
-      - name: Typecheck (geraakte sites + packages)
+      # De losse scripts (scripts/tsconfig.json) altijd: dat duurt een paar
+      # seconden, en ze hangen af van packages/shared.
+      - name: Typecheck (scripts, geraakte sites + packages)
         run: |
           set -euo pipefail
           if jq -e '.volledig' changed.json > /dev/null; then
             pnpm typecheck
           else
+            pnpm typecheck:scripts
             read -ra filters <<< "$(node scripts/wijzigingen.mjs typecheck changed.json)"
             if [ "${#filters[@]}" -gt 0 ]; then
               pnpm "${filters[@]}" -r typecheck

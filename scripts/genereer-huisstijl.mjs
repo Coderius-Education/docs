@@ -19,13 +19,20 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  CURSUSSEN,
+  CURSUS_KLEUREN,
+  GRIJS,
+  LETTERS,
+  MARKEER,
+  NEUTRAAL,
+} from '../packages/shared/huisstijl/index.js';
+import { merk, tegel, xml } from '../packages/shared/huisstijl/merk.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHARED = path.join(ROOT, 'packages', 'shared');
 const require = createRequire(path.join(SHARED, 'package.json'));
 const { parse } = require('opentype.js');
-const { NEUTRAAL, GRIJS, MARKEER, CURSUSSEN, CURSUS_KLEUREN, LETTERS } = require('./huisstijl');
-const { merk, tegel, xml } = require('./huisstijl/merk');
 
 // De balk links van een gemarkeerde regel code. Op licht is het geel van de
 // markeerstift te licht voor een lijn (1,3:1); dit is hetzelfde amber als

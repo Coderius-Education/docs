@@ -28,7 +28,7 @@ function remarkSiteLinks({ siteId } = {}) {
       let link;
       try {
         link = parseSiteUrl(node.url);
-      } catch (err) {
+      } catch (/** @type {any} */ err) {
         file.fail(err.message, node);
       }
       if (!link) return;

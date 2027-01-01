@@ -183,7 +183,10 @@ describe('elk scherm van een les staat op zichzelf', () => {
       );
       koppen.forEach((kop, i) => {
         const m = /^Stap (\d+): (.+)$/.exec(kop);
-        if (!m) return fout.push(`${les.naam}: "${kop}" heeft geen naam na de dubbele punt`);
+        if (!m) {
+          fout.push(`${les.naam}: "${kop}" heeft geen naam na de dubbele punt`);
+          return;
+        }
         if (Number(m[1]) !== i + 1) fout.push(`${les.naam}: "${kop}" is stap ${i + 1} van de les`);
         const naam = m[2].replace(/`/g, '');
         if (naam.length > 22) fout.push(`${les.naam}: "${naam}" is langer dan 22 tekens`);

@@ -1,7 +1,7 @@
 import Link from '@docusaurus/Link';
 import begrippen from '@site/src/data/begrippen';
 import { hoofdstukVan, hoofdstukken } from '@site/src/data/hoofdstukken';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import styles from './styles.module.css';
 
 function schud(lijst) {
@@ -20,7 +20,7 @@ function schud(lijst) {
 export default function TermenTrainer() {
   const alleIds = Object.keys(begrippen);
   const [ids, setIds] = useState(alleIds); // de gekozen set
-  const [stapel, setStapel] = useState(null); // null = nog niet gestart
+  const [stapel, setStapel] = useState(/** @type {string[] | null} */ (null)); // null = nog niet gestart
   const [omgedraaid, setOmgedraaid] = useState(false);
   const [gekend, setGekend] = useState(0);
   const [pogingen, setPogingen] = useState(0);
@@ -88,13 +88,13 @@ export default function TermenTrainer() {
   const wistIk = () => {
     setGekend((g) => g + 1);
     setPogingen((p) => p + 1);
-    setStapel((s) => s.slice(1));
+    setStapel(stapel.slice(1));
     setOmgedraaid(false);
   };
 
   const nogOefenen = () => {
     setPogingen((p) => p + 1);
-    setStapel((s) => [...s.slice(1), s[0]]);
+    setStapel([...stapel.slice(1), stapel[0]]);
     setOmgedraaid(false);
   };
 

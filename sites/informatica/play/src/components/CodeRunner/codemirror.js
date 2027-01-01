@@ -47,4 +47,5 @@ export { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 // blauw en rood terwijl ze in licht zwart waren (#223). In donker komt van
 // oneDark alleen nog het uiterlijk van de editor (oneDarkTheme).
 export const kleuren = codeMirrorStijlen({ HighlightStyle, tags });
-export const GETAL_DONKER = CODEMIRROR.find((r) => r.soorten.some((s) => s[0] === 'number')).donker;
+const getal = CODEMIRROR.find((r) => r.soorten.some((s) => s[0] === 'number'));
+export const GETAL_DONKER = getal?.donker ?? '';

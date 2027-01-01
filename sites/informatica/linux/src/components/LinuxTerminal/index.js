@@ -7,7 +7,7 @@ import {
 } from '@coderius/shared/components/LesTabs';
 import { pasHoogte } from '@coderius/shared/components/LesTabs/pasHoogte';
 import BrowserOnly from '@docusaurus/BrowserOnly';
-import React, { useEffect, useLayoutEffect, useRef, useCallback, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { promptPad } from './filesystem';
 import { OPDRACHTEN, maakSessie, volgDoelen } from './opdrachten';
 import {
@@ -47,14 +47,14 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
   const doelen = opdracht ? OPDRACHTEN[opdracht] : null;
   if (opdracht && !doelen) throw new Error(`LinuxTerminal: onbekende opdracht ${opdracht}`);
   const naam = title || (opdracht ? `Oefenterminal voor opdracht ${opdracht}` : 'Oefenterminal');
-  const termRef = useRef(null);
-  const wortelRef = useRef(null);
-  const xtermRef = useRef(null);
+  const termRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const wortelRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const xtermRef = useRef(/** @type {import('@xterm/xterm').Terminal | null} */ (null));
   // In een tabblad op een breed scherm staat de terminal in de kolom naast
   // de les, en past zijn hoogte zich aan het scherm aan.
   const inTab = useInLesTab();
   const inKolom = useBreed() && inTab;
-  const [hoogte, setHoogte] = useState(null);
+  const [hoogte, setHoogte] = useState(/** @type {number | null} */ (null));
   useLayoutEffect(() => {
     const wortel = wortelRef.current;
     const body = termRef.current;
@@ -99,7 +99,6 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
   // meer schermregels, en opnieuw tekenen begint daar.
   const promptRij = useRef(0);
   const netLeeg = useRef(false);
-  const sessieRef = useRef(null);
   const nieuweSessie = useCallback(
     () =>
       maakSessie(extraFs ?? doelen?.bestanden, {
@@ -112,13 +111,14 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
       }),
     [extraFs, doelen],
   );
-  if (sessieRef.current === null) {
-    sessieRef.current = nieuweSessie();
-  }
-  const klaarRef = useRef([]);
-  const [klaar, setKlaar] = useState([]);
+  // De eerste sessie hoort bij de eerste keer tekenen; Opnieuw beginnen zet
+  // er een andere in.
+  const [eersteSessie] = useState(nieuweSessie);
+  const sessieRef = useRef(eersteSessie);
+  const klaarRef = useRef(/** @type {boolean[]} */ ([]));
+  const [klaar, setKlaar] = useState(/** @type {boolean[]} */ ([]));
   // Waarom het volgende doel zo niet meer te halen is (opdrachten.ts, `vast`).
-  const [vast, setVast] = useState(null);
+  const [vast, setVast] = useState(/** @type {string | null} */ (null));
   const [isLoaded, setIsLoaded] = useState(false);
 
   const getPrompt = useCallback(() => {
@@ -209,7 +209,8 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
 
   useEffect(() => {
     let isMounted = true;
-    let term = null;
+    /** @type {import('@xterm/xterm').Terminal | null} */
+    let gemaakt = null;
 
     // Een terminal in een tabblad dat dicht is, heeft geen maten: xterm zou
     // dan op twee kolommen passen en de welkomsttekst daarop afbreken. Hij
@@ -231,7 +232,7 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
 
       if (!isMounted || !termRef.current) return;
 
-      term = new Terminal({
+      const term = new Terminal({
         cursorBlink: true,
         cursorStyle: 'block',
         theme: {
@@ -261,12 +262,14 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
       // Esc en dan Tab laat de terminal los, naar de knop Volgende van het
       // open tabblad (regel.js, maakUitweg).
       const uitweg = maakUitweg(() => {
+        /** @type {HTMLElement | null} */
         const knop = (termRef.current?.closest('[data-les-tabs]') ?? document).querySelector(
           VOLGENDE_KNOP,
         );
         knop?.focus();
         return Boolean(knop);
       });
+      gemaakt = term;
       term.attachCustomKeyEventHandler(uitweg);
 
       const fitAddon = new FitAddon();
@@ -369,13 +372,13 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
       }
     };
 
-    wachter.observe(termRef.current);
+    if (termRef.current) wachter.observe(termRef.current);
     if (teZien()) start();
 
     return () => {
       isMounted = false;
       wachter.disconnect();
-      if (term) term.dispose();
+      gemaakt?.dispose();
     };
   }, [
     getPrompt,

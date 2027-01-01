@@ -263,7 +263,7 @@ describe('de regel bewerken', () => {
     toetsen.reduce((s, t) => toets(s, t, sessie).stand, stand);
 
   it('pijltje links en verder typen voegt in op de cursor', () => {
-    const s = typ(LEEG, ...'cat notitie.txt'.split(''), ...Array(4).fill('\x1b[D'), 's');
+    const s = typ(LEEG, ...'cat notitie.txt'.split(''), ...new Array(4).fill('\x1b[D'), 's');
     expect(s.tekst).toBe('cat notities.txt');
   });
 

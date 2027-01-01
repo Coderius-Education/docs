@@ -570,6 +570,40 @@ na; de rooktest controleert in Chromium dat een derde bezoek alleen
 de cache niet draait. Weghalen kan alleen met een `sw.js` die zichzelf
 afmeldt; een site zonder het bestand laat de oude service worker gewoon staan.
 
+## Types en lint
+
+**Ook de gewone JavaScript gaat langs TypeScript** (januari 2027). Twintigduizend
+regels `.js`, `.jsx` en `.mjs` (de planner van CI, `les-tabs.js`, de speeltuin van
+play, de oefenterminal van linux, elk script) las geen enkele controle op types:
+`allowJs` stond aan en `checkJs` niet. `tsconfig.javascript.json` zet hem aan; een
+parameter zonder type mag daar (`noImplicitAny: false`), want die bestanden
+schrijven hun types in JSDoc. Wat vastligt, elk met een test:
+
+- **Een package of site met `.js` in `src` heeft een `tsconfig.js.json`**, en zijn
+  `typecheck` draait die ook; `scripts/tsconfig.json` doet elk los script, ook die
+  in `packages/*/scripts` en `sites/*/*/scripts`, met `pnpm typecheck:scripts`
+  (`typecheck.test.ts`). Daar staat `strictNullChecks` uit: een rooktest die een
+  element niet vindt, hoort te stoppen.
+- **Een `.d.ts` die met de hand naast een `.js` staat, noemt precies wat die
+  exporteert** (`declaraties.test.ts`). TypeScript leest dan alleen de `.d.ts`:
+  `blokkenNodig` van `wijzigingen.js` stond er niet in.
+- **Een ref of state die leeg begint**, krijgt zijn type erbij:
+  `useRef(/** @type {HTMLDivElement | null} */ (null))`. Zonder is hij voor
+  TypeScript altijd leeg.
+- `tsconfig.base.json` weigert ook een variabele die niemand leest, een functie die
+  maar soms iets teruggeeft en een `case` die doorvalt; `biome.json` weigert een
+  ongebruikte import, variabele of parameter. Een parameter die er moet staan,
+  begint met `_`.
+
+`noUncheckedIndexedAccess` staat bewust uit: 3078 meldingen, bijna allemaal een
+index die klopt, en dan komt er overal een `!` achter.
+
+**De verbinding met een microcontroller staat op één plek**,
+`packages/shared/micropython` (`serial.ts` en `bestanden.ts`), voor de editor van
+robotica en de Online Editor. Het waren twee kopieën, en een reparatie in de ene
+kwam niet in de andere: trok een leerling de kabel eruit, dan wachtte de Online
+Editor tot de tijd om was. Nu stopt de run meteen.
+
 ## Afhankelijkheden bijwerken
 
 Dependabot kijkt op de eerste van de maand of er nieuwere versies zijn

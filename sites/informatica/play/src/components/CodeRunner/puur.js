@@ -101,7 +101,7 @@ export function detectMode(code) {
 export function rewriteTraceback(msg, lineOffset, ingevoegd) {
   if (!lineOffset) return msg;
   const extra = ingevoegd || [];
-  return msg.replace(/File "<jouw_code>", line (\d+)/g, (m, n) => {
+  return msg.replace(/File "<jouw_code>", line (\d+)/g, (_m, n) => {
     const regel = Number.parseInt(n, 10);
     const erboven = extra.filter((r) => r < regel).length;
     const corrected = Math.max(1, regel - lineOffset - erboven);

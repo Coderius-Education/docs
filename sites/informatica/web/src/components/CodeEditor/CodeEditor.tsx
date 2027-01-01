@@ -6,15 +6,15 @@ import { hulpBreedte, useLesHulp } from '@coderius/shared/components/LesTabs/pan
 import { bevestig } from '@coderius/shared/dialoog';
 import { type OpslagStand, useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import BrowserOnly from '@docusaurus/BrowserOnly';
-import React, {
-  lazy,
+import {
   Suspense,
-  useState,
-  useEffect,
+  lazy,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from 'react';
 import { FOUT_UITLEG } from '../../data/foutuitleg';
 import styles from './CodeEditor.module.css';

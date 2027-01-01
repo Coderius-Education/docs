@@ -171,6 +171,12 @@ export function beoordeel(url, ctx) {
   return controleerDoel(doel, anker, notitie, builds);
 }
 
+/**
+ * @typedef {{ actie: 'zet', site: string, route: string, anker?: string, notitie?: string }} Zet
+ * @typedef {{ actie: 'handmatig', reden: string }} Handmatig
+ */
+
+/** @returns {Zet | Handmatig} */
 function controleerDoel(gevraagd, anker, eerdereNotitie, builds) {
   let doel = gevraagd;
   let notitie = eerdereNotitie;
@@ -199,7 +205,11 @@ function controleerDoel(gevraagd, anker, eerdereNotitie, builds) {
   return { actie: 'zet', ...doel, ...(anker ? { anker } : {}), ...(notitie ? { notitie } : {}) };
 }
 
-// Routes zijn hier gedecodeerd; in een markdown-link mag geen spatie staan.
+/**
+ * Routes zijn hier gedecodeerd; in een markdown-link mag geen spatie staan.
+ *
+ * @param {{ site: string, route: string, anker?: string }} doel
+ */
 const siteUrl = ({ site, route, anker }) =>
   `site:${site}${encodeURI(route)}${anker ? `#${anker}` : ''}`;
 
@@ -264,11 +274,11 @@ export function wijzigingenVoor(bron, ctx) {
     }
     const oordeel = beoordeel(link.url, ctx);
     if (oordeel.actie === 'laat') continue;
-    if (oordeel.actie === 'handmatig' || link.urlStart === undefined) {
+    if (oordeel.actie !== 'zet' || link.urlStart === undefined) {
       meldingen.push({
         ...plek,
         soort: link.soort,
-        reden: oordeel.reden ?? 'URL niet te vinden in de bron',
+        reden: 'reden' in oordeel ? oordeel.reden : 'URL niet te vinden in de bron',
       });
       continue;
     }

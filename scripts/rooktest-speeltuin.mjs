@@ -139,7 +139,7 @@ const controleer = async (naam, stap) => {
     await stap();
     console.log(`✓ ${naam}`);
     return true;
-  } catch (e) {
+  } catch (/** @type {any} */ e) {
     fouten.push(`${naam}: ${e.message.split('\n')[0]}`);
     console.log(`✗ ${naam}`);
     return false;
@@ -304,8 +304,8 @@ asyncio.ensure_future(vervals())`);
         const eigen = await browser.newContext({ viewport: maat, serviceWorkers: 'block' });
         try {
           // De runtime komt pas binnen als de hoogte tijdens het laden gemeten is.
-          let laatDoor;
-          const gemeten = new Promise((klaar) => {
+          let laatDoor = () => {};
+          const gemeten = new Promise((/** @type {(_?: void) => void} */ klaar) => {
             laatDoor = klaar;
           });
           await eigen.route(/\/pyodide\/(?!pyodide\.js(\?|$))[^/]+$/, async (route) => {
@@ -345,7 +345,7 @@ asyncio.ensure_future(vervals())`);
   await controleer('geen JavaScript-fouten op de pagina', async () => {
     if (consoleFouten.length) throw new Error(consoleFouten.join(' | '));
   });
-} catch (e) {
+} catch (/** @type {any} */ e) {
   if (e.message !== 'stop') throw e;
 } finally {
   await browser.close();

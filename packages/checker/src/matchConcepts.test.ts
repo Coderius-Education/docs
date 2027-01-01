@@ -467,7 +467,7 @@ describe('analyze — onderdelen en extra concepten', () => {
     // regeleinden erin.
     const html = '<p>if (dit) is tekst</p>\n<script>if (x) {}</script>';
     const alleenScript = (t: string) =>
-      t.replace(/<script>([\s\S]*?)<\/script>|[^\n]/g, (m, js) =>
+      t.replace(/<script>([\s\S]*?)<\/script>|[^\n]/g, (_m, js) =>
         js === undefined ? ' ' : `        ${js}         `,
       );
     const report = analyze(projectFiles(file('index.html', 'html', html)), {

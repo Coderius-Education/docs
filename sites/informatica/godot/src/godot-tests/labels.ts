@@ -6,8 +6,7 @@
 // er niet meer is — zoals "Create & Edit", dat sinds Godot 4 gewoon "Create"
 // heet en tot vandaag in les 1.2 stond.
 
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { alleLesbestanden } from '@coderius/shared/voorkennis';
 
 /**

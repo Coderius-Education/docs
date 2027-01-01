@@ -42,7 +42,7 @@ function isLijstMetIds(waarde) {
  * Lees en controleer een leerdoelen.json. Geeft de rijen terug met de
  * niveaus bij elkaar in `niveau`, of gooit een fout met alle problemen.
  *
- * @param {unknown} data de inhoud van het bestand
+ * @param {any} data de inhoud van het bestand
  * @param {string} [bron] de naam van het bestand, voor de foutmelding
  */
 function leesLeerdoelen(data, bron = 'leerdoelen.json') {
@@ -145,7 +145,8 @@ function leesLeerdoelen(data, bron = 'leerdoelen.json') {
       }
     }
     const niveau = {};
-    let manieren;
+    /** @type {string[] | undefined} */
+    let manieren = undefined;
     for (const n of niveauIds) {
       const m = rij[n];
       if (m === undefined) fouten.push(`${waar}: niveau '${n}' ontbreekt`);
@@ -695,7 +696,7 @@ function overgang(concept, van, naar) {
  * in een tabel vol gelijke rijen moet zoeken. "Makkelijker" zou misleiden: een
  * concept dat op een hoger niveau basis wordt, verwacht je juist van iedereen.
  *
- * @param {object} leerdoelen uit leesLeerdoelen
+ * @param {import('.').Leerdoelen} leerdoelen uit leesLeerdoelen
  * @returns {{van: object, naar: object, aantal: number, groepen: {soort: string, concepten: {concept: object, was: string | null, eerder: {niveau: object, moeilijkheid: string} | null}[]}[]}[]}
  */
 function verschillen(leerdoelen) {
@@ -703,13 +704,14 @@ function verschillen(leerdoelen) {
   const SOORTEN = ['erbij', ...CONCEPT_MOEILIJKHEDEN, 'valt-af'];
   return niveaus.slice(1).map((naar, i) => {
     const van = niveaus[i];
+    /** @type {Record<string, object[]>} */
     const per = Object.fromEntries(SOORTEN.map((s) => [s, []]));
     for (const c of leerdoelen.concepten) {
       const soort = overgang(c, van.id, naar.id);
       if (!soort) continue;
       const was = c.niveau[van.id] ?? null;
       const wordt = c.niveau[naar.id] ?? null;
-      const groep = soort === 'nieuw' ? 'erbij' : soort === 'weg' ? 'valt-af' : wordt;
+      const groep = wordt === null ? 'valt-af' : soort === 'nieuw' ? 'erbij' : wordt;
       // Erbij, maar het stond al op een niveau eerder (robotica: continue op
       // 1 en 4, niet op 3): dan is het "weer erbij", niet nieuw.
       const eerdereNiveau =
@@ -859,7 +861,7 @@ function sjabloonZin(bloom, moeilijkheidId) {
  * niet. Een moeilijkheid is gehaald als elk onderwerp dat er concepten voor
  * heeft hem haalt: gevorderd vraagt gevorderd in HTML én CSS én JavaScript.
  *
- * @param {{label: string, basis: {used: number, total: number}, gevorderd: {used: number, total: number}, expert?: {used: number, total: number}}[]} perOnderwerp
+ * @param {import('.').OnderwerpTelling[]} perOnderwerp
  * @returns {{moeilijkheid: string, reden: string}}
  */
 function moeilijkheidVoorstel(perOnderwerp) {
@@ -879,8 +881,10 @@ function moeilijkheidVoorstel(perOnderwerp) {
   // Een onderdeel kan voor gevorderd meer groepen vragen (gevorderdInGroepen):
   // dan telt hoeveel groepen een gevorderd concept hebben, niet of er één is.
   const iGevorderd = CONCEPT_MOEILIJKHEDEN.indexOf('gevorderd');
-  const teWeinigGroepen = (o, i) =>
-    i === iGevorderd && o.gevorderdGroepen && o.gevorderdGroepen.gehaald < o.gevorderdGroepen.nodig;
+  const teWeinigGroepen = (o, i) => {
+    const groepen = o.gevorderdGroepen;
+    return i === iGevorderd && groepen && groepen.gehaald < groepen.nodig;
+  };
   let gehaald = 'niet-aan-basis';
   let mist = [];
   let groepenMist = [];
@@ -901,9 +905,10 @@ function moeilijkheidVoorstel(perOnderwerp) {
     const teWeinig = telt.filter((o) => vanaf(o, i).used > 0 && teWeinigGroepen(o, i));
     if (telt.length === 0 || zonder.length > 0 || teWeinig.length > 0) {
       mist = zonder;
-      groepenMist = teWeinig.map(
-        (o) =>
-          `bij "${o.label}" in ${o.gevorderdGroepen.gehaald} van de ${o.gevorderdGroepen.nodig} groepen die nodig zijn een concept op gevorderd`,
+      groepenMist = teWeinig.flatMap(({ label, gevorderdGroepen: groepen }) =>
+        groepen
+          ? `bij "${label}" in ${groepen.gehaald} van de ${groepen.nodig} groepen die nodig zijn een concept op gevorderd`
+          : [],
       );
       break;
     }
