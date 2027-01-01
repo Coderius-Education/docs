@@ -69,6 +69,10 @@ export const OOK_APART: Record<string, string> = {};
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const NEP = join(ROOT, 'packages/shared/nep-docusaurus');
+// Eén kopie, met het volle pad: pnpm geeft algoritmes een andere kopie van
+// Docusaurus dan packages/shared. Een vi.mock in een test van algoritmes
+// verving dan zijn eigen Link, en niet die van de gedeelde onderdelen.
+const DOCUSAURUS = join(ROOT, 'packages/shared/node_modules/@docusaurus/core/lib/client/exports');
 const NIET_IN = new Set(['node_modules', 'build', '__fixtures__']);
 
 /** Elk *.test.ts onder packages/ en sites/, als pad vanaf de root. */
@@ -113,17 +117,17 @@ export default defineConfig({
   // Een componenttest (*.test.tsx) heeft het pad nodig om hem te kunnen mocken.
   resolve: {
     alias: {
-      '@docusaurus/BrowserOnly': '@docusaurus/core/lib/client/exports/BrowserOnly.js',
+      '@docusaurus/BrowserOnly': join(DOCUSAURUS, 'BrowserOnly.js'),
       // Begrip (packages/shared/components/Begrip) gebruikt Link en de globale
       // data van zijn plugin; de test vervangt ze met vi.mock.
-      '@docusaurus/Link': '@docusaurus/core/lib/client/exports/Link.js',
-      '@docusaurus/useGlobalData': '@docusaurus/core/lib/client/exports/useGlobalData.js',
+      '@docusaurus/Link': join(DOCUSAURUS, 'Link.js'),
+      '@docusaurus/useGlobalData': join(DOCUSAURUS, 'useGlobalData.js'),
       // LesTabs (packages/shared/components/LesTabs) volgt het adres met
       // useLocation; de test vervangt de router met vi.mock.
-      '@docusaurus/router': '@docusaurus/core/lib/client/exports/router.js',
+      '@docusaurus/router': join(DOCUSAURUS, 'router.js'),
       // Het voorbeeld in de robotica-editor (WebMicroEditor/Voorbeeld) linkt
       // naar een les met de baseUrl ervoor; de test vervangt de hook.
-      '@docusaurus/useBaseUrl': '@docusaurus/core/lib/client/exports/useBaseUrl.js',
+      '@docusaurus/useBaseUrl': join(DOCUSAURUS, 'useBaseUrl.js'),
       // Wat alleen in de bundler van Docusaurus bestaat: voor een test van een
       // gedeeld onderdeel staat er een nagemaakte (packages/shared/nep-docusaurus).
       '@docusaurus/useDocusaurusContext': join(NEP, 'context.ts'),

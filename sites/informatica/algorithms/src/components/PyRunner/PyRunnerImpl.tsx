@@ -482,7 +482,8 @@ export default function PyRunnerImpl({
   // de tabel met getallen buiten beeld.
   const grafieken = plots.map((b64, i) => (
     <img
-      key={b64}
+      // biome-ignore lint/suspicious/noArrayIndexKey: twee grafieken kunnen hetzelfde plaatje zijn; alleen de volgorde houdt ze uit elkaar
+      key={i}
       src={`data:image/png;base64,${b64}`}
       alt={`Plot ${i + 1}`}
       className={styles.plot}
