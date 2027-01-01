@@ -39,7 +39,7 @@ Meer uitleg: [Stap 3: een bestaand project klonen](site:editor/git/pull-clone/st
 
 **Oorzaak:** de repository is privé en VS Code weet nog niet wie je bent.
 
-**Oplossing:** VS Code opent een venster om in te loggen bij GitHub — klik **Allow** en log in via je browser. Kwam dat venster niet, open dan het **Command Palette** met **Ctrl+Shift+P** (Windows/Linux) of **Cmd+Shift+P** (macOS) en typ `GitHub: Sign in`.
+**Oplossing:** VS Code opent een venster om in te loggen bij GitHub. Klik **Allow** en log in via je browser. Kwam dat venster niet, open dan het **Command Palette** met Ctrl+Shift+P (Windows/Linux) of Cmd+Shift+P (macOS) en typ `GitHub: Sign in`.
 
 ## Volgende tutorial
 

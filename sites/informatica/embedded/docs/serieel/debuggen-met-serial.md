@@ -4,11 +4,11 @@ sidebar_position: 2
 
 # 5.2 Debuggen met serieel
 
-Je code doet niet wat je verwacht. Geen foutmelding, maar gewoon ander gedrag. Hoe vind je het probleem? Bij een microcontroller is je belangrijkste gereedschap de seriële monitor: je laat de Arduino **vertellen** wat hij doet.
+Je code doet niet wat je verwacht. Je krijgt geen foutmelding, maar wel ander gedrag. Hoe vind je het probleem? Bij een microcontroller is je belangrijkste gereedschap de seriële monitor: je laat de Arduino **vertellen** wat hij doet.
 
 ## Print wat je niet ziet
 
-De truc: zet `Serial.println()` op de plekken waar je twijfelt. Dan zie je welke regels echt worden uitgevoerd en welke waarden de variabelen hebben.
+De truc: zet `Serial.println()` op de plekken waar je twijfelt. Dan zie je welke regels de Arduino echt uitvoert en welke waarden de variabelen hebben.
 
 Stel, je knop-sketch reageert niet. Voeg een print toe:
 

@@ -6,7 +6,7 @@ title: Citaties
 
 <Definitie gewoneTaal="hoe vaak andere artikelen naar dit artikel verwijzen — een maat voor hoeveel er mee gedaan is, niet voor of het klopt.">
 
-Een **citatie** is een verwijzing van het ene wetenschappelijke artikel naar het andere. Het aantal citaties van een artikel — in Google Scholar het getal achter *Geciteerd door* — laat zien hoeveel latere onderzoekers het hebben gebruikt, aangevuld, bekritiseerd of gewoon genoemd.
+Een **citatie** is een verwijzing van het ene wetenschappelijke artikel naar het andere. Het aantal citaties van een artikel — in Google Scholar het getal achter *Geciteerd door* — laat zien hoeveel latere onderzoekers het hebben gebruikt, aangevuld, bekritiseerd of alleen genoemd.
 
 </Definitie>
 

@@ -19,7 +19,7 @@ Een onderwerp is nog geen vraag. Zo kom je van het een bij het ander:
 3. **Afbakening.** Voor wie, wat, waar en wanneer? *4-havo, het eerste lesuur, onze school, dit schooljaar.*
 4. **Vraag.** *In hoeverre hangt de slaapduur van 4-havoleerlingen op onze school samen met hun concentratie in het eerste lesuur?*
 
-Merk op dat de vraag onderweg is veranderd: het ging eerst over telefoons, nu over slaap. Dat is normaal. Het vooronderzoek laat je zien waar de interessante vraag eigenlijk zit.
+Merk op dat de vraag onderweg is veranderd: het ging eerst over telefoons, nu over slaap. Dat is normaal. Het vooronderzoek laat je zien waar de interessante vraag zit.
 
 ## Zes eisen aan een goede hoofdvraag
 

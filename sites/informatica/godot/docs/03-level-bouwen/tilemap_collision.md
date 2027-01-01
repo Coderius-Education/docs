@@ -5,7 +5,7 @@ slug: /tilemap_collision
 
 # Collision op je tegels
 
-In de [vorige les](site:godot/docs/tilemap_opzetten) heb je tegels getekend. Voor Godot zijn die nu nog gewoon plaatjes — een karakter zou er straks dwars doorheen vallen. In deze les vertel je Godot welke tegels **massief** zijn, zodat ze later een echte vloer vormen voor het karakter dat je in [Een speelbaar karakter](site:godot/docs/sprite) toevoegt.
+In de [vorige les](site:godot/docs/tilemap_opzetten) heb je tegels getekend. Voor Godot zijn dat nu nog alleen plaatjes: een karakter zou er straks dwars doorheen vallen. In deze les vertel je Godot welke tegels **massief** zijn, zodat ze later een echte vloer vormen voor het karakter dat je in [Een speelbaar karakter](site:godot/docs/sprite) toevoegt.
 
 ## Voorspel: hoe weet Godot welke tegels massief zijn?
 
@@ -16,7 +16,7 @@ In je tileset zitten veel verschillende tegels. Sommige moeten massief worden, z
 
 Je *verft* per tegel of die massief is. Dat doe je in twee stappen:
 
-1. Eerst een **Physics Layer** aanmaken op de TileSet (een "kanaal" waarop botsingen worden geregistreerd).
+1. Eerst een **Physics Layer** aanmaken op de TileSet (een "kanaal" waarop Godot botsingen bijhoudt).
 2. Daarna met de **Paint-tool** elke massieve tegel inkleuren — een lichtblauw vakje als bewijs.
 
 In deze les doe je beide.
@@ -59,7 +59,7 @@ Heeft je gekozen tegel al een lichtblauw vakje? Met dezelfde Paint-tool waarmee 
 <details>
 <summary>Klik hier voor de oplossing.</summary>
 
-Controleer in het **TileSet**-tabblad, met de Paint-tool op **Physics Layer 0**, dat jouw versier-tegel géén lichtblauw vakje heeft. Teken hem daarna in het **TileMap**-tabblad gewoon in je level.
+Controleer in het **TileSet**-tabblad, met de Paint-tool op **Physics Layer 0**, dat jouw versier-tegel géén lichtblauw vakje heeft. Teken hem daarna in het **TileMap**-tabblad in je level.
 
 Het resultaat zie je in hoofdstuk 5: je karakter loopt dwars door die tegel heen, maar blijft op de grond staan. Zo maak je straks ook doorkijk-elementen, of een nep-vloer boven een valkuil.
 

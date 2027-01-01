@@ -11,7 +11,7 @@ les_tabs: false
 
 **Oorzaak:** je klikte op **Publish Branch** zonder eerst een remote toe te voegen. Zonder remote kiest VS Code "Publish to GitHub", en dat maakt altijd een nieuwe repository. Die heet net als je map, `git-oefenen`, en die naam heb je op GitHub al.
 
-**Oplossing:** maak geen tweede repository. Open het **Command Palette** met **Ctrl+Shift+P** (Windows/Linux) of **Cmd+Shift+P** (macOS), kies `Git: Add Remote...`, plak de URL van je repository en noem de remote `origin`. Klik daarna opnieuw op **Publish Branch**.
+**Oplossing:** maak geen tweede repository. Open het **Command Palette** met Ctrl+Shift+P (Windows/Linux) of Cmd+Shift+P (macOS), kies `Git: Add Remote...`, plak de URL van je repository en noem de remote `origin`. Klik daarna opnieuw op **Publish Branch**.
 
 Meer uitleg: [Stap 1: eerste publish vanuit VS Code](site:editor/git/push/stap-1-publish).
 

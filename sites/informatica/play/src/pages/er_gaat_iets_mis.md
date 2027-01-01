@@ -54,7 +54,7 @@ Je hebt een `IndentationError` gevonden. Goed gedaan.
 
 Ergens is er een regel code waar je `te veel` of `te weinig` spaties hebt gebruikt.
 
-Laten we naar een paar voorbeelden kijken.
+Hieronder staan een paar voorbeelden.
 
 {/* niet-compileren: bewuste IndentationError, het voorbeeld van deze foutmelding */}
 

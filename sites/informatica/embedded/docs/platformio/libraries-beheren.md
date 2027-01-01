@@ -37,7 +37,7 @@ Gebruik je in je code `#include <Adafruit_SSD1306.h>` maar krijg je een foutmeld
 
 #### Meerdere libraries
 
-Meer libraries zet je gewoon onder elkaar:
+Meer libraries zet je onder elkaar:
 
 ```ini
 lib_deps =

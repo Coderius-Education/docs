@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 8.1 Waarom STM32?
 
-De Arduino Uno is een prima leerbord, maar voor serieuzere projecten is hij beperkt. De **STM32** is een populaire stap omhoog: krachtiger, sneller en met veel meer mogelijkheden, terwijl een bordje als de "Blue Pill" nauwelijks duurder is.
+De Arduino Uno is een prima leerbord, maar voor serieuzere projecten is hij beperkt. De **STM32** is een populaire stap omhoog: hij is sneller en heeft veel meer mogelijkheden, terwijl een bordje als de "Blue Pill" nauwelijks duurder is.
 
 ## 8-bit versus 32-bit
 

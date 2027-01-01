@@ -44,7 +44,7 @@ Een andere poort betekent een andere klok. Pin `PB0` zit op poort B, dus zet je 
 HAL_GPIO_WritePin(GPIOB, GPIO_PIN_0, GPIO_PIN_SET);
 ```
 
-`GPIO_PIN_SET` maakt de pin hoog (3,3 V), `GPIO_PIN_RESET` maakt hem laag. Op een externe LED is `SET` gewoon "aan", zoals je verwacht. Alleen de ingebouwde LED op `PC13` is omgekeerd bedraad.
+`GPIO_PIN_SET` maakt de pin hoog (3,3 V), `GPIO_PIN_RESET` maakt hem laag. Op een externe LED is `SET` "aan", zoals je verwacht. Alleen de ingebouwde LED op `PC13` is omgekeerd bedraad.
 
 #### Pin-namen kiezen
 

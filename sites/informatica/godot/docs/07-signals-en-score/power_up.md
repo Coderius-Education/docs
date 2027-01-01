@@ -125,7 +125,7 @@ Merk op wat je hier afwacht: een **signal**, net als het `body_entered` van je m
 
 ### Wat `await` met je functie doet
 
-`await` pauzeert **alleen de functie waar het in staat**. Je spel loopt gewoon door: je kunt rondlopen, springen en muntjes pakken terwijl `geef_sprongboost` staat te wachten.
+`await` pauzeert **alleen de functie waar het in staat**. Je spel loopt door: je kunt rondlopen, springen en muntjes pakken terwijl `geef_sprongboost` staat te wachten.
 
 Dat heeft een keerzijde die je moet kennen. Een functie met `await` erin geeft de besturing tussendoor terug, dus hij is niet klaar als hij terugkomt:
 

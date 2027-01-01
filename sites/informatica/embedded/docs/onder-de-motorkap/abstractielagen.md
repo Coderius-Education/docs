@@ -25,7 +25,7 @@ Een **register** is een speciaal stukje geheugen dat de hardware bestuurt. Schri
 #### Waarom zou je dieper gaan?
 
 - **Snelheid.** Direct naar een register schrijven is veel sneller dan een HAL-functie, die er extra controles omheen doet. Voor de meeste projecten maakt dat niet uit, soms wel.
-- **Begrip.** Als je één keer met registers een LED hebt laten knipperen, snap je voor altijd wat HAL en `digitalWrite()` eigenlijk doen.
+- **Begrip.** Als je één keer met registers een LED hebt laten knipperen, snap je voor altijd wat HAL en `digitalWrite()` doen.
 - **Kleiner.** Registercode heeft geen bibliotheek nodig en past in zeer weinig geheugen.
 
 In de volgende twee lessen doe je het zelf: een uitgang (LED) en een ingang (knop), allebei puur met registers.

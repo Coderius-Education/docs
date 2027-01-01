@@ -58,8 +58,7 @@ Leg de technologie zo goed mogelijk uit. Denk aan:
 
 ### 6. HTTP (denk ook aan DDoS)
 *Gekoppeld aan challenge: [Forensics - Logfile](site:ctf/docs/forensics/logfile)*
-- Wat is HTTP?
-- Wat is het verschil met HTTPS?
+- Wat is HTTP, en wat is het verschil met HTTPS?
 - Wat is een DDoS-aanval? Wat zijn beroemde DDoS-aanvallen?
 
 ### 7. Cookies

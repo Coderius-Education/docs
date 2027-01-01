@@ -39,9 +39,9 @@ Er zijn vier routes:
    - het citaat ondersteunt wat jij schrijft: je bespreekt het, het is geen versiering;
    - je neemt niet meer over dan nodig is;
    - je verandert er niets aan;
-   - je vermeldt de bron, met de naam van de maker als die bekend is.
+   - de bron staat erbij, met de naam van de maker als die bekend is.
 2. **Een open licentie.** Veel makers geven vooraf toestemming met een Creative Commons-licentie (zie hieronder).
-3. **Publiek domein.** Is de maker meer dan zeventig jaar dood, dan is het werk vrij. Een schilderij van Rembrandt mag je gewoon gebruiken.
+3. **Publiek domein.** Is de maker meer dan zeventig jaar dood, dan is het werk vrij. Een schilderij van Rembrandt mag je dus gebruiken.
 4. **Toestemming vragen.** Mail de maker. Voor een schoolwerkstuk zeggen veel mensen ja.
 
 ## Creative Commons lezen
@@ -84,7 +84,7 @@ Ook als een AI-plaatje door niemand beschermd is: meld dat je het met AI hebt ge
 Staat er een herkenbaar persoon op een foto of in een filmpje, dan heeft die persoon ook iets te zeggen: dat heet **portretrecht**. Maak je bij je onderzoek foto's of video-opnamen van deelnemers of voorbijgangers, vraag dan vooraf toestemming, en vraag die opnieuw als je de beelden wilt publiceren. Herkenbare beelden zijn bovendien persoonsgegevens, waarvoor de privacyregels gelden die bij [aanvaardbaar](site:onderzoek/spelregels/aanvaardbaar) staan.
 
 :::caution[Valkuil: een bron is geen toestemming]
-"Ik heb de bron er toch onder gezet?" Daarmee voorkom je plagiaat, maar je hebt nog geen toestemming. En "het stond gewoon op internet" betekent niet dat het vrij is: bijna alles online is beschermd, ook als er geen © bij staat. Vraag je bij elke afbeelding af: bespreek ik dit (citaat), heeft het een open licentie, of heb ik toestemming? Is het antwoord drie keer nee, gebruik het dan niet.
+"Ik heb de bron er toch onder gezet?" Daarmee voorkom je plagiaat, maar je hebt nog geen toestemming. En "het stond op internet" betekent niet dat het vrij is: bijna alles online is beschermd, ook als er geen © bij staat. Vraag je bij elke afbeelding af: bespreek ik dit (citaat), heeft het een open licentie, of heb ik toestemming? Is het antwoord drie keer nee, gebruik het dan niet.
 :::
 
 <WelNiet

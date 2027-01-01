@@ -12,7 +12,7 @@ Berkeley was een Ierse bisschop die het [empirisme](site:onderzoek/kennisleer/em
 
 ## Kernidee: zijn is waargenomen worden
 
-[Locke](site:onderzoek/kennisleer/locke) had gezegd dat secundaire eigenschappen als kleur en smaak alleen in de waarnemer bestaan, maar dat primaire eigenschappen als vorm en omvang in het voorwerp zelf zitten. Berkeley vroeg zich af hoe Locke dat eigenlijk wist.
+[Locke](site:onderzoek/kennisleer/locke) had gezegd dat secundaire eigenschappen als kleur en smaak alleen in de waarnemer bestaan, maar dat primaire eigenschappen als vorm en omvang in het voorwerp zelf zitten. Berkeley vroeg zich af hoe Locke dat kon weten.
 
 Want probeer maar eens de vorm van een tafel vast te stellen zonder hem te zien of te voelen. Het lukt niet. Alles wat je over een voorwerp kunt zeggen, komt via een waarneming bij je binnen — ook zijn omvang en zijn vorm. Dus, concludeerde Berkeley, **bestaan ook de primaire eigenschappen niet** buiten de waarneming om.
 

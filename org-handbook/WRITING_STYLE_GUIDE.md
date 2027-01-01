@@ -395,8 +395,12 @@ Twee niveaus:
   `lege-overgang`, `engels-opvulling`, `passief`, `em-dash`, `vet-overdaad`,
   `lange-zin`, `herhaalde-opening`, `samenvatting` en `leerling-vorm`.
 
-`leerling-vorm` slaat docentmateriaal over (`voor-de-docent/` en `docenten.mdx`):
-daar schrijft §15 juist "je leerlingen" voor.
+`leerling-vorm` slaat docentmateriaal over (`voor-de-docent/`, `docenten.mdx` en
+een `<details className="docentblok">`): daar schrijft §15 juist "je leerlingen"
+voor. `em-dash` en `vet-overdaad` tellen in een lijst of tabel per punt of rij,
+en `herhaalde-opening` telt een lidwoord, een voorzetsel of code aan het begin
+van een regel niet mee. Sinds januari 2027 staat elke site ook op nul
+waarschuwingen: een nieuwe gaat dus over jouw tekst.
 
 Structuur controleert `pnpm stijl` niet. Of de frontmatter klopt, of de
 opdrachtnummers doorlopen en of elke opdracht een oplossing heeft, hangt aan

@@ -23,7 +23,7 @@ database = play.new_database()`} height={300} />
 
 Op je computer verschijnt nu het bestand **database.json**, waarin play je gegevens bewaart. In Thonny staat het naast je Python-bestand. In VS Code staat het in de map van waaruit je het programma draait, meestal de map die je in VS Code opende.
 
-**In de speeltuin:** draai je dit hierboven in de browser, dan bestaat `database.json` alleen daar: je vindt het bestand niet op je computer terug en het is weg zodra je de pagina sluit. Op je eigen computer blijft het gewoon staan.
+**In de speeltuin:** draai je dit hierboven in de browser, dan bestaat `database.json` alleen daar: je vindt het bestand niet op je computer terug en het is weg zodra je de pagina sluit. Op je eigen computer blijft het staan.
 
 ## Gegevens opslaan met set_data
 
