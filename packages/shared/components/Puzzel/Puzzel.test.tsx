@@ -28,6 +28,21 @@ function losOp() {
   }
 }
 
+const aanwijzer = (naam: string, clientY: number) =>
+  new PointerEvent(naam, { bubbles: true, button: 0, clientY, pointerId: 7, pointerType: 'mouse' });
+
+/**
+ * jsdom kent geen aanwijzer die ingedrukt is: setPointerCapture geeft er altijd
+ * "No active pointer with the given id". In een browser is hij dat tijdens het
+ * slepen wel (nagekeken in Chromium).
+ */
+function vangAanwijzer(lijst: HTMLElement): string[] {
+  const gevangen: string[] = [];
+  lijst.setPointerCapture = (id) => void gevangen.push(`vang ${id}`);
+  lijst.releasePointerCapture = (id) => void gevangen.push(`los ${id}`);
+  return gevangen;
+}
+
 describe('Puzzel', () => {
   it('toont de regels door elkaar, in dezelfde volgorde als de server', () => {
     render(<Puzzel code={CODE} />);
@@ -105,24 +120,23 @@ describe('Puzzel', () => {
         top += h;
       }
     };
-    const event = (naam: string, clientY: number) =>
-      new MouseEvent(naam, { bubbles: true, button: 0, clientY });
     const lijst = document.querySelector('[data-regel]')?.parentElement as HTMLElement;
+    vangAanwijzer(lijst);
     const voor = teksten();
     meet();
-    fireEvent(document.querySelectorAll('[data-regel]')[0], event('pointerdown', 10));
+    fireEvent(document.querySelectorAll('[data-regel]')[0], aanwijzer('pointerdown', 10));
     // Net in het vak van de hoge regel: nog geen wissel.
-    fireEvent(lijst, event('pointermove', 35));
+    fireEvent(lijst, aanwijzer('pointermove', 35));
     expect(teksten()).toEqual(voor);
     // Voorbij zijn midden (70): wissel, en bij de volgende beweging op
     // dezelfde hoogte niet terug.
-    fireEvent(lijst, event('pointermove', 75));
+    fireEvent(lijst, aanwijzer('pointermove', 75));
     const na = [voor[1], voor[0], voor[2], voor[3]];
     expect(teksten()).toEqual(na);
     meet();
-    fireEvent(lijst, event('pointermove', 76));
+    fireEvent(lijst, aanwijzer('pointermove', 76));
     expect(teksten()).toEqual(na);
-    fireEvent(lijst, event('pointerup', 76));
+    fireEvent(lijst, aanwijzer('pointerup', 76));
   });
 
   it('sleept een regel naar de plek onder de aanwijzer', () => {
@@ -135,14 +149,14 @@ describe('Puzzel', () => {
         ({ top: i * 30, bottom: i * 30 + 30, left: 0, right: 300 }) as DOMRect;
     });
     const lijst = rijen[0].parentElement as HTMLElement;
-    // jsdom kent geen PointerEvent met een plek: een muis-event met de naam
-    // van het aanwijzer-event draagt clientY wel.
-    const event = (naam: string, clientY: number) =>
-      new MouseEvent(naam, { bubbles: true, button: 0, clientY });
-    fireEvent(rijen[0], event('pointerdown', 10));
+    const gevangen = vangAanwijzer(lijst);
+    fireEvent(rijen[0], aanwijzer('pointerdown', 10));
     // Voorbij het midden van de derde regel (75).
-    fireEvent(lijst, event('pointermove', 80));
-    fireEvent(lijst, event('pointerup', 80));
+    fireEvent(lijst, aanwijzer('pointermove', 80));
+    fireEvent(lijst, aanwijzer('pointerup', 80));
     expect(teksten()).toEqual([voor[1], voor[2], voor[0], voor[3]]);
+    // De lijst vangt de aanwijzer, niet de regel: een regel die React
+    // verplaatst, raakt hem kwijt.
+    expect(gevangen).toEqual(['vang 7', 'los 7']);
   });
 });
