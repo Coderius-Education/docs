@@ -46,9 +46,11 @@ export default function ObjViewer({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xf5f5f5);
 
+    const heeftMaat = () => container.clientWidth > 0 && container.clientHeight > 0;
+
     const camera = new THREE.PerspectiveCamera(
       45,
-      container.clientWidth / container.clientHeight,
+      heeftMaat() ? container.clientWidth / container.clientHeight : 1,
       0.1,
       1000,
     );
@@ -83,7 +85,11 @@ export default function ObjViewer({
     // heeft gedraaid en daarna het venster smaller maakt, kijkt nog van
     // dezelfde kant.
     const pasCameraAan = () => {
-      if (straal === null) return;
+      // In een tabblad dat dicht is, heeft het vak geen maat: de verhouding is
+      // dan 0/0, en de camera kwam op NaN te staan. Daar ging hij niet meer
+      // weg, en het vak bleef leeg toen het tabblad openging. handleResize
+      // past de camera aan zodra het vak er is.
+      if (straal === null || !heeftMaat()) return;
       const richting = camera.position.clone().sub(controls.target).normalize();
       const afstand = cameraAfstand(straal, camera.fov, camera.aspect);
       camera.position.copy(controls.target).addScaledVector(richting, afstand);
@@ -149,7 +155,7 @@ export default function ObjViewer({
     // Op de maat van de container zelf, niet van het venster: bij volledig
     // scherm verandert de container terwijl het venster hetzelfde blijft.
     const handleResize = () => {
-      if (container.clientWidth === 0 || container.clientHeight === 0) return;
+      if (!heeftMaat()) return;
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
