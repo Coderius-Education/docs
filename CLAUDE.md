@@ -587,7 +587,12 @@ Easybloqs zelf staan op Blockly 12, en met 13 ernaast verdween het woord
 "anders" uit een blok van de Golfbot terwijl elke test groen was. Blockly 13
 komt mee als leaphy-blocks hem vraagt; `lockfile.test.ts` eist één Blockly.
 SvelteKit 3 en `adapter-static` 4 ook niet: die overstap is een eigen klus
-(`sites/home/CLAUDE.md`). Een versie wacht een week na zijn release (`cooldown`).
+(`sites/home/CLAUDE.md`). Versie 6 van `@fontsource/*` ook niet: het script
+voor de logo's leest `.woff`, en dat zit er niet meer in. De letters van de
+sites (`@fontsource-variable/*`) gaan wel mee, maar vergelijk bij een grote
+versie eerst de breedte van de tekens (fontTools, `hmtx`): in Literata 6.0.0
+waren 363 tekens anders van breedte, in 6.0.4 geen een. Literata staat daarom
+nog op 5. Een versie wacht een week na zijn release (`cooldown`).
 `packages/shared/dependabot.test.ts` pint die keuzes vast. Groene CI zegt niet
 alles: bekijk in de preview van zo'n PR een les met een oefenveld, een
 matplotlib-les van algorithms en een play-voorbeeld. Beveiligingsupdates

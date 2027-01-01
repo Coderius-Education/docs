@@ -81,6 +81,11 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: '@sveltejs/adapter-static'
         update-types: ['version-update:semver-major']
+      # Uit deze twee tekent scripts/genereer-huisstijl.mjs de letters van de
+      # logo's. Hij leest .woff, en vanaf versie 6 is er alleen .woff2. De
+      # letters van de sites (@fontsource-variable) gaan wel mee.
+      - dependency-name: '@fontsource/*'
+        update-types: ['version-update:semver-major']
       # Een grote versie van het fundament is een bewuste stap, geen
       # maandelijkse PR: React en Docusaurus horen bij elkaar, en een nieuwe
       # biome formatteert de hele repo opnieuw.
