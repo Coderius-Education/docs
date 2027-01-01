@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Deelplaatje from "$lib/components/Deelplaatje.svelte";
 	import { onMount } from "svelte";
 	import { ExternalLink, X } from "@lucide/svelte";
 	import { SUBJECTS } from "@coderius/shared/sites";
@@ -46,6 +47,8 @@
 		content="Welke niveaus elke cursus heeft, met per niveau een link naar de leerdoelen waarop je beoordeelt."
 	/>
 </svelte:head>
+
+<Deelplaatje />
 
 <main class="mx-auto max-w-[100rem] px-4">
 	<!-- Past op één laptopscherm (1280×720 en 1366×768, met de footer): een

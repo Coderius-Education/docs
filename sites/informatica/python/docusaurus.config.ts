@@ -53,7 +53,6 @@ export default createConfig({
   ],
 
   themeConfig: {
-    image: 'img/docusaurus-social-card.jpg',
     metadata: [
       { name: 'og:type', content: 'website' },
       { name: 'og:locale', content: 'nl_NL' },

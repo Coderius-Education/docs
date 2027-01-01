@@ -34,7 +34,6 @@ export default createConfig({
   ],
 
   themeConfig: {
-    image: 'img/docusaurus-social-card.jpg',
     metadata: [
       {
         name: 'description',

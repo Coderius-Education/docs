@@ -3,6 +3,7 @@
 	// of de standaardpagina. Zie src/lib/vakpagina/types.ts.
 	import { SUBJECTS } from "@coderius/shared/sites";
 	import Blok from "./Blok.svelte";
+	import Deelplaatje from "$lib/components/Deelplaatje.svelte";
 	import { vakpaginaVoor } from "$lib/vakpagina/laden";
 
 	let { vak }: { vak: string | null } = $props();
@@ -26,10 +27,9 @@
 		<title>{titel}</title>
 	{/if}
 	<meta name="description" content={omschrijving} />
-	{#if doc.meta?.afbeelding}
-		<meta property="og:image" content={doc.meta.afbeelding} />
-	{/if}
 </svelte:head>
+
+<Deelplaatje afbeelding={doc.meta?.afbeelding} />
 
 <main>
 	{#each doc.blokken as blok (blok.id)}

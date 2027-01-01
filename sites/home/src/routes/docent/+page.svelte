@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Deelplaatje from "$lib/components/Deelplaatje.svelte";
 	import { onMount } from "svelte";
 	import { ExternalLink, X } from "@lucide/svelte";
 	import { SUBJECTS } from "@coderius/shared/sites";
@@ -35,6 +36,8 @@
 		content="Welke cursus geef je in klas 4 en welke in klas 5 en hoger, met niveau, voorkennis en de docentenhandleiding per cursus."
 	/>
 </svelte:head>
+
+<Deelplaatje />
 
 {#snippet kaart(c: Activity)}
 	<li>

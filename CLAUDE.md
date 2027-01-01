@@ -669,6 +669,13 @@ niet in `#fff`. Een Infima-variabele overschrijven kan alleen op
 `:root:not(#\#):not(#\#)`: een kale `:root` verliest van Infima's
 layer-polyfill. Zie `packages/shared/huisstijl/README.md`.
 
+Wat WhatsApp of Teams bij een gedeelde link toont (`og:image`), komt ook uit de
+huisstijl: `static/img/deelplaatje.png` van elke site, gemaakt met
+`scripts/genereer-deelplaatjes.mjs` en gezet door `createConfig`. Zet geen
+`image` in de config van een site. Tot januari 2027 toonden zeven cursussen de
+dinosaurus van Docusaurus, of een bestand dat niet bestond
+(`deelplaatje.test.ts`).
+
 De homepage van elke cursus past in één scherm, footer meegerekend, vanaf
 1280×720: de hero en de kaarten (stijlen van `HomepageHero` en
 `HomepageFeatures`, gebruikt door `HomepageSections`) zijn compact, en
@@ -2185,6 +2192,18 @@ Sindsdien:
   `decodeURIComponent` gooit op `#50%`, en dan is de pagina weg.
 - **Of een link naar een andere cursus gaat, zegt `useAndereSite`**
   (`SiteLink/doelsite.ts`), voor elk onderdeel dezelfde.
+
+## Plaatjes
+
+Een foto of een render hoort als webp of jpg in de repo, hooguit 450 kB. In
+januari 2027 was het frame van de Lego-auto een png van 1,5 MB op een plek van
+400 pixels breed (als webp 29 kB), en stonden er 38 plaatjes, pdf's en andere
+bestanden in `sites/` die geen pagina gebruikte, samen 9,9 MB. Alles in
+`static/` gaat mee in elke deploy. `packages/shared/plaatjes.test.ts` houdt de
+grens vast en eist dat elk plaatje, elke pdf en elke video ergens bij naam
+genoemd wordt. Downloadt de leerling een plaatje en rekent de les met zijn
+maten (`platform.jpg` in play, 3000 bij 2000), comprimeer het dan en laat de
+maten gelijk.
 
 ## Code in MDX-expressies
 
