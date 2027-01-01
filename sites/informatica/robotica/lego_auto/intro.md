@@ -10,7 +10,7 @@ import ObjViewer from '@site/src/components/ObjViewer';
 Welkom bij de **Lego-auto**. Je bouwt eerst een klein rijdend frame van Lego, en in de volgende hoofdstukken zet je daar sensoren en motoren op. We beginnen met het frame hieronder.
 
 <div style={{textAlign: 'center'}}>
-  <img src={require('@site/static/bricklink_studio/v3.png').default} alt="Lego-frame voor de robotauto" style={{maxWidth: '400px', width: '100%'}} />
+  <img src={require('@site/static/bricklink_studio/v3.webp').default} alt="Lego-frame voor de robotauto" style={{maxWidth: '400px', width: '100%'}} />
 </div>
 
 ## Lego-onderdelen

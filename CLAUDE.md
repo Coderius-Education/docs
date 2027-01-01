@@ -2186,6 +2186,18 @@ Sindsdien:
 - **Of een link naar een andere cursus gaat, zegt `useAndereSite`**
   (`SiteLink/doelsite.ts`), voor elk onderdeel dezelfde.
 
+## Plaatjes
+
+Een foto of een render hoort als webp of jpg in de repo, hooguit 450 kB. In
+januari 2027 was het frame van de Lego-auto een png van 1,5 MB op een plek van
+400 pixels breed (als webp 29 kB), en stonden er 38 plaatjes, pdf's en andere
+bestanden in `sites/` die geen pagina gebruikte, samen 9,9 MB. Alles in
+`static/` gaat mee in elke deploy. `packages/shared/plaatjes.test.ts` houdt de
+grens vast en eist dat elk plaatje, elke pdf en elke video ergens bij naam
+genoemd wordt. Downloadt de leerling een plaatje en rekent de les met zijn
+maten (`platform.jpg` in play, 3000 bij 2000), comprimeer het dan en laat de
+maten gelijk.
+
 ## Code in MDX-expressies
 
 MDX eet van elke vervolgregel in een `{`…`}`-expressie tot twee spaties op.
