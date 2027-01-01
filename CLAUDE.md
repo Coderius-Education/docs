@@ -599,10 +599,11 @@ schrijven hun types in JSDoc. Wat vastligt, elk met een test:
 index die klopt, en dan komt er overal een `!` achter.
 
 **De verbinding met een microcontroller staat op één plek**,
-`packages/shared/micropython` (`serial.ts` en `bestanden.ts`), voor de editor van
+`packages/shared/micropython` (`serial.ts`, `bestanden.ts` en `foutmeldingen.ts`), voor de editor van
 robotica en de Online Editor. Het waren twee kopieën, en een reparatie in de ene
 kwam niet in de andere: trok een leerling de kabel eruit, dan wachtte de Online
-Editor tot de tijd om was. Nu stopt de run meteen.
+Editor tot de tijd om was. Nu stopt de run meteen, en zegt hij in het Nederlands
+wat er misging (`friendlyError`, `MicroPythonRunner.test.tsx`).
 
 ## Afhankelijkheden bijwerken
 

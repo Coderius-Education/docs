@@ -53,7 +53,7 @@ print('OK')
 `;
     const { stdout, stderr } = await this.serial.runCode(code);
     if (stderr.trim()) throw new Error(`Map aanmaken mislukt: ${stderr.trim()}`);
-    if (!stdout.includes('OK')) throw new Error('mkdir kreeg geen OK');
+    if (!stdout.includes('OK')) throw new Error('Map aanmaken kreeg geen antwoord');
   }
 
   async mkdir(path: string): Promise<void> {
@@ -67,8 +67,8 @@ except OSError as e:
 print('OK')
 `;
     const { stdout, stderr } = await this.serial.runCode(code);
-    if (stderr.trim()) throw new Error(`mkdir(${path}): ${stderr.trim()}`);
-    if (!stdout.includes('OK')) throw new Error('mkdir kreeg geen OK');
+    if (stderr.trim()) throw new Error(`Map aanmaken mislukt: ${stderr.trim()}`);
+    if (!stdout.includes('OK')) throw new Error('Map aanmaken kreeg geen antwoord');
   }
 
   async writeFile(path: string, content: Uint8Array | string): Promise<void> {
@@ -82,8 +82,8 @@ print('OK')
 
     const code = `${BINASCII_IMPORT}f = open(${pyStr(path)}, 'wb')\n${chunks.map((c) => `f.write(_b.a2b_base64(${pyStr(c)}))\n`).join('')}f.close()\nprint('OK')\n`;
     const { stdout, stderr } = await this.serial.runCode(code, 60000);
-    if (stderr.trim()) throw new Error(`writeFile(${path}): ${stderr.trim()}`);
-    if (!stdout.includes('OK')) throw new Error('writeFile kreeg geen OK');
+    if (stderr.trim()) throw new Error(`Opslaan van ${path} mislukt: ${stderr.trim()}`);
+    if (!stdout.includes('OK')) throw new Error(`Opslaan van ${path} kreeg geen antwoord`);
   }
 
   async readFile(path: string): Promise<Uint8Array> {
@@ -93,7 +93,7 @@ with open(${pyStr(path)}, 'rb') as f:
 print(_b.b2a_base64(data).decode().strip())
 `;
     const { stdout, stderr } = await this.serial.runCode(code);
-    if (stderr.trim()) throw new Error(`readFile(${path}): ${stderr.trim()}`);
+    if (stderr.trim()) throw new Error(`Lezen van ${path} mislukt: ${stderr.trim()}`);
     return b64decode(stdout.trim());
   }
 
@@ -112,7 +112,7 @@ for name in os.listdir(p):
     print(name + '\\t' + ('d' if is_dir else 'f'))
 `;
     const { stdout, stderr } = await this.serial.runCode(code);
-    if (stderr.trim()) throw new Error(`listdir(${path}): ${stderr.trim()}`);
+    if (stderr.trim()) throw new Error(`Lezen van de map ${path} mislukt: ${stderr.trim()}`);
     return stdout
       .split('\n')
       .map((line) => line.trimEnd())
@@ -140,7 +140,7 @@ _rm(${pyStr(path)})
 print('OK')
 `;
     const { stdout, stderr } = await this.serial.runCode(code, 30000);
-    if (stderr.trim()) throw new Error(`remove(${path}): ${stderr.trim()}`);
-    if (!stdout.includes('OK')) throw new Error('remove kreeg geen OK');
+    if (stderr.trim()) throw new Error(`Weghalen van ${path} mislukt: ${stderr.trim()}`);
+    if (!stdout.includes('OK')) throw new Error(`Weghalen van ${path} kreeg geen antwoord`);
   }
 }

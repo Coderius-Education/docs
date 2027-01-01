@@ -60,6 +60,7 @@ function useColorMode(): { colorMode: 'light' | 'dark' } {
 
 import { bevestig, vraag } from '@coderius/shared/dialoog';
 import { BoardFS } from '@coderius/shared/micropython/bestanden';
+import { friendlyError } from '@coderius/shared/micropython/foutmeldingen';
 import { SerialClient } from '@coderius/shared/micropython/serial';
 import { storageKey } from '@coderius/shared/opslag';
 import Palet from './Palet';
@@ -67,7 +68,6 @@ import Voorbeeld from './Voorbeeld';
 import type { Bouwsteen } from './bouwstenen';
 import { leesEditorHash } from './codeLink';
 import { downloadCode, downloadNaam } from './download';
-import { friendlyError } from './errorMessages';
 import { editorThema } from './kleuren';
 import {
   DEFAULT_LEAPHY_BRANCH,

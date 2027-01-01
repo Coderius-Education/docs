@@ -1,4 +1,5 @@
 import { BoardFS } from '@coderius/shared/micropython/bestanden';
+import { friendlyError, isGeannuleerd } from '@coderius/shared/micropython/foutmeldingen';
 import { SerialClient } from '@coderius/shared/micropython/serial';
 import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from 'react';
 import { inhoudNaarBytes } from '../../vfs/bestanden';
@@ -79,8 +80,8 @@ export function createMicroPythonRunner(): Runner {
       client = null;
       setConnState('disconnected');
       // Annuleren van de poortkiezer is geen fout die aandacht verdient.
-      if (err instanceof Error && err.name !== 'NotFoundError') {
-        currentEmit?.({ kind: 'system', text: `Verbinden mislukt: ${err.message}\n` });
+      if (!isGeannuleerd(err)) {
+        currentEmit?.({ kind: 'system', text: `Verbinden mislukt. ${friendlyError(err)}\n` });
       }
     }
   };
@@ -179,7 +180,7 @@ export function createMicroPythonRunner(): Runner {
       } catch (err) {
         ctx.emit({
           kind: 'stderr',
-          text: `Uploaden mislukt: ${err instanceof Error ? err.message : String(err)}\n`,
+          text: `Uploaden mislukt. ${friendlyError(err)}\n`,
         });
         return;
       }

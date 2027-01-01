@@ -56,6 +56,7 @@
     },
     "./micropython/serial": "./micropython/serial.ts",
     "./micropython/bestanden": "./micropython/bestanden.ts",
+    "./micropython/foutmeldingen": "./micropython/foutmeldingen.ts",
     "./dialoog": "./dialoog.ts",
     "./programmas": "./programmas/programmas.ts",
     "./components/MijnProgrammas": "./components/MijnProgrammas/index.tsx",

@@ -21,6 +21,7 @@
 // alleen in de tab die eerder zelf verbonden was (sessionStorage), zodat een
 // tweede tab niet om de poort gaat vechten.
 
+import { friendlyError, isGeannuleerd } from '@coderius/shared/micropython/foutmeldingen';
 import {
   SerialClient,
   type SerialPort,
@@ -28,7 +29,6 @@ import {
 } from '@coderius/shared/micropython/serial';
 import { storageKey } from '@coderius/shared/opslag';
 import { STARTCODE } from './bouwstenen';
-import { friendlyError, isGeannuleerd } from './errorMessages';
 import type { InstallProgress } from './leaphyInstaller';
 
 /** Zelfde plafond als de shell zelf: meer dan dit ziet niemand terug. */

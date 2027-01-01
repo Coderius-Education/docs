@@ -1,4 +1,5 @@
-// Vertaalt de technische foutmeldingen uit serial.ts/leaphyInstaller.ts naar
+// Vertaalt de technische foutmeldingen van de verbinding met een board (en van
+// leaphyInstaller.ts in de editor van robotica) naar
 // leerling-vriendelijke tekst met een concrete vervolgstap. De rauwe melding
 // blijft altijd zichtbaar tussen haakjes — zo gaat er nooit debug-informatie
 // verloren, ook niet voor een docent die meekijkt.
@@ -31,6 +32,12 @@ const MAPPINGS: ErrorMapping[] = [
   {
     test: /einde-input niet bevestigd/,
     friendly: 'Het board reageerde niet zoals verwacht. Probeer het opnieuw.',
+  },
+  // De kabel ging eruit terwijl er iets liep (serial.ts, readLoop).
+  {
+    test: /^disconnected$/,
+    friendly:
+      'De verbinding met het board viel weg. Controleer of de kabel goed vastzit, en verbind opnieuw.',
   },
   {
     test: /^not connected$/,
