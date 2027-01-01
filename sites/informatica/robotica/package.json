@@ -24,7 +24,7 @@
     "@leaphy-robotics/leaphy-blocks": "4.0.0",
     "@mdx-js/react": "catalog:",
     "@uiw/react-codemirror": "^4.25.15",
-    "blockly": "^12.5.1",
+    "blockly": "^13.5.1",
     "clsx": "catalog:",
     "lucide-react": "^1.96.0",
     "prism-react-renderer": "catalog:",
