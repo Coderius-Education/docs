@@ -30,4 +30,4 @@ catalog:
   '@monaco-editor/react': ^4.7.0
   idb-keyval: ^6.3.0
   pyodide: 0.29.4
-  vitest: ^4.1.11
+  vitest: ^4.1.12

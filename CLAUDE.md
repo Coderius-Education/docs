@@ -632,6 +632,18 @@ devDependency uit de catalog (`dependabot.test.ts`, `lockfile.test.ts`,
 staan, en zonder `typescript` gaf dezelfde invoer wisselend vier of zes
 kopieën van `@docusaurus/core`.
 
+**Beveiligingsmeldingen los je op in de lockfile** (januari 2027: `pnpm audit`
+van 161 naar 48). Bijna alles zit in pakketten waar Docusaurus van afhangt,
+en Dependabot kijkt niet naar zo'n pakket zolang er geen eigen versie van in
+een `package.json` staat. In een schone `git worktree`, met de namen uit
+`pnpm audit --json`:
+`npx pnpm@10.34.9 update -r --lockfile-only --no-save --depth 100 --config.minimum-release-age=10080 <pakketten>`.
+Gaat `caniuse-lite` mee, leg de lijst van `npx browserslist` dan ernaast: die
+bepaalt voor welke browsers we bouwen (de ondergrens bleef Chrome 109 en iOS
+18.5). Wat overblijft, vraagt een grotere versie dan Docusaurus, workbox of
+SvelteKit 2 toelaat, en draait alleen bij het bouwen of in de
+ontwikkelserver; dwing dat niet af met `overrides`.
+
 ## Browsers
 
 Voor welke browsers de sites gebouwd worden staat in één bestand,
