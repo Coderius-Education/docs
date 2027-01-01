@@ -52,6 +52,8 @@ function PlaygroundInner({
   const [code, setCode] = useState(begin.code);
   const [mode, setMode] = useState<string>(begin.modus);
   const [isRunning, setIsRunning] = useState(false);
+  // Telt elke start: Ctrl+Enter terwijl het spel draait, begint opnieuw.
+  const [beurt, setBeurt] = useState(0);
   const [presetsOpen, setPresetsOpen] = useState(false);
   const [consoleLines, setConsoleLines] = useState<ConsoleLine[]>([]);
   // De code die nu draait: de console haalt er de regel onder een
@@ -150,7 +152,7 @@ function PlaygroundInner({
   }, []);
 
   const handleRun = useCallback(() => {
-    if (!engine || !shared) return;
+    if (!engine || !shared || !code.trim()) return;
     setConsoleLines([]);
     setGespeeld(code);
 
@@ -168,6 +170,7 @@ function PlaygroundInner({
 
     pendingRunRef.current = { code: userPythonCode, mode, lineOffset, ingevoegd };
     setIsRunning(true);
+    setBeurt((n) => n + 1);
   }, [code, mode, engine, shared]);
 
   const handleStop = useCallback(() => {
@@ -185,6 +188,7 @@ function PlaygroundInner({
   }, [handleStop]);
 
   // Fire requestRun only after the slot is in the DOM.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: beurt start het programma opnieuw terwijl het draait.
   useEffect(() => {
     if (!isRunning || !pendingRunRef.current || !slotRef.current || !shared) return;
     const params = pendingRunRef.current;
@@ -204,12 +208,12 @@ function PlaygroundInner({
         },
         onError: (msg: string, fatal: boolean) => {
           appendLine(msg, true);
-          if (fatal) setIsRunning(false);
+          if (fatal) handleStop();
         },
         onPreempted: () => setIsRunning(false),
       },
     });
-  }, [isRunning, ownerId, shared, appendLine]);
+  }, [isRunning, beurt, ownerId, shared, appendLine, handleStop]);
 
   // Eigen code: niet de startcode en geen voorbeeld. Die gaat bij een
   // voorbeeld of Reset verloren, ook in de opslag: dan eerst vragen.

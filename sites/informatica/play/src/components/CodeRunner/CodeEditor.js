@@ -48,6 +48,13 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
   schaalRef.current = schaal;
   const onRunRef = useRef(onRun);
   onRunRef.current = onRun;
+  // De code en onChange van nu. CodeMirror laadt pas als de editor er staat:
+  // koos de leerling in die tijd een voorbeeld, dan opende de editor met de
+  // code van ervoor, en zette de eerste toets die weer terug.
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
   // De code waarbij de fout hoort. Een fout zonder regel, of geen fout: niets.
   const foutSleutel = fout ? `${fout.regel ?? ''}|${fout.tekst ?? ''}` : '';
   const [codeBijFout, setCodeBijFout] = useState(null);
@@ -57,7 +64,8 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
   }, [foutSleutel]);
   const foutRegel = foutRegelNu(fout, value, codeBijFout);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: value/onChange zijn bewust weggelaten — deze effect herbouwt de hele CodeMirror-instantie en mag dat alleen bij thema/readOnly-wissel doen (zie comment onderaan de deps); de aparte effect hieronder zet value-wijzigingen door zonder herbouw.
+  // Maakt de hele CodeMirror opnieuw, dus alleen bij een ander thema of bij
+  // alleen-lezen; andere code zet het effect verderop erin.
   useEffect(() => {
     let destroyed = false;
 
@@ -90,13 +98,13 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
         Decoration,
         Prec,
       } = await import('./codemirror');
+      if (destroyed || !containerRef.current) return;
+
       cmRef.current = { EditorView, Decoration };
       const vakVoorFout = new Compartment();
       const vakVoorLetters = new Compartment();
       foutVak.current = vakVoorFout;
       letterVak.current = vakVoorLetters;
-
-      if (destroyed || !containerRef.current) return;
 
       // Clear any previous editor
       if (viewRef.current) {
@@ -165,18 +173,14 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
         extensions.push(EditorView.editable.of(false));
       }
 
-      if (onChange) {
-        extensions.push(
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
-              onChange(update.state.doc.toString());
-            }
-          }),
-        );
-      }
+      extensions.push(
+        EditorView.updateListener.of((update) => {
+          if (update.docChanged) onChangeRef.current?.(update.state.doc.toString());
+        }),
+      );
 
       const state = EditorState.create({
-        doc: value || '',
+        doc: valueRef.current || '',
         extensions,
       });
 
