@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Runner } from '../../runners/types';
 import type { Project } from '../../vfs/types';
 import ProjectEditorImpl from './ProjectEditorImpl';
+import { projectNaarZip } from './zip';
 
 // De hele editor, met een nagemaakte opslag, runner en Monaco (een textarea):
 // wat er opgeslagen is op het moment dat het programma start, en wat de
@@ -15,6 +16,7 @@ const wereld = vi.hoisted(() => ({
   bijRun: [] as { code: string; opgeslagen: string | undefined }[],
   init: 0,
   meldingen: [] as string[],
+  bevestig: false,
 }));
 
 vi.mock('idb-keyval', () => {
@@ -45,7 +47,7 @@ vi.mock('@coderius/shared/dialoog', () => ({
   meld: async (tekst: string) => {
     wereld.meldingen.push(tekst);
   },
-  bevestig: async () => false,
+  bevestig: async () => wereld.bevestig,
   vraag: async () => null,
 }));
 vi.mock('../../monaco/MonacoPane', async () => {
@@ -111,7 +113,7 @@ beforeEach(() => {
     { id: 'p', name: 'Gastenboek', runnerId: 'fastapi', updatedAt: 1 },
   ]);
   localStorage.clear();
-  Object.assign(wereld, { vol: false, bijRun: [], init: 0, meldingen: [] });
+  Object.assign(wereld, { vol: false, bijRun: [], init: 0, meldingen: [], bevestig: false });
 });
 afterEach(cleanup);
 
@@ -176,5 +178,66 @@ describe('de editor: opslaan en draaien', () => {
     await open();
     await waitFor(() => expect(wereld.init).toBe(1));
     expect(wereld.bijRun).toEqual([]);
+  });
+});
+
+describe('een zip openen', () => {
+  const zipBestand = (inhoud: Uint8Array, naam = 'Gastenboek.zip') => {
+    const bestand = new File([inhoud as BlobPart], naam);
+    // jsdom kent File.arrayBuffer niet in elke versie.
+    Object.defineProperty(bestand, 'arrayBuffer', { value: async () => inhoud.slice().buffer });
+    return bestand;
+  };
+  const kies = (bestand: File) =>
+    fireEvent.change(document.querySelector('[data-zip-invoer]') as HTMLInputElement, {
+      target: { files: [bestand] },
+    });
+  const projecten = () =>
+    [...wereld.kast].filter(([k]) => k.startsWith('project:')).map(([, p]) => p as Project);
+
+  it('wordt een nieuw project naast het project dat al zo heet', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Nieuw project' }));
+    expect(screen.getByRole('button', { name: /Een \.zip openen/ })).toBeTruthy();
+    kies(zipBestand(projectNaarZip({ ...project, files: { 'main.py': 'uit de zip' } })));
+    const veld = (await screen.findByDisplayValue('uit de zip')) as HTMLTextAreaElement;
+    expect(veld).toBeTruthy();
+    await waitFor(() => expect(projecten()).toHaveLength(2));
+    expect(inOpslag()).toBe('oud');
+    expect(projecten().find((p) => p.id !== 'p')).toMatchObject({
+      name: 'Gastenboek (2)',
+      runnerId: 'fastapi',
+      entry: 'main.py',
+    });
+  });
+
+  it('die geen zip is, geeft een melding en laat het project staan', async () => {
+    await open();
+    fireEvent.click(screen.getByRole('button', { name: 'Nieuw project' }));
+    kies(zipBestand(new TextEncoder().encode('geen zip, maar wel lang genoeg om te lezen')));
+    await waitFor(() => expect(wereld.meldingen).toHaveLength(1));
+    expect(wereld.meldingen[0]).toContain('geen zip');
+    expect(projecten()).toHaveLength(1);
+    // De kaarten doen het weer.
+    const kaart = screen.getByRole('button', { name: /Een \.zip openen/ }) as HTMLButtonElement;
+    expect(kaart.disabled).toBe(false);
+  });
+
+  it('die je in een project uploadt, kan een project worden of een bestand', async () => {
+    await open();
+    const upload = () =>
+      fireEvent.change(document.querySelector('aside input[type=file]') as HTMLInputElement, {
+        target: {
+          files: [zipBestand(projectNaarZip({ ...project, files: { 'main.py': 'uit de zip' } }))],
+        },
+      });
+    upload();
+    await waitFor(() =>
+      expect((wereld.kast.get('project:p') as Project).files['Gastenboek.zip']).toMatch(/^data:/),
+    );
+    expect(projecten()).toHaveLength(1);
+    wereld.bevestig = true;
+    upload();
+    expect(await screen.findByDisplayValue('uit de zip')).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { isTekstbestand } from './bestanden';
+import { alsDataUrl, isTekstbestand } from './bestanden';
 import type { ProjectTemplate, TemplateBron } from './types';
 
 // Haalt de bestanden van een startproject op (zie TemplateBron). Tekst blijft
@@ -6,25 +6,6 @@ import type { ProjectTemplate, TemplateBron } from './types';
 // (vfs/bestanden.ts). Eén bestand dat niet aankomt, en er komt geen project:
 // een Shopping zonder shopping.csv valt pas bij de eerste run om, met een
 // melding die niets met de leerling te maken heeft.
-
-const SOORT: Record<string, string> = {
-  ttf: 'font/ttf',
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  wav: 'audio/wav',
-  ogg: 'audio/ogg',
-};
-
-function alsDataUrl(pad: string, bytes: Uint8Array): string {
-  const ext = pad.split('.').pop()?.toLowerCase() ?? '';
-  let binair = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binair += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return `data:${SOORT[ext] ?? 'application/octet-stream'};base64,${btoa(binair)}`;
-}
 
 /** `basis` is de baseUrl van de site, met een slash erachter. */
 export async function haalBron(

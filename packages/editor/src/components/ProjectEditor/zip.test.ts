@@ -1,7 +1,9 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { projectNaarZip, zipBestandsnaam } from './zip';
+import { type ZipProject, projectNaarZip as naarZip, zipBestandsnaam } from './zip';
 
+const projectNaarZip = (project: Pick<ZipProject, 'files' | 'folders'>) =>
+  naarZip({ name: 'Proef', runnerId: 'python', entry: 'main.py', ...project });
 const uitpakken = (zip: Uint8Array) => unzipSync(zip);
 
 describe('projectNaarZip', () => {

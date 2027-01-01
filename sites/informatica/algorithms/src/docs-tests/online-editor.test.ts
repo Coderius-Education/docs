@@ -15,6 +15,16 @@ import leerdoelen from '../leerdoelen.json';
 const DOCS = fileURLToPath(new URL('../../docs', import.meta.url));
 const lees = (pad: string) => readFileSync(join(DOCS, pad), 'utf8');
 
+const EDITOR = readFileSync(
+  fileURLToPath(
+    new URL(
+      '../../../../../packages/editor/src/components/ProjectEditor/ProjectEditorImpl.tsx',
+      import.meta.url,
+    ),
+  ),
+  'utf8',
+);
+
 const BEGIN: Record<string, string> = {
   'cs50-shopping': 'ml-afstand/04-klaar-voor-shopping/07-aan-de-slag-met-shopping.mdx',
   'cs50-pagerank': 'ml-kans/03-op-weg-naar-pagerank/09-aan-de-slag-met-pagerank.mdx',
@@ -44,6 +54,11 @@ describe('de lessen wijzen naar de CS50-projecten in de Online Editor', () => {
       const tekst = lees(pad).replace(/\s+/g, ' ');
       expect(tekst).toContain('Je project staat in de browser van deze computer');
       expect(tekst).toContain('**Downloaden (.zip)**');
+      // En hoe hij er op een andere computer mee verder gaat, met de knoppen
+      // zoals ze in de editor heten.
+      expect(tekst).toContain('**Nieuw project** en dan **Een .zip openen**');
+      expect(EDITOR).toContain('label="Nieuw project"');
+      expect(EDITOR).toContain('/> Een .zip openen\n');
     },
   );
 
