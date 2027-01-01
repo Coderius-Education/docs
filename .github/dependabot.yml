@@ -67,6 +67,12 @@ updates:
       # (monaco-kopie.test.ts), en vanaf 0.53 is de distributie anders
       # opgebouwd: een upgrade is de kopie opnieuw maken en de IDE nalopen.
       - dependency-name: monaco-editor
+      # De Leaphy-blokken (@leaphy-robotics/leaphy-blocks) gebruiken zelf
+      # Blockly 12, en Easybloqs, waar de Golfbot-leerlingen in werken, ook.
+      # Met Blockly 13 ernaast verdween het woord "anders" uit een blok. Een
+      # grote versie gaat mee als leaphy-blocks hem vraagt.
+      - dependency-name: blockly
+        update-types: ['version-update:semver-major']
       # Een grote versie van het fundament is een bewuste stap, geen
       # maandelijkse PR: React en Docusaurus horen bij elkaar, en een nieuwe
       # biome formatteert de hele repo opnieuw.

@@ -32,6 +32,9 @@ const EEN_VERSIE = [
   '@lezer/common',
   '@lezer/highlight',
   'monaco-editor',
+  // Twee Blockly's: de blokken van Leaphy zetten hun teksten in de ene, en de
+  // pagina tekent met de andere (dependabot.test.ts).
+  'blockly',
 ];
 
 describe('pnpm-lock.yaml', () => {

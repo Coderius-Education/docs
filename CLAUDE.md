@@ -582,7 +582,10 @@ twee regels in de opmaak van de terminal stond er een zwarte rand omheen en,
 met de schuifbalken van Windows, een lege witte schuifbalk ernaast. CI zag
 dat niet; het stond alleen in beeld. Een grote
 versie van React, Docusaurus, TypeScript of biome opent hij ook niet; dat is
-een bewuste stap. Een versie wacht een week na zijn release (`cooldown`).
+een bewuste stap. Blockly ook niet: `@leaphy-robotics/leaphy-blocks` en
+Easybloqs zelf staan op Blockly 12, en met 13 ernaast verdween het woord
+"anders" uit een blok van de Golfbot terwijl elke test groen was. Blockly 13
+komt mee als leaphy-blocks hem vraagt; `lockfile.test.ts` eist één Blockly. Een versie wacht een week na zijn release (`cooldown`).
 `packages/shared/dependabot.test.ts` pint die keuzes vast. Groene CI zegt niet
 alles: bekijk in de preview van zo'n PR een les met een oefenveld, een
 matplotlib-les van algorithms en een play-voorbeeld. Beveiligingsupdates
