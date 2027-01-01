@@ -27,11 +27,11 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
-    "@cspell/dict-nl-nl": "^2.4.2",
+    "@cspell/dict-nl-nl": "^2.4.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@vitest/coverage-v8": "4.1.11",
-    "cspell": "^10.5.2",
+    "cspell": "^10.7.0",
     "jsdom": "^26.1.0",
     "playwright": "1.65.1",
     "vitest": "catalog:"

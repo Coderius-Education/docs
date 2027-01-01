@@ -24,7 +24,7 @@ catalog:
   prism-react-renderer: ^2.4.1
   react: ^19.3.1
   react-dom: ^19.3.1
-  '@types/react': ^19.3.0
+  '@types/react': ^19.3.4
   typescript: ~5.9.3
   monaco-editor: ^0.52.2
   '@monaco-editor/react': ^4.7.0
