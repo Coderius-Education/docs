@@ -73,6 +73,14 @@ updates:
       # grote versie gaat mee als leaphy-blocks hem vraagt.
       - dependency-name: blockly
         update-types: ['version-update:semver-major']
+      # SvelteKit 3 en adapter-static 4 horen bij elkaar, en vragen meer dan
+      # een nieuw nummer: geen svelte.config.js meer, #lib in plaats van $lib
+      # en TypeScript 6 (sites/home/CLAUDE.md). Los van elkaar bouwt de
+      # homepage niet.
+      - dependency-name: '@sveltejs/kit'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@sveltejs/adapter-static'
+        update-types: ['version-update:semver-major']
       # Een grote versie van het fundament is een bewuste stap, geen
       # maandelijkse PR: React en Docusaurus horen bij elkaar, en een nieuwe
       # biome formatteert de hele repo opnieuw.
