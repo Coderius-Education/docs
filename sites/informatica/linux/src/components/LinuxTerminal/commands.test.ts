@@ -8,7 +8,7 @@ import { createFilesystem } from './filesystem';
 
 /** Verse omgeving met de standaard-filesystem, cwd zoals de terminal start. */
 function omgeving() {
-  return { cwd: '/home/student', fs: createFilesystem(), setCwd() {}, clear() {} };
+  return { cwd: '/home/student', fs: createFilesystem(), setCwd() {} };
 }
 
 /** De zichtbare uitvoer van een hele regel: alle niet-gepipete resultaten. */

@@ -17,7 +17,6 @@ function terminal() {
     setCwd(nieuw: string) {
       env.cwd = nieuw;
     },
-    clear() {},
   };
   const typ = (regel: string) =>
     executeCommandLine(regel, env)
