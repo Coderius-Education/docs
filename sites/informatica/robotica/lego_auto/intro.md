@@ -26,16 +26,16 @@ Verzamel de volgende stukken Lego. De volledige stuklijst staat in de PDF hieron
 Bekijk het model in 3D: draaien en zoomen met je muis. Wil je de details goed zien, klik dan op **Volledig scherm** rechtsboven in een model; met Esc of **Sluiten** kom je terug.
 
 ### Linkerkant
-<ObjViewer src="/models/linkerkant.obj" mtl="/models/linkerkant.mtl" />
+<ObjViewer src="/models/linkerkant.glb" />
 
 ### Rechterkant
-<ObjViewer src="/models/rechterkant.obj" mtl="/models/rechterkant.mtl" />
+<ObjViewer src="/models/rechterkant.glb" />
 
 ### Onderkant
-<ObjViewer src="/models/onderkant.obj" mtl="/models/onderkant.mtl" />
+<ObjViewer src="/models/onderkant.glb" />
 
 ### Compleet model
-<ObjViewer src="/models/main.obj" mtl="/models/main.mtl" />
+<ObjViewer src="/models/main.glb" />
 
 **Controlevraag:** Waarom bouwen we eerst het frame en pas later de elektronica?
 

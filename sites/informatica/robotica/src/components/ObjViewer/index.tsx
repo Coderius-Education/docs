@@ -4,31 +4,28 @@ import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
-import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { cameraAfstand } from './passend';
 import styles from './styles.module.css';
 
 interface ObjViewerProps {
+  /** Een GLB uit static/models (hoe je er een maakt: CLAUDE.md van robotica). */
   src: string;
-  mtl?: string;
   width?: string;
   height?: string;
 }
 
 export default function ObjViewer({
   src,
-  mtl,
   width = '100%',
   height = '500px',
 }: ObjViewerProps): React.JSX.Element {
   const modelUrl = useBaseUrl(src);
-  const materialUrl = useBaseUrl(mtl ?? '');
   const wrapRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  // Het golfer-model is 30 MB. Zonder deze melding kijkt een leerling op een
-  // schoollaptop een halve minuut naar een leeg vlak, op de eerste pagina van
-  // de sectie, zonder te weten of er iets gebeurt.
+  // Op een traag netwerk duurt een model een paar seconden; zonder deze melding
+  // kijkt een leerling dan naar een leeg vlak.
   const [percentage, setPercentage] = useState<number | null>(null);
   const [mislukt, setMislukt] = useState(false);
   // Volledig scherm: via de Fullscreen API als de browser die op een <div>
@@ -102,7 +99,10 @@ export default function ObjViewer({
       controls.update();
     };
 
+    let weg = false;
     const addObjectToScene = (obj: THREE.Group) => {
+      // De leerling ging al naar een andere pagina.
+      if (weg) return;
       const box = new THREE.Box3().setFromObject(obj);
       const center = box.getCenter(new THREE.Vector3());
       obj.position.sub(center);
@@ -127,26 +127,23 @@ export default function ObjViewer({
       setMislukt(true);
     };
 
-    if (mtl) {
-      const mtlLoader = new MTLLoader();
-      mtlLoader.load(
-        materialUrl,
-        (materials) => {
-          materials.preload();
-          const objLoader = new OBJLoader();
-          objLoader.setMaterials(materials);
-          objLoader.load(modelUrl, addObjectToScene, volgLaden, meldMislukt);
-        },
-        undefined,
-        meldMislukt,
-      );
-    } else {
-      const objLoader = new OBJLoader();
-      objLoader.load(modelUrl, addObjectToScene, volgLaden, meldMislukt);
-    }
+    // Pas laden als het vak te zien is. De intro van de Lego-auto heeft vier
+    // modellen, elk in een eigen stap: eerst haalde en tekende de pagina ze
+    // alle vier, ook als de leerling er geen een opende.
+    let gestart = false;
+    const laadAlsTeZien = () => {
+      if (gestart || !heeftMaat()) return;
+      gestart = true;
+      const lader = new GLTFLoader();
+      lader.setMeshoptDecoder(MeshoptDecoder);
+      lader.load(modelUrl, (gltf) => addObjectToScene(gltf.scene), volgLaden, meldMislukt);
+    };
+    laadAlsTeZien();
 
+    let beeld = 0;
     const animate = () => {
-      requestAnimationFrame(animate);
+      beeld = requestAnimationFrame(animate);
+      if (!heeftMaat()) return;
       controls.update();
       renderer.render(scene, camera);
     };
@@ -156,6 +153,7 @@ export default function ObjViewer({
     // scherm verandert de container terwijl het venster hetzelfde blijft.
     const handleResize = () => {
       if (!heeftMaat()) return;
+      laadAlsTeZien();
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
@@ -167,13 +165,18 @@ export default function ObjViewer({
     window.addEventListener('resize', handleResize);
 
     return () => {
+      weg = true;
+      cancelAnimationFrame(beeld);
       window.removeEventListener('resize', handleResize);
       observer?.disconnect();
+      scene.traverse((deel) => {
+        if (deel instanceof THREE.Mesh) deel.geometry.dispose();
+      });
       controls.dispose();
       renderer.dispose();
       container.removeChild(renderer.domElement);
     };
-  }, [modelUrl, materialUrl, mtl]);
+  }, [modelUrl]);
 
   // De Fullscreen API meldt zelf wanneer het scherm weer normaal is (Esc, of
   // de knop van de browser); de vaste laag heeft daar een eigen Esc voor.
@@ -223,7 +226,6 @@ export default function ObjViewer({
   return (
     <div
       data-obj-src={modelUrl}
-      data-obj-mtl={mtl ? materialUrl : undefined}
       ref={wrapRef}
       className={clsx(styles.wrap, vast && styles.wrapVast)}
       style={schermVol ? undefined : { width }}
@@ -239,7 +241,7 @@ export default function ObjViewer({
             ? 'Het 3D-model kon niet geladen worden. Ververs de pagina, of ga verder — je hebt het model niet nodig om te bouwen.'
             : percentage
               ? `Het 3D-model laadt… ${percentage}%`
-              : 'Het 3D-model laadt… Dit is een groot bestand, dus het kan even duren.'}
+              : 'Het 3D-model laadt…'}
         </div>
       )}
       <button

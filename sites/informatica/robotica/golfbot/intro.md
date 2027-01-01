@@ -30,7 +30,7 @@ Jouw Golfbot voelt straks met een sensor of er een balletje ligt, en slaat het d
 
 Hieronder staat de Golfbot in 3D. Sleep met je muis of vinger om hem te draaien, en zoom met het scrollwiel of met twee vingers. **Volledig scherm** rechtsboven in het model maakt hem zo groot als je scherm; Esc of **Sluiten** brengt je terug.
 
-<ObjViewer src="/models/golfer.obj" mtl="/models/golfer.mtl" />
+<ObjViewer src="/models/golfer.glb" />
 
 Wil je zelf sleutelen aan het model? <a href={useBaseUrl('/golfbot/golfer.io')} download>Download het model</a> en open het in het gratis programma BrickLink Studio.
 
