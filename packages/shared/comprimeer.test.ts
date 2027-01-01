@@ -40,11 +40,17 @@ const wasm = Buffer.concat([Buffer.from([0, 0x61, 0x73, 0x6d]), Buffer.alloc(20_
 
 describe('comprimeerMap', () => {
   it('zet .gz en .br naast tekst en wasm, en die pakken uit tot het origineel', async () => {
-    const map = build({ 'index.html': tekst, 'pyodide/pyodide.asm.wasm': wasm });
+    const map = build({
+      'index.html': tekst,
+      'pyodide/pyodide.asm.wasm': wasm,
+      // Een 3D-model van robotica: een derde van zijn grootte over de lijn.
+      'models/golfer.glb': tekst,
+    });
     await comprimeerMap(map);
     for (const [naam, inhoud] of [
       ['index.html', Buffer.from(tekst)],
       ['pyodide/pyodide.asm.wasm', wasm],
+      ['models/golfer.glb', Buffer.from(tekst)],
     ] as const) {
       const pad = join(map, naam);
       expect(gunzipSync(readFileSync(`${pad}.gz`))).toEqual(inhoud);

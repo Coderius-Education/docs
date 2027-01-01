@@ -24,10 +24,10 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 
 /**
- * Wat comprimeert: tekst en wasm. Niet wat al gecomprimeerd is (zip, whl,
+ * Wat comprimeert: tekst, wasm en een 3D-model (glb). Niet wat al gecomprimeerd is (zip, whl,
  * woff2, plaatjes, video): python_stdlib.zip ging van 2,31 naar 2,27 MB.
  */
-const TE_COMPRIMEREN = /\.(html|js|mjs|cjs|css|json|map|svg|xml|txt|wasm|ico|webmanifest|py)$/;
+const TE_COMPRIMEREN = /\.(html|js|mjs|cjs|css|json|map|svg|xml|txt|wasm|ico|webmanifest|py|glb)$/;
 
 /** Kleiner dan dit levert het minder op dan een extra aanvraag-header kost. */
 const MIN_BYTES = 1024;
