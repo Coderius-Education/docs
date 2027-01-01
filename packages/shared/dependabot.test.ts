@@ -141,6 +141,18 @@ describe('dependabot.yml', () => {
     expect(regels[i + 1]).toBe("update-types: ['version-update:semver-major']");
   });
 
+  it('houdt de homepage op SvelteKit 2: een grote versie is een eigen stap', () => {
+    // Dependabot bood SvelteKit 3 en adapter-static 4 elk in een eigen PR aan.
+    // De een vraagt de ander, en SvelteKit 3 leest svelte.config.js niet meer:
+    // beide waren rood. Kleine versies van SvelteKit 2 blijven komen.
+    const regels = lijst(npm, 'ignore');
+    for (const pakket of ['@sveltejs/kit', '@sveltejs/adapter-static']) {
+      const i = regels.indexOf(`- dependency-name: '${pakket}'`);
+      expect(i, `${pakket} onder ignore`).toBeGreaterThan(-1);
+      expect(regels[i + 1]).toBe("update-types: ['version-update:semver-major']");
+    }
+  });
+
   it('laat Monaco staan: de kopie in packages/editor gaat niet vanzelf mee', () => {
     // De eerste PR van Dependabot zette 0.52 op 0.58: een andere opbouw van
     // de distributie, en monaco-kopie.test.ts vond zijn bestanden niet meer.

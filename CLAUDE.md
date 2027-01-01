@@ -585,7 +585,9 @@ versie van React, Docusaurus, TypeScript of biome opent hij ook niet; dat is
 een bewuste stap. Blockly ook niet: `@leaphy-robotics/leaphy-blocks` en
 Easybloqs zelf staan op Blockly 12, en met 13 ernaast verdween het woord
 "anders" uit een blok van de Golfbot terwijl elke test groen was. Blockly 13
-komt mee als leaphy-blocks hem vraagt; `lockfile.test.ts` eist één Blockly. Een versie wacht een week na zijn release (`cooldown`).
+komt mee als leaphy-blocks hem vraagt; `lockfile.test.ts` eist één Blockly.
+SvelteKit 3 en `adapter-static` 4 ook niet: die overstap is een eigen klus
+(`sites/home/CLAUDE.md`). Een versie wacht een week na zijn release (`cooldown`).
 `packages/shared/dependabot.test.ts` pint die keuzes vast. Groene CI zegt niet
 alles: bekijk in de preview van zo'n PR een les met een oefenveld, een
 matplotlib-les van algorithms en een play-voorbeeld. Beveiligingsupdates
@@ -617,7 +619,9 @@ wel aan:
 `npx pnpm@10.34.9 install --lockfile-only --config.minimum-release-age=10080`
 (met `npm_config_manage_package_manager_versions=false`, anders start hij de
 pnpm uit `packageManager`). De pnpm van de repo leest die lockfile daarna
-ongewijzigd. Onze eigen packages hebben Docusaurus, React en `typescript` als
+ongewijzigd. De pnpm van de repo haalt
+bij `--lockfile-only` bovendien de regels met `libc` weg (74 werden er 3, net
+als bij Dependabot): kijk de diff daarop na. Onze eigen packages hebben Docusaurus, React en `typescript` als
 devDependency uit de catalog (`dependabot.test.ts`, `lockfile.test.ts`,
 `pakketten.test.ts`): met alleen een peer `*` bleven ze op de oude versie
 staan, en zonder `typescript` gaf dezelfde invoer wisselend vier of zes
