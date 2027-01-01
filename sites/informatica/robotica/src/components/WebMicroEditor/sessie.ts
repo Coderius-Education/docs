@@ -21,11 +21,15 @@
 // alleen in de tab die eerder zelf verbonden was (sessionStorage), zodat een
 // tweede tab niet om de poort gaat vechten.
 
+import {
+  SerialClient,
+  type SerialPort,
+  type SerialStatus,
+} from '@coderius/shared/micropython/serial';
 import { storageKey } from '@coderius/shared/opslag';
 import { STARTCODE } from './bouwstenen';
 import { friendlyError, isGeannuleerd } from './errorMessages';
 import type { InstallProgress } from './leaphyInstaller';
-import { SerialClient, type SerialPort, type SerialStatus } from './serial';
 
 /** Zelfde plafond als de shell zelf: meer dan dit ziet niemand terug. */
 const MAX_SHELL = 20000;

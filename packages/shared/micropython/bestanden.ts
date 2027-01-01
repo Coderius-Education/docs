@@ -1,5 +1,6 @@
-// High-level filesystem operations on a connected MicroPython board.
-// Each op runs a small Python snippet via raw-paste.
+// Bestanden op een verbonden MicroPython-board: elke handeling is een klein
+// stukje Python dat via raw-paste draait. Gebruikt door de editor van robotica
+// en door de Online Editor.
 
 import type { SerialClient } from './serial';
 
@@ -17,7 +18,7 @@ function b64decode(s: string): Uint8Array {
 }
 
 function pyStr(s: string): string {
-  // safely quote as a python single-quoted string
+  // Veilig tussen enkele aanhalingstekens in Python.
   return `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 }
 
@@ -31,7 +32,7 @@ except ImportError:
 export class BoardFS {
   constructor(private serial: SerialClient) {}
 
-  /** Make sure every parent directory of `path` exists. */
+  /** Maakt elke map boven `path` aan. */
   async ensureParents(path: string): Promise<void> {
     const parts = path.split('/').filter(Boolean);
     if (parts.length <= 1) return;
@@ -51,7 +52,7 @@ for d in [${dirs.map(pyStr).join(', ')}]:
 print('OK')
 `;
     const { stdout, stderr } = await this.serial.runCode(code);
-    if (stderr.trim()) throw new Error(`mkdir failed: ${stderr.trim()}`);
+    if (stderr.trim()) throw new Error(`Map aanmaken mislukt: ${stderr.trim()}`);
     if (!stdout.includes('OK')) throw new Error('mkdir kreeg geen OK');
   }
 
@@ -74,7 +75,7 @@ print('OK')
     await this.ensureParents(path);
     const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
     const b64 = b64encode(bytes);
-    // chunk so we don't blow up MicroPython's parser on huge literals
+    // In stukken, anders struikelt de parser van MicroPython over enorme literals.
     const CHUNK = 1024;
     const chunks: string[] = [];
     for (let i = 0; i < b64.length; i += CHUNK) chunks.push(b64.slice(i, i + CHUNK));
@@ -96,7 +97,7 @@ print(_b.b2a_base64(data).decode().strip())
     return b64decode(stdout.trim());
   }
 
-  /** List the immediate children of `path`. Returns [{name, isDir}]. */
+  /** Wat er direct in `path` staat. */
   async listdir(path = '/'): Promise<Array<{ name: string; isDir: boolean }>> {
     const code = `
 import os

@@ -1,8 +1,8 @@
+import type { SerialPort } from '@coderius/shared/micropython/serial';
+import { SerialClient } from '@coderius/shared/micropython/serial';
 import { storageKey } from '@coderius/shared/opslag';
 import { describe, expect, it } from 'vitest';
 import { STARTCODE } from './bouwstenen';
-import type { SerialPort } from './serial';
-import { SerialClient } from './serial';
 import { EditorSessie, type Luisteraar, WAS_VERBONDEN_KEY } from './sessie';
 
 // De verbinding hoort een paginawissel te overleven. Vroeger zat de client in

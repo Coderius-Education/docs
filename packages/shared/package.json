@@ -54,6 +54,8 @@
       "types": "./privacy-content.d.ts",
       "default": "./privacy-content.js"
     },
+    "./micropython/serial": "./micropython/serial.ts",
+    "./micropython/bestanden": "./micropython/bestanden.ts",
     "./dialoog": "./dialoog.ts",
     "./programmas": "./programmas/programmas.ts",
     "./components/MijnProgrammas": "./components/MijnProgrammas/index.tsx",
@@ -135,7 +137,7 @@
     "react-dom": "*"
   },
   "scripts": {
-    "typecheck": "tsc"
+    "typecheck": "tsc && tsc -p tsconfig.js.json"
   },
   "devDependencies": {
     "@docusaurus/core": "catalog:",

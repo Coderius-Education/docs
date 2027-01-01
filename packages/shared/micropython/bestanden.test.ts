@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BoardFS } from './filesystem';
+import { BoardFS } from './bestanden';
 import type { SerialClient } from './serial';
 
 // BoardFS praat met het board door Python-snippets te laten draaien. De tests

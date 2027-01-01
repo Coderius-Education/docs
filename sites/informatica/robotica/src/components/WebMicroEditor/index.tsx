@@ -59,6 +59,8 @@ function useColorMode(): { colorMode: 'light' | 'dark' } {
 }
 
 import { bevestig, vraag } from '@coderius/shared/dialoog';
+import { BoardFS } from '@coderius/shared/micropython/bestanden';
+import { SerialClient } from '@coderius/shared/micropython/serial';
 import { storageKey } from '@coderius/shared/opslag';
 import Palet from './Palet';
 import Voorbeeld from './Voorbeeld';
@@ -66,7 +68,6 @@ import type { Bouwsteen } from './bouwstenen';
 import { leesEditorHash } from './codeLink';
 import { downloadCode, downloadNaam } from './download';
 import { friendlyError } from './errorMessages';
-import { BoardFS } from './filesystem';
 import { editorThema } from './kleuren';
 import {
   DEFAULT_LEAPHY_BRANCH,
@@ -77,7 +78,6 @@ import {
 } from './leaphyInstaller';
 import { MAX_REEKSEN, voegSample } from './plotter';
 import { type PythonFout, splitsFoutSegmenten, vindLaatsteFout } from './pythonErrors';
-import { SerialClient } from './serial';
 import { type SessieStatus, type Stand, sessie } from './sessie';
 import styles from './styles.module.css';
 
@@ -253,7 +253,8 @@ export default function WebMicroEditor(): React.JSX.Element {
   });
   const [replInput, setReplInput] = useState<string>('');
   const [replHistory, setReplHistory] = useState<string[]>([]);
-  const [replHistoryIndex, setReplHistoryIndex] = useState<number>(-1);
+  // Waar je met de pijltjes in de geschiedenis staat; -1 is de regel die je typt.
+  const replHistoryIndex = useRef(-1);
   const [foutWeggedrukt, setFoutWeggedrukt] = useState<string | null>(null);
   // Kwam de laatste <stdin>-uitvoer van "Test direct" (editorcode) of van een
   // los getypte REPL-regel? Alleen in het eerste geval mag een <stdin>-fout
@@ -659,7 +660,7 @@ export default function WebMicroEditor(): React.JSX.Element {
       schrijf(`\n[typen mislukt: ${friendlyError(err)}]\n`);
     });
     setReplHistory((prev) => [...prev, line]);
-    setReplHistoryIndex(-1);
+    replHistoryIndex.current = -1;
     setReplInput('');
   }, [status, replInput, schrijf]);
 
@@ -670,24 +671,18 @@ export default function WebMicroEditor(): React.JSX.Element {
         sendReplLine();
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setReplHistoryIndex((idx) => {
-          if (replHistory.length === 0) return idx;
-          const next = idx === -1 ? replHistory.length - 1 : Math.max(0, idx - 1);
-          setReplInput(replHistory[next]);
-          return next;
-        });
+        if (replHistory.length === 0) return;
+        const idx = replHistoryIndex.current;
+        const next = idx === -1 ? replHistory.length - 1 : Math.max(0, idx - 1);
+        replHistoryIndex.current = next;
+        setReplInput(replHistory[next]);
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setReplHistoryIndex((idx) => {
-          if (idx === -1) return -1;
-          const next = idx + 1;
-          if (next >= replHistory.length) {
-            setReplInput('');
-            return -1;
-          }
-          setReplInput(replHistory[next]);
-          return next;
-        });
+        if (replHistoryIndex.current === -1) return;
+        const next = replHistoryIndex.current + 1;
+        const voorbij = next >= replHistory.length;
+        replHistoryIndex.current = voorbij ? -1 : next;
+        setReplInput(voorbij ? '' : replHistory[next]);
       }
     },
     [sendReplLine, replHistory],

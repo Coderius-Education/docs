@@ -1,5 +1,5 @@
+import type { BoardFS } from '@coderius/shared/micropython/bestanden';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { BoardFS } from './filesystem';
 import { installLeaphyLibrary } from './leaphyInstaller';
 
 // De installer haalt de library-bestanden van GitHub en zet ze in /lib op het
