@@ -269,16 +269,19 @@ function CodeEditorInner({
     },
   });
 
-  const debouncedHtml = useDebounce(html, debounceMs);
-  const debouncedCss = useDebounce(css, debounceMs);
-  const debouncedJs = useDebounce(js, debounceMs);
+  // De drie bestanden samen: met een wachttijd per bestand kwam er na Reset
+  // een pagina met de nieuwe HTML en de oude CSS tussendoor.
+  const naTypen = useDebounce(huidig, debounceMs);
 
   useEffect(() => {
-    if (livePreview) {
-      setConsoleLogs([]);
-      setSrcDoc(buildDoc(debouncedHtml, debouncedCss, debouncedJs, veldId));
-    }
-  }, [debouncedHtml, debouncedCss, debouncedJs, livePreview, veldId]);
+    if (!livePreview) return;
+    const doc = buildDoc(naTypen.html, naTypen.css, naTypen.js, veldId);
+    // Reset en werk uit de opslag zetten de goede pagina er zelf al neer. Die
+    // draait dan niet opnieuw, en wat hij in de console schreef, blijft staan.
+    if (doc === srcDocRef.current) return;
+    setConsoleLogs([]);
+    setSrcDoc(doc);
+  }, [naTypen, livePreview, veldId]);
 
   const handleRun = useCallback(() => {
     setWeergave('uitvoer');
@@ -399,17 +402,19 @@ function CodeEditorInner({
       // Aan de id, niet aan e.source: na een navigatie naar een andere site
       // komt het bericht van pagehide al van een ander window.
       if (e.data?.source !== 'code-editor' || e.data.veld !== veldId) return;
+      // Run vervangt de iframe. Wat de vorige pagina nog net verstuurde (een
+      // timer die elke tik iets logt of vastloopt), kwam anders ná Run in de
+      // lege console, of boven de nieuwe code met een regel uit het oude
+      // document.
+      const vanNu = e.source === iframeRef.current?.contentWindow;
       if (e.data.type === 'console') {
+        if (!vanNu) return;
         // Uitvoer klapt de console open, ook in een html-css-veld: wie daar
         // een console.log typt, moet het resultaat niet hoeven zoeken.
         setConsoleOpen(true);
         setConsoleLogs((prev) => [...prev, { level: e.data.level, text: e.data.text }]);
       } else if (e.data.type === 'fout') {
-        // Alleen van het voorbeeld dat er nu staat. Run vervangt de iframe;
-        // een fout die de vorige pagina nog net verstuurde (een timer die
-        // elke tik vastloopt), kwam anders ná Run boven de nieuwe code te
-        // staan, met zijn regel geteld in het nieuwe document.
-        if (e.source !== iframeRef.current?.contentWindow) return;
+        if (!vanNu) return;
         // De eerste fout blijft staan: een fout bij het laden (een haakje
         // vergeten) geeft daarna bij elke klik een volgende, en die eerste is
         // de oorzaak. De console eronder toont ze allemaal.
