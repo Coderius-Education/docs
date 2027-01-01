@@ -1,5 +1,5 @@
 import { knowledgeGraph } from '@site/src/data/knowledgeGraph';
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 const SkillTree = () => {
   const [selectedTutorialIndex, setSelectedTutorialIndex] = useState(0);
@@ -205,7 +205,7 @@ const SkillTree = () => {
                             }}
                           >
                             <strong>Nieuw:</strong>{' '}
-                            {tutorial.impact.find((imp) => imp.concept === concept.id).depth}
+                            {tutorial.impact.find((imp) => imp.concept === concept.id)?.depth}
                             <div
                               style={{
                                 position: 'absolute',
