@@ -101,6 +101,7 @@ const {
   EDITOR_VAN_VELD,
   VOLLE_SCHERMEN,
   deelVan,
+  isHydratieFout,
   lesVan: lesVanInBuild,
   pastNiet,
   versplinterd,
@@ -342,6 +343,8 @@ async function nieuweContext(scherm) {
 const rijen = [];
 const tabrijen = [];
 const dubbeleIds = [];
+// De lessen die React na het laden opnieuw opbouwt (isHydratieFout).
+const opnieuwOpgebouwd = new Map();
 let kolomBreedte = null;
 
 // De onderkant van een scherm: die van het paneel, of die van het oefenveld
@@ -749,6 +752,10 @@ async function laad(scherm, les) {
     const context = await nieuweContext(scherm);
     const pagina = await context.newPage();
     volgAanvragen(pagina);
+    pagina.on('console', (regel) => {
+      if (regel.type() === 'error' && isHydratieFout(regel.text()))
+        opnieuwOpgebouwd.set(les, regel.text().split('\n')[0].slice(0, 160));
+    });
     try {
       await pagina.goto(`${adres}${les}`);
       if (LIJST_DICHT) await klapLijstIn(pagina);
@@ -1207,7 +1214,19 @@ const splinters = [];
 }
 if (ALS_JSON) {
   console.log(
-    JSON.stringify({ kolomBreedte, rijen, tabrijen, dubbeleIds, zonderTabs, splinters }, null, 2),
+    JSON.stringify(
+      {
+        kolomBreedte,
+        rijen,
+        tabrijen,
+        dubbeleIds,
+        opnieuwOpgebouwd: [...opnieuwOpgebouwd.keys()],
+        zonderTabs,
+        splinters,
+      },
+      null,
+      2,
+    ),
   );
 } else {
   for (const { width, height } of SCHERMEN.filter((s) => !s.telefoon)) {
@@ -1350,6 +1369,8 @@ if (ALS_JSON) {
     );
   console.log(`\n## Dubbele id's: ${dubbeleIds.length} pagina's\n`);
   for (const d of dubbeleIds) console.log(`- ${naam(d.les)}: ${d.dubbel.join(', ')}`);
+  console.log(`\n## Pagina's die React opnieuw opbouwt: ${opnieuwOpgebouwd.size}\n`);
+  for (const [les, melding] of opnieuwOpgebouwd) console.log(`- ${naam(les)}: ${melding}`);
   console.log(`\nDe les gebruikt ${kolomBreedte}% van de breedte naast de lessenlijst.`);
 }
 
@@ -1402,6 +1423,11 @@ if (STRENG) {
   }
   for (const d of dubbeleIds)
     if (!bewust(d.les)) fouten.push(`${d.les}: dubbele id's ${d.dubbel.join(', ')}`);
+  // Geen uitzondering mogelijk: dit is altijd een fout in de HTML.
+  for (const les of opnieuwOpgebouwd.keys())
+    fouten.push(
+      `${les}: React bouwt de pagina na het laden opnieuw op (#418). De browser leest de HTML anders dan React, bijvoorbeeld door een <summary> zonder lege regel eronder of tekst in een <iframe>`,
+    );
   if (VOLLE_SCHERMEN.includes(SITE))
     for (const v of splinters)
       if (!bewust(v.les, v.eerste) && !bewust(v.les, v.tweede))
@@ -1409,7 +1435,7 @@ if (STRENG) {
           `${v.les} | ${v.eerste} en ${v.tweede}: passen samen op één scherm (dan nog ${v.over} px vrij); zet ze bij elkaar`,
         );
   if (fouten.length) {
-    console.error(`\n${fouten.length} schermen passen niet (zie de schrijfgids, §2):`);
+    console.error(`\nFouten: ${fouten.length} (schermen: zie de schrijfgids, §2)`);
     for (const f of fouten) console.error(`- ${f}`);
     console.error(
       'Splits een te lang scherm met een ### of kort het in; staat het bewust zo, zet het met een reden in scripts/meet-les-tabs-uitzonderingen.json.',

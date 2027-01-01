@@ -173,6 +173,7 @@ Format per opdracht:
 Regels:
 
 - **Altijd één oplossing** in `<details>` zodat leerlingen kunnen controleren.
+- **Onder een `<summary>` staat een lege regel.** Zonder die regel komt hij in een alinea terecht, en bouwt de browser de pagina na het laden opnieuw op.
 - **Tip is optioneel** maar gebruikelijk; sla 'm over bij heel triviale opdrachten.
 - **In MDX** wordt onder het oplossingscodeblok ook een `<TryButton>` met identieke code geplaatst.
 - Voor opdrachten die kennis uit andere secties nodig hebben, zet een `:::info`-blok bovenaan met een verwijzing:

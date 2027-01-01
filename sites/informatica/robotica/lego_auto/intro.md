@@ -15,11 +15,9 @@ Welkom bij de **Lego-auto**. Je bouwt eerst een klein rijdend frame van Lego, en
 
 ## Lego-onderdelen
 
-Verzamel de volgende stukken Lego. De volledige stuklijst staat in de PDF hieronder.
+Verzamel de volgende stukken Lego. De volledige stuklijst staat in de PDF hieronder. Zie je hem niet? <a href={PdfFile}>Download de PDF</a>.
 
-<iframe src={PdfFile} width="100%" title="Stuklijst van het Lego-frame" style={{height: 'clamp(320px, calc(100vh - 270px), 600px)'}}>
-    Als de iframe niet wordt weergegeven, kun je de PDF hier downloaden: <a href={PdfFile}>Download PDF</a>
-</iframe>
+<iframe src={PdfFile} width="100%" title="Stuklijst van het Lego-frame" style={{height: 'clamp(320px, calc(100vh - 270px), 600px)'}} />
 
 ## 3D-model
 
