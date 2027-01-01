@@ -19,6 +19,20 @@
   font-weight: 650;
 }
 
+/* Een iPad liggend is 1024 pixels breed. Onder 997 klapt de menubalk in een
+   menu; daarboven stonden bij python, web, godot, robotica en editor namen op
+   twee regels en viel de naam van de cursus weg. navbar-breedte.test.ts leest
+   deze twee maten en rekent na of elke cursus past. */
+@media (min-width: 997px) and (max-width: 1199px) {
+  :root:not(#\#):not(#\#) {
+    --ifm-navbar-item-padding-horizontal: 0.3rem;
+  }
+
+  .navbar__item {
+    font-size: 0.875rem;
+  }
+}
+
 /* Selecteren met de markeerstift. */
 ::selection {
   background: color-mix(in srgb, var(--coderius-markeer) 55%, transparent);

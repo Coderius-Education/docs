@@ -680,14 +680,14 @@ niet in `#fff`. Een Infima-variabele overschrijven kan alleen op
 `:root:not(#\#):not(#\#)`: een kale `:root` verliest van Infima's
 layer-polyfill. Zie `packages/shared/huisstijl/README.md`.
 
-De menubalk van elke cursus past op één regel op 1280 pixels
-(`packages/shared/navbar-breedte.test.ts` rekent het uit de config uit, met de
-breedte per letter). Past een nieuw item er niet bij, zet de naslag dan samen
-onder Hulp (`type: 'dropdown'`), zoals play en robotica. Play had tot januari
-2027 negen losse items: tot en met 1366 pixels stonden er drie op twee regels,
-en viel de naam van de cursus weg. Tussen 997 en zo'n 1180 pixels (een iPad
-liggend) past hij bij python, web, godot, robotica, editor en fullstack nog
-niet.
+De menubalk van elke cursus past op één regel, vanaf 997 pixels breed
+(daaronder klapt hij in een menu). `packages/shared/navbar-breedte.test.ts`
+rekent het uit de config uit, met de breedte per letter. Tot en met 1199
+pixels (een iPad liggend) zijn de letters kleiner en staan de namen dichter op
+elkaar (`css/custom.css`). Past een nieuw item er niet bij, zet de naslag dan
+samen onder Hulp (`type: 'dropdown'`), zoals play, robotica en fullstack. Play
+had tot januari 2027 negen losse items: tot en met 1366 pixels stonden er drie
+op twee regels, en viel de naam van de cursus weg.
 
 Wat WhatsApp of Teams bij een gedeelde link toont (`og:image`), komt ook uit de
 huisstijl: `static/img/deelplaatje.png` van elke site, gemaakt met
