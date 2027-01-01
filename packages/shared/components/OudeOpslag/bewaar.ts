@@ -7,6 +7,9 @@ import type { Schrijfplan } from '../../oude-opslag';
 
 export type Telling = { nieuw: number; bestond: number };
 
+/** Zo lang mag het openen van een database duren. */
+export const GEDULD_MS = 5000;
+
 function open(naam: string, store: string, versie?: number): Promise<IDBDatabase> {
   return new Promise((klaar, mis) => {
     const verzoek = indexedDB.open(naam, versie);
@@ -14,11 +17,30 @@ function open(naam: string, store: string, versie?: number): Promise<IDBDatabase
       const db = verzoek.result;
       if (!db.objectStoreNames.contains(store)) db.createObjectStore(store);
     };
-    verzoek.onerror = () => mis(verzoek.error);
+    // Een verzoek is niet in te trekken. Gaat de database na het opgeven alsnog
+    // open, dan moet hij dicht: een verbinding zonder eigenaar houdt op zijn
+    // beurt elke volgende tegen.
+    let opgegeven = false;
+    const geefOp = () => {
+      clearTimeout(klok);
+      opgegeven = true;
+      mis(new Error('geblokkeerd door een ander tabblad'));
+    };
     // Een ander tabblad houdt de oude versie vast. Zonder dit bleef de pagina
     // voor altijd op "Werk overzetten…" staan.
-    verzoek.onblocked = () => mis(new Error('geblokkeerd door een ander tabblad'));
-    verzoek.onsuccess = () => klaar(verzoek.result);
+    verzoek.onblocked = geefOp;
+    // Een tweede poging staat in de rij achter de eerste, en krijgt zolang geen
+    // enkel bericht van de browser, ook geen `blocked`.
+    const klok = setTimeout(geefOp, GEDULD_MS);
+    verzoek.onerror = () => {
+      clearTimeout(klok);
+      mis(verzoek.error);
+    };
+    verzoek.onsuccess = () => {
+      clearTimeout(klok);
+      if (opgegeven) verzoek.result.close();
+      else klaar(verzoek.result);
+    };
   });
 }
 

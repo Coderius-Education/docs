@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bewaar } from './bewaar';
+import { GEDULD_MS, bewaar } from './bewaar';
 
 // Werk van het oude adres in de opslag van de cursus zetten. De browser doet
 // dit in Chromium; hier staat een nagemaakte IndexedDB, zodat ook de aflopen
@@ -9,6 +9,8 @@ import { bewaar } from './bewaar';
 type Db = { versie: number; stores: Map<string, Map<IDBValidKey, unknown>> };
 let databases: Map<string, Db>;
 let geblokkeerd: boolean;
+/** Verzoeken die achter een geblokkeerd verzoek staan, zoals in de browser. */
+let rij: (() => void)[];
 let vol: boolean;
 let open: number;
 
@@ -66,11 +68,15 @@ const nepIndexedDB = {
   open(naam: string, versie?: number) {
     // biome-ignore lint/suspicious/noExplicitAny: een nagemaakte IDBOpenDBRequest.
     const verzoek: any = {};
-    straks(() => {
+    const voerUit = () => {
       const bestaand = databases.get(naam);
       const db = bestaand ?? { versie: 0, stores: new Map() };
       const wil = versie ?? (db.versie || 1);
-      if (bestaand && wil > db.versie && geblokkeerd) return verzoek.onblocked?.();
+      if (bestaand && wil > db.versie && geblokkeerd) {
+        rij.push(voerUit);
+        verzoek.onblocked?.();
+        return;
+      }
       databases.set(naam, db);
       verzoek.result = {
         version: wil,
@@ -87,10 +93,17 @@ const nepIndexedDB = {
         verzoek.onupgradeneeded?.();
       }
       verzoek.onsuccess?.();
-    });
+    };
+    // Achter een verzoek dat wacht, wacht dit ook: zonder enig bericht.
+    straks(() => (rij.length > 0 ? void rij.push(voerUit) : voerUit()));
     return verzoek;
   },
 };
+/** Het andere tabblad gaat dicht. */
+function andereTabbladDicht() {
+  geblokkeerd = false;
+  for (const voerUit of rij.splice(0)) voerUit();
+}
 
 const plan = (items: [IDBValidKey, unknown][], localStorage: [string, string][] = []) => ({
   localStorage,
@@ -102,6 +115,7 @@ const inhoud = () =>
 beforeEach(() => {
   databases = new Map();
   geblokkeerd = false;
+  rij = [];
   vol = false;
   open = 0;
   const opslag = new Map<string, string>();
@@ -114,6 +128,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  vi.useRealTimers();
   // Een verbinding die open blijft, houdt een volgend tabblad tegen.
   expect(open).toBe(0);
   vi.unstubAllGlobals();
@@ -158,6 +173,27 @@ describe('bewaar', () => {
     databases.set('coderius:web:oefenvelden', { versie: 1, stores: new Map() });
     geblokkeerd = true;
     await expect(bewaar(plan([['/web/a', 1]]))).rejects.toThrow('ander tabblad');
+  });
+
+  it('ook een tweede poging wacht niet eindeloos, en na het sluiten lukt het', async () => {
+    // In Chromium nagespeeld: de tweede poging staat achter de eerste en krijgt
+    // geen enkel event; eerst bleef de pagina daar hangen. En de opgegeven
+    // verbindingen gingen later alsnog open (de telling in afterEach).
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    databases.set('coderius:web:oefenvelden', { versie: 1, stores: new Map() });
+    geblokkeerd = true;
+    const poging = async () => {
+      const uit = bewaar(plan([['/web/a', 1]])).then(
+        (t) => t,
+        (e: Error) => e.message,
+      );
+      await vi.advanceTimersByTimeAsync(GEDULD_MS + 10);
+      return uit;
+    };
+    expect(await poging()).toContain('ander tabblad');
+    expect(await poging()).toContain('ander tabblad');
+    andereTabbladDicht();
+    expect(await poging()).toEqual({ nieuw: 1, bestond: 0 });
   });
 
   it('is de opslag vol, dan is dat een fout en geen "overgezet"', async () => {
