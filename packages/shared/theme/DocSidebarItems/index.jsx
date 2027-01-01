@@ -8,13 +8,13 @@
 
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import DocSidebarItems from '@theme-init/DocSidebarItems';
-import React, { useEffect, useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { pasKlasToe } from '../../klas';
 import { markeerKlaar, useKlas } from '../../klas/useKlas';
 
 function BovensteLaag(props) {
   const { siteConfig } = useDocusaurusContext();
-  const siteId = siteConfig.customFields?.siteId;
+  const siteId = /** @type {string} */ (siteConfig.customFields?.siteId);
   const { klaar, klas } = useKlas();
   const instelling = klas?.cursussen?.[siteId];
   const items = useMemo(

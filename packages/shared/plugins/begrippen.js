@@ -24,7 +24,7 @@ function lees(bestand) {
  * Bij elk begrip met een les: de titel en het adres van die les. Een les die
  * niet bestaat is een fout, net als bij de leerdoelen.
  *
- * @param {{begrippen: object[]}} gelezen uit leesBegrippen
+ * @param {{begrippen: any[], woordenlijst?: string}} gelezen uit leesBegrippen
  * @param {{id: string, title: string, permalink: string}[]} docs
  */
 function koppelLessen(gelezen, docs) {

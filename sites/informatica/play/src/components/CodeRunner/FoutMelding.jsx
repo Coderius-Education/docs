@@ -1,6 +1,5 @@
 import Gedeeld from '@coderius/shared/components/FoutMelding';
 import { foutUitlegPlay } from '@coderius/shared/components/FoutMelding/uitleg';
-import React from 'react';
 
 /** Waar de uitleg van play staat (foutuitleg.js), in de vorm van het gedeelde onderdeel. */
 export const UITLEG_VAN_PLAY = foutUitlegPlay();

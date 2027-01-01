@@ -19,7 +19,7 @@ import { CacheFirst } from 'workbox-strategies';
 
 // De site staat onder een pad van de vak-host (/play/), en de scope van de
 // service worker is precies die baseUrl.
-const SCOPE = new URL(self.registration.scope).pathname;
+const SCOPE = new URL(/** @type {any} */ (self).registration.scope).pathname;
 
 // Pyodide van de site zelf: wasm, standaardbibliotheek, pakketten. ~15 MB.
 // De pagina haalt ze op voor de iframe (wielen.js) met ?v=<versie> erachter;

@@ -2,7 +2,6 @@
 
 import { useLocation } from '@docusaurus/router';
 import OriginalDocSidebar from '@theme-original/DocSidebar';
-import React from 'react';
 
 // Helper function to check the URL
 function isEmbeddedInMoodle(search) {

@@ -23,6 +23,6 @@ export function schuifInRij(rij: HTMLElement, knop: HTMLElement): void {
     // Nooit zo ver dat het begin van de knop links uit beeld gaat (een knop
     // die breder is dan de rij).
     const naar = Math.min(k.right - r.right + MARGE, k.left - r.left);
-    rij.scrollLeft = rij.scrollLeft + naar;
+    rij.scrollLeft += naar;
   }
 }

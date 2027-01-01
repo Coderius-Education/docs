@@ -24,6 +24,7 @@ const processor = unified()
  * @typedef {{
  *   soort: 'link' | 'definition' | 'sitelink',
  *   url: string,
+ *   site?: string,
  *   start: number, end: number,
  *   urlStart?: number, urlEnd?: number,
  *   regel: number,
@@ -71,6 +72,12 @@ function alsMdx1(bron) {
   return bron.replace(/<!--([\s\S]*?)-->/g, (_, binnen) => `{/* ${binnen}*/}`);
 }
 
+/**
+ * Elk knooppunt van de boom; geeft `fn` false terug, dan slaat hij de kinderen over.
+ *
+ * @param {any} node
+ * @param {(node: any) => boolean} fn
+ */
 function bezoek(node, fn) {
   if (fn(node) === false) return;
   for (const kind of node.children || []) bezoek(kind, fn);
@@ -84,19 +91,20 @@ export function linksInBron(bron) {
   let tree;
   try {
     tree = processor.parse(alsMdx1(bron));
-  } catch (err) {
+  } catch (/** @type {any} */ err) {
     return { links: [], fout: String(err.message ?? err) };
   }
+  /** @type {BronLink[]} */
   const links = [];
   bezoek(tree, (node) => {
     const pos = node.position;
-    if (!pos) return;
+    if (!pos) return true;
     const start = pos.start.offset;
     const end = pos.end.offset;
     if (node.type === 'link') {
       const ruw = bron.slice(start, end);
       // Autolinks (<https://...>) en kale gfm-URL's hebben geen ](.
-      if (!ruw.startsWith('[')) return;
+      if (!ruw.startsWith('[')) return true;
       const labelEind = node.children.length
         ? node.children[node.children.length - 1].position.end.offset
         : start + 1;
@@ -143,6 +151,7 @@ export function linksInBron(bron) {
       });
       return false;
     }
+    return true;
   });
   return { links };
 }

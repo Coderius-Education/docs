@@ -118,7 +118,7 @@ const controleer = async (naam, stap) => {
     const meer = await stap();
     console.log(`ok  ${naam}${meer ? ` (${meer})` : ''}`);
     return true;
-  } catch (e) {
+  } catch (/** @type {any} */ e) {
     fouten.push(`${naam}: ${e.message.split('\n')[0]}`);
     console.log(`FOUT ${naam}: ${e.message.split('\n')[0]}`);
     return false;
@@ -338,7 +338,8 @@ try {
     // krijgt een antwoord dat het scherm te lang maakt een eigen vak
     // (openBlokInVak in LesTabs/speling.ts, 400 ms na de toggle).
     await joker.waitForFunction(
-      (el) => el.open && el.getBoundingClientRect().height > 100,
+      (el) =>
+        /** @type {HTMLDetailsElement} */ (el).open && el.getBoundingClientRect().height > 100,
       await blok.elementHandle(),
     );
     await joker.waitForTimeout(700);
@@ -351,7 +352,9 @@ try {
       const term = document.querySelector('[data-terminal="2.4.a"]');
       const nav = document.querySelector('.navbar').getBoundingClientRect();
       const antwoord = [...paneel.querySelectorAll('details[open]')].pop();
-      const vak = [...(antwoord?.querySelectorAll('*') ?? [])].find((el) => el.style.maxHeight);
+      /** @type {NodeListOf<HTMLElement> | undefined} */
+      const binnen = antwoord?.querySelectorAll('*');
+      const vak = [...(binnen ?? [])].find((el) => el.style.maxHeight);
       return {
         paneel: Math.round(paneel.getBoundingClientRect().bottom),
         hoog: window.innerHeight,

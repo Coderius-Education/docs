@@ -57,6 +57,7 @@ function workspace() {
     encoding: 'utf8',
     maxBuffer: 1 << 26,
   });
+  /** @type {Record<string, { naam: string, deps: string[] }>} */
   const pakketten = {};
   for (const p of JSON.parse(uit)) {
     const dir = posix(relative(ROOT, p.path));

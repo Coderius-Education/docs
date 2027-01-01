@@ -39,7 +39,10 @@
 
 const { heleSite } = require('./meet-selectie.js');
 
-/** Een bereik dat elke regel van een bestand dekt. */
+/**
+ * Een bereik dat elke regel van een bestand dekt.
+ * @type {[number, number]}
+ */
 const HEEL_BESTAND = [1, 1_000_000_000];
 
 /**
@@ -52,6 +55,7 @@ const GLOBAAL = [
   'package.json',
   'pnpm-workspace.yaml',
   'tsconfig.base.json',
+  'tsconfig.javascript.json',
   '.npmrc',
   '.nvmrc',
   // Welke browsers babel en autoprefixer bedienen: raakt de build van elke site.
@@ -386,8 +390,7 @@ function workspaceAfhankelijkheden(pakketten, dir) {
   const dirVan = new Map(Object.entries(pakketten).map(([d, p]) => [p.naam, d]));
   const gezien = new Set();
   const stapel = [dir];
-  while (stapel.length) {
-    const d = stapel.pop();
+  for (let d = stapel.pop(); d !== undefined; d = stapel.pop()) {
     if (gezien.has(d)) continue;
     gezien.add(d);
     for (const naam of pakketten[d]?.deps ?? []) {
@@ -426,6 +429,7 @@ function pakketVan(pad, pakketMappen) {
  */
 function viaPakket({ paden, alleMappen, geraakt, sites, afhankelijkheden, metTabbladen }) {
   const siteMappen = new Set(sites.map((s) => s.dir));
+  /** @type {Record<string, string>} */
   const uit = {};
   for (const { id, dir } of sites) {
     if (!metTabbladen.includes(id) || !geraakt.includes(dir)) continue;

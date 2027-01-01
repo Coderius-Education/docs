@@ -25,14 +25,6 @@ function asNumberArray(value: unknown): number[] | undefined {
   return value as number[];
 }
 
-function localNumber(locals: Record<string, unknown>, names: string[]): number | undefined {
-  for (const name of names) {
-    const number = asNumber(locals[name]);
-    if (number !== undefined) return number;
-  }
-  return undefined;
-}
-
 function localInteger(locals: Record<string, unknown>, names: string[]): number | undefined {
   for (const name of names) {
     const number = asInteger(locals[name]);

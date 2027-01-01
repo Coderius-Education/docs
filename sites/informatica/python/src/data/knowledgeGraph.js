@@ -221,15 +221,4 @@ export const knowledgeGraph = {
       ],
     },
   ],
-  connections: [
-    { from: 'basis', to: 'variabelen' },
-    { from: 'variabelen', to: 'logica' },
-    { from: 'logica', to: 'herhaling' },
-    { from: 'herhaling', to: 'data' },
-    { from: 'basis', to: 'functies' },
-    { from: 'functies', to: 'logica' },
-    { from: 'data', to: 'klassen' },
-    { from: 'functies', to: 'klassen' },
-    { from: 'logica', to: 'fouten' },
-  ],
 };

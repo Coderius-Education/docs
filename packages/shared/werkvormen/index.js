@@ -14,7 +14,8 @@
 
 const WERKVORMEN = require('./werkvormen.json');
 
-const STANDAARD = WERKVORMEN.find((w) => w.standaard);
+// Eén werkvorm is de standaard: uitleg (werkvormen.test.ts).
+const STANDAARD = /** @type {(typeof WERKVORMEN)[number]} */ (WERKVORMEN.find((w) => w.standaard));
 const patronen = (w) => w.koppen.map((k) => new RegExp(k));
 
 /**
@@ -43,7 +44,7 @@ function werkvormenVan(titels) {
     if (!w.laatsteVan) continue;
     const patroon = new RegExp(w.laatsteVan);
     const plekken = titels.flatMap((t, i) => (patroon.test(t) ? [i] : []));
-    if (plekken.length > 1) uit[plekken.at(-1)] = w.id;
+    if (plekken.length > 1) uit[plekken[plekken.length - 1]] = w.id;
   }
   return uit;
 }

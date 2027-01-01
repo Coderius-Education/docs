@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { friendlyError, isGeannuleerd } from './errorMessages';
+import { friendlyError, isGeannuleerd } from './foutmeldingen';
 
 // friendlyError vertaalt technische fouten naar leerlingtaal, met de rauwe
 // melding altijd tussen haakjes erachter — die tweede eis is waar het om
@@ -33,6 +33,12 @@ describe('friendlyError', () => {
     expect(
       friendlyError(new Error('Kon leaphymicropython/x.py niet ophalen (HTTP 404).')),
     ).toContain('Controleer je internetverbinding');
+  });
+
+  it('zegt bij een losgetrokken kabel dat de verbinding wegviel', () => {
+    const melding = friendlyError(new Error('disconnected'));
+    expect(melding).toContain('De verbinding met het board viel weg.');
+    expect(melding).not.toContain('onverwachts');
   });
 
   // De teksten van Chrome bij verbinden. Zonder vertaling stond er "Er ging iets

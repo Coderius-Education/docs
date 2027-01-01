@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BoardFS } from './filesystem';
+import { BoardFS } from './bestanden';
 import type { SerialClient } from './serial';
 
 // BoardFS praat met het board door Python-snippets te laten draaien. De tests
@@ -90,7 +90,7 @@ describe('BoardFS', () => {
     const { client } = nepSerial({ stdout: '', stderr: 'OSError: [Errno 2] ENOENT\n' });
 
     await expect(new BoardFS(client).readFile('/bestaat-niet.py')).rejects.toThrow(
-      'readFile(/bestaat-niet.py)',
+      'Lezen van /bestaat-niet.py mislukt',
     );
   });
 
@@ -98,7 +98,7 @@ describe('BoardFS', () => {
     const { client } = nepSerial({ stdout: '', stderr: '' });
 
     await expect(new BoardFS(client).writeFile('main.py', 'x')).rejects.toThrow(
-      'writeFile kreeg geen OK',
+      'Opslaan van main.py kreeg geen antwoord',
     );
   });
 });

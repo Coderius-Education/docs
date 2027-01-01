@@ -26,7 +26,7 @@ function inline(tekst: string): string {
   // Eerst escapen, dan opmaak: de patronen zien alleen ge-escapete tekst.
   return escapeHtml(tekst)
     .replace(/`([^`]+)`/g, '<code>$1</code>')
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (heel, label: string, href: string) => {
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_heel, label: string, href: string) => {
       // href is al ge-escapet; terugzetten voor de controle, weer escapen erna.
       const echt = href.replace(/&amp;/g, '&');
       const veilig = veiligeHref(echt);

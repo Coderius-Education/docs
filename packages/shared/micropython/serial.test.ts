@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
-import type { SerialPort } from './serial';
-import { SerialClient } from './serial';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SerialClient, type SerialPort } from './serial';
 
 // Test het raw-paste-protocol tegen een nagemaakt board: een SerialPort van
 // web-streams waarachter een klein state-machientje de MicroPython-kant
 // naspeelt (raw REPL-prompt, window-handshake, stdout/stderr-frames). Zo
-// draait de volledige runCode-flow zonder browser of hardware.
+// draait de volledige runCode-flow zonder browser of hardware. De nep-poort
+// komt binnen via een gestubde navigator.serial.requestPort.
 
 const ENC = new TextEncoder();
 
@@ -14,11 +14,15 @@ class NepBoard {
   geschreven: number[] = [];
   /** De code-bytes die tijdens raw-paste binnenkwamen. */
   codeBytes: number[] = [];
+  /** Waarmee de poort geopend werd (baudRate). */
+  openOpties: { baudRate: number } | null = null;
+  gesloten = false;
 
   private stand: 'normaal' | 'raw' | 'paste' = 'normaal';
   private beginReeks: number[] = [];
   private ontvangenInWindow = 0;
   private stuur!: (bytes: number[] | Uint8Array | string) => void;
+  private kabelLos!: (e: Error) => void;
 
   constructor(
     private window: number,
@@ -41,8 +45,6 @@ class NepBoard {
     this.kabelLos(new Error('unplugged'));
   }
 
-  private kabelLos!: (e: Error) => void;
-
   maakPoort(): SerialPort {
     let controller!: ReadableStreamDefaultController<Uint8Array>;
     const readable = new ReadableStream<Uint8Array>({
@@ -62,8 +64,12 @@ class NepBoard {
     return {
       readable,
       writable,
-      open: async () => {},
-      close: async () => {},
+      open: async (options) => {
+        this.openOpties = options;
+      },
+      close: async () => {
+        this.gesloten = true;
+      },
       getInfo: () => ({ usbVendorId: 0x2341, usbProductId: 0x025b }),
     };
   }
@@ -136,16 +142,69 @@ class NepBoard {
   }
 }
 
-function verbonden(board: NepBoard): SerialClient {
+interface RequestPortOptions {
+  filters: { usbVendorId?: number; usbProductId?: number }[];
+}
+
+/** Stub WebSerial: requestPort levert de nep-poort en onthoudt de gevraagde filters. */
+function stubWebSerial(poort: SerialPort): { gevraagd: RequestPortOptions[] } {
+  const gevraagd: RequestPortOptions[] = [];
+  vi.stubGlobal('navigator', {
+    serial: {
+      requestPort: async (options: RequestPortOptions) => {
+        gevraagd.push(options);
+        return poort;
+      },
+    },
+  });
+  return { gevraagd };
+}
+
+async function verbonden(board: NepBoard): Promise<SerialClient> {
+  stubWebSerial(board.maakPoort());
   const client = new SerialClient();
-  client.attach(board.maakPoort());
+  await client.connect();
   return client;
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe('SerialClient.connect', () => {
+  it('weigert zonder WebSerial in de browser', async () => {
+    vi.stubGlobal('navigator', {});
+    await expect(new SerialClient().connect()).rejects.toThrow('WebSerial niet ondersteund');
+    expect(SerialClient.isSupported()).toBe(false);
+  });
+
+  it('vraagt alleen RP2040-poorten en opent op 115200 baud', async () => {
+    const board = new NepBoard(64, '', '');
+    const { gevraagd } = stubWebSerial(board.maakPoort());
+    const client = new SerialClient();
+
+    await client.connect();
+
+    expect(gevraagd).toEqual([{ filters: [{ usbVendorId: 0x2341 }, { usbVendorId: 0x2e8a }] }]);
+    expect(board.openOpties).toEqual({ baudRate: 115200 });
+    expect(client.status).toBe('connected');
+  });
+
+  it('sluit de poort bij disconnect en meldt zich daarna als disconnected', async () => {
+    const board = new NepBoard(64, '', '');
+    const client = await verbonden(board);
+
+    await client.disconnect();
+
+    expect(board.gesloten).toBe(true);
+    expect(client.status).toBe('disconnected');
+  });
+});
 
 describe('SerialClient raw-paste', () => {
   it('stuurt code naar het board en geeft stdout en stderr terug', async () => {
     const board = new NepBoard(64, 'hallo\r\n', '');
-    const client = verbonden(board);
+    const client = await verbonden(board);
 
     const { stdout, stderr } = await client.runCode('print("hallo")');
 
@@ -156,7 +215,7 @@ describe('SerialClient raw-paste', () => {
 
   it('geeft een traceback op stderr onaangetast door', async () => {
     const board = new NepBoard(64, '', 'Traceback (most recent call last):\r\nNameError: x\r\n');
-    const client = verbonden(board);
+    const client = await verbonden(board);
 
     const { stderr } = await client.runCode('x');
 
@@ -166,7 +225,7 @@ describe('SerialClient raw-paste', () => {
   it('respecteert het window: lange code komt volledig aan', async () => {
     // Window van 16 bytes dwingt meerdere rondes flow-control af.
     const board = new NepBoard(16, '', '');
-    const client = verbonden(board);
+    const client = await verbonden(board);
     const code = `teller = 0\n${'teller = teller + 1\n'.repeat(10)}`;
 
     await client.runCode(code);
@@ -174,26 +233,88 @@ describe('SerialClient raw-paste', () => {
     expect(new TextDecoder().decode(new Uint8Array(board.codeBytes))).toBe(code);
   });
 
+  it('buffert druppelsgewijze uitvoer tot het frame compleet is', async () => {
+    const board = new NepBoard(64, 'Links: 800\r\nLinks: 5000\r\n', '', true, true);
+    const client = await verbonden(board);
+
+    const { stdout } = await client.runCode('x');
+
+    expect(stdout).toBe('Links: 800\r\nLinks: 5000\r\n');
+  });
+
   it('meldt een board zonder raw-paste-ondersteuning', async () => {
     const board = new NepBoard(64, '', '', false);
-    const client = verbonden(board);
+    const client = await verbonden(board);
 
     await expect(client.runCode('x = 1')).rejects.toThrow('raw-paste niet ondersteund');
   });
 
-  it('verlaat de raw REPL na afloop weer (Ctrl-B gestuurd)', async () => {
+  it('is busy tijdens een run en verlaat de raw REPL na afloop weer (Ctrl-B)', async () => {
     const board = new NepBoard(64, '', '');
-    const client = verbonden(board);
+    const client = await verbonden(board);
 
-    await client.runCode('x = 1');
+    const run = client.runCode('x = 1');
+    expect(client.status).toBe('busy');
+    await run;
 
     expect(board.geschreven).toContain(0x02);
     expect(client.status).toBe('connected');
   });
 
+  it('typt een losse regel in de normale REPL met regeleinde', async () => {
+    const board = new NepBoard(64, '', '');
+    const client = await verbonden(board);
+
+    await client.typeLine('print(1)');
+
+    expect(new TextDecoder().decode(new Uint8Array(board.geschreven))).toBe('print(1)\r\n');
+  });
+
+  it('weigert typeLine terwijl een run bezig is', async () => {
+    const board = new NepBoard(64, '', '', true, false, true);
+    const client = await verbonden(board);
+
+    const run = client.runCode('while True:\n    pass', 200);
+    await new Promise((r) => setTimeout(r, 100));
+    await expect(client.typeLine('print(1)')).rejects.toThrow('not in normal REPL');
+
+    await expect(run).rejects.toThrow('read timeout');
+  });
+
+  it('geeft spontane board-uitvoer door via onData', async () => {
+    const board = new NepBoard(64, '', '');
+    const client = await verbonden(board);
+    const ontvangen: string[] = [];
+    client.onData = (t) => ontvangen.push(t);
+
+    board.stuurTekst('rondje\r\n');
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(ontvangen.join('')).toBe('rondje\r\n');
+  });
+
+  it('meldt kabelverlies via onDisconnect, en een lopende run stopt meteen', async () => {
+    // De Online Editor had een eigen kopie van deze client waarin de run pas
+    // stopte als de leestijd om was: een halve minuut "bezig" zonder kabel.
+    const board = new NepBoard(64, '', '', true, false, true);
+    const client = await verbonden(board);
+    const onDisconnect = vi.fn();
+    client.onDisconnect = onDisconnect;
+
+    const run = client.runCode('while True:\n    pass', 5000);
+    const fout = run.catch((e: Error) => e.message);
+    // wacht tot de run voorbij de 50ms-interruptpauze van enterRawRepl is en
+    // echt op de stdout-frame wacht
+    await new Promise((r) => setTimeout(r, 120));
+    board.trekKabelLos();
+
+    expect(await fout).toBe('disconnected');
+    expect(onDisconnect).toHaveBeenCalledTimes(1);
+  });
+
   it('streamt uitvoer live via onOutput en levert dezelfde tekst als resultaat', async () => {
     const board = new NepBoard(64, 'Links: 800\r\nLinks: 5000\r\n', '', true, true);
-    const client = verbonden(board);
+    const client = await verbonden(board);
     const live: string[] = [];
 
     const { stdout, stderr } = await client.runCode('x', 0, (t) => live.push(t));
@@ -207,7 +328,7 @@ describe('SerialClient raw-paste', () => {
 
   it('streamt ook stderr, zodat een traceback live zichtbaar is', async () => {
     const board = new NepBoard(64, 'output\r\n', 'NameError: x\r\n');
-    const client = verbonden(board);
+    const client = await verbonden(board);
     const live: string[] = [];
 
     const { stderr } = await client.runCode('x', 0, (t) => live.push(t));
@@ -216,8 +337,8 @@ describe('SerialClient raw-paste', () => {
     expect(stderr).toBe('NameError: x\r\n');
   });
 
-  it('geeft de USB-info van de poort door', () => {
-    const client = verbonden(new NepBoard(64, '', ''));
+  it('geeft de USB-info van de poort door', async () => {
+    const client = await verbonden(new NepBoard(64, '', ''));
     expect(client.portInfo).toEqual({ usbVendorId: 0x2341, usbProductId: 0x025b });
   });
 
@@ -225,7 +346,7 @@ describe('SerialClient raw-paste', () => {
     // Het stream-leestype heeft bewust geen timeout; zonder pending-reject in
     // readLoop zou deze promise voor altijd blijven hangen.
     const board = new NepBoard(64, '', '', true, false, true);
-    const client = verbonden(board);
+    const client = await verbonden(board);
 
     const run = client.runCode('while True:\n    pass', 0, () => {});
     // wacht tot de run voorbij de 50ms-interruptpauze van enterRawRepl is en
@@ -234,26 +355,5 @@ describe('SerialClient raw-paste', () => {
     board.trekKabelLos();
 
     await expect(run).rejects.toThrow('disconnected');
-  });
-
-  it('typt een losse regel in de normale REPL met regeleinde', async () => {
-    const board = new NepBoard(64, '', '');
-    const client = verbonden(board);
-
-    await client.typeLine('print(1)');
-
-    expect(new TextDecoder().decode(new Uint8Array(board.geschreven))).toBe('print(1)\r\n');
-  });
-
-  it('geeft spontane board-uitvoer door via onData', async () => {
-    const board = new NepBoard(64, '', '');
-    const client = verbonden(board);
-    const ontvangen: string[] = [];
-    client.onData = (t) => ontvangen.push(t);
-
-    board.stuurTekst('rondje\r\n');
-    await new Promise((r) => setTimeout(r, 10));
-
-    expect(ontvangen.join('')).toBe('rondje\r\n');
   });
 });

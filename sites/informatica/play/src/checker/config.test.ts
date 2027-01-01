@@ -504,12 +504,12 @@ describe('play-nakijker', () => {
       // pagina (issue 298). De laatste regel is code die niet past.
       const code = [
         'def volgende_level():',
-        ...Array(3000).fill(`    # ${'niets '.repeat(60)}`),
+        ...new Array(3000).fill(`    # ${'niets '.repeat(60)}`),
         'for vorm in vormen:',
-        ...Array(3000).fill('    vorm.hide()'),
-        ...Array(500).fill('for vorm in vormen:\n    \n\n    vorm.hide()'),
-        ...Array(500).fill(`if ${'level '.repeat(60)}`),
-        ...Array(500).fill(`    ${'level '.repeat(60)}`),
+        ...new Array(3000).fill('    vorm.hide()'),
+        ...new Array(500).fill('for vorm in vormen:\n    \n\n    vorm.hide()'),
+        ...new Array(500).fill(`if ${'level '.repeat(60)}`),
+        ...new Array(500).fill(`    ${'level '.repeat(60)}`),
         `import ${'a, '.repeat(2000)}play`,
         'x = 1',
       ].join('\n');

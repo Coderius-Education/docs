@@ -232,6 +232,10 @@ function routes(baseUrl, leerdoelen) {
   return lijst;
 }
 
+/**
+ * @param {{ siteDir: string, baseUrl: string }} context
+ * @param {{ siteId?: string }} [opties]
+ */
 module.exports = function leerdoelenPlugin(context, { siteId } = {}) {
   const bestand = leerdoelenBestand(context.siteDir);
   lees(bestand);

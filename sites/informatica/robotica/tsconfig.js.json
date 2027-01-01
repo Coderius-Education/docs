@@ -1,0 +1,5 @@
+{
+  "extends": ["./tsconfig.json", "../../../tsconfig.javascript.json"],
+  "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.mjs", "*.js"],
+  "exclude": ["**/__fixtures__/**", "**/static/**"]
+}

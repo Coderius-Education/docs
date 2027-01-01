@@ -1,4 +1,5 @@
 import { python } from '@codemirror/lang-python';
+import type { Range } from '@codemirror/state';
 import { Decoration, EditorView } from '@codemirror/view';
 import { routeUrl } from '@coderius/shared/sites';
 import { useBaseUrlUtils } from '@docusaurus/useBaseUrl';
@@ -65,7 +66,7 @@ export default function Voorbeeld({ bouwsteen, donker, onSluit }: Props): React.
       // je importeert.
       EditorView.lineWrapping,
       EditorView.decorations.compute(['doc'], (state) => {
-        const regels = [];
+        const regels: Range<Decoration>[] = [];
         for (let n = 1; n <= state.doc.lines; n++)
           if (kern.has(n))
             regels.push(Decoration.line({ class: 'cm-kern' }).range(state.doc.line(n).from));

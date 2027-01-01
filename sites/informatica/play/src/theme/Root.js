@@ -1,4 +1,3 @@
-import React from 'react';
 import Sidebar from '../components/CodeRunner/Sidebar';
 import { CodeRunnerProvider } from '../components/CodeRunner/context';
 

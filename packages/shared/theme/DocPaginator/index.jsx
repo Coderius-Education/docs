@@ -7,7 +7,7 @@
 // klas.test.ts bewaakt dat.
 
 import DocPaginator from '@theme-init/DocPaginator';
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { zetBuren } from '../../components/LesTabs/buren';
 
 const buur = (link) => (link ? { titel: link.title, adres: link.permalink } : undefined);

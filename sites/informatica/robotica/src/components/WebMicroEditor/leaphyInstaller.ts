@@ -1,7 +1,7 @@
 // Fetch the leaphy-micropython library from GitHub and push it to the board.
 // Uses the GitHub Trees API + raw.githubusercontent.com (both CORS-enabled).
 
-import type { BoardFS } from './filesystem';
+import type { BoardFS } from '@coderius/shared/micropython/bestanden';
 
 export const DEFAULT_LEAPHY_REPO = 'leaphy-robotics/leaphy-micropython';
 export const DEFAULT_LEAPHY_BRANCH = 'main';

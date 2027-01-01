@@ -425,8 +425,9 @@ describe('een foutmelding in de console', () => {
       join(process.cwd(), 'sites/informatica/play/src/components/PygbagRunner/index.jsx'),
       'utf8',
     );
+    expect(bron).toContain("const spelVak = kolom.querySelector('[data-play-spel]');");
     expect(bron).toMatch(
-      /const rond =\s*veld\.offsetHeight -\s*kolom\.querySelector\('\[data-play-spel\]'\)\.offsetHeight -\s*\(meldingRef\.current\?\.offsetHeight \?\? 0\);/,
+      /const rond =\s*veld\.offsetHeight -\s*\(spelVak\?\.offsetHeight \?\? 0\) -\s*\(meldingRef\.current\?\.offsetHeight \?\? 0\);/,
     );
     expect(bron).toMatch(/veldBreedte > 0\s*\? Math\.max\(0, spel - meldingHoogte\)/);
   });

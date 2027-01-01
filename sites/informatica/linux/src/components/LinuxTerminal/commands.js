@@ -477,7 +477,7 @@ function gegevens(env, absPad) {
 }
 
 /** Het aantal links: 1 voor een bestand, 2 plus de mappen erin voor een map. */
-function links(env, absPad, g) {
+function links(absPad, g) {
   if (!g.map || !g.node) return g.map ? 2 : 1;
   const kind = (n) => (absPad === '/' ? `/${n}` : `${absPad}/${n}`);
   return (
@@ -497,7 +497,7 @@ function links(env, absPad, g) {
 function langeRegels(env, rijen, mens) {
   const g = rijen.map(({ naam, pad }) => {
     const d = gegevens(env, pad);
-    return { ...d, naam, links: links(env, pad, d) };
+    return { ...d, naam, links: links(pad, d) };
   });
   const maat = (d) => (mens ? leesbaar(d.grootte) : String(d.grootte));
   const breed = (f) => Math.max(...g.map((d) => f(d).length));
@@ -538,7 +538,7 @@ function lsEen(args, target, env, { doorgeven = false } = {}) {
     return { output: result.error.replace(`'${absPath}'`, `'${target}'`), exitCode: 2 };
 
   const kind = (n) => (absPath === '/' ? `/${n}` : `${absPath}/${n}`);
-  let entries = result.entries.map((e) => ({ ...e, pad: kind(e.name) }));
+  let entries = (result.entries ?? []).map((e) => ({ ...e, pad: kind(e.name) }));
   if (!showAll) {
     entries = entries.filter((e) => !e.name.startsWith('.'));
   } else {
@@ -582,6 +582,7 @@ function lsEen(args, target, env, { doorgeven = false } = {}) {
 function hoeveelRegels(cmd, args) {
   let aantal = 10;
   let teken = '';
+  /** @type {string[]} */
   const bestanden = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -647,7 +648,7 @@ const namenIn = (cmd) =>
     .filter((naam) => /^[a-z]+$/.test(naam));
 
 const COMMANDS = {
-  ls(args, env, stdin, opties = {}) {
+  ls(args, env, _stdin, opties = {}) {
     const doelen = args.filter((a) => !a.startsWith('-'));
     if (doelen.length <= 1) return lsEen(args, doelen[0] ?? env.cwd, env, opties);
     // Meer namen (ls a.txt b.txt, of ls *.txt): eerst de fouten, dan de
@@ -701,7 +702,7 @@ const COMMANDS = {
     return { output: uitvoer.replace(/\n$/, ''), exitCode };
   },
 
-  pwd(args, env) {
+  pwd(_args, env) {
     return { output: env.cwd, exitCode: 0 };
   },
 
@@ -766,7 +767,7 @@ const COMMANDS = {
     let regex;
     try {
       regex = breRegex(pattern, opties.has('i'));
-    } catch (fout) {
+    } catch (/** @type {any} */ fout) {
       return { output: `grep: ${fout.message}`, exitCode: 2 };
     }
     const past = (regel) => regex.test(regel) !== opties.has('v');
@@ -817,7 +818,7 @@ const COMMANDS = {
     return { output: lijst.join('\n'), exitCode: 0 };
   },
 
-  clear(args, env) {
+  clear(_args, env) {
     env.clear();
     return { output: '', exitCode: 0 };
   },
@@ -826,6 +827,7 @@ const COMMANDS = {
     const kolommen = env.kolommen?.() ?? 80;
     // `help ls`: alleen de regel van dat commando.
     const gevraagd = args.find((a) => !a.startsWith('-'));
+    /** @param {string[]} rij */
     const regel = ([cmd, wat]) =>
       kolommen >= 53 ? [`  ${cmd.padEnd(25)}${wat}`] : [`  ${cmd}`, `      ${wat}`];
     if (gevraagd) {
@@ -858,13 +860,14 @@ const COMMANDS = {
       ...tips,
     ];
     // In een nog lagere terminal vallen eerst de tips weg.
-    while (kort.length + 2 > rijen && tips.includes(kort.at(-1))) kort.pop();
+    while (kort.length + 2 > rijen && tips.includes(kort[kort.length - 1])) kort.pop();
     return { output: kort.join('\n'), exitCode: 0 };
   },
 
   head(args, env, stdin) {
-    const { aantal, teken, bestanden, fout } = hoeveelRegels('head', args);
-    if (fout) return { output: fout, exitCode: 1 };
+    const vraag = hoeveelRegels('head', args);
+    if ('fout' in vraag) return { output: vraag.fout, exitCode: 1 };
+    const { aantal, teken, bestanden } = vraag;
     const result = vanInvoer(env, 'head', bestanden[0], stdin);
     if (result.error) return { output: result.error, exitCode: 1 };
     const alle = regels(result.content);
@@ -875,8 +878,9 @@ const COMMANDS = {
   },
 
   tail(args, env, stdin) {
-    const { aantal, teken, bestanden, fout } = hoeveelRegels('tail', args);
-    if (fout) return { output: fout, exitCode: 1 };
+    const vraag = hoeveelRegels('tail', args);
+    if ('fout' in vraag) return { output: vraag.fout, exitCode: 1 };
+    const { aantal, teken, bestanden } = vraag;
     const result = vanInvoer(env, 'tail', bestanden[0], stdin);
     if (result.error) return { output: result.error, exitCode: 1 };
     const alle = regels(result.content);
@@ -951,15 +955,12 @@ const COMMANDS = {
       if (t.soort === '-type' && !['f', 'd'].includes(t.waarde))
         return { output: `find: Unknown argument to -type: ${t.waarde}`, exitCode: 1 };
     }
-    const regexen = tests.map((t) =>
-      t.soort === '-type'
-        ? null
-        : new RegExp(jokerRegex(t.waarde).source, t.soort === '-iname' ? 'i' : ''),
-    );
-    const past = (naam, isMap) =>
-      tests.every((t, i) =>
-        t.soort === '-type' ? (t.waarde === 'd') === isMap : regexen[i].test(naam),
-      );
+    const toetsen = tests.map((t) => {
+      if (t.soort === '-type') return (_naam, isMap) => (t.waarde === 'd') === isMap;
+      const regex = new RegExp(jokerRegex(t.waarde).source, t.soort === '-iname' ? 'i' : '');
+      return (naam) => regex.test(naam);
+    });
+    const past = (naam, isMap) => toetsen.every((toets) => toets(naam, isMap));
 
     const uit = [];
     let exitCode = 0;
@@ -1246,7 +1247,7 @@ export function executeCommandLine(line, buiten) {
     let result;
     try {
       result = executeCommand(cmd, env, pipeOutput, { doorgeven: operator === '|' });
-    } catch (fout) {
+    } catch (/** @type {any} */ fout) {
       // Een fout in de simulator mag de terminal niet laten hangen: zonder
       // deze vangst kwam er geen nieuwe prompt meer.
       result = { output: `bash: ${cmd.split(' ')[0]}: ${fout.message}`, exitCode: 1 };

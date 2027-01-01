@@ -10,17 +10,20 @@
 // tekening hij komt; deelplaatje.test.ts legt die naast de bron.
 
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import {
+  BREEDTE,
+  HOOGTE,
+  deelplaatjeSvg,
+  sha256,
+} from '../packages/shared/huisstijl/deelplaatje.js';
+import { DEELPLAATJE } from '../packages/shared/huisstijl/index.js';
+import { alleSiteMappen } from '../packages/shared/sites.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHARED = path.join(ROOT, 'packages', 'shared');
-const require = createRequire(path.join(SHARED, 'package.json'));
-const { alleSiteMappen } = require('./sites');
-const { DEELPLAATJE } = require('./huisstijl');
-const { deelplaatjeSvg, sha256, BREEDTE, HOOGTE } = require('./huisstijl/deelplaatje');
 
 const browser = await chromium.launch(
   process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {},

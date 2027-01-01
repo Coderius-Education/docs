@@ -8,7 +8,6 @@
 // klas.test.ts bewaakt dat.
 
 import DocCardHeading from '@theme-init/DocCard/Heading';
-import React from 'react';
 import { kaartTitel } from './titel';
 
 export default function KopZonderIcoon(props) {

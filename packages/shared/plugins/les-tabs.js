@@ -128,6 +128,7 @@ const isInfo = (node) =>
  * basis maar wat je vooraf moet weten: de stap heet dan Vooraf.
  *
  * @param {object[]} nodes
+ * @param {string} [kop] de kop van de sectie, als die er is
  */
 const basisLabel = (nodes, kop) => {
   const inhoud = nodes.filter((node) => !zetNietsNeer(node));
@@ -284,7 +285,7 @@ function stappenVan(kinderen, sectieId, vooraf = []) {
   const stappen = [];
   for (const node of kinderen.slice(eerste)) {
     if (isH3(node)) stappen.push({ kop: node, kinderen: [node] });
-    else stappen.at(-1).kinderen.push(node);
+    else stappen[stappen.length - 1].kinderen.push(node);
   }
   // De `##` zelf blijft boven de stappen: hij is het doel van een link naar
   // het tabblad.
@@ -1190,7 +1191,7 @@ function kopIds(nodes, uit = []) {
  * Uitleg (zie voegUitlegSamen), en wat daar boven de rij stappen hoort.
  *
  * @param {object} tab een <LesTab>
- * @param {string} uitlegId het id van het tabblad met wat vóór de eerste `##` staat
+ * @param {string | null} uitlegId het id van het tabblad met wat vóór de eerste `##` staat
  */
 function alsStappen(tab, uitlegId) {
   const id = eigenschap(tab, 'id');
@@ -1252,7 +1253,7 @@ function uitlegStappen(uitleg, id) {
   const stappen = [];
   for (const node of uitleg.slice(eerste)) {
     if (isH3(node)) stappen.push({ kop: node, kinderen: [node] });
-    else stappen.at(-1).kinderen.push(node);
+    else stappen[stappen.length - 1].kinderen.push(node);
   }
   const lesStappen = stappen.map(({ kop, kinderen }) =>
     element('LesStap', idVan(kop), tekstVan(kop), kinderen),
@@ -1740,7 +1741,7 @@ function verdeel(kinderen) {
   for (const node of kinderen.slice(eerste)) {
     if (node.type === 'mdxjsEsm') esm.push(node);
     else if (isH2(node)) secties.push({ kop: node, kinderen: [node] });
-    else secties.at(-1).kinderen.push(node);
+    else secties[secties.length - 1].kinderen.push(node);
   }
   return { boven, uitleg, secties, esm };
 }
@@ -1775,7 +1776,8 @@ function openingVanTabs({ uitleg, secties }, aantal, opties) {
  *    staat in een <LesLeerdoel> bovenaan het tabblad erna;
  *  - uitleg vóór de eerste `##` van één alinea: die opent het eerste tabblad.
  *
- * @param {object[]} kinderen de kinderen van de mdast-root
+ * @param {object[]} alles de kinderen van de mdast-root
+ * @param {{ eenScherm?: boolean, stapNaam?: boolean, volScherm?: boolean }} [keuzes]
  */
 function groepeer(alles, { eenScherm = false, stapNaam = false, volScherm = false } = {}) {
   // De stand van een bestand gaat er eerst uit: naast een vraag of onder een
@@ -1990,12 +1992,12 @@ const GENUMMERD = /^(Opdracht|Stap) (\d[\w.]*)$/;
  */
 function korteOpdrachten(tabs) {
   if (tabs.length < VEEL_TABS || rijPast(tabs)) return;
-  const delen = (tab) => GENUMMERD.exec(eigenschap(tab, 'label') ?? '');
+  const delen = (tab) => GENUMMERD.exec(eigenschap(tab, 'label') ?? '') ?? [];
   let begin = 0;
   while (begin < tabs.length) {
-    const soort = delen(tabs[begin])?.[1];
+    const soort = delen(tabs[begin])[1];
     let eind = begin;
-    while (eind < tabs.length && soort && delen(tabs[eind])?.[1] === soort) eind++;
+    while (eind < tabs.length && soort && delen(tabs[eind])[1] === soort) eind++;
     if (eind - begin >= REEKS_OPDRACHTEN) {
       for (const tab of tabs.slice(begin + 1, eind)) {
         tab.attributes.push(attribuut('kort', delen(tab)[2]));

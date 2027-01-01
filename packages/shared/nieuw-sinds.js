@@ -28,34 +28,39 @@ function koppel(vorige, nu) {
   const m = nu.length;
   // kost[i][j][f]: het beste voor vorige vanaf i en nu vanaf j, met f = 1 als
   // de regel vóór j nieuw was. Een kost is [nieuwe regels, stukken].
+  // Achteraan (niets meer over) is hij nul; de rest vult de lus hieronder in.
   const kost = Array.from({ length: n + 1 }, () =>
-    Array.from({ length: m + 1 }, () => [null, null]),
+    Array.from({ length: m + 1 }, () => [
+      [0, 0],
+      [0, 0],
+    ]),
   );
   const beter = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] < b[1]);
   const plus = (k, nieuw, stuk) => [k[0] + nieuw, k[1] + stuk];
   const stappen = (i, j, f) => {
     const uit = [];
-    if (i < n && j < m && vorige[i] === nu[j]) uit.push(['gelijk', i + 1, j + 1, 0, 0, 0]);
-    if (i < n) uit.push(['oud weg', i + 1, j, f, 0, 0]);
+    if (i < n && j < m && vorige[i] === nu[j])
+      uit.push({ soort: 'gelijk', naar: { i: i + 1, j: j + 1, f: 0 }, nieuw: 0, stuk: 0 });
+    if (i < n) uit.push({ soort: 'oud weg', naar: { i: i + 1, j, f }, nieuw: 0, stuk: 0 });
     if (j < m) {
-      if (nu[j].trim()) uit.push(['nieuw', i, j + 1, 1, 1, f ? 0 : 1]);
-      else uit.push(['nieuw', i, j + 1, f, 0, 0]);
+      const leeg = !nu[j].trim();
+      uit.push({
+        soort: 'nieuw',
+        naar: { i, j: j + 1, f: leeg ? f : 1 },
+        nieuw: leeg ? 0 : 1,
+        stuk: leeg || f ? 0 : 1,
+      });
     }
     return uit;
   };
   for (let i = n; i >= 0; i--)
     for (let j = m; j >= 0; j--)
       for (const f of [0, 1]) {
-        if (i === n && j === m) {
-          kost[i][j][f] = [0, 0];
-          continue;
-        }
-        let best = null;
-        for (const [, i2, j2, f2, nieuw, stuk] of stappen(i, j, f)) {
-          const k = plus(kost[i2][j2][f2], nieuw, stuk);
-          if (!best || beter(k, best)) best = k;
-        }
-        kost[i][j][f] = best;
+        if (i === n && j === m) continue;
+        const [eerste, ...rest] = stappen(i, j, f).map(({ naar, nieuw, stuk }) =>
+          plus(kost[naar.i][naar.j][naar.f], nieuw, stuk),
+        );
+        kost[i][j][f] = rest.reduce((best, k) => (beter(k, best) ? k : best), eerste);
       }
   // Terug van voren: de eerste stap die het beste geeft, in de volgorde
   // gelijk, oud weg, nieuw. Zo komt wat nieuw is zo laag mogelijk.
@@ -66,13 +71,14 @@ function koppel(vorige, nu) {
   let f = 0;
   while (i < n || j < m) {
     const doel = kost[i][j][f];
-    const stap = stappen(i, j, f).find(([, i2, j2, f2, erbij, stuk]) => {
-      const k = plus(kost[i2][j2][f2], erbij, stuk);
+    const stap = stappen(i, j, f).find(({ naar, nieuw: erbij, stuk }) => {
+      const k = plus(kost[naar.i][naar.j][naar.f], erbij, stuk);
       return k[0] === doel[0] && k[1] === doel[1];
     });
-    if (stap[0] === 'nieuw' && nu[j].trim()) nieuw.push(j + 1);
-    if (stap[0] === 'oud weg' && vorige[i].trim()) weg.push(i + 1);
-    [, i, j, f] = stap;
+    if (!stap) throw new Error('nieuw-sinds: geen weg terug'); // elke kost kwam uit een stap
+    if (stap.soort === 'nieuw' && nu[j].trim()) nieuw.push(j + 1);
+    if (stap.soort === 'oud weg' && vorige[i].trim()) weg.push(i + 1);
+    ({ i, j, f } = stap.naar);
   }
   return { nieuw, weg };
 }

@@ -6,8 +6,7 @@
 // 4.7 niet meer bestaat, valt hier verder nergens op — de docusaurus-build
 // leest die blokken niet.
 
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { alleLesbestanden } from '@coderius/shared/voorkennis';
 
 export type Fragment = {

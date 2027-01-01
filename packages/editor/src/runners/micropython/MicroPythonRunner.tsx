@@ -1,10 +1,11 @@
+import { BoardFS } from '@coderius/shared/micropython/bestanden';
+import { friendlyError, isGeannuleerd } from '@coderius/shared/micropython/foutmeldingen';
+import { SerialClient } from '@coderius/shared/micropython/serial';
 import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from 'react';
 import { inhoudNaarBytes } from '../../vfs/bestanden';
 import { type Fout, TracebackLezer } from '../fout';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps } from '../types';
 import { UITLEG_PYTHON } from '../uitleg';
-import { writeBoardFile } from './protocol';
-import { SerialClient } from './serial';
 import styles from './styles.module.css';
 
 type ConnState = 'disconnected' | 'connecting' | 'connected';
@@ -79,8 +80,8 @@ export function createMicroPythonRunner(): Runner {
       client = null;
       setConnState('disconnected');
       // Annuleren van de poortkiezer is geen fout die aandacht verdient.
-      if (err instanceof Error && err.name !== 'NotFoundError') {
-        currentEmit?.({ kind: 'system', text: `Verbinden mislukt: ${err.message}\n` });
+      if (!isGeannuleerd(err)) {
+        currentEmit?.({ kind: 'system', text: `Verbinden mislukt. ${friendlyError(err)}\n` });
       }
     }
   };
@@ -168,17 +169,18 @@ export function createMicroPythonRunner(): Runner {
       ctx.emit({ kind: 'system', text: 'Programma stoppen en bestanden uploaden…\n' });
       try {
         await client.interrupt();
+        const board = new BoardFS(client);
         for (const [path, content] of Object.entries(ctx.files)) {
           // Het entry-bestand wordt als /main.py geüpload zodat het ook na een
           // reset of losse voeding automatisch start.
           const target = path === ctx.entry ? '/main.py' : `/${path}`;
           // Een geüpload bestand (data:-URL) gaat als de echte bytes mee.
-          await writeBoardFile(client, target, inhoudNaarBytes(content));
+          await board.writeFile(target, inhoudNaarBytes(content));
         }
       } catch (err) {
         ctx.emit({
           kind: 'stderr',
-          text: `Uploaden mislukt: ${err instanceof Error ? err.message : String(err)}\n`,
+          text: `Uploaden mislukt. ${friendlyError(err)}\n`,
         });
         return;
       }

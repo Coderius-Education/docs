@@ -1,0 +1,14 @@
+{
+  // Erbovenop voor de gewone JavaScript: TypeScript controleert hem met wat er
+  // in de code en in JSDoc staat. Een parameter zonder type mag hier (any), want
+  // die bestanden hebben geen typeannotaties; de rest van `strict` geldt wel.
+  // Een package of site met .js heeft er een tsconfig.js.json voor, en zijn
+  // `typecheck` draait beide.
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noImplicitAny": false,
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "noEmit": true
+  }
+}

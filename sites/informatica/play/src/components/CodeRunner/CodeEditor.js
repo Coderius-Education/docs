@@ -1,6 +1,6 @@
 import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
 import BrowserOnly from '@docusaurus/BrowserOnly';
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styles from './CodeEditor.module.css';
 import { foutRegelNu } from './foutregel';
 
@@ -32,15 +32,17 @@ function useColorModeSafe() {
 }
 
 function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', fout, onRun }) {
-  const containerRef = useRef(null);
-  const viewRef = useRef(null);
+  const containerRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const viewRef = useRef(/** @type {import('./codemirror').EditorView | null} */ (null));
   const colorMode = useColorModeSafe();
   // Wat na het bouwen nog verandert, zonder de editor opnieuw te maken (de
   // undo-geschiedenis blijft): de regel van een fout.
-  const cmRef = useRef(null);
-  const foutVak = useRef(null);
+  const cmRef = useRef(
+    /** @type {Pick<typeof import('./codemirror'), 'EditorView' | 'Decoration'> | null} */ (null),
+  );
+  const foutVak = useRef(/** @type {import('./codemirror').Compartment | null} */ (null));
   // A− en A+ (EditorHulp): een thema in een eigen vak, zodat CodeMirror opnieuw meet.
-  const letterVak = useRef(null);
+  const letterVak = useRef(/** @type {import('./codemirror').Compartment | null} */ (null));
   const { schaal } = useLettergrootte();
   const schaalRef = useRef(schaal);
   schaalRef.current = schaal;
@@ -89,8 +91,10 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
         Prec,
       } = await import('./codemirror');
       cmRef.current = { EditorView, Decoration };
-      foutVak.current = new Compartment();
-      letterVak.current = new Compartment();
+      const vakVoorFout = new Compartment();
+      const vakVoorLetters = new Compartment();
+      foutVak.current = vakVoorFout;
+      letterVak.current = vakVoorLetters;
 
       if (destroyed || !containerRef.current) return;
 
@@ -137,8 +141,8 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
           indentWithTab,
         ]),
         EditorView.lineWrapping,
-        foutVak.current.of(foutExtensie(foutRegelRef.current)),
-        letterVak.current.of(letterExtensie(schaalRef.current)),
+        vakVoorFout.of(foutExtensie(foutRegelRef.current)),
+        vakVoorLetters.of(letterExtensie(schaalRef.current)),
       ];
 
       // De kleuren van de code: in licht en donker dezelfde soorten (codemirror.js).

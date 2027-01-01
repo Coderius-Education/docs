@@ -40,6 +40,10 @@ for (const [naam, waarde] of Object.entries({
   }
 }
 
+/**
+ * @param {string} pad
+ * @param {{ methode?: string, inhoud?: object }} [opties]
+ */
 async function github(pad, { methode = 'GET', inhoud } = {}) {
   const antwoord = await fetch(`${api}/repos/${repo}${pad}`, {
     method: methode,
