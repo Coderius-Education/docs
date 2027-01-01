@@ -595,13 +595,12 @@ moet committen (`pyodide-wheels`) kan dat daar niet.
 
 **De lockfile van een PR van Dependabot herbouw je in een schone map.**
 Dependabot werkt hem bij met `pnpm update`, en dat laat een oude versie staan
-**De lockfile van een PR van Dependabot herbouw je in een schone map.**
-Dependabot werkt hem bij met `pnpm update`, en dat laat een oude versie staan
 waar een bereik hem nog toelaat. Bij de eerste run stonden er zo twee
 Docusaurussen in (de build van robotica stopte), twee Reacts (twintig
 testbestanden rood) en twee keer `@codemirror/state` (de editors van play en
 robotica laadden niet); `dependabot.test.ts` en `lockfile.test.ts` zijn dan
-rood. Herstellen: in een verse checkout zonder `node_modules` (een
+rood. In januari 2027 stond `@lezer/common` er dubbel in: lessen van web met
+een oefenveld crashten, en de job `schermen` viel om op een paneel dat weg was. Herstellen: in een verse checkout zonder `node_modules` (een
 `git worktree`) de lockfile van main nemen en `pnpm install --lockfile-only`
 draaien. Een `node_modules` van een andere branch telt mee: pnpm nam er
 varianten uit over, acht kopieën van `@docusaurus/core` waar main er vier

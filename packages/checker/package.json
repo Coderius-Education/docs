@@ -28,8 +28,8 @@
   "dependencies": {
     "@coderius/shared": "workspace:*",
     "clsx": "catalog:",
-    "fflate": "^0.8.3",
-    "html2canvas-pro": "^2.6.4",
+    "fflate": "^0.8.4",
+    "html2canvas-pro": "^2.6.9",
     "jspdf": "^4.2.1"
   },
   "devDependencies": {
