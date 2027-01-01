@@ -417,8 +417,8 @@ func _on_body_entered(body: Node2D) -> void:
 <details>
 <summary>Hoe wacht ik een paar seconden? (<code>await</code>)</summary>
 
-Met `await` zet je een functie op pauze tot er een signal binnenkomt. Om
-gewoon even te wachten laat je Godot ter plekke een stopwatch maken:
+Met `await` zet je een functie op pauze tot er een signal binnenkomt. Wil je
+alleen even wachten, dan laat je Godot ter plekke een stopwatch maken:
 
 ```gdscript
 func speler_dood() -> void:

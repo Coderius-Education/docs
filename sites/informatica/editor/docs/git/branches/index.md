@@ -16,7 +16,7 @@ Met een **feature-branch** los je dit op:
 1. Je maakt een nieuwe branch (`feature/contactformulier`) vanaf `main`.
 2. Op die branch experimenteer je vrij — al je commits staan apart.
 3. Werkt het? Dan voeg je de branch samen met `main` (**mergen**).
-4. Werkt het niet? Dan gooi je de branch gewoon weg. `main` is niet veranderd.
+4. Werkt het niet? Dan gooi je de branch weg. `main` is niet veranderd.
 
 Branches zijn vooral handig als je samenwerkt met anderen, maar ook solo zijn ze nuttig om experimenten en stabiele versies gescheiden te houden.
 

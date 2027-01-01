@@ -25,7 +25,7 @@ Soms staat er een voetnoot: *"these authors contributed equally"*. Dan tellen de
 
 ## Waar het anders werkt
 
-- **Economie, wiskunde en delen van de informatica** zetten auteurs vaak gewoon **alfabetisch**. De volgorde zegt dan niets.
+- **Economie, wiskunde en delen van de informatica** zetten auteurs vaak **alfabetisch**. De volgorde zegt dan niets.
 - **Geschiedenis, filosofie en letteren** kennen meestal maar **één auteur**: daar schrijf je alleen.
 - **Grote natuurkundige samenwerkingen** (CERN) zetten soms duizenden namen alfabetisch onder één artikel.
 

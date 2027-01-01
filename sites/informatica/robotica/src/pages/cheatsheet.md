@@ -18,7 +18,7 @@ De code voor je robot op één pagina. Zoek met het veld hieronder: het zoekt oo
 
 :::danger[Let op: A4 en A5 zijn bezet bij gebruik van een multiplexer.]
 
-Pinnen **A4** en **A5** worden gebruikt voor **I2C communicatie** (SDA en SCL). Als je een multiplexer, TOF-sensor of OLED-scherm gebruikt, zijn deze pinnen al bezet. Sluit hier **geen** IR-sensoren op aan. Gebruik alleen **A0, A1, A2, A3, A6, A7** voor IR-sensoren. In je code heten ze `sda_gpio_pin="SDA"` en `scl_gpio_pin="SCL"`: schrijf daar niet `"A4"`, want die naam loopt via de wifi-chip ([SDA en SCL](site:robotica/docs/onderdelen/oled-scherm#sda-scl)).
+Pinnen **A4** en **A5** zijn voor I2C-communicatie (SDA en SCL). Als je een multiplexer, TOF-sensor of OLED-scherm gebruikt, zijn deze pinnen al bezet. Sluit hier geen IR-sensoren op aan. Gebruik alleen **A0, A1, A2, A3, A6, A7** voor IR-sensoren. In je code heten ze `sda_gpio_pin="SDA"` en `scl_gpio_pin="SCL"`: schrijf daar niet `"A4"`, want die naam loopt via de wifi-chip ([SDA en SCL](site:robotica/docs/onderdelen/oled-scherm#sda-scl)).
 
 :::
 
@@ -29,7 +29,7 @@ Pinnen **A4** en **A5** worden gebruikt voor **I2C communicatie** (SDA en SCL). 
 
 :::danger[Let op: D2, D3, D4 en D11 zijn bezet bij gebruik van het motor shield.]
 
-Pinnen **D2**, **D3**, **D4** en **D11** worden door het motor shield gebruikt om de motoren aan te sturen: per motor een richtingspin en een snelheidspin, zoals je ze aan `DCMotors` meegeeft ([De vier pinnen](site:robotica/docs/onderdelen/dc-motor#pinnen)). Sluit hier **geen** andere sensoren of actuatoren op aan.
+Pinnen **D2, D3, D4 en D11** gebruikt het motor shield om de motoren aan te sturen: per motor een richtingspin en een snelheidspin, zoals je ze aan `DCMotors` meegeeft ([De vier pinnen](site:robotica/docs/onderdelen/dc-motor#pinnen)). Sluit hier **geen** andere sensoren of actuatoren op aan.
 
 :::
 

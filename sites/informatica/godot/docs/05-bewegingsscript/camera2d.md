@@ -5,7 +5,7 @@ slug: /camera2d
 
 # Een camera die de speler volgt
 
-Tot nu toe stond je beeld stil terwijl je speler bewoog. Bij grotere levels betekent dat: zodra je karakter naar rechts loopt, verdwijnt hij gewoon uit beeld. Tijd voor een **camera die meebeweegt**.
+Tot nu toe stond je beeld stil terwijl je speler bewoog. Bij grotere levels betekent dat: zodra je karakter naar rechts loopt, verdwijnt hij uit beeld. Tijd voor een **camera die meebeweegt**.
 
 ## Voorspel: hoe laat je een camera meebewegen?
 

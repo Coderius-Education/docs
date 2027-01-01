@@ -22,7 +22,7 @@ Onderzoek is **aanvaardbaar** als het **ethisch verantwoord** is: eerlijk uitgev
 - **Houd je aan de regels.** Van school, van de wet (bijvoorbeeld het [auteursrecht](site:onderzoek/spelregels/auteursrecht) als je werk van anderen overneemt), en van de plek waar je onderzoek doet. Twijfel je? Overleg met je begeleider *voordat* je begint.
 
 :::caution[Voorbeeld van onaanvaardbaar onderzoek]
-Je onderzoekt hoe makkelijk wachtwoorden van klasgenoten te raden zijn — door het gewoon te proberen op hun echte accounts, zonder dat ze het weten. Interessante vraag, onaanvaardbare methode. Aanvaardbaar alternatief: laat vrijwilligers een *nep*-wachtwoord aanmaken zoals ze dat gewend zijn, en test dáárop.
+Je onderzoekt hoe makkelijk wachtwoorden van klasgenoten te raden zijn door het te proberen op hun echte accounts, zonder dat ze het weten. Interessante vraag, onaanvaardbare methode. Aanvaardbaar alternatief: laat vrijwilligers een *nep*-wachtwoord aanmaken zoals ze dat gewend zijn, en test dáárop.
 :::
 
 <WelNiet
@@ -36,7 +36,7 @@ Je onderzoekt hoe makkelijk wachtwoorden van klasgenoten te raden zijn — door 
   linkUrl="https://nl.wikipedia.org/wiki/Diederik_Stapel"
   linkTekst="Diederik Stapel (Wikipedia)">
 
-Diederik Stapel was een gevierde Nederlandse hoogleraar sociale psychologie met opvallend mooie onderzoeksresultaten — tot in 2011 uitkwam dat hij jarenlang zijn data simpelweg had verzonnen. Hij vulde zelf de "enquêtes" in die zogenaamd door proefpersonen waren ingevuld. Het bedrog kwam uit doordat drie jonge onderzoekers uit zijn eigen omgeving aan de bel trokken: de resultaten waren te mooi om waar te zijn. Tientallen wetenschappelijke artikelen moesten worden teruggetrokken, promovendi die op zijn data hadden gebouwd zagen hun werk waardeloos worden, en de affaire werd wereldnieuws.
+Diederik Stapel was een gevierde Nederlandse hoogleraar sociale psychologie met opvallend mooie onderzoeksresultaten — tot in 2011 uitkwam dat hij jarenlang zijn data had verzonnen. Hij vulde zelf de "enquêtes" in die zogenaamd door proefpersonen waren ingevuld. Het bedrog kwam uit doordat drie jonge onderzoekers uit zijn eigen omgeving aan de bel trokken: de resultaten waren te mooi om waar te zijn. Tientallen wetenschappelijke artikelen moesten worden teruggetrokken, promovendi die op zijn data hadden gebouwd zagen hun werk waardeloos worden, en de affaire werd wereldnieuws.
 
 **Wat je hiervan leert:** verzonnen of opgepoetste resultaten vernietigen niet alleen je eigen onderzoek, maar ook het werk en vertrouwen van iedereen om je heen. Een tegenvallende uitkomst eerlijk rapporteren is altijd de betere keuze.
 

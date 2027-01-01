@@ -163,7 +163,7 @@ Veel platformers laten je naast de pijltjestoetsen ook met WASD spelen: W om te 
 2. Er verschijnt een venster: druk op de **W**-toets.
 3. Klik op **OK**.
 
-Doe hetzelfde voor A en D. Bij `ui_left`: klik **+**, druk **A**, klik **OK**. Bij `ui_right`: klik **+**, druk **D**, klik **OK**.
+Doe hetzelfde voor A en D. Bij `ui_left`: klik **+**, druk A, klik **OK**. Bij `ui_right`: klik **+**, druk D, klik **OK**.
 
 Start met `F5`. WASD en de pijltjestoetsen werken allebei.
 
@@ -234,7 +234,7 @@ Beantwoord deze vragen voor jezelf voordat je gaat typen. Ze wijzen allebei de w
 <details>
 <summary>Vastgelopen?</summary>
 
-Bouw het in twee helften. Zorg eerst dat je in **Uitvoer** kunt zien dat je nieuwe toets wordt herkend, met een `print()`. Werkt dat, dan pas de snelheid of de sprong aanpassen.
+Bouw het in twee helften. Zorg eerst dat je in **Uitvoer** kunt zien dat Godot je nieuwe toets herkent, met een `print()`. Werkt dat, dan pas de snelheid of de sprong aanpassen.
 
 Zo weet je bij een fout meteen aan welke kant je moet zoeken: bij het uitlezen van de toets, of bij het toepassen ervan.
 

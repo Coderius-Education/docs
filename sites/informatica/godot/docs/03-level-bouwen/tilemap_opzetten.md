@@ -49,7 +49,7 @@ Je hebt een level getekend met een vloer. In hoofdstuk 4 voeg je een karakter to
 <details>
 <summary>Antwoord</summary>
 
-Hij valt **dwars door de vloer heen**. De tegels die je hebt getekend zijn voor Godot nog gewoon plaatjes — geen massieve objecten. Voordat het karakter ergens op kan staan, moet je in [Collision op je tegels](site:godot/docs/tilemap_collision) eerst **collision** aan de tegels toevoegen.
+Hij valt **dwars door de vloer heen**. De tegels die je hebt getekend zijn voor Godot nog plaatjes, geen massieve objecten. Voordat het karakter ergens op kan staan, moet je in [Collision op je tegels](site:godot/docs/tilemap_collision) eerst **collision** aan de tegels toevoegen.
 
 </details>
 

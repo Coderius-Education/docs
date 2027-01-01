@@ -25,7 +25,7 @@ Elke HTML-pagina begint met dezelfde basisstructuur:
 - `<!DOCTYPE html>` — vertelt de browser dat dit een HTML5-pagina is
 - `<html>` — de buitenste tag die alles omhult
 - `<head>` — informatie over de pagina (niet zichtbaar op de pagina zelf)
-- `<meta charset="UTF-8">` — zorgt dat speciale tekens zoals é en ij goed worden weergegeven
+- `<meta charset="UTF-8">` — zorgt dat speciale tekens zoals é en ij goed op de pagina staan
 - `<title>` — de tekst die in het browsertabblad verschijnt
 - `<body>` — alles wat de bezoeker ziet staat hier
 
@@ -1624,7 +1624,7 @@ for (let i = 0; i < namen.length; i++) {
 <details>
 <summary>Hoe kies ik een element met een CSS-selector? (querySelector)</summary>
 
-`document.querySelector(...)` selecteert met een **CSS-selector** — krachtiger dan `getElementById`:
+`document.querySelector(...)` selecteert met een **CSS-selector**, en kan daarmee meer dan `getElementById`:
 
 ```js
 document.querySelector('#welkom');        // id="welkom"

@@ -66,7 +66,7 @@ Voor het bouwen van je level — sneller dan losse sprites voor elk platform.
 Een UI-node die een afbeelding kan tonen die meeschaalt met het schermformaat — via *anchors* en *stretch modes*. Geschikt voor achtergronden; voor losse sprites gebruik je `Sprite2D`.
 
 **Wanneer gebruik je het?**
-Als achtergrond — sleep hem **bovenaan** in de Scene Tree zodat hij achter alle andere nodes wordt getekend.
+Als achtergrond. Sleep hem **bovenaan** in de Scene Tree, dan tekent Godot hem achter alle andere nodes.
 
 **Instellen in de Inspector:**
 - `Texture` — sleep een afbeelding vanuit het FileSystem.

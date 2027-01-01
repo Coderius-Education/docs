@@ -5,7 +5,7 @@ slug: /project
 
 # Nieuw project aanmaken
 
-Nu Godot geïnstalleerd is, maak je een nieuw, leeg project aan. Een project is gewoon een map op je computer waarin Godot al je scènes, scripts en afbeeldingen bewaart.
+Nu Godot geïnstalleerd is, maak je een nieuw, leeg project aan. Een project is een map op je computer waarin Godot al je scènes, scripts en afbeeldingen bewaart.
 
 ## Stap 1: Project aanmaken
 

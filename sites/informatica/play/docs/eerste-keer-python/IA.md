@@ -16,8 +16,9 @@ In de Informatica-ACTIEF cursus ga je praktisch aan de slag. Je leert zowel `Pyt
 ## Zo werk je
 
 Je werkt zo:
-- Je volgt het [PRIMM-model](https://primmportal.com/): Predict, Run, Investigate, Modify, Make
-- 	Je krijgt uitleg precies op het moment dat je het nodig hebt
--	Onderwerpen komen vaker terug, zodat je kunt herhalen en verdiepen
--	Bij elke opdracht krijg je tips en antwoorden, zodat je zelf verder kunt als je vastloopt
--	Je eindigt met één grote opdracht waarin alles samenkomt (je eigen game), met duidelijke rubrics en een template om jouw ontwerp en evaluatie vorm te geven
+
+- De lessen volgen het [PRIMM-model](https://primmportal.com/): Predict, Run, Investigate, Modify, Make
+- Je krijgt uitleg op het moment dat je het nodig hebt
+- Onderwerpen komen vaker terug, zodat je kunt herhalen en verdiepen
+- Bij elke opdracht krijg je tips en antwoorden, zodat je zelf verder kunt als je vastloopt
+- Je eindigt met één grote opdracht waarin alles samenkomt (je eigen game), met duidelijke rubrics en een template om jouw ontwerp en evaluatie vorm te geven

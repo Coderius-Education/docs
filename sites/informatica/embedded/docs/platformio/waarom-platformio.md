@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 7.1 Waarom PlatformIO?
 
-De Arduino IDE is perfect om te beginnen. Worden je projecten groter, of wil je een ander bord dan de Arduino (zoals straks de STM32), dan stap je over op **PlatformIO**.
+De Arduino IDE is een goed begin. Worden je projecten groter, of wil je een ander bord dan de Arduino (zoals straks de STM32), dan stap je over op **PlatformIO**.
 
 ## Waar de Arduino IDE tekortschiet
 

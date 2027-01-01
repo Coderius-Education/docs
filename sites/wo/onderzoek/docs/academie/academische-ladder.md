@@ -20,7 +20,7 @@ De **academische ladder** is de vaste volgorde van functies aan een universiteit
 | **Universitair hoofddocent (UHD)** | Associate professor | Een eigen onderzoekslijn leiden, geld binnenhalen, promovendi begeleiden | Vast |
 | **Hoogleraar** | (Full) professor | Een vakgebied leiden: koers bepalen, een groep aansturen, als promotor promovendi begeleiden | Vast |
 
-Daarnaast kom je nog drie namen tegen:
+Je komt ook nog drie andere namen tegen:
 
 - **Bijzonder hoogleraar:** een hoogleraar die meestal een dag per week aan de universiteit werkt, op een leerstoel die betaald wordt door een fonds, bedrijf of organisatie. Kijk bij zo iemand extra goed [wie er betaalt](site:onderzoek/literatuurstudie/onderzoeker-onderzoeken).
 - **Emeritus:** een hoogleraar die met pensioen is: nog verbonden aan de universiteit, vaak nog schrijvend, maar zonder vaste taken.
@@ -28,10 +28,10 @@ Daarnaast kom je nog drie namen tegen:
 
 ## Hoe je een trede hoger komt
 
-Een trede hoger kom je niet automatisch, door jaren te tellen. Je solliciteert op een vacature of wordt bevorderd als je aan eisen voldoet. Wat telt:
+Een trede hoger kom je niet automatisch, door jaren te tellen. Je solliciteert op een vacature, of je krijgt een bevordering als je aan eisen voldoet. Wat telt:
 
 - **Publicaties:** artikelen in tijdschriften met [peer review](site:onderzoek/literatuurstudie/peer-review), en hoe vaak anderen ze [citeren](site:onderzoek/literatuurstudie/citaties).
-- **Geld:** onderzoek kost geld, en een groot deel daarvan moet je zelf binnenhalen met beurzen. De bekendste in Nederland zijn de Veni, Vidi en Vici van NWO, de nationale organisatie die onderzoeksgeld verdeelt: drie beurzen voor drie fasen van je loopbaan, van ruim drie ton voor een pas gepromoveerde onderzoeker tot anderhalf miljoen euro voor een ervaren onderzoeker die een eigen groep opbouwt.
+- **Geld:** onderzoek kost geld, en een groot deel daarvan moet je zelf binnenhalen met beurzen. De bekendste in Nederland zijn de Veni, Vidi en Vici van NWO, de nationale organisatie die onderzoeksgeld verdeelt. Het zijn drie beurzen voor drie fasen van je loopbaan, van ruim drie ton voor een pas gepromoveerde onderzoeker tot anderhalf miljoen euro voor een ervaren onderzoeker die een eigen groep opbouwt.
 - **Onderwijs:** colleges geven, scripties begeleiden, een vak opzetten.
 - **Begeleiding en leiding:** promovendi begeleiden, een groep aansturen, meedraaien in commissies.
 
@@ -67,7 +67,7 @@ Een hoogleraar weet veel van een smal vakgebied, niet van alles. En wie het onde
   linkUrl="https://www.nature.com/articles/d41586-021-01759-5"
   linkTekst="Nature: Impact factor abandoned by Dutch university">
 
-Lang telde bij een bevordering vooral één ding: hoeveel artikelen iemand had gepubliceerd, en in hoe gerenommeerde tijdschriften. In 2021 maakte de Universiteit Utrecht bekend dat ze bij het aannemen en bevorderen van onderzoekers niet meer naar de *impactfactor* van tijdschriften zou kijken: een getal dat zegt hoe vaak artikelen in een tijdschrift gemiddeld worden geciteerd, maar niets over dít artikel van díe onderzoeker. In plaats daarvan zou Utrecht kijken naar de kwaliteit van het werk, naar onderwijs, teamwerk en open wetenschap. Het besluit maakte deel uit van een landelijke beweging, *Erkennen en waarderen*, en leidde tot felle discussie: voorstanders zagen eindelijk ruimte voor goed onderwijs en samenwerking, tegenstanders vreesden dat beoordelen nu vager en willekeuriger zou worden.
+Lang telde bij een bevordering vooral één ding: hoeveel artikelen iemand had gepubliceerd, en in hoe gerenommeerde tijdschriften. In 2021 maakte de Universiteit Utrecht bekend dat ze bij het aannemen en bevorderen van onderzoekers niet meer naar de *impactfactor* van tijdschriften zou kijken. Dat getal zegt hoeveel citaties een artikel in een tijdschrift gemiddeld krijgt, maar niets over dít artikel van díe onderzoeker. In plaats daarvan zou Utrecht kijken naar de kwaliteit van het werk, naar onderwijs, teamwerk en open wetenschap. Het besluit maakte deel uit van een landelijke beweging, *Erkennen en waarderen*, en leidde tot felle discussie: voorstanders zagen eindelijk ruimte voor goed onderwijs en samenwerking, tegenstanders vreesden dat beoordelen nu vager en willekeuriger zou worden.
 
 **Wat je hiervan leert:** wat er op de ladder telt, is een afspraak die verandert. Een getal als de [h-index](site:onderzoek/literatuurstudie/h-index) of de impactfactor meet een stukje van wat een onderzoeker doet, niet het geheel.
 

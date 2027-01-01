@@ -1448,7 +1448,7 @@ def een_knop_losgelaten(button):
 <details>
   <summary>Zolang een knop ingedrukt is op de controller (play.controllers.while_button_pressed) (nieuw in 3.3.2)</summary>
 
-Je gebruikt **play.controllers.while_button_pressed** als je wilt dat een actie **elk frame** wordt uitgevoerd zolang een knop ingedrukt is. Ideaal voor vloeiende besturing.
+Je gebruikt **play.controllers.while_button_pressed** voor een actie die **elk frame** draait zolang een knop ingedrukt is. De besturing voelt daardoor vloeiend.
 
 ```python
 import play
@@ -1467,7 +1467,7 @@ Het verschil met `when_button_pressed`: die vuurt één keer bij het indrukken. 
 <details>
   <summary>Zolang een willekeurige knop ingedrukt is op de controller (play.controllers.while_any_button_pressed) (nieuw in 3.3.2)</summary>
 
-Je gebruikt **play.controllers.while_any_button_pressed** als je wilt dat een actie elk frame wordt uitgevoerd zolang een willekeurige knop ingedrukt is.
+Je gebruikt **play.controllers.while_any_button_pressed** voor een actie die elk frame draait zolang een willekeurige knop ingedrukt is.
 
 ```python
 import play

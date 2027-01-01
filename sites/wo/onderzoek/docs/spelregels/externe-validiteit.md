@@ -15,7 +15,7 @@ Een onderzoek is **extern valide** als de conclusie ook opgaat buiten jouw onder
 
 ## Voorbeeld
 
-Je muziekonderzoek is perfect uitgevoerd, maar alle deelnemers waren 5-vwo-leerlingen van jouw school die klassieke muziek te horen kregen. Mag je nu concluderen dat "leerlingen beter leren met muziek"? Nee: misschien geldt het niet voor brugklassers, niet voor havisten, en niet voor hiphop. Je conclusie geldt strikt genomen alleen voor de groep en situatie die je onderzocht.
+Je muziekonderzoek is zorgvuldig uitgevoerd, maar alle deelnemers waren 5-vwo-leerlingen van jouw school die klassieke muziek te horen kregen. Mag je nu concluderen dat "leerlingen beter leren met muziek"? Nee: misschien geldt het niet voor brugklassers, niet voor havisten, en niet voor hiphop. Je conclusie geldt strikt genomen alleen voor de groep en situatie die je onderzocht.
 
 ## Zo verhoog je de externe validiteit
 

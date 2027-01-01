@@ -6,7 +6,7 @@ import WokwiSimulator from '@site/src/components/WokwiSimulator';
 
 # 4.2 Een LED dimmen met PWM
 
-Een digitale pin kan eigenlijk alleen aan (`HIGH`) of uit (`LOW`). Hoe kun je een LED dan toch **half** laten branden? Met een trucje dat **PWM** heet.
+Een digitale pin kan alleen aan (`HIGH`) of uit (`LOW`). Hoe kun je een LED dan toch **half** laten branden? Met een trucje dat **PWM** heet.
 
 ## Wat is PWM?
 
@@ -15,7 +15,7 @@ PWM staat voor *Pulse Width Modulation*. De pin gaat heel snel aan en uit — ho
 Niet elke pin kan dit. Op de Uno kan het alleen op de pinnen met een `~`: **3, 5, 6, 9, 10 en 11**.
 
 :::caution
-`analogWrite()`, dat je zo leert, werkt alleen op de `~`-pinnen. Gebruik je een gewone pin, dan gedraagt de LED zich als gewoon aan of uit.
+`analogWrite()`, dat je zo leert, werkt alleen op de `~`-pinnen. Gebruik je een gewone pin, dan gaat de LED alleen aan of uit.
 :::
 
 ## analogWrite

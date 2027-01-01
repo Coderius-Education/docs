@@ -21,7 +21,7 @@ Stel je wilt weten hoeveel muntjes er nog in je level staan. **Hoe zou je dat aa
 <details>
 <summary>Antwoord</summary>
 
-Je zou elk muntje met de hand kunnen opzoeken via `get_node(...)` en ze tellen. Maar dan moet je elke naam kennen, en het klopt niet meer zodra je een muntje toevoegt of weghaalt. Een **group** lost dit op: je geeft elk muntje hetzelfde label en vraagt Godot daarna gewoon "geef me alles met dat label".
+Je zou elk muntje met de hand kunnen opzoeken via `get_node(...)` en ze tellen. Maar dan moet je elke naam kennen, en het klopt niet meer zodra je een muntje toevoegt of weghaalt. Een **group** lost dit op: je geeft elk muntje hetzelfde label en vraagt Godot daarna "geef me alles met dat label".
 
 </details>
 
@@ -97,7 +97,7 @@ Deze regel roept `stop()` aan op elke vijand, net als de lus uit de stap Met een
 <details>
 <summary>Antwoord</summary>
 
-Bij de lus krijg je een foutmelding: Godot probeert `stop()` aan te roepen op een node die het niet kent. Bij `call_group` gebeurt er voor die node niets en draait de rest gewoon door.
+Bij de lus krijg je een foutmelding: Godot probeert `stop()` aan te roepen op een node die het niet kent. Bij `call_group` gebeurt er voor die node niets en draait de rest door.
 
 Dat verschil is precies waarom de foutmelding van de lus nuttig is tijdens het bouwen: je merkt meteen dat er een vijand tussen zit die niet klopt.
 

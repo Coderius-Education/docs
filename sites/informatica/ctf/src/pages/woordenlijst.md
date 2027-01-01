@@ -13,7 +13,7 @@ Gratis open-source software voor het bewerken van audiobestanden. Handig voor he
 Een coderingsmethode die binaire data omzet naar leesbare ASCII-tekens. Het is **geen encryptie** - iedereen kan het eenvoudig decoderen. Herkenbaar aan letters, cijfers en `=` padding aan het einde.
 
 ### Brute-force aanval
-Een aanvalsmethode waarbij systematisch alle mogelijke combinaties worden geprobeerd totdat het juiste wachtwoord is gevonden.
+Een aanvalsmethode die systematisch alle mogelijke combinaties probeert, tot het juiste wachtwoord gevonden is.
 
 ## C
 

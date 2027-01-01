@@ -23,7 +23,7 @@ Zet de artikelen van een onderzoeker op volgorde van aantal citaties, van hoog n
 | 5 | 4 |
 | 6 | 1 |
 
-Artikel 3 heeft 19 citaties — meer dan 3, dus die telt. Artikel 4 heeft er 9 — meer dan 4, telt ook. Artikel 5 heeft er 4 — dat is niet minstens 5. De h-index is dus **4**. Het getal combineert productie (veel artikelen) met invloed (veel citaties): met honderd nauwelijks geciteerde artikelen kom je er niet, en met één beroemd artikel ook niet.
+Artikel 3 heeft 19 citaties. Dat is meer dan 3, dus die telt. Artikel 4 heeft er 9 en telt ook, want dat is meer dan 4. Artikel 5 heeft er 4, en dat is niet minstens 5. De h-index is dus **4**. Het getal combineert productie (veel artikelen) met invloed (veel citaties): met honderd nauwelijks geciteerde artikelen kom je er niet, en met één beroemd artikel ook niet.
 
 ## Waar je hem voor gebruikt
 
@@ -32,7 +32,7 @@ Als je twee onderzoekers over hetzelfde onderwerp tegenkomt en wilt weten wie de
 ## Waarom je er voorzichtig mee moet zijn
 
 - **Hij kan alleen groeien.** Een onderzoeker van zestig heeft altijd een hogere h-index dan een van dertig, ook als die dertiger beter werk levert.
-- **Hij verschilt per vak.** In de biomedische wetenschappen zijn getallen van 50 en hoger gewoon; in de wiskunde of de geschiedenis is 15 al veel.
+- **Hij verschilt per vak.** In de biomedische wetenschappen zijn getallen van 50 en hoger normaal; in de wiskunde of de geschiedenis is 15 al veel.
 - **Hij zegt niets over dít artikel.** Een gerenommeerde onderzoeker kan een zwak artikel schrijven en een onbekende een briljant.
 - **Hij is te sturen.** Wie zichzelf veel citeert of met vaste collega's over en weer citeert, drijft het getal op.
 

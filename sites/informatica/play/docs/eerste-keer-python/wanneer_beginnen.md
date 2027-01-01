@@ -15,6 +15,6 @@ Verder helpt het als je deze vier kent, maar ze zijn geen voorwaarde:
 | `def` (een functie) | vanaf [2.3 Fysica-eigenschappen](site:play/docs/fysica/eigenschappen) |
 | lijsten | vanaf [7.3 Kiezen uit een lijst](site:play/docs/ui/kiezen) |
 
-Ken je ze nog niet? Dan kun je gewoon beginnen. Elke les die iets uit de python-cursus gebruikt, opent met een blok "Hier bouw je op verder" met een link naar de les waar het wordt uitgelegd.
+Ken je ze nog niet? Dan kun je toch al beginnen. Elke les die iets uit de python-cursus gebruikt, opent met een blok "Hier bouw je op verder" met een link naar de les waar het wordt uitgelegd.
 
 Weet je niet zeker of je klas Python al heeft gehad, vraag het dan aan je docent. Vaak komt het aan bod vóór je met coderius-play begint.
