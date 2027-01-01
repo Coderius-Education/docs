@@ -80,13 +80,28 @@ export default createConfig({
     navbar: {
       items: [
         { type: 'doc', docId: 'eerste-keer-python/IA', position: 'left', label: 'Begin hier!' },
-        { href: '/docs/cheatsheet', label: 'Cheatsheet', position: 'left' },
-        { href: '/er_gaat_iets_mis', label: 'Foutmeldingen', position: 'left' },
-        { href: '/docs/pygame-ce/je_eerste_programma', label: 'pygame-ce', position: 'left' },
+        { to: '/docs/pygame-ce/je_eerste_programma', label: 'pygame-ce', position: 'left' },
         { to: '/speeltuin', label: 'Speeltuin', position: 'left' },
         { to: '/spel-checken', label: 'Spel checken', position: 'left' },
-        { href: '/docs/cheatsheet#play-package', label: 'Nieuw: v3.5', position: 'right' },
-        { href: '/docs/voor-de-docent/bug', label: 'Foutje gevonden?', position: 'right' },
+        // Naslag staat samen onder Hulp. Met negen losse items stonden er op
+        // 1280 en 1366 pixels drie op twee regels, en viel de naam van de
+        // cursus weg (packages/shared/navbar-breedte.test.ts).
+        {
+          type: 'dropdown',
+          label: 'Hulp',
+          position: 'left',
+          items: [
+            { to: '/docs/cheatsheet', label: 'Cheatsheet' },
+            { to: '/er_gaat_iets_mis', label: 'Foutmeldingen' },
+            {
+              to: '/docs/cheatsheet#play-package',
+              label: 'Nieuw: v3.5',
+              // Anders lichten op de cheatsheet twee regels op als "hier ben je".
+              activeBaseRegex: '^$',
+            },
+            { to: '/docs/voor-de-docent/bug', label: 'Foutje gevonden?' },
+          ],
+        },
         {
           // Bewust de play-library en niet de docs-monorepo: op deze site is de
           // software zelf wat een lezer op GitHub zoekt. Zie ook
