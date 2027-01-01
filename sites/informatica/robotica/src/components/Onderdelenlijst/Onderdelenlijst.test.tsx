@@ -59,8 +59,10 @@ describe('Onderdelenlijst', () => {
     const showModal = vi.fn();
     HTMLDialogElement.prototype.showModal = showModal;
     lijst();
+    // De spatie tussen de alt-tekst en de verborgen zin zet een browser er zelf
+    // tussen (nagekeken in Chromium); jsdom plakt ze sinds versie 31 aan elkaar.
     fireEvent.click(
-      screen.getByRole('button', { name: 'Een LED met twee pootjes Toon de foto groot' }),
+      screen.getByRole('button', { name: /^Een LED met twee pootjes ?Toon de foto groot$/ }),
     );
     expect(showModal).toHaveBeenCalledOnce();
     expect(screen.getByRole('button', { name: 'Sluiten', hidden: true })).toBeTruthy();
