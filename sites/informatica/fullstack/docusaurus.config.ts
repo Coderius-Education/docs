@@ -86,11 +86,21 @@ export default createConfig({
           position: 'left',
           label: 'Online zetten',
         },
-        { type: 'doc', docId: 'starten', position: 'left', label: 'Hoe start ik?' },
         { type: 'docSidebar', sidebarId: 'unpluggedSidebar', position: 'left', label: 'Unplugged' },
-        { type: 'doc', docId: 'cheatsheet', position: 'left', label: 'Cheatsheet' },
-        { type: 'doc', docId: 'troubleshooting', position: 'left', label: 'Er gaat iets mis' },
-        { to: '/project-checken', label: 'Project checken', position: 'left' },
+        // Naslag staat samen onder Hulp: met elf losse items paste de menubalk
+        // op 1280 pixels maar net, en op een iPad niet
+        // (packages/shared/navbar-breedte.test.ts).
+        {
+          type: 'dropdown',
+          label: 'Hulp',
+          position: 'left',
+          items: [
+            { type: 'doc', docId: 'starten', label: 'Hoe start ik?' },
+            { type: 'doc', docId: 'cheatsheet', label: 'Cheatsheet' },
+            { type: 'doc', docId: 'troubleshooting', label: 'Er gaat iets mis' },
+            { to: '/project-checken', label: 'Project checken' },
+          ],
+        },
         {
           href: REPO_URL,
           label: 'GitHub',
