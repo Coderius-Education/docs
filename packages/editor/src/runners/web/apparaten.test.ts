@@ -36,7 +36,7 @@ describe('apparaten in de voorbeeldweergave', () => {
     const lees = (pad: string) =>
       readFileSync(fileURLToPath(new URL(pad, import.meta.url)), 'utf8');
     expect(lees('../../components/ProjectEditor/ProjectEditorImpl.tsx')).toMatch(
-      /<Preview session=\{session\} apparaten \/>/,
+      /<Preview\s+session=\{session\}\s+apparaten\b/,
     );
     expect(lees('../../components/InlineEditor/InlineEditorImpl.tsx')).not.toMatch(/apparaten/);
   });

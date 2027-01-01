@@ -1,4 +1,4 @@
-import type { CheckerConfig } from './types';
+import { type CheckerConfig, LEVELS } from './types';
 
 // Controleert de conceptenlijst van een site op fouten die anders stil
 // verkeerd scoren: er verschijnt geen foutmelding, er telt alleen iets niet
@@ -25,13 +25,50 @@ export function validateCheckerConfig(config: CheckerConfig): string[] {
     );
   }
 
-  for (const kind of [...config.textKinds, ...(config.imageKinds ?? [])]) {
+  for (const kind of [
+    ...config.textKinds,
+    ...(config.imageKinds ?? []),
+    ...(config.videoKinds ?? []),
+  ]) {
     if (!kindIds.has(kind)) {
       problems.push(`Bestandssoort '${kind}' wordt gelezen maar staat niet in fileKinds.`);
     }
   }
 
+  // De strip toont alleen wat ingelezen is: een soort in beeldKinds die niet
+  // in imageKinds staat, krijgt geen data-URL en staat er stil niet in.
+  for (const kind of config.beeldKinds ?? []) {
+    if (!(config.imageKinds ?? []).includes(kind)) {
+      problems.push(`Bestandssoort '${kind}' staat in beeldKinds maar niet in imageKinds.`);
+    }
+  }
+
+  // Het projectoverzicht telt de regels van een taal alleen als die soort
+  // gelezen wordt; anders staat er stil een streepje. En het telt commentaar
+  // alleen bij een soort die in fileKinds staat.
+  for (const kind of config.overzicht?.code ?? []) {
+    if (!config.textKinds.includes(kind)) {
+      problems.push(`Soort '${kind}' is code in het overzicht maar staat niet in textKinds.`);
+    }
+  }
+  for (const kind of config.overzicht?.nietEigen ?? []) {
+    if (!kindIds.has(kind)) {
+      problems.push(`Soort '${kind}' telt niet mee in het overzicht maar staat niet in fileKinds.`);
+    }
+  }
+  for (const kind of Object.keys(config.commentaar ?? {})) {
+    if (!kindIds.has(kind)) {
+      problems.push(`Commentaar voor soort '${kind}', die niet in fileKinds staat.`);
+    }
+  }
+
   for (const extra of config.extra ?? []) {
+    if (!subjectIds.has(extra.subject)) {
+      // Ook gebruikt toont per onderwerp; zonder onderwerp verdwijnt hij stil.
+      problems.push(
+        `Extra concept '${extra.id}' hoort bij onderwerp '${extra.subject}', dat niet in subjects staat.`,
+      );
+    }
     // Extra concepten delen de id-ruimte: het rapport zoekt matches op id.
     if (config.concepts.some((c) => c.id === extra.id)) {
       problems.push(`Extra concept '${extra.id}' heeft dezelfde id als een concept uit de tabel.`);
@@ -100,6 +137,18 @@ export function validateCheckerConfig(config: CheckerConfig): string[] {
       );
     }
 
+    const levels =
+      typeof concept.level === 'string'
+        ? [concept.level]
+        : Object.values(concept.level).filter((l) => l !== null);
+    for (const level of levels) {
+      if (!LEVELS.includes(level)) {
+        problems.push(
+          `Concept '${concept.id}' heeft niveau '${level}' (wel: ${LEVELS.join(', ')}).`,
+        );
+      }
+    }
+
     if (typeof concept.level !== 'string') {
       // Een niveau per track: elke track moet erin staan, anders valt het
       // concept in die route terug op een willekeurig ander niveau.
@@ -108,10 +157,14 @@ export function validateCheckerConfig(config: CheckerConfig): string[] {
           `Concept '${concept.id}' geeft een niveau per track, maar de config heeft geen tracks.`,
         );
       }
+      // null mag: het concept hoort dan niet bij die track. Ontbreken niet.
       for (const track of trackIds) {
-        if (!concept.level[track]) {
+        if (concept.level[track] === undefined) {
           problems.push(`Concept '${concept.id}' heeft geen niveau voor track '${track}'.`);
         }
+      }
+      if (Object.values(concept.level).every((l) => l === null)) {
+        problems.push(`Concept '${concept.id}' hoort bij geen enkele track.`);
       }
     }
 
@@ -125,6 +178,19 @@ export function validateCheckerConfig(config: CheckerConfig): string[] {
       const { minCount } = concept.detect;
       if (minCount !== undefined && (!Number.isInteger(minCount) || minCount < 1)) {
         problems.push(`Concept '${concept.id}' heeft een minCount die geen geheel getal ≥ 1 is.`);
+      }
+      const { minDelen, delen } = concept.detect;
+      if (minDelen !== undefined && (!Number.isInteger(minDelen) || minDelen < 1)) {
+        problems.push(`Concept '${concept.id}' heeft een minDelen die geen geheel getal ≥ 1 is.`);
+      }
+      // Zonder delen verzamelt analyze() geen onderdelen, en haalt het
+      // concept minDelen nooit.
+      if (minDelen !== undefined && !delen) {
+        problems.push(`Concept '${concept.id}' heeft minDelen zonder delen.`);
+      }
+      // Soorten zijn de namen die het patroon zelf vangt.
+      if (concept.detect.soorten && delen !== true) {
+        problems.push(`Concept '${concept.id}' heeft soorten zonder delen: true.`);
       }
     }
   }

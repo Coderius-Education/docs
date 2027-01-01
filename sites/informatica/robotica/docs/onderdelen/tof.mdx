@@ -1,0 +1,242 @@
+---
+sidebar_label: Time of Flight (TOF)
+description: Een Time of Flight-sensor meet afstand met een lichtstraal en praat over I2C; met een multiplexer gebruik je er meer tegelijk.
+sidebar_custom_props:
+  kort: Meet afstand met licht
+  foto: tof/tof.webp
+  aansluiting: I2C
+---
+
+import I2C from '@site/docs/onderdelen/_delen/i2c/pinnen.md';
+
+# Time of Flight-sensor
+
+Een **Time of Flight (TOF) sensor** meet afstand met een lichtstraal. Hij is preciezer dan een ultrasone sensor en werkt ook bij geluid. De TOF praat over **I2C**, dus via de pinnen **SDA** en **SCL**.
+
+## Materiaal
+
+<Onderdelenlijst>
+  <Onderdeel naam="Nano op het shield" foto="ir-analoog/leaphy_murphy_shield.jpeg" alt="Het Leaphy Murphy Shield, de groene printplaat waar de Nano in past">Arduino Nano RP2040 Connect op het Leaphy Murphy Shield</Onderdeel>
+  <Onderdeel naam="Time of Flight-sensor" foto="tof/tof.webp" alt="De Time of Flight-sensor, een groen druppelvormig printje met de pinnen SDA, SCL, VCC en GND">Met de pinnen SDA, SCL, VCC en GND</Onderdeel>
+  <Onderdeel naam="SDA/SCL-module" foto="tof/sda_scl_module.jpeg" alt="De SDA/SCL-module (multiplexer) voor het Leaphy Murphy Shield">Een multiplexer, alleen nodig bij twee of meer TOF-sensoren</Onderdeel>
+</Onderdelenlijst>
+
+**Controlevraag:** Waarom heb je een multiplexer nodig bij **meerdere** TOF-sensoren?
+
+<details>
+<summary>Antwoord</summary>
+
+Alle TOF-sensoren hebben hetzelfde **I2C-adres**. De microcontroller zou ze niet uit elkaar kunnen houden. Met een multiplexer geef je elke sensor een eigen **channel**, zodat je ze los kunt aanspreken.
+
+</details>
+
+## Zonder multiplexer: één TOF \{#zonder-mux}
+
+### Aansluiten
+
+![Aansluitschema: één TOF zonder multiplexer op het shield, met SDA aan A4, SCL aan A5, en VCC en GND op het rijtje van A4](@site/static/fritzing/shield_tof_bb.png)
+
+- **SDA** van de TOF aan de pin **A4** (binnenste rij; op het shield A4/D18/SDA)
+- **SCL** van de TOF aan de pin **A5** (binnenste rij; A5/D19/SCL)
+- **VCC** aan **3V3** (middelste rij) en **GND** aan **GND** (buitenste rij), allebei op het rijtje van A4
+
+In het schema kruisen twee draden elkaar: op de TOF zit SDA links van SCL, maar de draad van SDA moet het verst opzij.
+
+:::tip[Beschermend stickertje]
+
+Op een nieuwe TOF zit vaak een doorzichtig plastic stickertje. Trek dat er voorzichtig af voor een betere meting.
+
+:::
+
+### Code
+
+```python
+from leaphymicropython.sensors.tof import TimeOfFlight
+from time import sleep
+
+tof = TimeOfFlight(
+    sda_gpio_pin="SDA",
+    scl_gpio_pin="SCL",
+)
+
+while True:
+    afstand = tof.get_distance()
+    print(afstand)
+    sleep(1)
+```
+
+### Uitleg
+
+- `TimeOfFlight(sda_gpio_pin="SDA", scl_gpio_pin="SCL")` maakt een sensor aan op de twee pinnen van I2C. Zonder multiplexer heb je geen `channel` nodig.
+- `tof.get_distance()` geeft de afstand in **millimeters**.
+
+**Controlevraag:** Wat krijg je terug als er **niets** voor de sensor staat?
+
+<details>
+<summary>Antwoord</summary>
+
+Het getal **8191**. Dat betekent: geen geldige meting. Je krijgt het ook als een object te ver weg is of juist te dichtbij (onder ongeveer **5 cm**). De TOF meet betrouwbaar tussen ongeveer **5 cm** en **200 cm**.
+
+</details>
+
+### Alleen geldige metingen \{#geldige-metingen}
+
+Soms staat er niets voor de sensor, of zit een object buiten bereik. Dan krijg je een hoog getal terug. De regel is simpel: **alles boven 8090 is geen echte afstand**.
+
+```python
+from leaphymicropython.sensors.tof import TimeOfFlight
+from time import sleep
+
+tof = TimeOfFlight(
+    sda_gpio_pin="SDA",
+    scl_gpio_pin="SCL",
+)
+
+while True:
+    afstand = tof.get_distance()
+    if afstand > 8090:
+        print("geen geldige meting")
+    else:
+        print(afstand)
+    sleep(1)
+```
+
+- Alles tot en met **8090** is een afstand in millimeters. Betrouwbaar meet
+  de sensor van ongeveer **50 tot 2000 mm**; reken daarbuiten niet op het getal.
+- Is het getal **groter dan 8090**? Dan is er geen geldige meting:
+  - **8191**: de sensor antwoordt, maar ziet niets binnen bereik (te ver, te
+    dichtbij of niets ervoor);
+  - **boven 9000**: de sensor antwoordt niet, bijvoorbeeld door een losse SDA-
+    of SCL-draad of een verkeerd `channel`. Zie
+    [Er gaat iets mis](site:robotica/docs/onderdelen/er-gaat-iets-mis#tof-sensoren).
+
+### Controlevraag
+
+Wat zie je in de Shell als je je hand vlak (minder dan 5 cm) voor de sensor houdt?
+
+<details>
+<summary>Antwoord</summary>
+
+`geen geldige meting`. Onder ongeveer 5 cm geeft de TOF `8191`, en dat is groter dan 8090.
+
+</details>
+
+## Met multiplexer: één TOF \{#met-mux}
+
+Met de SDA/SCL-module kun je tot acht I2C-apparaten aansluiten op **channels 0 t/m 7**. Elke sensor krijgt zo zijn eigen kanaal.
+
+### Aansluiten
+
+![Aansluitschema: de TOF op channel 7 van de multiplexer, met SDA, SCL, VCC en GND elk op de pin met dezelfde naam; de multiplexer steekt in de bus rechts op het shield](@site/static/fritzing/shield_tof_mux_bb.png)
+
+In dit voorbeeld zit de TOF op **channel 7** van de multiplexer. Het cijfer staat boven het stel pinnen waarin je de sensor steekt. Op een channel staan vier pinnen onder elkaar: SDA, SCL, VCC en GND. Elke draad van de TOF gaat naar de pin met dezelfde naam.
+
+### Code
+
+```python
+from leaphymicropython.sensors.tof import TimeOfFlight
+from time import sleep
+
+tof = TimeOfFlight(
+    channel=7,
+    sda_gpio_pin="SDA", scl_gpio_pin="SCL",
+)
+
+while True:
+    print(tof.get_distance())
+    sleep(1)
+```
+
+### Uitleg
+
+```python
+TimeOfFlight(
+    channel=7,
+    sda_gpio_pin="SDA", scl_gpio_pin="SCL",
+)
+```
+
+Met `channel=7` vertel je de bibliotheek op welk kanaal van de multiplexer de sensor zit. Vergeet niet dit aan te passen als je de sensor in een ander kanaal steekt.
+
+**Controlevraag:** Welk getal vul je in bij `channel=` als je de sensor in het stel pinnen onder **0** steekt?
+
+<details>
+<summary>Antwoord</summary>
+
+`channel=0`. Het cijfer boven het stel pinnen op de multiplexer is precies het kanaal dat je in je code invult.
+
+</details>
+
+## Twee of meer TOFs: elk op een eigen channel \{#twee-met-mux}
+
+Heb je twee TOFs nodig (bijvoorbeeld om links en rechts te meten)? Dan steek je ze in twee verschillende channels van de multiplexer.
+
+### Aansluiten
+
+![Aansluitschema: TOF 1 op channel 0 en TOF 2 op channel 7 van de multiplexer, elke draad op de pin met dezelfde naam](@site/static/fritzing/shield_twee_tof_mux_bb.png)
+
+In dit voorbeeld:
+
+- TOF 1 op **channel 0**
+- TOF 2 op **channel 7**
+
+Bij channel 0 tot en met 3 (bovenaan de multiplexer) staan de pinnen andersom: GND bovenaan en SDA onderaan. Daarom kruisen de draden van TOF 1 in het schema. Steek ook hier elke draad op de pin met dezelfde naam.
+
+### Code
+
+```python
+from leaphymicropython.sensors.tof import TimeOfFlight
+from time import sleep
+
+tof_0 = TimeOfFlight(
+    channel=0,
+    sda_gpio_pin="SDA", scl_gpio_pin="SCL",
+)
+tof_7 = TimeOfFlight(
+    channel=7,
+    sda_gpio_pin="SDA", scl_gpio_pin="SCL",
+)
+
+while True:
+    afstand_0 = tof_0.get_distance()
+    afstand_7 = tof_7.get_distance()
+    print(afstand_0, afstand_7)
+    sleep(1)
+```
+
+In de Shell zie je nu twee getallen naast elkaar: de afstand voor sensor 0 en sensor 7.
+
+## SDA en SCL \{#sda-scl}
+
+<I2C />
+
+## Opdracht: drie sensoren
+
+Voeg een derde TOF toe op **channel 3** en print ook die waarde mee.
+
+<details>
+<summary>Oplossing</summary>
+
+```python
+from leaphymicropython.sensors.tof import TimeOfFlight
+from time import sleep
+
+tof_0 = TimeOfFlight(
+    channel=0,
+    sda_gpio_pin="SDA", scl_gpio_pin="SCL",
+)
+tof_3 = TimeOfFlight(
+    channel=3,
+    sda_gpio_pin="SDA", scl_gpio_pin="SCL",
+)
+tof_7 = TimeOfFlight(
+    channel=7,
+    sda_gpio_pin="SDA", scl_gpio_pin="SCL",
+)
+
+while True:
+    print(tof_0.get_distance(), tof_3.get_distance(), tof_7.get_distance())
+    sleep(1)
+```
+
+</details>

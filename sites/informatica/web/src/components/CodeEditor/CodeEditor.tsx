@@ -1,4 +1,10 @@
+import EditorHulp, { sneltoetsenCodeMirror } from '@coderius/shared/components/EditorHulp';
+import FoutMelding, { type Fout } from '@coderius/shared/components/FoutMelding';
+import { useInLesTab } from '@coderius/shared/components/LesTabs';
+import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
+import { hulpBreedte, useLesHulp } from '@coderius/shared/components/LesTabs/paneel';
 import { bevestig } from '@coderius/shared/dialoog';
+import { type OpslagStand, useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import React, {
   lazy,
@@ -10,19 +16,22 @@ import React, {
   useMemo,
   useRef,
 } from 'react';
+import { FOUT_UITLEG } from '../../data/foutuitleg';
 import styles from './CodeEditor.module.css';
 import { PreviewPane } from './PreviewPane';
-import { buildDoc } from './buildDoc';
+import { type Plek, bouwDoc, buildDoc } from './buildDoc';
+import { foutVan } from './fout';
+import { type Tab, regelInTab } from './foutregel';
 import { heeftJavaScript } from './heeftJs';
 import { VoorbeeldNavigatie } from './navigatie';
 import { type OnderzoekVraag, stukken } from './onderzoek';
+import { type Opdracht, opdrachtBoven } from './opdracht';
+import { type Code, opslag as veldOpslag } from './opslag';
+import { MIN_HOOGTE, meetRuimte, pasHoogte } from './pasHoogte';
 import { useDebounce } from './useDebounce';
-import { type OpslagStand, useOpslag } from './useOpslag';
 import { kanVolledigScherm, schermStand } from './volledigScherm';
 
 const EditorPane = lazy(() => import('./EditorPane').then((mod) => ({ default: mod.EditorPane })));
-
-type Tab = 'html' | 'css' | 'javascript';
 
 // Het scrollslot telt hoe vaak het gezet is. Er staan vier oefenvelden op een
 // js-basics-pagina; zou elk exemplaar zijn eigen vorige waarde bewaren en
@@ -43,6 +52,31 @@ function zetScrollSlot(aan: boolean): void {
   }
   scrollSloten = Math.max(0, scrollSloten - 1);
   if (scrollSloten === 0) document.body.style.overflow = overflowVoorSlot;
+}
+
+/**
+ * Lager wordt een veld met een melding erboven niet: de balk met de
+ * bestanden en een regel of vijf code. Zonder melding is de ondergrens
+ * MIN_HOOGTE; met de melding erbij stond een veld op die ondergrens onder de
+ * rand van het scherm.
+ */
+export const MIN_MET_MELDING = 170;
+
+// Vanaf deze breedte staan code en voorbeeld naast elkaar; smaller staan ze
+// onder elkaar (zie de media query in CodeEditor.module.css).
+const BREED = '(min-width: 769px)';
+
+/** Of het scherm breed genoeg is voor code en voorbeeld naast elkaar. */
+function useBreed(): boolean {
+  const [breed, setBreed] = useState(() => window.matchMedia(BREED).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(BREED);
+    const bij = () => setBreed(mq.matches);
+    bij();
+    mq.addEventListener('change', bij);
+    return () => mq.removeEventListener('change', bij);
+  }, []);
+  return breed;
 }
 
 const TAB_LABELS: Record<Tab, string> = {
@@ -84,6 +118,12 @@ function CodeEditorInner({
   onderzoek,
 }: CodeEditorProps) {
   const [activeTab, setActiveTab] = useState<Tab>('html');
+  // De tabbladen die al open zijn geweest: alleen die hebben een editor. Een
+  // pagina met vier velden had anders twaalf editors bij het laden.
+  const [geopend, setGeopend] = useState<ReadonlySet<Tab>>(() => new Set<Tab>(['html']));
+  useEffect(() => {
+    setGeopend((oud) => (oud.has(activeTab) ? oud : new Set([...oud, activeTab])));
+  }, [activeTab]);
   const [html, setHtml] = useState(initialHtml);
   const [css, setCss] = useState(initialCss);
   const [js, setJs] = useState(initialJs);
@@ -94,6 +134,17 @@ function CodeEditorInner({
     livePreview ? buildDoc(initialHtml, initialCss, initialJs, veldId) : '',
   );
   const [consoleLogs, setConsoleLogs] = useState<{ level: string; text: string }[]>([]);
+  // De eerste fout sinds de pagina in het voorbeeld laadde, voor de melding
+  // boven het veld (FoutMelding): de soort, de regel in het bestand van de
+  // leerling en links naar de uitleg. Alleen in een veld met een Run-knop:
+  // daar draait de code als de leerling dat vraagt. In een veld dat meeloopt
+  // met het typen is halve code telkens een fout, en sprong de melding (en de
+  // editor eronder) op en neer; daar staat de fout alleen in de console.
+  const [fout, setFout] = useState<Fout | null>(null);
+  const meldingRef = useRef<HTMLDivElement | null>(null);
+  // Bij een regel van het document in het voorbeeld de regel in een bestand
+  // van de leerling (bouwDoc); hoort bij de srcDoc die Run zette.
+  const plekRef = useRef<(docRegel: number) => Plek | null>(() => null);
   const [previewInhoud, setPreviewInhoud] = useState<number | null>(null);
   // Het oefenveld staat in de contentkolom van Docusaurus, en die is
   // begrensd: op een laptop van 1440px is de editor ~490px en het voorbeeld
@@ -107,6 +158,76 @@ function CodeEditorInner({
   const groot = uitgeklapt || volledig;
   const stand = schermStand(uitgeklapt, volledig);
   const containerRef = useRef<HTMLDivElement>(null);
+  const werkvlakRef = useRef<HTMLDivElement>(null);
+
+  // In een les-tabblad moet het paneel op het scherm passen. Daar
+  // staan code en voorbeeld op een breed scherm altijd naast elkaar, ook in
+  // een veld dat anders gestapeld is, en krijgt het veld de hoogte die op het
+  // scherm overblijft (pasHoogte.ts). Buiten een tabblad verandert er niets.
+  const inTab = useInLesTab();
+  // De tip en het antwoord van de opdracht staan op de plek van het voorbeeld
+  // (Hulp.tsx, <LesVeld> zet ze om het veld): de code van de leerling blijft
+  // ernaast staan. Als uitklapblok onder het veld kreeg een open antwoord
+  // alleen de ruimte die het veld overliet. Een antwoord is hier vaak een
+  // fragment, dus het veld voert het niet uit.
+  const hulp = useLesHulp();
+  const [weergave, setWeergave] = useState<Weergave>('uitvoer');
+  const breed = useBreed();
+  const naastElkaar = inTab && breed;
+  const gestapeld = stacked && !naastElkaar;
+  const [passend, setPassend] = useState<number | null>(null);
+  const [veldBreedte, setVeldBreedte] = useState<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: bij een andere fout opnieuw meten; het effect leest de melding uit zijn ref
+  useLayoutEffect(() => {
+    const werkvlak = werkvlakRef.current;
+    const paneel = werkvlak?.closest<HTMLElement>('[data-les-tab]');
+    // Op Groter vult het veld het scherm; de maat van de les geldt dan niet,
+    // en hij blijft staan voor als het veld weer sluit.
+    if (!naastElkaar || groot || !werkvlak || !paneel) return;
+    const meet = () => {
+      if (werkvlak.clientWidth > 0) setVeldBreedte(werkvlak.clientWidth);
+      const ruimte = meetRuimte(werkvlak, paneel, Number.parseInt(height, 10));
+      // De melding bij een fout staat boven het werkvlak en gaat zo vanzelf
+      // van de ruimte af. Een veld op zijn ondergrens geeft dan verder mee.
+      const melding = meldingRef.current?.offsetHeight ?? 0;
+      if (ruimte) {
+        setPassend(pasHoogte(ruimte, Math.max(MIN_MET_MELDING, MIN_HOOGTE - melding)));
+      }
+    };
+    meet();
+    // Het paneel verandert van maat als het tabblad opengaat, als een ander
+    // veld klaar is met laden en als de onderzoeksvragen inklappen.
+    const kijker = new ResizeObserver(meet);
+    kijker.observe(paneel);
+    window.addEventListener('resize', meet);
+    return () => {
+      kijker.disconnect();
+      window.removeEventListener('resize', meet);
+    };
+    // Ook bij een andere fout: de melding kan een regel hoger of lager zijn,
+    // en het veld meet dan voordat de browser tekent.
+  }, [naastElkaar, groot, height, fout]);
+  const hoogte = naastElkaar && passend !== null ? `${passend}px` : height;
+  // Met de tip of het antwoord open krijgt die kolom de breedte die zijn
+  // langste regel code nodig heeft, minstens de veertig procent van het
+  // voorbeeld: de code van de leerling levert in. Bij de helft van de
+  // antwoorden was het eind van een regel anders afgesneden. Op Groter en
+  // gestapeld heeft de kolom de ruimte al.
+  const hulpKolom =
+    weergave !== 'uitvoer' && naastElkaar && !groot && veldBreedte !== null
+      ? hulpBreedte(weergave === 'tip' ? hulp?.tipTekens : hulp?.tekens, veldBreedte, {
+          minDeel: 0.4,
+        })
+      : null;
+
+  // Op Groter en volledig scherm is de les niet meer te zien, en dus ook de
+  // opdracht niet die boven het veld staat. Het veld leest hem dan uit de
+  // pagina en toont hem zelf (opdracht.ts).
+  const [opdracht, setOpdracht] = useState<Opdracht | null>(null);
+  useLayoutEffect(() => {
+    setOpdracht(groot && containerRef.current ? opdrachtBoven(containerRef.current) : null);
+  }, [groot]);
+
   const knopRef = useRef<HTMLButtonElement>(null);
   const volledigKnopRef = useRef<HTMLButtonElement>(null);
   const consoleBodyRef = useRef<HTMLDivElement>(null);
@@ -128,12 +249,15 @@ function CodeEditorInner({
   }, [srcDoc]);
   const herlaadEigenPagina = useCallback(() => {
     setWeg(false);
+    // De pagina begint opnieuw: een fout van de vorige keer geldt niet meer.
+    setFout(null);
     setVersie((n) => n + 1);
   }, []);
 
   // Het werk van de leerling blijft bewaard in deze browser (opslag.ts).
-  const huidig = useMemo(() => ({ html, css, js }), [html, css, js]);
+  const huidig = useMemo<Code>(() => ({ html, css, js }), [html, css, js]);
   const opslag = useOpslag({
+    opslag: veldOpslag,
     start: { html: initialHtml, css: initialCss, js: initialJs },
     huidig,
     containerRef,
@@ -157,8 +281,11 @@ function CodeEditorInner({
   }, [debouncedHtml, debouncedCss, debouncedJs, livePreview, veldId]);
 
   const handleRun = useCallback(() => {
+    setWeergave('uitvoer');
     setConsoleLogs([]);
-    setSrcDoc(buildDoc(html, css, js, veldId));
+    const gebouwd = bouwDoc(html, css, js, veldId);
+    plekRef.current = gebouwd.plek;
+    setSrcDoc(gebouwd.doc);
     // Ongewijzigde code geeft dezelfde srcDoc, en dan laadde het voorbeeld
     // niet opnieuw: na drie klikken bleef de teller van variabelen na Run op
     // 3 staan, terwijl de les "weer op 0" belooft. Run begint altijd opnieuw.
@@ -277,6 +404,16 @@ function CodeEditorInner({
         // een console.log typt, moet het resultaat niet hoeven zoeken.
         setConsoleOpen(true);
         setConsoleLogs((prev) => [...prev, { level: e.data.level, text: e.data.text }]);
+      } else if (e.data.type === 'fout') {
+        // Alleen van het voorbeeld dat er nu staat. Run vervangt de iframe;
+        // een fout die de vorige pagina nog net verstuurde (een timer die
+        // elke tik vastloopt), kwam anders ná Run boven de nieuwe code te
+        // staan, met zijn regel geteld in het nieuwe document.
+        if (e.source !== iframeRef.current?.contentWindow) return;
+        // De eerste fout blijft staan: een fout bij het laden (een haakje
+        // vergeten) geeft daarna bij elke klik een volgende, en die eerste is
+        // de oorzaak. De console eronder toont ze allemaal.
+        if (!livePreview) setFout((eerste) => eerste ?? foutVan(e.data, plekRef.current));
       } else if (e.data.type === 'height' && typeof e.data.height === 'number') {
         setPreviewInhoud(e.data.height);
       } else if (e.data.type === 'escape') {
@@ -288,7 +425,7 @@ function CodeEditorInner({
     }
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
-  }, [navigatie, veldId]);
+  }, [navigatie, veldId, livePreview]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: consoleLogs triggert bewust een her-scroll bij nieuwe regels; de body zelf leest alleen de ref.
   useEffect(() => {
@@ -303,6 +440,13 @@ function CodeEditorInner({
     javascript: setJs,
   };
 
+  // De code van elk bestand toen de fout kwam: de regel van de fout licht op
+  // zolang zijn bestand niet veranderde (foutregel.ts).
+  const [codeBijFout, setCodeBijFout] = useState<Record<Tab, string> | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: alleen een nieuwe fout legt de code vast
+  useEffect(() => {
+    setCodeBijFout(fout ? { html, css, javascript: js } : null);
+  }, [fout]);
   const values: Record<Tab, string> = {
     html,
     css,
@@ -328,17 +472,22 @@ function CodeEditorInner({
     <div
       ref={containerRef}
       data-zaad={opslag.zaad}
+      // Voor de opmaak van een les-tabblad: de marge om een veld geldt niet
+      // als het veld het scherm vult.
+      data-groot={groot ? '' : undefined}
       className={[
         styles.container,
-        stacked ? styles.containerStacked : '',
+        gestapeld ? styles.containerStacked : '',
         groot ? styles.containerUitgeklapt : '',
       ]
         .filter(Boolean)
         .join(' ')}
     >
+      {opdracht && <OpdrachtBalk opdracht={opdracht} />}
       {onderzoek && onderzoek.length > 0 && <Onderzoek vragen={onderzoek} />}
-      <div className={styles.werkvlak}>
-        <div className={styles.editorSide} style={{ height: stacked ? 'auto' : height }}>
+      <FoutMelding fout={fout} uitleg={FOUT_UITLEG} vakRef={meldingRef} className={styles.fout} />
+      <div className={styles.werkvlak} ref={werkvlakRef}>
+        <div className={styles.editorSide} style={{ height: gestapeld ? 'auto' : hoogte }}>
           <div className={styles.tabBar}>
             {visibleTabs.map((tab) => (
               <button
@@ -392,6 +541,12 @@ function CodeEditorInner({
                   {stand === 'volledig' ? 'Sluiten (Esc)' : 'Volledig scherm'}
                 </button>
               )}
+              <EditorHulp
+                sneltoetsen={sneltoetsenCodeMirror({
+                  uitvoeren: livePreview ? undefined : 'Run: het voorbeeld bijwerken',
+                })}
+                className={styles.resetButton}
+              />
               <button
                 type="button"
                 className={styles.resetButton}
@@ -407,81 +562,126 @@ function CodeEditorInner({
               <div className={styles.loading}>Editor laden...</div>
             ) : (
               <Suspense fallback={<div className={styles.loading}>Editor laden...</div>}>
-                <EditorPane
-                  key={activeTab}
-                  language={activeTab}
-                  value={values[activeTab]}
-                  onChange={handlers[activeTab]}
-                  // Uitgeklapt vult de editor zijn helft van het scherm. In de
-                  // gestapelde vorm meet hij zich normaal naar de code, met de
-                  // height-prop als maximum; dat maximum is de lespagina-hoogte en
-                  // liet uitgeklapt 150px van de editorkant leeg staan.
-                  height={groot ? '100%' : height}
-                  autoHeight={stacked && !groot}
-                />
+                {/* Elk tabblad houdt zijn eigen editor: met één editor die bij
+                    elke wissel opnieuw begon (een key op het tabblad), was Ongedaan
+                    maken na het wisselen van tabblad leeg. */}
+                {visibleTabs
+                  .filter((tab) => tab === activeTab || geopend.has(tab))
+                  .map((tab) => (
+                    <div key={tab} hidden={tab !== activeTab} className={styles.paneTab}>
+                      <EditorPane
+                        language={tab}
+                        value={values[tab]}
+                        onChange={handlers[tab]}
+                        foutRegel={regelInTab(fout, tab, values[tab], codeBijFout?.[tab])}
+                        // Ctrl+Enter is Run, in een veld met een Run-knop.
+                        onRun={livePreview ? undefined : handleRun}
+                        // Uitgeklapt vult de editor zijn helft van het scherm. In de
+                        // gestapelde vorm meet hij zich normaal naar de code, met de
+                        // height-prop als maximum; dat maximum is de lespagina-hoogte en
+                        // liet uitgeklapt 150px van de editorkant leeg staan.
+                        height={groot ? '100%' : hoogte}
+                        autoHeight={gestapeld && !groot}
+                      />
+                    </div>
+                  ))}
               </Suspense>
             )}
           </div>
         </div>
-        <div className={styles.previewColumn} style={stacked ? undefined : { height }}>
-          <PreviewPane
-            srcDoc={srcDoc}
-            innerRef={iframeRef}
-            weg={weg}
-            onTerug={herlaadEigenPagina}
-            versie={versie}
-            // Gestapeld eindigt het voorbeeld waar zijn inhoud eindigt, zodat een
-            // veld met twee regels uitvoer geen half scherm beslaat. Uitgeklapt
-            // is dat juist verkeerd: dan bleef het voorbeeld 160px hoog terwijl
-            // er 450px voor hem klaarstond.
-            hoogte={
-              stacked && !groot
-                ? `${Math.min(Math.max(previewInhoud ?? 160, 100), Number.parseInt(previewHeight, 10))}px`
-                : undefined
-            }
-          />
-          <div className={`${styles.consolePanel} ${consoleOpen ? '' : styles.consolePanelDicht}`}>
-            <div className={styles.consolePanelHeader}>
-              <button
-                type="button"
-                className={styles.consoleToggle}
-                onClick={() => setConsoleOpen((open) => !open)}
-                aria-expanded={consoleOpen}
-                title={consoleOpen ? 'Console inklappen' : 'Console openklappen'}
-              >
-                <span aria-hidden="true">{consoleOpen ? '\u25BE' : '\u25B8'}</span> Console
-                {!consoleOpen && consoleLogs.length > 0 && ` (${consoleLogs.length})`}
-              </button>
-              {consoleOpen && consoleLogs.length > 0 && (
-                <button
-                  type="button"
-                  className={styles.consoleClear}
-                  onClick={() => setConsoleLogs([])}
-                >
-                  wissen
-                </button>
-              )}
-            </div>
-            {consoleOpen && (
-              <div className={styles.consolePanelBody} ref={consoleBodyRef}>
-                {consoleLogs.length === 0 ? (
-                  <span className={styles.consolePlaceholder}>
-                    {jsGezien
-                      ? 'Nog geen uitvoer. Gebruik console.log() om hier iets te tonen.'
-                      : 'Nog geen JavaScript in deze pagina. Gebruik je console.log(), dan verschijnt de uitvoer hier.'}
-                  </span>
-                ) : (
-                  consoleLogs.map((log, i) => (
-                    <div
-                      key={`${i}-${log.text}`}
-                      className={`${styles.consoleLine} ${styles[`consoleLevel_${log.level}`]}`}
-                    >
-                      {log.text}
-                    </div>
-                  ))
+        <div
+          className={styles.previewColumn}
+          style={
+            gestapeld
+              ? undefined
+              : hulpKolom === null
+                ? { height: hoogte }
+                : { height: hoogte, flex: `0 0 ${hulpKolom}px` }
+          }
+        >
+          {hulp && (
+            <>
+              <HulpKeuze hulp={hulp} weergave={weergave} kies={setWeergave} eerste="Voorbeeld" />
+              <div className={styles.hulpKolom} hidden={weergave === 'uitvoer'}>
+                {hulp.tip && (
+                  <HulpVak soort="tip" open={weergave === 'tip'}>
+                    {hulp.tip}
+                  </HulpVak>
+                )}
+                {hulp.antwoord && (
+                  <HulpVak soort="antwoord" open={weergave === 'antwoord'}>
+                    {hulp.antwoord}
+                  </HulpVak>
                 )}
               </div>
-            )}
+            </>
+          )}
+          {/* Het voorbeeld en de console blijven staan als de tip of het
+              antwoord open is: het voorbeeld laadt dan niet opnieuw. */}
+          <div className={styles.voorbeeldVak} hidden={hulp !== null && weergave !== 'uitvoer'}>
+            <PreviewPane
+              srcDoc={srcDoc}
+              // Een veld met een Run-knop begint met een leeg voorbeeld.
+              wachtOpRun={!livePreview && srcDoc === ''}
+              innerRef={iframeRef}
+              weg={weg}
+              onTerug={herlaadEigenPagina}
+              versie={versie}
+              // Gestapeld eindigt het voorbeeld waar zijn inhoud eindigt, zodat een
+              // veld met twee regels uitvoer geen half scherm beslaat. Uitgeklapt
+              // is dat juist verkeerd: dan bleef het voorbeeld 160px hoog terwijl
+              // er 450px voor hem klaarstond.
+              hoogte={
+                gestapeld && !groot
+                  ? `${Math.min(Math.max(previewInhoud ?? 160, 100), Number.parseInt(previewHeight, 10))}px`
+                  : undefined
+              }
+            />
+            <div
+              className={`${styles.consolePanel} ${consoleOpen ? '' : styles.consolePanelDicht}`}
+            >
+              <div className={styles.consolePanelHeader}>
+                <button
+                  type="button"
+                  className={styles.consoleToggle}
+                  onClick={() => setConsoleOpen((open) => !open)}
+                  aria-expanded={consoleOpen}
+                  title={consoleOpen ? 'Console inklappen' : 'Console openklappen'}
+                >
+                  <span aria-hidden="true">{consoleOpen ? '\u25BE' : '\u25B8'}</span> Console
+                  {!consoleOpen && consoleLogs.length > 0 && ` (${consoleLogs.length})`}
+                </button>
+                {consoleOpen && consoleLogs.length > 0 && (
+                  <button
+                    type="button"
+                    className={styles.consoleClear}
+                    onClick={() => setConsoleLogs([])}
+                  >
+                    wissen
+                  </button>
+                )}
+              </div>
+              {consoleOpen && (
+                <div className={styles.consolePanelBody} ref={consoleBodyRef}>
+                  {consoleLogs.length === 0 ? (
+                    <span className={styles.consolePlaceholder}>
+                      {jsGezien
+                        ? 'Nog geen uitvoer. Gebruik console.log() om hier iets te tonen.'
+                        : 'Nog geen JavaScript in deze pagina. Gebruik je console.log(), dan verschijnt de uitvoer hier.'}
+                    </span>
+                  ) : (
+                    consoleLogs.map((log, i) => (
+                      <div
+                        key={`${i}-${log.text}`}
+                        className={`${styles.consoleLine} ${styles[`consoleLevel_${log.level}`]}`}
+                      >
+                        {log.text}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -532,6 +732,31 @@ function Onderzoek({ vragen }: { vragen: OnderzoekVraag[] }) {
   );
 }
 
+// De opdracht uit de les, zolang het veld het scherm vult. Open, zodat de
+// leerling hem ziet zonder te klikken; wie de ruimte nodig heeft, klapt hem in.
+function OpdrachtBalk({ opdracht }: { opdracht: Opdracht }) {
+  const [open, setOpen] = useState(true);
+  const tekstRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Kopieën van de alinea's uit de les; een kopie per keer, want een node
+    // kan maar op één plek staan.
+    if (open) tekstRef.current?.replaceChildren(...opdracht.inhoud.map((n) => n.cloneNode(true)));
+  }, [open, opdracht]);
+  return (
+    <div className={styles.onderzoek} data-opdracht="">
+      <button
+        type="button"
+        className={styles.onderzoekKop}
+        onClick={() => setOpen((aan) => !aan)}
+        aria-expanded={open}
+      >
+        <span aria-hidden="true">{open ? '\u25BE' : '\u25B8'}</span> {opdracht.titel || 'Opdracht'}
+      </button>
+      {open && <div className={styles.opdrachtTekst} ref={tekstRef} />}
+    </div>
+  );
+}
+
 function MetCode({ tekst }: { tekst: string }) {
   return (
     <>
@@ -570,14 +795,26 @@ export function CodeEditor(props: CodeEditorProps) {
   // De editor bestaat alleen in de browser, maar de vragen staan ook in de
   // gebouwde HTML: zonder JavaScript, en voordat de editor geladen is.
   const { onderzoek } = props;
+  // Ook de tip en het antwoord van de opdracht: dicht, tot het veld er is.
+  const hulp = useLesHulp();
+  const dicht = hulp && (
+    <div hidden>
+      {hulp.tip}
+      {hulp.antwoord}
+    </div>
+  );
   const fallback =
     onderzoek && onderzoek.length > 0 ? (
       <div className={styles.container}>
         <Onderzoek vragen={onderzoek} />
         <div className={styles.loading}>Editor laden...</div>
+        {dicht}
       </div>
     ) : (
-      <div className={styles.loading}>Editor laden...</div>
+      <div className={styles.loading}>
+        Editor laden...
+        {dicht}
+      </div>
     );
   return <BrowserOnly fallback={fallback}>{() => <CodeEditorInner {...props} />}</BrowserOnly>;
 }

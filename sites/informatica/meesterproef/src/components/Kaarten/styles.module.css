@@ -1,0 +1,97 @@
+.kaarten {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.drie {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 700px) {
+  .kaarten,
+  .drie {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kaart {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-left: 4px solid var(--ifm-color-primary);
+  border-radius: 8px;
+  background: var(--ifm-background-surface-color);
+}
+
+.etiketten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 0.5rem;
+}
+
+.etiket {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+/* Wat je kiest (leerdoel of maakdoel) is gevuld, hoe je het doet (begeleid of
+   op avontuur) heeft een rand: twee soorten etiket die je ook zonder kleur
+   uit elkaar houdt. */
+.doel {
+  background: var(--ifm-color-primary);
+  color: var(--coderius-on-primary);
+}
+
+.hulp {
+  border: 1px solid var(--ifm-color-emphasis-600);
+  color: var(--ifm-font-color-base);
+}
+
+.kaart .titel {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.tekst {
+  font-size: 0.95rem;
+}
+
+.tekst > :last-child {
+  margin-bottom: 0;
+}
+
+/* De cursussen bij begeleid: zoveel kolommen als er passen, vier naast de
+   lessenlijst op 1280 pixels. */
+.cursussen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.klein {
+  padding: 0.6rem 0.8rem;
+}
+
+.soort {
+  margin: 0 0 0.15rem;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.klein .titel {
+  margin-bottom: 0.2rem;
+  font-size: 1rem;
+}
+
+.klein .tekst {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}

@@ -7,6 +7,8 @@ import CodeExercise from '@site/src/components/CodeExercise';
 
 # 16e Een bestand dat er niet is
 
+### Het bestand is er nog niet
+
 :::info
 Deze les gebruikt JSON-bestanden, uit [JSON in een bestand](site:python/docs/bestanden/14f-json-bestand).
 :::
@@ -27,8 +29,10 @@ Uitvoer:
 FileNotFoundError: [Errno 2] No such file or directory: 'scores.json'
 ```
 
-Dat is geen fout van de speler: er zijn nog geen scores. Vang hem af
-en begin met een lege lijst:
+### Voorspel
+
+Dat het bestand ontbreekt, is geen fout van de speler: er zijn nog geen
+scores. Vang de fout af en begin met een lege lijst:
 
 ```python
 import json
@@ -83,8 +87,8 @@ json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
 ```
 
 Het bestand bestaat wel, maar er staat geen JSON in. Dat is een andere fout,
-en die vangt `except FileNotFoundError` niet af. In de opdracht hieronder
-vang je hem ook af.
+en die vangt `except FileNotFoundError` niet af. In opdracht 16e.2 vang je
+hem ook af.
 
 {/* foutmelding-los: de naam staat hier als wat je achter except schrijft, geen melding van Python */}
 

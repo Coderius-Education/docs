@@ -33,7 +33,7 @@ runs:
     # bestand mee in de sleutel van een gebouwde site. Stond hij hier, dan
     # bleef die sleutel gelijk na een andere Node, en gaf voorraad builds van
     # de oude Node aan cross-links.
-    - uses: actions/setup-node@v5
+    - uses: actions/setup-node@v7
       with:
         node-version-file: .nvmrc
         # De store-cache doen we hieronder zelf.
@@ -61,7 +61,7 @@ runs:
 
     - name: pnpm-store uit de cache
       if: inputs.pnpm == 'true' && inputs.store == 'true' && inputs.map == ''
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       with:
         path: ${{ steps.store.outputs.pad }}
         key: pnpm-store-${{ runner.os }}-${{ hashFiles('.nvmrc') }}-${{ hashFiles('pnpm-lock.yaml') }}

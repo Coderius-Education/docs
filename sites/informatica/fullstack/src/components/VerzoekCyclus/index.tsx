@@ -16,7 +16,9 @@ import styles from './styles.module.css';
 // De route Veiligheid gebruikt hetzelfde rondje met één toevoeging: de stap
 // waar de server controleert, heeft `controle` en valt op. Zo ziet de leerling
 // per reeks waar de grens zit, en dat die altijd aan de kant van de server
-// staat.
+// staat. Is de bezoeker daar een script met httpx (invoer, wachtwoorden, dos),
+// dan heet de linkerkolom Bezoeker: een schermlezer las anders "Browser: Een
+// script stuurt …".
 
 type Kant = 'browser' | 'server';
 
@@ -352,8 +354,8 @@ const INVOER_STAPPEN: Stap[] = [
     kant: 'browser',
     titel: 'Een script slaat de browser over',
     tekst: 'httpx stuurt hetzelfde verzoek, zonder maxlength en zonder formulier.',
-    to: '/docs/veiligheid/gereedschap',
-    les: 'Een script als bezoeker',
+    to: '/docs/veiligheid/client',
+    les: 'Een bezoeker die onthoudt',
   },
   {
     kant: 'server',
@@ -391,7 +393,7 @@ const XSS_STAPPEN: Stap[] = [
     titel: 'Een bezoeker typt HTML',
     tekst: 'Bijvoorbeeld <b>vet</b> in zijn bericht.',
     to: '/docs/veiligheid/xss/zwakheid',
-    les: 'De zwakheid',
+    les: 'Tekst of HTML?',
   },
   {
     kant: 'server',
@@ -424,7 +426,7 @@ const TOEGANG_STAPPEN: Stap[] = [
     titel: 'Alex stuurt een DELETE',
     tekst: 'Met de sleutel van het bericht van Sara; die staat gewoon in de pagina.',
     to: '/docs/veiligheid/toegang/zwakheid',
-    les: 'De zwakheid',
+    les: 'Een knop is geen slot',
   },
   {
     kant: 'server',
@@ -467,7 +469,7 @@ const COOKIES_STAPPEN: Stap[] = [
     titel: 'Een script vraagt document.cookie',
     tekst: 'Het krijgt de sessie-cookie niet te zien.',
     to: '/docs/veiligheid/cookies/zwakheid',
-    les: 'De zwakheid',
+    les: 'Scripts lezen cookies',
   },
   {
     kant: 'server',
@@ -485,7 +487,7 @@ const WACHTWOORDEN_STAPPEN: Stap[] = [
   {
     kant: 'browser',
     titel: 'Je registreert',
-    tekst: 'Naam en wachtwoord gaan via het formulier naar de server.',
+    tekst: 'Een script stuurt naam en wachtwoord naar /registreer.',
   },
   {
     kant: 'server',
@@ -498,7 +500,7 @@ const WACHTWOORDEN_STAPPEN: Stap[] = [
   {
     kant: 'browser',
     titel: 'Je logt in',
-    tekst: 'Weer naam en wachtwoord via het formulier.',
+    tekst: 'Weer naam en wachtwoord, nu naar /inloggen.',
   },
   {
     kant: 'server',
@@ -539,11 +541,61 @@ const DOS_STAPPEN: Stap[] = [
   {
     kant: 'browser',
     titel: 'Over de grens: een 429',
-    tekst: 'Je functie draait niet. Met headers_enabled staat erbij wanneer het weer mag.',
+    tekst: 'Je functie draait niet. Het antwoord zegt dat er te veel verzoeken waren.',
     to: '/docs/veiligheid/dos/te-veel',
     les: 'Wat de 429 vertelt',
   },
 ];
+
+// De route Online zetten: hetzelfde rondje, maar nu over internet. Tussen de
+// telefoon en je code staan twee sloten, de firewall en Traefik; die hebben
+// `controle`. Een poort die Docker publiceert, gaat langs het eerste slot.
+const ONLINE_STAPPEN: Stap[] = [
+  {
+    kant: 'browser',
+    titel: 'Je typt de naam van je site',
+    tekst: 'De telefoon vraagt DNS welk adres erbij hoort: het A-record.',
+    to: '/docs/online/server/naam',
+    les: 'Een naam voor je server',
+  },
+  {
+    kant: 'browser',
+    titel: 'Een verzoek naar poort 443',
+    tekst: 'Over internet naar dat adres, versleuteld met https.',
+  },
+  {
+    kant: 'server',
+    titel: 'ufw laat 443 door',
+    tekst: 'Alleen 22, 80 en 443 staan open. Een poort die Docker publiceert, gaat hier langs.',
+    to: '/docs/online/server/dichtzetten',
+    les: 'De firewall',
+    controle: true,
+  },
+  {
+    kant: 'server',
+    titel: 'Traefik kiest de container',
+    tekst: 'Op de naam uit Host(…). Past geen enkele container: 404 page not found.',
+    to: '/docs/online/docker/traefik',
+    les: 'Je site achter Traefik',
+    controle: true,
+  },
+  {
+    kant: 'server',
+    titel: 'Je site draait als app',
+    tekst: 'fastapi run op poort 8000, in het netwerk web, met de databases in het volume.',
+    to: '/docs/online/docker/niet-als-root',
+    les: 'Niet als root',
+  },
+  {
+    kant: 'browser',
+    titel: 'Het antwoord komt terug',
+    tekst: 'Via Traefik, met het certificaat van Let’s Encrypt, op je telefoon.',
+    to: '/docs/online/server/https',
+    les: 'Je domein met HTTPS',
+  },
+];
+
+type Variant = { stappen: Stap[]; titel: string; links?: string };
 
 const VARIANTEN = {
   eerste: { stappen: EERSTE_STAPPEN, titel: 'Je eerste verzoek' },
@@ -553,27 +605,36 @@ const VARIANTEN = {
   htmx: { stappen: HTMX_STAPPEN, titel: 'Een verzoek zonder herladen' },
   sessie: { stappen: SESSIE_STAPPEN, titel: 'Herkend worden met een sessie' },
   zichtbaar: { stappen: ZICHTBAAR_STAPPEN, titel: 'Waar de controle zit: wat je server laat zien' },
-  invoer: { stappen: INVOER_STAPPEN, titel: 'Waar de controle zit: invoer' },
+  invoer: { stappen: INVOER_STAPPEN, titel: 'Waar de controle zit: invoer', links: 'Bezoeker' },
   xss: { stappen: XSS_STAPPEN, titel: 'Waar de controle zit: HTML van een bezoeker' },
   toegang: { stappen: TOEGANG_STAPPEN, titel: 'Waar de controle zit: wie mag wat' },
   cookies: { stappen: COOKIES_STAPPEN, titel: 'Waar de controle zit: cookies' },
-  wachtwoorden: { stappen: WACHTWOORDEN_STAPPEN, titel: 'Waar de controle zit: wachtwoorden' },
-  dos: { stappen: DOS_STAPPEN, titel: 'Waar de controle zit: te veel verzoeken' },
-} as const;
+  wachtwoorden: {
+    stappen: WACHTWOORDEN_STAPPEN,
+    titel: 'Waar de controle zit: wachtwoorden',
+    links: 'Bezoeker',
+  },
+  dos: {
+    stappen: DOS_STAPPEN,
+    titel: 'Waar de controle zit: te veel verzoeken',
+    links: 'Bezoeker',
+  },
+  online: { stappen: ONLINE_STAPPEN, titel: 'Van je telefoon naar je container' },
+} satisfies Record<string, Variant>;
 
 export default function VerzoekCyclus({
   variant = 'get',
 }: {
   variant?: keyof typeof VARIANTEN;
 }): ReactElement {
-  const { stappen, titel } = VARIANTEN[variant];
+  const { stappen, titel, links = 'Browser' }: Variant = VARIANTEN[variant];
 
   return (
     <figure className={styles.cyclus}>
       <figcaption className={styles.titel}>{titel}</figcaption>
 
       <div className={styles.koppen} aria-hidden="true">
-        <span className={styles.kop}>Browser</span>
+        <span className={styles.kop}>{links}</span>
         <span className={styles.kop}>Server</span>
       </div>
 
@@ -606,7 +667,7 @@ export default function VerzoekCyclus({
                 )}
                 <strong className={styles.stapTitel}>
                   <span className={styles.srOnly}>
-                    {stap.kant === 'browser' ? 'Browser: ' : 'Server: '}
+                    {stap.kant === 'browser' ? `${links}: ` : 'Server: '}
                   </span>
                   {stap.titel}.
                 </strong>{' '}

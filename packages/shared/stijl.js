@@ -73,6 +73,42 @@ function alineas(proza) {
   return uit;
 }
 
+// Een punt in een opsomming, een stap in een genummerde lijst of een rij van
+// een tabel.
+const BEGIN_VAN_PUNT = /\n(?=[ \t]*(?:[-*+]|\d+[.)])[ \t]|[ \t]*\|)/g;
+
+/**
+ * Alinea's, maar met elk punt van een lijst en elke rij van een tabel apart.
+ * Voor een telling per alinea (gedachtestreepjes, vet) is een lijst van vier
+ * links met elk een streepje ervoor geen alinea die met streepjes aan elkaar
+ * hangt: 217 van de 228 meldingen gingen daarover (januari 2027).
+ */
+function stukken(proza) {
+  const uit = [];
+  for (const [alinea, begin] of alineas(proza)) {
+    let start = 0;
+    for (const m of alinea.matchAll(BEGIN_VAN_PUNT)) {
+      uit.push([alinea.slice(start, m.index), begin + start]);
+      start = m.index + 1;
+    }
+    uit.push([alinea.slice(start), begin + start]);
+  }
+  return uit;
+}
+
+/**
+ * Het woord waar een regel mee opent, of null. Een lidwoord of voorzetsel telt
+ * niet: drie voorwerpen ("een lege lijst") of drie gevallen ("Bij `start=0`")
+ * onder elkaar lezen niet als een herhaling. En begint
+ * de regel met code, vet of JSX (dat hier spaties zijn), dan is het eerste
+ * woord dat overblijft niet de opening.
+ */
+const KLEIN_WOORD = new Set('een de het bij in met naar op van voor'.split(' '));
+function openingVan(regel) {
+  const woord = (regel.match(/^ {0,3}(?:[-*] )?([\p{L}]{2,})/u) || [])[1];
+  return woord && !KLEIN_WOORD.has(woord.toLowerCase()) ? woord : null;
+}
+
 function* treffers(proza, patroon, bericht) {
   for (const m of proza.matchAll(patroon)) {
     yield { index: m.index, lengte: m[0].length, bericht: bericht(m) };
@@ -84,6 +120,7 @@ const AFKORTINGEN = new Set([
   'HTML',
   'CSS',
   'JSON',
+  'YAML',
   'HTTP',
   'HTTPS',
   'JSX',
@@ -93,6 +130,7 @@ const AFKORTINGEN = new Set([
   'PRIMM',
   'SNES',
   'USB',
+  'BIOS',
   'PDF',
   'CSV',
   'RGB',
@@ -129,7 +167,7 @@ const AFKORTINGEN = new Set([
   'WASD',
   'QUIT',
   // Web-security: productnamen, protocol-methodes en aanvalsafkortingen
-  // (o.a. DVWA-cursus). Geen gewone woorden, dus veilig monorepo-breed.
+  // (CTF en de route Veiligheid). Geen gewone woorden, dus veilig monorepo-breed.
   'DVWA',
   'CSRF',
   'XSS',
@@ -271,7 +309,8 @@ const REGELS = [
     zoek: (proza) =>
       treffers(
         proza,
-        /\b(let's|we're|gonna|awesome|nice|cool)\b/gi,
+        // "Let's Encrypt" is een naam (de route Online zetten), geen opvulling.
+        /\b(let's(?! encrypt\b)|we're|gonna|awesome|nice|cool)\b/gi,
         (m) => `Engelse opvulling "${m[1]}"`,
       ),
   },
@@ -289,7 +328,7 @@ const REGELS = [
     naam: 'em-dash',
     niveau: 'waarschuwing',
     zoek: function* (proza) {
-      for (const [stuk, start] of alineas(proza)) {
+      for (const [stuk, start] of stukken(proza)) {
         const aantal = (stuk.match(/—/g) || []).length;
         if (aantal >= 3) {
           yield {
@@ -305,7 +344,7 @@ const REGELS = [
     naam: 'vet-overdaad',
     niveau: 'waarschuwing',
     zoek: function* (proza) {
-      for (const [stuk, start] of alineas(proza)) {
+      for (const [stuk, start] of stukken(proza)) {
         const aantal = (stuk.match(/\*\*[^*\n]+\*\*/g) || []).length;
         if (aantal >= 5) {
           yield { index: start, lengte: stuk.length, bericht: `${aantal} keer vet in één alinea` };
@@ -336,7 +375,7 @@ const REGELS = [
       let positie = 0;
       let startRegel = 0;
       for (let i = 0; i < regels.length; i++) {
-        const eerste = (regels[i].trim().match(/^[-*]?\s*(\w+)/) || [])[1];
+        const eerste = openingVan(regels[i]);
         if (eerste && eerste === vorig) {
           reeks += 1;
           if (reeks === 2) {
@@ -350,7 +389,7 @@ const REGELS = [
           reeks = 0;
           startRegel = positie;
         }
-        vorig = eerste || null;
+        vorig = eerste;
         positie += regels[i].length + 1;
       }
     },
@@ -369,7 +408,10 @@ const REGELS = [
     naam: 'leerling-vorm',
     niveau: 'waarschuwing',
     // Niet op docentmateriaal: §15 schrijft daar juist "je leerlingen" voor.
-    nietIn: /voor-de-docent|docenten\.mdx?$/,
+    // De didactiek-site is helemaal voor docenten (zijn CLAUDE.md).
+    nietIn: /voor-de-docent|docenten\.mdx?$|sites\/[^/]+\/didactiek\//,
+    // Het uitklapblok voor de docent boven een werkvorm van onderzoek.
+    nietInBlok: /<details className="docentblok">[\s\S]*?<\/details>/g,
     zoek: (proza) =>
       treffers(
         proza,
@@ -425,9 +467,13 @@ function controleer(tekst, { bestand = '' } = {}) {
   for (const regel of REGELS) {
     if (uitgezonderd.has(regel.naam)) continue;
     if (regel.nietIn?.test(bestand)) continue;
+    const blokken = regel.nietInBlok
+      ? Array.from(tekst.matchAll(regel.nietInBlok), (m) => [m.index, m.index + m[0].length])
+      : [];
     for (const { index, lengte = 0, bericht } of regel.zoek(
       regel.metLinkdoelen ? prozaMetLinks : proza,
     )) {
+      if (blokken.some(([van, tot]) => index >= van && index < tot)) continue;
       const gedekt = lokaal.some(
         (u) => u.namen.has(regel.naam) && index >= u.van && index <= u.tot,
       );

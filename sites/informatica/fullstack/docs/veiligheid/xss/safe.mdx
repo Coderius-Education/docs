@@ -1,5 +1,5 @@
 ---
-sidebar_label: '5. |safe: de bescherming uitzetten'
+sidebar_label: '6. |safe: de bescherming uitzetten'
 description: Met |safe zeg je tegen Jinja dat tekst al veilig is. Dat mag alleen voor HTML die je zelf schreef, nooit voor tekst van een bezoeker.
 ---
 
@@ -11,6 +11,8 @@ dan zie je de haakjes. Met **`|safe`** zeg je tegen Jinja: deze tekst is al
 veilig, escape hem niet.
 
 ## Je eigen HTML met `|safe`
+
+### Een welkomsttekst
 
 Zet in `main.py` een welkomsttekst, en geef hem mee aan het template:
 
@@ -24,7 +26,9 @@ async def berichten_lijst(request: Request):
     with SqliteDict("gastenboek.db") as db:
         alle_berichten = list(db.values())
     return templates.TemplateResponse(
-        request, "berichten_lijst.html", {"berichten": alle_berichten, "welkom": WELKOM}
+        request,
+        "berichten_lijst.html",
+        {"berichten": alle_berichten, "welkom": WELKOM}
     )
 ```
 
@@ -32,7 +36,7 @@ async def berichten_lijst(request: Request):
 Deze tekst schreef jij, in je eigen code. Geen bezoeker kan hem veranderen.
 </Regel>
 
-<Regel n={8}>
+<Regel n={8} tot={10}>
 Het template krijgt nu twee dingen mee: de berichten en de welkomsttekst.
 </Regel>
 
@@ -40,14 +44,30 @@ Het template krijgt nu twee dingen mee: de berichten en de welkomsttekst.
 
 En bovenaan `templates/berichten_lijst.html`:
 
+{/* bovenaan: templates/berichten_lijst.html */}
+
 ```html
 <p>{{ welkom|safe }}</p>
 ```
 
-`lijst.py` uit [les 1](site:fullstack/docs/veiligheid/xss/zwakheid) laat zien wat de server stuurt, met Sara's
-bericht eronder:
+{/* weg: gastenboek.db */}
 
-```
+### Kijk wat er gebeurt
+
+Sla beide op, gooi `gastenboek.db` weg, open je gastenboek opnieuw en vul als
+Sara weer `<b>vet</b>` in.
+
+{/* verstuur-ook: /gastenboek naam=Sara&bericht=<b>vet</b> */}
+
+<Gelukt>
+
+Boven de lijst staat "**Welkom** in mijn gastenboek", met Welkom vet, en het
+bericht van Sara staat eronder met de haakjes. `lijst.py` uit [les 2](site:fullstack/docs/veiligheid/xss/zwakheid)
+laat zien wat de server stuurt:
+
+{/* draai: lijst.py */}
+
+```text
 <p><b>Welkom</b> in mijn gastenboek</p>
 <ul>
     
@@ -56,10 +76,25 @@ bericht eronder:
 </ul>
 ```
 
+</Gelukt>
+
 Het welkomstwoord is vet, want de `<b>` bleef HTML. Het bericht van Sara is nog
 steeds tekst, want daar staat geen `|safe` achter.
 
+<Voorspel soort="Controlevraag" vraag="Je zet {{ welkom|safe }} ook in een tweede template, maar geeft daar als welkom de naam van de laatste bezoeker mee. Dat was Noor, met als naam <i>Noor</i>. Hoe staat haar naam op die pagina?">
+  <Keuze goed uitleg="|safe kijkt niet wie de tekst typte. De browser leest de tags van Noor als HTML.">Schuin, want Jinja escapet welkom niet meer</Keuze>
+  <Keuze uitleg="Jinja weet niet waar een waarde vandaan komt. Met |safe vertrouwt hij elke tekst die je meegeeft.">Met de haakjes, want Jinja ziet dat de naam van een bezoeker komt</Keuze>
+  <Keuze uitleg="|safe laat elke tag door, niet alleen b. Het filtert niets.">Met de haakjes, want |safe laat alleen een b-tag door</Keuze>
+  <Uitleg>
+
+  `|safe` is geen filter dat iets veilig maakt, maar een belofte van jou aan Jinja. Klopt die belofte niet, omdat de tekst van een bezoeker komt, dan is de bescherming weg.
+
+  </Uitleg>
+</Voorspel>
+
 ## Er gaat iets mis
+
+### Bezoekers schrijven weer vet
 
 Je wilde dat bezoekers vet konden schrijven, en zette `|safe` achter het
 bericht:
@@ -75,7 +110,7 @@ bericht:
 Er komt geen foutmelding, en `<b>vet</b>` is weer vet.
 
 **Oorzaak:** `|safe` zet het escapen uit. Dan is alles wat een bezoeker invult
-weer HTML, net als met de f-string in les 1.
+weer HTML, net als met de f-string in les 2.
 
 **Oplossing:** gebruik `|safe` alleen voor tekst die je zelf in je code hebt
 geschreven, nooit voor iets wat van een bezoeker komt.
@@ -119,16 +154,19 @@ tekst, met de haakjes. `lijst.py` geeft:
 ```
 
 `|safe` geldt voor de hele tekst in `welkom`, en die komt nu voor een deel van
-Sara. Dat jij de f-string schreef, maakt haar stuk niet veilig. Zet je eigen
-`<b>` in het template, en geef het bericht apart mee, zonder `|safe`:
+Sara. Dat jij de f-string schreef, maakt haar stuk niet veilig. Geef bij
+`"welkom"` weer je eigen `WELKOM` mee. Zet je eigen `<b>` in het template, en
+laat het template het bericht zelf uit `berichten` halen, zonder `|safe`:
 
 ```html
-<p><b>Eerste bericht:</b> {{ eerste }}</p>
+{% if berichten %}
+<p><b>Eerste bericht:</b> {{ berichten[0].bericht }}</p>
+{% endif %}
 ```
 
-Geef bij `"welkom"` weer je eigen `WELKOM` mee, en zet
-`"eerste": alle_berichten[0]["bericht"]` erbij. Dan staat het bericht ook
-bovenaan als tekst.
+Dan staat het bericht ook bovenaan als tekst. Door `{% if berichten %}` staat
+de regel er alleen als er een bericht is: in een leeg gastenboek is er geen
+eerste bericht, en dan gaf `[0]` een fout.
 
 </details>
 
@@ -162,7 +200,9 @@ omzet.
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 
-```python
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
+```python {14,31}
 import time
 from html import escape
 
@@ -183,14 +223,17 @@ async def gastenboek_opslaan(naam: str = Form(...), bericht: str = Form(...)):
     with SqliteDict("gastenboek.db") as db:
         db[f"bericht_{time.time_ns()}"] = {"naam": naam, "bericht": bericht}
         db.commit()
-    return HTMLResponse(f"Bedankt, {escape(naam)}. Je bericht staat in het gastenboek.")
+    tekst = f"Bedankt, {escape(naam)}. Je bericht staat in het gastenboek."
+    return HTMLResponse(tekst)
 
 @app.get("/berichten/lijst")
 async def berichten_lijst(request: Request):
     with SqliteDict("gastenboek.db") as db:
         alle_berichten = list(db.values())
     return templates.TemplateResponse(
-        request, "berichten_lijst.html", {"berichten": alle_berichten, "welkom": WELKOM}
+        request,
+        "berichten_lijst.html",
+        {"berichten": alle_berichten, "welkom": WELKOM}
     )
 
 @app.get("/zoek")
@@ -199,12 +242,12 @@ async def zoek(term: str = ""):
     with SqliteDict("gastenboek.db") as db:
         for bericht in db.values():
             if term.lower() in bericht["bericht"].lower():
-                gevonden += f"<li>{escape(bericht['naam'])}: {escape(bericht['bericht'])}</li>"
+                naam = escape(bericht["naam"])
+                tekst = escape(bericht["bericht"])
+                gevonden += f"<li>{naam}: {tekst}</li>"
     return HTMLResponse(f"<p>Je zocht naar: {escape(term)}</p><ul>{gevonden}</ul>")
 ```
 
 `|safe` staat alleen achter `welkom`, de tekst die je zelf schreef.
 
 </details>
-
-Door naar [les 6: in de browser met innerHTML](site:fullstack/docs/veiligheid/xss/browser).

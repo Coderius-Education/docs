@@ -27,6 +27,9 @@ vi.mock('idb-keyval', () => {
     del: async (key: string, store: Store) => {
       store.delete(key);
     },
+    update: async (key: string, maak: (nu: unknown) => unknown, store: Store) => {
+      store.set(key, maak(store.get(key)));
+    },
   };
 });
 

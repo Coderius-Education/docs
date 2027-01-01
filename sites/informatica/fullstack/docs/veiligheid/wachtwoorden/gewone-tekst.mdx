@@ -1,83 +1,19 @@
 ---
-sidebar_label: '1. Waarom geen gewone tekst'
+sidebar_label: '2. Waarom geen gewone tekst'
 description: Wat er gebeurt als je wachtwoorden bewaart zoals de gebruiker ze intypt, en waarom dat gevaarlijk is als een database lekt.
 ---
 
 # Wachtwoorden: waarom geen gewone tekst
 
-<Voorkennis
-  items={[
-    {site: 'python', to: '/docs/data/tuples', label: 'Tuples uitpakken'},
-  ]}
-/>
-
-:::note[Waar je werkt]
-Maak voor deze reeks een nieuwe map `veiligheid-wachtwoorden`, naast je eigen
-project, en open die in VS Code. De server, de scripts en de database van deze reeks komen daarin. Zo blijft je eigen gastenboek heel. Aan
-het eind van de reeks pas je het geleerde toe op je eigen project.
-Maak in die map een virtual environment en installeer de packages; hoe dat gaat
-staat bij [Een map per reeks](site:fullstack/docs/veiligheid/gereedschap#een-map-per-reeks).
-:::
-
-Je gastenboek heeft accounts sinds
-[Registreren: een account opslaan](site:fullstack/docs/FastAPI/accounts/registreren), en controleert
-het wachtwoord sinds [Inloggen: een wachtwoord controleren](site:fullstack/docs/FastAPI/accounts/inloggen).
-Het bewaart dat wachtwoord precies zoals de gebruiker het intypt; in
-Registreren zag je het al staan. Deze reeks laat zien waarom dat gevaarlijk is,
-en maakt het stap voor stap veilig.
-
-Je werkt met dezelfde twee stappen, als een kleine server die JSON teruggeeft,
-zodat een script elk antwoord kan lezen: `/registreer` uit de basis, en
-`/inloggen` met de controle uit je gastenboek, als eigen endpoint zoals in
-[Sessies](site:fullstack/docs/FastAPI/onthouden/sessies), maar nog zonder sessie. Een fout wachtwoord
-geeft hier geen `401` maar een melding: het gaat in deze reeks om wat er in de
-database staat.
-
-<CodeUitleg>
-
-```python showLineNumbers
-from fastapi import FastAPI, Form, HTTPException
-from sqlitedict import SqliteDict
-
-app = FastAPI()
-
-@app.post("/registreer")
-async def registreer(naam: str = Form(...), wachtwoord: str = Form(...)):
-    with SqliteDict("gebruikers.db") as db:
-        if naam in db:
-            raise HTTPException(status_code=400, detail="Deze naam is al bezet")
-        db[naam] = wachtwoord
-        db.commit()
-    return {"bericht": f"Welkom, {naam}"}
-
-@app.post("/inloggen")
-async def inloggen(naam: str = Form(...), wachtwoord: str = Form(...)):
-    with SqliteDict("gebruikers.db") as db:
-        if db.get(naam) == wachtwoord:
-            return {"bericht": "Ingelogd"}
-    return {"bericht": "Naam of wachtwoord klopt niet"}
-```
-
-<Regel n={9} tot={10}>
-Bestaat de naam al, dan weigert de server hem met een 400. Zonder die controle
-overschrijft iemand die zich als `sara` registreert het wachtwoord van Sara, en
-kan hij daarna als haar inloggen.
-</Regel>
-
-<Regel n={11}>
-Het wachtwoord gaat letterlijk de database in, onder de naam van de gebruiker.
-</Regel>
-
-<Regel n={18}>
-Inloggen vergelijkt wat de gebruiker intypt met wat er in de database staat. Staat de naam er niet in, dan geeft `db.get` `None`, en dat is nooit gelijk aan een wachtwoord.
-</Regel>
-
-</CodeUitleg>
-
-Dat werkt. Het probleem zie je pas als iemand anders dan je server de database
-in handen krijgt.
+Je server uit [les 1](site:fullstack/docs/veiligheid/wachtwoorden/startbestand) bewaart elk
+wachtwoord zoals de gebruiker het intypt, net als je gastenboek uit
+[Registreren: een account opslaan](site:fullstack/docs/FastAPI/accounts/registreren) en
+[Inloggen: een wachtwoord controleren](site:fullstack/docs/FastAPI/accounts/inloggen).
+Nu kijk je in de database, zoals iemand die het bestand in handen krijgt.
 
 ## Databases lekken
+
+### Als het bestand uitlekt
 
 Een fout in de code, een kwijtgeraakte back-up, een beheerder die meekijkt, een
 laptop in de trein: vroeg of laat ligt de inhoud van een database ergens waar
@@ -88,44 +24,12 @@ En dat raakt niet alleen jouw site. Veel mensen gebruiken hetzelfde wachtwoord
 voor hun mail, hun games en hun bank. Wie het wachtwoord van jouw gastenboek
 heeft, kan het daarna overal proberen.
 
-## Kijk zelf in je database
+### Kijk zelf in je database
 
-:::danger[Alleen je eigen database]
-Doe dit **uitsluitend** met je eigen server op `127.0.0.1` en je eigen
-database. De wachtwoorden van een ander bekijken of gebruiken is strafbaar.
-:::
-
-Start je server met de code hierboven. Maak daarnaast een los scriptje
-`registreer.py` dat drie gebruikers aanmaakt, net zoals een formulier dat zou
-doen. Het gebruikt `httpx`, zoals in
-[Een script als bezoeker](site:fullstack/docs/veiligheid/gereedschap).
-
-<CodeUitleg>
-
-```python showLineNumbers
-import httpx
-
-adres = "http://127.0.0.1:8000/registreer"
-
-gebruikers = [("sara", "welkom123"), ("alex", "Zonnebloem-Fiets-42"), ("noor", "welkom123")]
-for naam, wachtwoord in gebruikers:
-    antwoord = httpx.post(adres, data={"naam": naam, "wachtwoord": wachtwoord})
-    print(antwoord.json())
-```
-
-<Regel n={5}>
-Drie gebruikers, elk een tuple van naam en wachtwoord. Sara en Noor kozen hetzelfde wachtwoord.
-</Regel>
-
-<Regel n={7}>
-`httpx.post` stuurt een formulier: `data` zijn de velden, net als `name="naam"` en `name="wachtwoord"` in een HTML-formulier.
-</Regel>
-
-</CodeUitleg>
-
-Draai het in een tweede terminal. Je ziet drie keer een welkom. Bekijk daarna
-wat er in het bestand staat, met `lees_database.py`. Het lijkt op `bekijk_db.py`
+Maak naast `main.py` een scriptje `lees_database.py`. Het lijkt op `bekijk_db.py`
 uit [Alles bekijken: len en items](site:fullstack/docs/FastAPI/sqlitedict/bekijken):
+
+{/* bestand: lees_database.py */}
 
 ```python
 from sqlitedict import SqliteDict
@@ -135,19 +39,46 @@ with SqliteDict("gebruikers.db") as db:
         print(f"{naam}: {wachtwoord}")
 ```
 
-Uitvoer:
+### Het script draaien
 
-```
+Draai `lees_database.py` in je tweede terminal. Het script praat niet met je
+server: het opent het bestand zelf.
+
+<Gelukt>
+
+`python lees_database.py` print de drie accounts uit les 1, met hun
+wachtwoord:
+
+{/* draai: lees_database.py */}
+
+```text
 sara: welkom123
 alex: Zonnebloem-Fiets-42
 noor: welkom123
 ```
 
+</Gelukt>
+
 Alles staat er, leesbaar. Er is geen inbraak in je server voor nodig: wie het
 bestand heeft, heeft de wachtwoorden. Dat is de zwakheid waar de volgende
 lessen iets aan doen.
 
+<Voorspel soort="Controlevraag" vraag="Stel dat je server alleen ingelogde bezoekers toelaat, en een limiet op inloggen heeft. Iemand vindt op een usb-stick een oude back-up van jouw gebruikers.db. Welke van die twee maatregelen houdt hem tegen?">
+  <Keuze uitleg="De limiet telt verzoeken aan je server. Stuurt hij er een om de back-up te lezen?">De limiet, want hij mag maar vijf keer per minuut proberen</Keuze>
+  <Keuze uitleg="Inloggen is een controle in je server. Gaat hij voor de back-up langs je server?">De controle op inloggen, want zonder account komt hij er niet in</Keuze>
+  <Keuze goed uitleg="Beide maatregelen zitten in je server. Hij opent de kopie op zijn eigen computer, en je server merkt er niets van.">Geen van beide: hij leest de kopie zonder je server</Keuze>
+  <Uitleg>
+
+  Je server controleert wie er mag inloggen, maar het bestand zelf beschermt
+  niets. Daarom moet wat erin staat waardeloos zijn voor wie het steelt. Daar
+  gaan de volgende lessen over.
+
+  </Uitleg>
+</Voorspel>
+
 ## Er gaat iets mis
+
+### Er verschijnt niets
 
 Je draait `lees_database.py`, en er verschijnt niets. Geen foutmelding, maar
 ook geen gebruikers.
@@ -165,15 +96,15 @@ de terminal in die map, en gooi de lege `gebruikers.db` in de andere map weg.
 
 ### Opdracht 1: Predict - Wie heeft wat?
 
-Een vierde gebruiker, Tim, registreert met het wachtwoord `geheim`.
+Een vierde gebruiker, Tim, registreert met het wachtwoord `zolder-regen-7`.
 
 **Vraag:** welke regel komt er bij in de uitvoer van `lees_database.py`?
 
 <details>
 <summary>Antwoord</summary>
 
-```
-tim: geheim
+```text
+tim: zolder-regen-7
 ```
 
 De server bewaart wat Tim intypt, dus dat is ook wat je terugziet.
@@ -196,40 +127,9 @@ Denk aan mensen die voor meer sites hetzelfde wachtwoord gebruiken.
 <summary>Antwoord</summary>
 
 Bijvoorbeeld: met de naam en het wachtwoord van Sara inloggen op andere sites
-waar zij hetzelfde wachtwoord gebruikt, zoals haar mail of een game. En zien
-dat Sara en Noor hetzelfde wachtwoord hebben, en dat dus ook bij Noor proberen.
+waar zij hetzelfde wachtwoord gebruikt, zoals haar mail of een game. En de
+lijst met namen en wachtwoorden verkopen of online zetten, zodat anderen het
+ook overal proberen.
 Daarom bewaart een site een wachtwoord nooit als gewone tekst.
 
 </details>
-
-<details>
-<summary>Zo ziet je `main.py` er nu uit</summary>
-
-```python
-from fastapi import FastAPI, Form, HTTPException
-from sqlitedict import SqliteDict
-
-app = FastAPI()
-
-@app.post("/registreer")
-async def registreer(naam: str = Form(...), wachtwoord: str = Form(...)):
-    with SqliteDict("gebruikers.db") as db:
-        if naam in db:
-            raise HTTPException(status_code=400, detail="Deze naam is al bezet")
-        db[naam] = wachtwoord
-        db.commit()
-    return {"bericht": f"Welkom, {naam}"}
-
-@app.post("/inloggen")
-async def inloggen(naam: str = Form(...), wachtwoord: str = Form(...)):
-    with SqliteDict("gebruikers.db") as db:
-        if db.get(naam) == wachtwoord:
-            return {"bericht": "Ingelogd"}
-    return {"bericht": "Naam of wachtwoord klopt niet"}
-```
-
-Dit is de beginstand. In de volgende lessen verandert steeds één stuk.
-
-</details>
-
-Door naar [les 2: wat een hash is](site:fullstack/docs/veiligheid/wachtwoorden/hash).

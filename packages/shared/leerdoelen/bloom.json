@@ -1,0 +1,125 @@
+{
+  "denkvaardigheden": [
+    {
+      "id": "onthouden",
+      "label": "Onthouden",
+      "omschrijving": "Je haalt op wat je eerder zag of deed, zonder dat je het per se begrijpt.",
+      "werkwoorden": [
+        { "werkwoord": "Benoemen", "voorbeeld": "Hoe heet …, maar niet per se begrijpen" },
+        { "werkwoord": "Definiëren", "voorbeeld": "Wat is de definitie van …" },
+        { "werkwoord": "Nadoen of namaken", "voorbeeld": "Lesmateriaal gevolgd" },
+        { "werkwoord": "Opsporen", "voorbeeld": "Op welke plek moet je …, waar doe je …" },
+        { "werkwoord": "Voordragen", "voorbeeld": "Uitleg geven over je project" }
+      ]
+    },
+    {
+      "id": "begrijpen",
+      "label": "Begrijpen",
+      "omschrijving": "Je zegt in je eigen woorden wat code doet en waarom.",
+      "werkwoorden": [
+        {
+          "werkwoord": "Toelichten of uitleggen",
+          "voorbeeld": "Ik doe dit omdat …, ik toon dit onder andere aan via comments in code"
+        },
+        { "werkwoord": "Voorspellen", "voorbeeld": "Wat zou er gebeuren als …" },
+        { "werkwoord": "Vragen", "voorbeeld": "Lesmateriaal gevolgd" }
+      ]
+    },
+    {
+      "id": "toepassen",
+      "label": "Toepassen",
+      "omschrijving": "Je gebruikt wat je geleerd hebt in je eigen project, ook als je het moet aanpassen of combineren.",
+      "werkwoorden": [
+        { "werkwoord": "Uitleggen", "voorbeeld": "Je kunt het zelf uitleggen" },
+        {
+          "werkwoord": "Manipuleren",
+          "voorbeeld": "Je past bestaande voorbeelden aan op een relevante manier voor je project"
+        },
+        {
+          "werkwoord": "Integreren",
+          "voorbeeld": "Concepten uit verschillende lessen samen laten werken in je project"
+        }
+      ]
+    },
+    {
+      "id": "analyseren",
+      "label": "Analyseren",
+      "omschrijving": "Je haalt iets uit elkaar: uit welke delen het bestaat, hoe die samenhangen en waarin ze verschillen. Je levert een uitleg op, nog geen oordeel.",
+      "werkwoorden": [
+        {
+          "werkwoord": "Vergelijken",
+          "voorbeeld": "Twee oplossingen naast elkaar leggen en zeggen waarin ze verschillen"
+        },
+        {
+          "werkwoord": "Ordenen of classificeren",
+          "voorbeeld": "Inrichting van het project, de bestanden, enzovoort"
+        },
+        {
+          "werkwoord": "Vereenvoudigen",
+          "voorbeeld": "Slimme kortere oplossing voor iets ingewikkelds, herbruikbaarheid"
+        }
+      ]
+    },
+    {
+      "id": "evalueren",
+      "label": "Evalueren",
+      "omschrijving": "Je oordeelt: je toetst opties aan een norm en kiest. Je levert een keuze met een reden op.",
+      "werkwoorden": [
+        {
+          "werkwoord": "Beoordelen",
+          "voorbeeld": "Je weegt opties af tegen een norm of een set standaarden, en maakt een weloverwogen keuze"
+        }
+      ]
+    },
+    {
+      "id": "creëren",
+      "label": "Creëren",
+      "omschrijving": "Je maakt iets wat er nog niet was, of maakt van een bestaande oplossing een betere. Je levert iets nieuws op.",
+      "werkwoorden": [
+        {
+          "werkwoord": "Creëren of innoveren",
+          "voorbeeld": "Iets nieuws bedenken op basis van wat je geleerd hebt"
+        },
+        {
+          "werkwoord": "Optimaliseren",
+          "voorbeeld": "Een bestaande oplossing verbeteren, het lesmateriaal verbeteren"
+        }
+      ]
+    }
+  ],
+  "tijdensDeLessen": [
+    "Welke vragen stelt de leerling, en wat kun je daaruit afleiden?",
+    "Experimenteren: een probleem onderzocht, uitgezocht, vergeleken"
+  ],
+  "moeilijkheden": [
+    { "id": "niet-aan-basis", "label": "Niet aan basis voldaan" },
+    { "id": "basis", "label": "Basis" },
+    { "id": "gevorderd", "label": "Gevorderd" },
+    { "id": "expert", "label": "Expert", "cijferAls": "gevorderd" }
+  ],
+  "cijfers": {
+    "onthouden": { "niet-aan-basis": 1, "basis": 5, "gevorderd": 5 },
+    "begrijpen": { "niet-aan-basis": 4, "basis": 6, "gevorderd": 7 },
+    "toepassen": { "niet-aan-basis": 4, "basis": 6.5, "gevorderd": 7.5 },
+    "analyseren": { "niet-aan-basis": 4, "basis": 6.5, "gevorderd": 8 },
+    "evalueren": { "niet-aan-basis": 4, "basis": 6.5, "gevorderd": 9 },
+    "creëren": { "niet-aan-basis": 4, "basis": 6.5, "gevorderd": 10 }
+  },
+  "sjabloon": "Ik heb bij jou Bloom niveau $BLOOM_NIVEAU gezien voor de moeilijkheid $MOEILIJKHEIDSNIVEAU en daarbij hoort het cijfer $CIJFER.",
+  "vuistregels": [
+    "Hetzelfde concept vaak toepassen leidt niet tot een hogere denkvaardigheid: heel veel hyperlinks levert geen hoger cijfer op.",
+    "Niet inleveren scoort lager dan basis onthouden en wordt beoordeeld op de observaties in de les.",
+    "AI gebruiken zonder begrip scoort dus laag.",
+    "Voor gevorderd gebruik je bij elk onderwerp van de technologie gevorderde concepten: bij webontwikkeling in HTML én in CSS én in JavaScript."
+  ],
+  "bronnen": [
+    {
+      "titel": "A Revision of Bloom's Taxonomy: An Overview",
+      "auteurs": "Krathwohl",
+      "jaar": 2002,
+      "toelichting": "De zes denkvaardigheden komen uit de herziene taxonomie van Bloom.",
+      "didactiek": "/bronnen/taxonomie-van-bloom",
+      "didactiekLabel": "Denkvaardigheden volgens Bloom"
+    }
+  ]
+}

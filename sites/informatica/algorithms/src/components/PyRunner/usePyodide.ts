@@ -1,6 +1,6 @@
-// Self-hosted under static/pyodide/ so it works on school networks that
-// block public CDNs. Must match the version of the files actually shipped
-// in static/pyodide/ (pyodide.js + matplotlib wheel set).
+// Self-hosted under <baseUrl>pyodide/ so it works on school networks that
+// block public CDNs. createConfig zet de runtime daar bij de build klaar uit
+// node_modules; de matplotlib-wheels staan in static/pyodide/ (haal:wheels).
 const DEFAULT_INDEX = '/pyodide/';
 
 declare global {
@@ -15,7 +15,10 @@ declare global {
 }
 
 export type PyodideInterface = {
-  runPythonAsync: (code: string) => Promise<unknown>;
+  runPythonAsync: (
+    code: string,
+    options?: { globals?: unknown; filename?: string },
+  ) => Promise<unknown>;
   setStdout: (opts: { batched: (s: string) => void }) => void;
   setStderr: (opts: { batched: (s: string) => void }) => void;
   loadPackage: (names: string | string[]) => Promise<void>;
@@ -39,7 +42,13 @@ function injectScript(src: string): Promise<void> {
       script.dataset.loaded = 'true';
       resolve();
     };
-    script.onerror = () => reject(new Error(`Kan ${src} niet laden`));
+    script.onerror = () => {
+      // Weg met het script dat niet laadde: een volgende poging vond het
+      // anders terug, wachtte op een load of error die al geweest was, en
+      // het veld bleef op "Python wordt geladen" staan.
+      script.remove();
+      reject(new Error(`Kan ${src} niet laden`));
+    };
     document.head.appendChild(script);
   });
 }

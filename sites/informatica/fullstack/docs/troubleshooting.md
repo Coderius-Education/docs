@@ -1,4 +1,8 @@
-import NaslagZoeker from '@site/src/components/NaslagZoeker';
+---
+les_tabs: false
+---
+
+import NaslagZoeker from '@coderius/shared/components/NaslagZoeker';
 
 # Er gaat iets mis
 
@@ -199,7 +203,7 @@ NameError: name 'HTMLResponse' is not defined
 
 **Oorzaak:** je sloeg `main.py` op met een fout erin. `fastapi dev` probeert opnieuw te starten, loopt op de fout vast en wacht tot je weer opslaat. De poort blijft bezet, dus de browser krijgt verbinding maar nooit een antwoord.
 
-**Oplossing:** lees de onderste regel in de terminal, los de fout op en sla op. De server start dan vanzelf, en na het herladen verschijnt je pagina. Een `NameError` op een naam als `HTMLResponse` of `FileResponse` betekent meestal dat de import ontbreekt:
+**Oplossing:** lees de onderste regel in de terminal, los de fout op en sla op. De server start dan vanzelf, en na het herladen verschijnt je pagina. Een `NameError` op een naam als `HTMLResponse` of `FileResponse` betekent meestal dat de import ontbreekt. In welke regel een naam hoort, staat bij `NameError: name '...' is not defined` onder [Algemeen](#algemeen):
 
 ```python
 # FOUT
@@ -276,6 +280,30 @@ Meer uitleg: [Kijken wat de browser doet](site:fullstack/docs/FastAPI/eerste-ser
 
 </details>
 
+<details>
+<summary>In de browser staat alleen null</summary>
+
+**Oorzaak:** je functie geeft niets terug. Een functie zonder `return` geeft in Python `None`, en FastAPI maakt daar de JSON `null` van. Dat gebeurt ook als de `return` in een `if` staat die niet waar was.
+
+**Oplossing:** zet een `return` aan het eind van je functie, even ver ingesprongen als de eerste regel van de functie.
+
+```python
+# FOUT - de functie geeft niets terug
+@app.get("/info")
+async def info():
+    gegevens = {"naam": "Sam"}
+
+# GOED
+@app.get("/info")
+async def info():
+    gegevens = {"naam": "Sam"}
+    return gegevens
+```
+
+Meer uitleg: [Je eerste endpoint](site:fullstack/docs/FastAPI/eerste-server/eerste_endpoint)
+
+</details>
+
 ## Losse pagina's en routes
 
 <details>
@@ -298,6 +326,29 @@ async def pagina():
 ```
 
 Meer uitleg: [HTML tonen](site:fullstack/docs/FastAPI/paginas/html_tonen)
+
+</details>
+
+<details>
+<summary>Je ziet accolades en aanhalingstekens in plaats van een pagina</summary>
+
+**Oorzaak:** je endpoint geeft een dictionary terug, en daar maakt FastAPI JSON van, zoals `{"naam":"Sam"}`. Een pagina krijgt de browser alleen als je HTML terugstuurt.
+
+**Oplossing:** geef HTML terug, met `response_class=HTMLResponse` in de `@app`-regel.
+
+```python
+# FOUT - de browser krijgt JSON
+@app.get("/welkom")
+async def welkom():
+    return {"naam": "Sam"}
+
+# GOED - de browser krijgt een pagina
+@app.get("/welkom", response_class=HTMLResponse)
+async def welkom():
+    return "<h1>Welkom, Sam</h1>"
+```
+
+Meer uitleg: [HTML tonen](site:fullstack/docs/FastAPI/paginas/html_tonen) en [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij#wat-kan-een-endpoint-teruggeven)
 
 </details>
 
@@ -397,7 +448,7 @@ Meer uitleg: [CSS in een eigen bestand (static files)](site:fullstack/docs/FastA
 3. Herstart de server (Ctrl+C, dan opnieuw `fastapi dev main.py`)
 4. Check of je het juiste bestand hebt aangepast
 
-Meer uitleg: [Als je wijziging niet doorkomt](site:fullstack/docs/FastAPI/css-en-afbeeldingen/static_files#als-je-wijziging-niet-doorkomt)
+Meer uitleg: [De cache](site:fullstack/docs/FastAPI/css-en-afbeeldingen/static_files#als-je-wijziging-niet-doorkomt)
 
 </details>
 
@@ -455,6 +506,8 @@ return templates.TemplateResponse(request, "pagina.html", {"naam": naam})
 ```
 
 Check ook dat de naam in `{{ naam }}` precies gelijk is aan de sleutel in het dictionary.
+
+Staat `{{ naam }}` letterlijk op je pagina? Dan stuur je het bestand terug met `FileResponse`, en die vult niets in. Gebruik `templates.TemplateResponse`.
 
 Meer uitleg: [Templates met Jinja2](site:fullstack/docs/FastAPI/formulieren/templates)
 
@@ -529,7 +582,7 @@ async def bericht_detail(request: Request, sleutel: str):
 
 Mag een query-parameter ontbreken, geef hem dan een standaardwaarde: `term: str = ""`. Vergeet `required` op je `<input>` niet, dan verstuurt de browser geen leeg veld.
 
-Meer uitleg: [Een waarde na een vraagteken: query-parameters](site:fullstack/docs/FastAPI/veel-paginas/query-parameters) (wat `loc` zegt), [Een formulier versturen (POST)](site:fullstack/docs/FastAPI/formulieren/forms) en [Eén route voor veel pagina's: path-parameters](site:fullstack/docs/FastAPI/veel-paginas/path-parameters)
+Meer uitleg: [Een formulier versturen (POST)](site:fullstack/docs/FastAPI/formulieren/forms) (wat `loc` zegt), [Een waarde na een vraagteken: query-parameters](site:fullstack/docs/FastAPI/veel-paginas/query-parameters) en [Eén route voor veel pagina's: path-parameters](site:fullstack/docs/FastAPI/veel-paginas/path-parameters)
 
 </details>
 
@@ -871,7 +924,8 @@ Meer uitleg: [Inloggen: een wachtwoord controleren](site:fullstack/docs/FastAPI/
 return RedirectResponse(url="/berichten", status_code=303)
 
 # GOED
-return HTMLResponse(f"Bedankt, {escape(naam)}. Je bericht staat in het gastenboek.")
+tekst = f"Bedankt, {escape(naam)}. Je bericht staat in het gastenboek."
+return HTMLResponse(tekst)
 ```
 
 Meer uitleg: [Zonder herladen met htmx](site:fullstack/docs/FastAPI/zonder-herladen/htmx)
@@ -1126,6 +1180,158 @@ Meer uitleg: [Laat het aan anderen zien](site:fullstack/docs/FastAPI/afronden/la
 
 </details>
 
+## Online zetten
+
+<details>
+<summary>permission denied while trying to connect to the docker API</summary>
+
+```
+permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
+```
+
+**Oorzaak:** je zit niet in de groep `docker`, of je logde nog niet opnieuw in sinds `usermod`. In WSL moet Ubuntu daarvoor helemaal opnieuw starten.
+
+**Oplossing:** typ `groups`. Staat `docker` er niet bij, zet jezelf dan in de groep met `sudo usermod -aG docker $USER`. Sluit daarna in WSL alle terminals en typ in PowerShell `wsl --terminate Ubuntu-24.04`; op een server log je uit en weer in. Zet geen `sudo` voor `docker`: wat Docker dan in je mappen zet, is van `root`.
+
+Meer uitleg: [Online zetten: Docker installeren](site:fullstack/docs/online/docker/installeren)
+
+</details>
+
+<details>
+<summary>port is already allocated</summary>
+
+```
+Bind for 0.0.0.0:8000 failed: port is already allocated
+```
+
+**Oorzaak:** poort 8000 van je computer is al bezet, meestal door een container die nog draait.
+
+**Oplossing:** kijk met `docker ps` welke container de poort heeft, en stop hem met `docker stop` en zijn naam. Of kies een andere poort voor je computer: `-p 8001:8000`, of `"127.0.0.1:8001:8000"` in `compose.yaml`.
+
+Meer uitleg: [Online zetten: een container draaien](site:fullstack/docs/online/docker/container)
+
+</details>
+
+<details>
+<summary>The container name is already in use</summary>
+
+```
+docker: Error response from daemon: Conflict. The container name "/gastenboek" is already in use
+```
+
+**Oorzaak:** er bestaat al een container met die naam, ook als hij gestopt is.
+
+**Oplossing:** gooi de oude weg met `docker rm -f gastenboek`, en start opnieuw. Wat de container in een volume schreef, blijft bewaard; wat erin zelf stond, is weg.
+
+Meer uitleg: [Online zetten: op de achtergrond](site:fullstack/docs/online/docker/achtergrond)
+
+</details>
+
+<details>
+<summary>sqlite3.OperationalError: unable to open database file (in een container)</summary>
+
+```
+sqlite3.OperationalError: unable to open database file
+```
+
+**Oorzaak:** je site draait als `app`, en die mag in `/app` niets maken. Een database staat nog niet in `data/`, of de map `data` bestaat niet.
+
+**Oplossing:** zet elke `SqliteDict("…")` in `main.py` in `data/`, en zorg voor de regel `os.makedirs("data", exist_ok=True)`. Bouw daarna opnieuw.
+
+Meer uitleg: [Online zetten: niet als root](site:fullstack/docs/online/docker/niet-als-root)
+
+</details>
+
+<details>
+<summary>sqlite3.OperationalError: attempt to write a readonly database</summary>
+
+```
+sqlite3.OperationalError: attempt to write a readonly database
+```
+
+**Oorzaak:** je zette een back-up terug met `docker compose cp`. Wat dat in een container zet, is van `root`; je site draait als `app` en mag de databases lezen, maar niet veranderen.
+
+**Oplossing:** geef ze terug aan `app`, terwijl de container draait: `docker compose exec -u root gastenboek chown -R app /app/data`.
+
+Meer uitleg: [Online zetten: een back-up](site:fullstack/docs/online/server/backup)
+
+</details>
+
+<details>
+<summary>found a tab character that violates indentation</summary>
+
+```
+yaml: line 3: found a tab character that violates indentation
+```
+
+**Oorzaak:** in `compose.yaml` staat een tab in plaats van spaties, op de regel die Compose noemt of de regel erna.
+
+**Oplossing:** vervang de tab door spaties. Klik in VS Code rechtsonder op `Tab Size` en kies **Indent Using Spaces**.
+
+Meer uitleg: [Online zetten: alles in één bestand](site:fullstack/docs/online/docker/compose)
+
+</details>
+
+<details>
+<summary>404 page not found van Traefik</summary>
+
+```
+404 page not found
+```
+
+**Oorzaak:** Traefik kent geen gezonde site voor deze naam. Een tikfout in een label, een andere naam in `Host(…)` dan die je typte, op de server een `.env` die ontbreekt, of een container die `(unhealthy)` is.
+
+**Oplossing:** kijk met `docker compose ps` of je site draait en gezond is, en met `docker compose config | grep Host` welke naam Compose echt gebruikt. Vergelijk je labels letter voor letter met die uit de les.
+
+Meer uitleg: [Online zetten: een voordeur met Traefik](site:fullstack/docs/online/docker/traefik)
+
+</details>
+
+<details>
+<summary>Bad Gateway van Traefik</summary>
+
+```
+Bad Gateway
+```
+
+**Oorzaak:** Traefik weet welke container het is, maar krijgt geen antwoord. Vaak staat er een andere poort in het label dan 8000, of start je site niet.
+
+**Oplossing:** controleer `loadbalancer.server.port=8000`, en kijk met `docker compose logs` in je project of je site draait.
+
+Meer uitleg: [Online zetten: een voordeur met Traefik](site:fullstack/docs/online/docker/traefik)
+
+</details>
+
+<details>
+<summary>client version 1.24 is too old</summary>
+
+```
+Error response from daemon: client version 1.24 is too old. Minimum supported API version is 1.40
+```
+
+**Oorzaak:** een oude versie van Traefik praat met Docker op een manier die Docker 29 niet meer kent.
+
+**Oplossing:** zet `image: traefik:v3` in de `compose.yaml` van Traefik, en haal de nieuwste op met `docker compose pull` en `docker compose up -d`.
+
+Meer uitleg: [Online zetten: een voordeur met Traefik](site:fullstack/docs/online/docker/traefik)
+
+</details>
+
+<details>
+<summary>no space left on device</summary>
+
+```
+no space left on device
+```
+
+**Oorzaak:** de schijf is vol, meestal door oude images en build cache.
+
+**Oplossing:** kijk met `docker system df` waar de ruimte zit, en ruim op met `docker image prune` en `docker builder prune`. Typ nooit `docker volume prune` of `docker system prune --volumes`: die gooien ook volumes weg waar op dat moment geen container aan hangt, en daar staan je databases in.
+
+Meer uitleg: [Online zetten: bijwerken en opruimen](site:fullstack/docs/online/server/bijwerken)
+
+</details>
+
 ## Algemeen
 
 <details>
@@ -1162,23 +1368,44 @@ async def toon_formulier():
 async def toon_formulier(request: Request):
 ```
 
-Ontbreekt er een import, zet die dan bovenaan. Dit zijn alle imports die in deze cursus voorkomen; neem over wat je gebruikt:
+Ontbreekt er een import, zoek de naam dan op in deze tabel en zet hem in de
+regel die erbij hoort. Staat die regel er al, dan komt de naam erbij, met een
+komma:
+
+| Naam | Regel bovenaan je bestand |
+|---|---|
+| `FastAPI`, `Form`, `Request`, `Response`, `HTTPException`, `Cookie` | `from fastapi import …` |
+| `HTMLResponse`, `FileResponse`, `RedirectResponse`, `JSONResponse` | `from fastapi.responses import …` |
+| `StaticFiles` | `from fastapi.staticfiles import StaticFiles` |
+| `Jinja2Templates` | `from fastapi.templating import Jinja2Templates` |
+| `SqliteDict` | `from sqlitedict import SqliteDict` |
+| `escape` | `from html import escape` |
+
+```python
+# FOUT - Form wordt gebruikt, maar staat niet in de import
+from fastapi import FastAPI, Request
+
+# GOED
+from fastapi import FastAPI, Form, Request
+```
+
+`Response` zelf staat in `fastapi`; de soorten antwoorden met een woord ervoor,
+zoals `HTMLResponse`, staan in `fastapi.responses`. Wat niet in de tabel staat,
+komt uit Python zelf of is voor een enkele les:
 
 ```python
 import random
 import secrets
 import time
 from datetime import datetime
-from html import escape
 
-from fastapi import Cookie, FastAPI, Form, HTTPException, Request
 from fastapi.exception_handlers import http_exception_handler
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from sqlitedict import SqliteDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
 ```
+
+In VS Code zie je een ontbrekende naam al voor je de server start, aan een
+kronkel eronder. Zet je cursor erop en druk op `Ctrl+.`: vaak stelt VS Code de
+import-regel dan voor.
 
 Meer uitleg: [Modules importeren](site:python/docs/modules/09d-modules)
 

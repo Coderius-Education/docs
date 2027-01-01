@@ -44,7 +44,7 @@ function voorkennisPerLes(): Map<string, Item[]> {
 // nu álle lesbestanden in een van de twee lijsten.
 const ZONDER_BLOK: Record<string, string> = {
   'FastAPI/berichten-opslaan/naam-opslaan.mdx':
-    'f-strings staan als voorkennis bij path-parameters, waar ze voor het eerst nodig zijn',
+    'f-strings staan als voorkennis bij Een formulier versturen, waar ze voor het eerst in de code staan',
   'FastAPI/veel-paginas/query-parameters.mdx':
     'parameters en standaardwaarden staan als voorkennis bij path-parameters, de les ervoor; het type wordt hier zelf uitgelegd',
   'FastAPI/onthouden/cookie-of-sessie.mdx':
@@ -82,6 +82,8 @@ const ZONDER_BLOK: Record<string, string> = {
     'terminalcommando en netwerkadres, geen voorkennis uit een cursus',
   'FastAPI/projectstructuur.mdx': 'naslag over deze cursus zelf',
   'FastAPI/sqlitedict/op-een-rij.mdx': 'naslag over de zes SqliteDict-lessen, geen nieuwe stof',
+  'FastAPI/eerste-server/endpoints-op-een-rij.mdx':
+    'naslag over endpoints en hun antwoorden, geen nieuwe stof',
   'FastAPI/formulieren/post_met_templates.mdx':
     'bouwt op forms en templates, allebei in deze cursus',
   'FastAPI/berichten-verwijderen/verwijderen.mdx':
@@ -90,6 +92,7 @@ const ZONDER_BLOK: Record<string, string> = {
   'cheatsheet.md': 'naslag',
   'starten.md': 'naslag: de vier stappen om te beginnen, verwijst per stap naar de editor-cursus',
   'troubleshooting.md': 'naslag',
+  'voor-de-docent/schoolserver.mdx': 'naslag voor de docent, geen les',
   'unplugged/index.mdx': 'overzicht van de hand-outs',
   'unplugged/postbode.mdx': 'hand-out zonder computer; Verder op de site linkt naar de lessen',
   'unplugged/template-invullen.mdx':
@@ -99,6 +102,8 @@ const ZONDER_BLOK: Record<string, string> = {
   'unplugged/vertrouw-de-bezoeker.mdx':
     'hand-out zonder computer; Verder op de site linkt naar de lessen',
   'unplugged/volg-de-naam.mdx': 'hand-out zonder computer; Verder op de site linkt naar de lessen',
+  'unplugged/waar-langs.mdx': 'hand-out zonder computer; Verder op de site linkt naar de lessen',
+  'unplugged/wat-blijft.mdx': 'hand-out zonder computer; Verder op de site linkt naar de lessen',
   'unplugged/welke-route.mdx': 'hand-out zonder computer; Verder op de site linkt naar de lessen',
   'unplugged/welke-taal-waar.mdx':
     'hand-out zonder computer; Verder op de site linkt naar de lessen',
@@ -107,6 +112,31 @@ const ZONDER_BLOK: Record<string, string> = {
   'veiligheid/dos/praktijk.mdx': 'achtergrond bij de lessen ervoor, geen nieuwe voorkennis',
   'veiligheid/eigen-project.mdx': 'controlelijst over de lessen ervoor, geen nieuwe voorkennis',
   'veiligheid/index.mdx': 'startpagina van de route, verwijst naar de FastAPI-lessen zelf',
+  'online/index.mdx':
+    'startpagina van de route; de Linux-cursus staat er als geheel in, elke les linkt zijn eigen Linux-les',
+  'online/docker/achtergrond.mdx': '-d, --name, logs en stop/start/rm worden hier zelf uitgelegd',
+  'online/docker/compose.mdx': 'YAML en docker compose worden hier zelf uitgelegd',
+  'online/docker/container.mdx': 'docker run en -p worden hier zelf uitgelegd',
+  'online/docker/databases.mdx':
+    'de map data, os.makedirs en docker exec worden hier zelf uitgelegd; git staat in de lessen ervoor',
+  'online/docker/traefik.mdx':
+    'labels en FORWARDED_ALLOW_IPS worden hier zelf uitgelegd; mkdir en nano staan in de les ervoor',
+  'online/docker/volume.mdx': 'een volume wordt hier zelf uitgelegd, en bouwt op de lessen ervoor',
+  'online/project/adres.mdx': '--host en --port worden hier zelf uitgelegd',
+  'online/project/herstarten.mdx': 'herstarten met Ctrl+C wordt hier zelf uitgelegd',
+  'online/project/repository.mdx':
+    'een README en Markdown worden hier zelf uitgelegd; git staat in de les ervoor',
+  'online/project/run.mdx': 'fastapi run wordt hier zelf uitgelegd',
+  'online/server/bijwerken.mdx': '--pull en docker image prune worden hier zelf uitgelegd',
+  'online/extra/nachtelijke-backup.mdx': 'cron en de crontab worden in de stap zelf uitgelegd',
+  'online/extra/ophalen.mdx': 'scp staat in stap 32 en 37, en tar legt stap 41 zelf uit',
+  'online/server/dichtzetten.mdx': 'ufw wordt in de stap zelf uitgelegd',
+  'online/server/healthcheck.mdx': 'de healthcheck wordt in de stap zelf uitgelegd',
+  'online/server/https.mdx':
+    'Traefik en het A-record staan in de lessen ervoor; secure linkt in de tekst naar Cookies afschermen',
+  'online/server/site.mdx':
+    '.env linkt in de tekst naar de Linux-cursus; Traefik staat in stap 22, 23 en 32',
+  'online/server/terugzetten.mdx': 'docker compose cp en chown worden in de stap zelf uitgelegd',
   'veiligheid/cookies/eigen-project.mdx': 'toepassen van de lessen ervoor op het eigen project',
   'veiligheid/cookies/httponly.mdx': 'bouwt op de les ervoor, in dezelfde map',
   'veiligheid/cookies/samesite.mdx': 'begrippen worden in de les zelf uitgelegd',
@@ -139,16 +169,37 @@ const ZONDER_BLOK: Record<string, string> = {
     'query-parameters en escape komen uit eerdere lessen, waar ze gelinkt zijn',
   'veiligheid/xss/browser.mdx':
     'bouwt op JavaScript erbij uit de FastAPI-route, waar de voorkennis voor JavaScript staat',
+  'veiligheid/toegang/gastenboek.mdx':
+    'het startbestand komt uit Sessies en Accounts in de FastAPI-route, geen nieuwe voorkennis',
+  'veiligheid/cookies/formulier.mdx':
+    'de server komt uit Wie mag wat, het formulier en app.mount uit de FastAPI-route',
+  'veiligheid/xss/gastenboek.mdx':
+    'startbestand met stof uit de FastAPI-route (htmx, StaticFiles, SqliteDict); de f-string-voorkennis staat in de les erna',
+  'veiligheid/xss/textcontent.mdx':
+    'textContent komt uit JavaScript erbij, waar les 7 al naar linkt',
+  'veiligheid/dos/server.mdx':
+    'het kleinste endpoint uit Je eerste server, zonder nieuwe voorkennis',
   'veiligheid/xss/templates.mdx': 'templates komen uit de FastAPI-lessen, hier alleen het escapen',
   'veiligheid/xss/praktijk.mdx': 'achtergrond bij de twee stappen ervoor, geen nieuwe voorkennis',
+  'veiligheid/client.mdx':
+    'post, data en Client worden in de les zelf uitgelegd; importeren staat bij Een script als bezoeker',
+  'veiligheid/zichtbaar/startbestand.mdx':
+    'het startbestand komt uit Sessies in de FastAPI-route, waar het gelinkt is; geen nieuwe voorkennis',
+  'veiligheid/invoer/startbestand.mdx':
+    'formulieren en static files komen uit de FastAPI-lessen en zijn in de Regels gelinkt',
+  'veiligheid/invoer/keuzes.mdx': 'not in met een lijst wordt in de les zelf uitgelegd',
   'veiligheid/zichtbaar/vergeten.mdx':
-    'cookies meesturen met httpx staat in gereedschap, sessies in de FastAPI-lessen',
+    'cookies meesturen met httpx staat in Een bezoeker die onthoudt, sessies in de FastAPI-lessen',
   'veiligheid/zichtbaar/uitzetten.mdx':
     'de instellingen van FastAPI() worden in de les zelf uitgelegd',
   'veiligheid/zichtbaar/bestanden.mdx':
-    'SqliteDict en .items() kent de leerling uit de FastAPI-lessen en les 1',
+    'SqliteDict en .items() kent de leerling uit de FastAPI-lessen en les 2',
   'veiligheid/zichtbaar/praktijk.mdx': 'achtergrond bij de lessen ervoor, geen nieuwe voorkennis',
+  'veiligheid/wachtwoorden/gewone-tekst.mdx':
+    'bekijkt de database uit les 1 met een script dat op bekijk_db.py uit de basis lijkt, en linkt daarnaar',
   'veiligheid/wachtwoorden/hash.mdx': 'hashlib en encode worden in de les zelf uitgelegd',
+  'veiligheid/wachtwoorden/hash-opslaan.mdx':
+    'zet de hash uit de les ervoor in de server, in dezelfde map',
   'veiligheid/wachtwoorden/praktijk.mdx':
     'achtergrond bij de lessen ervoor, geen nieuwe voorkennis',
   'veiligheid/wachtwoorden/registreren.mdx': 'bouwt op de lessen ervoor, in dezelfde map',
@@ -190,11 +241,36 @@ const MET_BLOK = [
   'veiligheid/gereedschap.mdx',
   'veiligheid/invoer/grenzen.mdx',
   'veiligheid/toegang/zwakheid.mdx',
-  'veiligheid/wachtwoorden/gewone-tekst.mdx',
+  'veiligheid/wachtwoorden/startbestand.mdx',
   'veiligheid/wachtwoorden/inloggen.mdx',
   'veiligheid/xss/zwakheid.mdx',
   'veiligheid/zichtbaar/gitignore.mdx',
   'veiligheid/zichtbaar/handleiding.mdx',
+  'online/docker/image.mdx',
+  'online/docker/installeren.mdx',
+  'online/docker/niet-als-root.mdx',
+  'online/docker/toegang.mdx',
+  'online/docker/voordeur.mdx',
+  'online/extra/portainer.mdx',
+  'online/extra/script.mdx',
+  'online/linux/git.mdx',
+  'online/linux/klonen.mdx',
+  'online/linux/pushen.mdx',
+  'online/linux/run.mdx',
+  'online/linux/sleutel.mdx',
+  'online/linux/venv.mdx',
+  'online/project/proef.mdx',
+  'online/project/requirements.mdx',
+  'online/server/backup.mdx',
+  'online/server/docker.mdx',
+  'online/server/gebruiker.mdx',
+  'online/server/huren.mdx',
+  'online/server/naam.mdx',
+  'online/server/nieuwe-versie.mdx',
+  'online/server/ophalen.mdx',
+  'online/server/sleutel.mdx',
+  'online/server/updates.mdx',
+  'online/server/voordeur.mdx',
 ];
 
 function relatievePaden(): string[] {

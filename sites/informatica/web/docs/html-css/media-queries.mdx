@@ -50,13 +50,22 @@ export const onderzoek = [
   },
   {
     vraag: "Zet onderaan de CSS een tweede media query voor `max-width: 300px` die `.kaart` de `background-color: lightgreen` geeft. Waarom wordt de kaart niet groen als je op Telefoon klikt, terwijl dat de smalste knop is?",
-    antwoord: "Telefoon is 320 pixels breed, en dat is meer dan 300, dus de regel geldt niet. In de stand Vol kan het voorbeeld wel smaller zijn: op een laptopscherm is het vaak maar zo'n 280 pixels, en dan zie je wel groen.",
+    antwoord: "Telefoon is 320 pixels breed, en dat is meer dan 300, dus de regel geldt niet. In de stand Vol hangt de breedte af van je scherm: is het voorbeeld daar smaller dan 300 pixels, dan zie je wel groen.",
   },
   {
     vraag: "Verander `max-width: 500px` in `min-width: 800px`. Bij welke knop wordt de kaart nu lichtrood?",
     antwoord: "Alleen bij Breed (1100px). `min-width: 800px` geldt vanaf 800 pixels en breder, dus nu krijgt juist het brede scherm de kleine stijl, en zijn Telefoon en Tablet lichtblauw.",
   },
 ];
+
+export const puzzel = `.kop {
+  font-size: 1.5rem;
+}
+@media (min-width: 800px) {
+  .kop {
+    font-size: 3rem;
+  }
+}`;
 
 export const makeHtml = `<!DOCTYPE html>
 <html lang="nl">
@@ -78,6 +87,8 @@ export const makeCss = `/* Schrijf hier je stijl */
 Een **media query** laat je CSS reageren op de **schermbreedte**, zodat dezelfde pagina er op een telefoon net zo goed uitziet als op een laptop.
 
 ## Theorie
+
+### Een regel voor smalle schermen
 
 Een **media query** is een CSS-blok dat alleen wordt toegepast onder bepaalde voorwaarden — meestal: als het scherm smaller of breder is dan een bepaalde breedte.
 
@@ -104,7 +115,7 @@ Lees dit als: "als de schermbreedte 700px of minder is, gebruik dan deze regels"
 
 Je kunt ze ook combineren: `@media (min-width: 600px) and (max-width: 900px)` → alleen tablets.
 
-### Aanpak: "mobile-first"
+### Mobile-first
 
 Veel ontwikkelaars schrijven hun CSS eerst voor **kleine schermen** (geen media query nodig) en voegen daarna regels toe voor grotere schermen via `min-width`. Je opent dan voor de smalle weergave geen apart blok — die is de basis.
 
@@ -120,23 +131,35 @@ Veel ontwikkelaars schrijven hun CSS eerst voor **kleine schermen** (geen media 
 
 ## Predict
 
-Wat denk je dat er gebeurt met dit blok als je het voorbeeld op een breedte onder 600px bekijkt?
+Dit is een deel van de CSS van het oefenveld. Welke achtergrondkleur heeft de kaart op een scherm van 320 pixels breed, en welke op een scherm van 1100 pixels?
 
 ```css
-.titel { font-size: 3rem; }
-@media (max-width: 600px) {
-  .titel { font-size: 1.5rem; }
+.kaart {
+  background-color: lightblue;
+  padding: 40px;
+  width: 80%;
+  margin: 20px auto;
+}
+
+@media (max-width: 500px) {
+  .kaart {
+    background-color: lightcoral;
+    padding: 10px;
+    width: 100%;
+  }
 }
 ```
 
 <details>
 <summary>Klik hier voor het antwoord</summary>
 
-Op brede schermen is `.titel` 3rem groot (zo'n 48px). Zodra de breedte onder 600px komt, schakelt de browser over naar de media-query-regel en wordt `.titel` 1,5rem (24px) — half zo groot. Kies je weer een bredere stand, dan keert het terug.
+Op 320 pixels lichtrood (`lightcoral`), op 1100 pixels lichtblauw. De regels in het `@media`-blok gelden alleen als het scherm 500 pixels of smaller is; dan overschrijven ze de kleur, de padding en de breedte van `.kaart`. Op een breder scherm slaat de browser het blok over.
 
 </details>
 
 ## Probeer en onderzoek
+
+Boven het voorbeeld staan de knoppen **Telefoon** (320px), **Tablet** (768px) en **Breed** (1100px). Het voorbeeld wordt dan echt zo breed gerekend, ook al is het paneel smaller; de melding eronder zegt op welke breedte je kijkt.
 
 <CodeEditor
   initialHtml={startHtml}
@@ -145,13 +168,19 @@ Op brede schermen is `.titel` 3rem groot (zo'n 48px). Zodra de breedte onder 600
   onderzoek={onderzoek}
 />
 
-:::tip[Test je media query]
-Boven het voorbeeld staan de knoppen **Telefoon** (320px), **Tablet** (768px) en **Breed** (1100px). Het voorbeeld wordt dan echt zo breed gerekend, ook al is het paneel smaller; de melding eronder zegt op welke breedte je kijkt. Zo zie je de breekpunten omschakelen zonder je browservenster aan te raken.
-:::
+## Puzzel
+
+Deze CSS maakt een kop op een telefoon 1.5rem groot en op een scherm van 800 pixels of breder 3rem, maar de regels staan door elkaar.
+
+<Puzzel code={puzzel} taal="css">
+
+De gewone regel staat bovenaan en geldt voor elk scherm. De media query staat eronder, met de regel voor brede schermen tussen zijn accolades. Staat de media query bovenaan, dan wint de gewone regel eronder en blijft de kop op elk scherm klein.
+
+</Puzzel>
 
 ## Modify
 
-**Opdracht:** Voeg een tweede breekpunt toe op `max-width: 320px` (heel smal mobiel) waarbij de tekst over één regel verdeeld wordt en de padding nóg kleiner is.
+**Opdracht:** Voeg een tweede breekpunt toe op `max-width: 320px` (een heel smal scherm) waarbij de kop nog kleiner is en de padding ook.
 
 <CodeEditor
   initialHtml={startHtml}

@@ -168,16 +168,60 @@
 }
 
 /* Split view */
+/* De balk boven de code: bij code uit een link van een ander (wordt niet
+   bewaard; de knoppen bewaren hem of brengen je terug bij je eigen code), en
+   als het bewaren niet lukt. */
+.balk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.4rem 1rem;
+  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+  background: var(--ifm-color-emphasis-100);
+  font-size: 0.9rem;
+}
+
+.balkKnop {
+  padding: 0.3rem 0.75rem;
+  background: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: background 0.15s;
+}
+
+.balkKnop:hover {
+  background: var(--ifm-color-emphasis-200);
+}
+
 .splitView {
   display: flex;
   flex: 1;
   min-height: 0;
 }
 
+/* Links onder elkaar: de code en de console. */
 .editorPanel {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
   border-right: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.editorVak {
+  flex: 1;
+  min-height: 0;
+}
+
+/* De editor vult zijn vak: zonder deze regel was hij zo hoog als de code,
+   en deed een klik in het lege vlak eronder niets. */
+.editorVak :global(.cm-editor) {
+  height: 100%;
 }
 
 .outputPanel {
@@ -213,12 +257,6 @@
   padding: 2rem;
 }
 
-.placeholderIcon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
-  opacity: 0.5;
-}
-
 .placeholderHint {
   font-size: 0.8rem;
   margin-top: 0.25rem;
@@ -229,7 +267,8 @@
   background: #111;
   color: #cfc;
   font-family: monospace;
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.45;
   padding: 4px 8px;
   min-height: 1.5em;
   max-height: 120px;
@@ -240,13 +279,10 @@
   flex-shrink: 0;
 }
 
-.consolePlaceholder {
-  color: #666;
-  font-style: italic;
-}
-
-.errLine {
-  color: #f88;
+/* Met een foutmelding: ruimte voor de melding, ook de hele, maar de code
+   blijft erboven staan. */
+.consoleFout {
+  max-height: 40%;
 }
 
 /* Responsive */

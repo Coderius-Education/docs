@@ -6,6 +6,8 @@ title: "Deel 1: Een lampje aan"
 
 # Het robotscript bouwen — Deel 1: Een lampje aan
 
+### Importeren en aanroepen
+
 <Voorkennis
   items={[
     {site: 'python', to: '/docs/modules/09d-modules', label: 'Modules importeren'},
@@ -50,7 +52,7 @@ Roept de methode `on()` aan op dat object. Nu loopt er stroom, en brandt het lam
 
 ## Test het
 
-Het groene lampje op het bord brandt. Blijft branden, ook — er staat niets in je script dat het weer uitzet.
+Het oranje lampje op het bord brandt. Blijft branden, ook — er staat niets in je script dat het weer uitzet. Het groene lampje brandde al: dat zegt alleen dat het bord stroom krijgt.
 
 ## Voorspel: hoe zet je het uit?
 
@@ -67,7 +69,7 @@ Dezelfde variabele, een andere methode. Zet je die regel direct onder `lampje.on
 
 </details>
 
-## Je script tot nu toe
+## Je script
 
 <details>
 <summary>Klik hier om te vergelijken</summary>
@@ -101,12 +103,7 @@ lampje.on()
 
 </details>
 
-<details>
-<summary>Controlevraag</summary>
-
-Wat betekent `Pin.OUT`?
-
-</details>
+**Controlevraag:** Wat betekent `Pin.OUT`?
 
 <details>
 <summary>Antwoord</summary>

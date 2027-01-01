@@ -8,13 +8,22 @@
     "./PyodideProvider": "./src/PyodideProvider.ts",
     "./PythonPlayground": "./src/PythonPlayground/index.tsx",
     "./CodeExercise": "./src/CodeExercise/index.tsx",
+    "./startcode": "./src/CodeExercise/startcode.ts",
+    "./foutuitleg": "./src/foutuitleg.ts",
     "./package.json": "./package.json",
     "./Stapper": "./src/Stapper/index.tsx",
     "./HighlightedEditor": "./src/HighlightedEditor/index.tsx",
-    "./inspringen": "./src/inspringen.ts"
+    "./inspringen": "./src/inspringen.ts",
+    "./pyodide-in-node": "./src/pyodide-in-node.ts"
   },
   "dependencies": {
     "@coderius/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@docusaurus/core": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:"
   },
   "peerDependencies": {
     "@docusaurus/core": "*",

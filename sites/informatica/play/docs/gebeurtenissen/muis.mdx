@@ -4,16 +4,15 @@ sidebar_position: 3
 
 # 4.3 De muis gebruiken
 
+## Muispositie opvragen
+
 <Voorkennis
   items={[
     {site: 'python', to: '/docs/beslissen/05b-if-else', label: 'If en else'},
-    {site: 'python', to: '/docs/beslissen/05c-and-or-elif', label: 'And, or en elif'},
   ]}
 />
 
 Naast het toetsenbord kun je ook de muis gebruiken in je spel. Met `play.mouse` kun je de positie van de muis opvragen en een vorm de muis laten volgen.
-
-## Muispositie opvragen
 
 <PygbagRunner code={`import play
 
@@ -21,10 +20,11 @@ tekst = play.new_text(words="Beweeg je muis!")
 
 @play.repeat_forever
 def update():
-    tekst.words = "x=" + str(play.mouse.x) + " y=" + str(play.mouse.y)`} height={300} />
+    tekst.words = f"x={play.mouse.x} y={play.mouse.y}"`} height={300} />
 
 - `play.mouse.x` geeft de x-positie van de muis
 - `play.mouse.y` geeft de y-positie van de muis
+- `@play.repeat_forever` laat play de functie eronder elk frame opnieuw uitvoeren, vele keren per seconde, zolang het spel draait. Zo zet de functie steeds de nieuwste muispositie in de tekst.
 
 ## Een vorm de muis laten volgen
 
@@ -62,7 +62,7 @@ Met `@play.while_mouse_pressed` kun je iets laten gebeuren **elk frame** zolang 
 cirkel = play.new_circle(color='blue', radius=20)
 
 @play.while_mouse_pressed
-def teken():
+def volg_ingedrukt():
     cirkel.x = play.mouse.x
     cirkel.y = play.mouse.y`} height={300} />
 
@@ -74,10 +74,13 @@ Maak een programma waarbij:
 1. Een cirkel de muis volgt
 2. Een tekst bovenaan het scherm de muispositie toont
 
+<PygbagRunner code={`import play
+`} height={300} />
+
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-De muispositie vraag je elk frame opnieuw op, dus dit hoort in een functie die zich blijft herhalen. Zoek in de cheatsheet naar `repeat_forever`.
+De muispositie vraag je elk frame opnieuw op, dus dit hoort in een functie met `@play.repeat_forever` erboven, zoals in de stap Muispositie opvragen.
 
 </details>
 
@@ -93,7 +96,7 @@ tekst = play.new_text(words="", y=250)
 def update():
     cirkel.x = play.mouse.x
     cirkel.y = play.mouse.y
-    tekst.words = "x=" + str(play.mouse.x) + " y=" + str(play.mouse.y)`} height={300} />
+    tekst.words = f"x={play.mouse.x} y={play.mouse.y}"`} height={300} />
 
 </details>
 
@@ -102,6 +105,9 @@ def update():
 Maak een programma waarbij:
 1. Een rechthoek (het batje) alleen verticaal beweegt met de muis (de x blijft vast)
 2. Een bal heen en weer beweegt en tegen het batje botst
+
+<PygbagRunner code={`import play
+`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
@@ -126,15 +132,29 @@ def update():
     batje.y = play.mouse.y
 ```
 
+<PygbagRunner code={`import play
+
+batje = play.new_box(x=300, width=15, height=80)
+
+bal = play.new_circle(radius=15, color='red')
+bal.start_physics(obeys_gravity=False, x_speed=200)
+
+@play.repeat_forever
+def update():
+    batje.y = play.mouse.y`} height={300} />
+
 </details>
 
 ## Opdracht 4.3.c: Kleur wisselen bij klik
 
 :::info
-In deze opdracht gebruik je het `global` keyword. Ken je dat nog niet? Kijk dan bij [4.5 Een score bijhouden](site:play/docs/gebeurtenissen/score_bijhouden).
+In deze opdracht verander je in een functie een variabele van buiten die functie. Daarvoor zet je bovenaan de functie `global` met de naam van de variabele; zonder die regel stopt je programma met een `UnboundLocalError` (zie [4.5 Een score bijhouden met global](site:play/docs/gebeurtenissen/score_bijhouden)).
 :::
 
 Maak een programma waarbij een cirkel elke keer als je klikt van kleur wisselt: blauw → rood → blauw → rood...
+
+<PygbagRunner code={`import play
+`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
@@ -156,15 +176,19 @@ def wissel_kleur():
     global is_blauw
     if is_blauw:
         cirkel.color = 'red'
+        is_blauw = False
     else:
         cirkel.color = 'blue'
-    is_blauw = not is_blauw`} height={300} />
+        is_blauw = True`} height={300} />
 
 </details>
 
 ## Opdracht 4.3.d: Groeiende cirkel
 
 Maak een programma waarbij een cirkel groter wordt zolang je de muis ingedrukt houdt. Als je op 'r' drukt, wordt de cirkel weer klein.
+
+<PygbagRunner code={`import play
+`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>

@@ -3,10 +3,11 @@
 <Voorkennis
   items={[
     {site: 'web', to: '/docs/html-css/formulieren', label: 'Formulieren'},
+    {site: 'python', to: '/docs/tekst/04a-f-strings', label: 'F-strings'},
   ]}
 />
 
-Tot nu toe stuurde de browser alleen GET-verzoeken: hij haalt iets op, en wat hij meestuurt staat in de URL. Met een formulier stuurt hij iets naar je server, en daarvoor gebruikt hij een tweede soort verzoek: **POST**.
+Tot nu toe stuurde de browser alleen GET-verzoeken: hij haalt iets op, en wat hij meestuurt staat in de URL. Zoek je bij een zoekmachine naar kat, dan staat er bijvoorbeeld `?q=kat` achter het adres. Zo'n waarde lees je later zelf uit, in [Een waarde na een vraagteken](site:fullstack/docs/FastAPI/veel-paginas/query-parameters). Met een formulier stuurt de browser iets naar je server, en daarvoor gebruikt hij een tweede soort verzoek: **POST**.
 
 ## Het formulier
 
@@ -27,16 +28,24 @@ Maak `static/pages/naam_form.html`:
 </html>
 ```
 
-### Belangrijke onderdelen
-
 - `method="post"` stuurt de data met POST.
 - `action="/verstuur"` is het endpoint waar de data naartoe gaat.
 - Onder `name="naam"` komt de waarde in Python binnen. Een `id`, zoals in de web-cursus, gaat niet mee: alleen een `name`.
-- `required` laat de browser het formulier pas versturen als het veld is ingevuld. Een `placeholder="…"` is de grijze tekst die in een leeg veld staat.
+- `required` laat de browser het formulier pas versturen als het veld is ingevuld.
 
 ## De endpoints
 
-Zet `Form` bij je imports, uit `fastapi`, net als `FastAPI` zelf. Zet daarna twee endpoints onder je andere endpoints: één dat het formulier toont, en één dat het verstuurde formulier ontvangt:
+Zet `Form` bij de import van `fastapi`, bovenaan je `main.py`:
+
+<Bestand pad="main.py" />
+
+```python
+from fastapi import FastAPI, Form, Request
+```
+
+### Twee endpoints
+
+Zet daarna twee endpoints onder je andere endpoints: één dat het formulier toont, en één dat het verstuurde formulier ontvangt:
 
 <Bestand pad="main.py" />
 
@@ -62,11 +71,11 @@ Een gewone GET die het formulier toont. Het formulier is een HTML-bestand, dus `
 </Regel>
 
 <Regel n={6}>
-`Form(...)` haalt het veld `naam` uit het verstuurde formulier, niet uit de URL. De drie puntjes zijn hier echte Python, geen plek om iets in te vullen: ze betekenen dat het veld verplicht is. De parameter heet `naam` omdat het veld in de HTML `name="naam"` heeft; die twee namen moeten gelijk zijn.
+`Form(...)` haalt het veld `naam` uit het verstuurde formulier, niet uit de URL. De drie puntjes zijn hier echte Python, geen plek om iets in te vullen: ze betekenen dat het veld verplicht is. De parameter heet `naam` omdat het veld in de HTML `name="naam"` heeft; die twee namen moeten gelijk zijn. Met `naam: str` zeg je dat het tekst is.
 </Regel>
 
-<Regel n={7}>
-De print komt in je terminal terecht, niet in de browser. Zo zie je wat er binnenkomt.
+<Regel n={7} tot={8}>
+De print komt in je terminal terecht, niet in de browser. Zo zie je wat er binnenkomt. De `f` voor de string zet de waarde van `naam` op de plek van `{naam}`.
 </Regel>
 
 </CodeUitleg>
@@ -86,11 +95,17 @@ Schrijf je in HTML `name="naam"`, dan stuurt de browser de data als `naam=Jan`. 
 
 ## GET of POST?
 
+Welk soort verzoek er komt, hangt af van wat de bezoeker doet. Jouw `@app`-regel moet erbij passen:
+
 | | GET | POST |
 |---|---|---|
+| **De browser stuurt hem als** | je een adres intypt of op een link klikt | je een formulier met `method="post"` verstuurt |
+| **Jouw endpoint** | `@app.get("/naam")` | `@app.post("/verstuur")` |
 | **Doel** | Data ophalen | Data versturen |
 | **Data in** | De URL | De body van het verzoek |
 | **Voorbeeld** | Pagina laden, zoeken | Formulier versturen, inloggen |
+
+De rest van een endpoint blijft zoals in [Een endpoint in vier delen](site:fullstack/docs/FastAPI/eerste-server/eerste_endpoint#een-endpoint-in-vier-delen): een pad, een functie en een antwoord. Ook een POST-endpoint geeft dus iets terug, hier JSON.
 
 Grofweg zeg je met GET "Geef me iets" en met POST "Hier is iets". Wat een formulier met POST verstuurt, staat niet in de adresbalk. In het tabblad Netwerk zie je het wel: klik op het verzoek en kies **Payload**, dan staat het onder **Formuliergegevens** (Form Data).
 
@@ -102,7 +117,7 @@ Grofweg zeg je met GET "Geef me iets" en met POST "Hier is iets". Wat een formul
 4. In de terminal: `Naam ontvangen: Jan`
 
 :::danger[Gaat er iets mis?]
-Zie je `"msg":"Field required"` in je browser, en een 422 in je terminal? Controleer of de `name` in je HTML gelijk is aan de naam van de parameter in Python. Krijg je een **405 Method Not Allowed**, dan stuur je een GET naar een POST-endpoint of andersom. Meer oplossingen staan op [Er gaat iets mis](site:fullstack/docs/troubleshooting).
+Zie je `"msg":"Field required"` in je browser, en een 422 in je terminal? Controleer of de `name` in je HTML gelijk is aan de naam van de parameter in Python. Krijg je een **405 Method Not Allowed**, dan stuur je een GET naar een POST-endpoint of andersom. Meer oplossingen staan op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting).
 :::
 
 <details>
@@ -110,9 +125,11 @@ Zie je `"msg":"Field required"` in je browser, en een 422 in je terminal? Contro
 
 Dit is je hele `main.py` na deze les, zonder wat je in de opdrachten maakte.
 
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
 <Bestand pad="main.py" />
 
-```python
+```python {3,71-73,75-78}
 import random
 
 from fastapi import FastAPI, Form, Request
@@ -169,30 +186,6 @@ async def styled():
 @app.get("/about")
 async def about():
     return FileResponse("static/pages/about.html")
-
-DIEREN = {
-    "kat": "Een kat spint als hij tevreden is.",
-    "hond": "Een hond kwispelt als hij blij is.",
-    "vis": "Een vis ademt met kieuwen.",
-}
-
-@app.get("/dier/{naam}", response_class=HTMLResponse)
-async def dier(naam: str):
-    tekst = DIEREN.get(naam, "Dit dier staat nog niet op de site.")
-    return f"""
-    <!DOCTYPE html>
-    <html>
-        <body>
-            <h1>Over dieren</h1>
-            <p>{tekst}</p>
-            <a href="/">Terug naar Home</a>
-        </body>
-    </html>
-    """
-
-@app.get("/zoek")
-async def zoek(term: str):
-    return {"je_zocht": term}
 
 @app.get("/foto")
 async def foto():
@@ -267,7 +260,14 @@ async def begroeting(naam: str = Form(...)):
 
 ### Opdracht 2: Run
 
-Maak het formulier en de endpoints uit het voorbeeld. Test of je een naam kunt invullen en het bericht terugkrijgt.
+Open het tabblad **Netwerk** en verstuur het formulier op `/naam` met je eigen naam. Staat je naam daarna in de adresbalk? En waar vind je hem in Netwerk?
+
+<details>
+<summary>Antwoord</summary>
+
+In de adresbalk staat alleen `/verstuur`. In Netwerk klik je op het verzoek `verstuur` en kies je **Payload**: daar staat `naam` met wat je invulde. Een POST stuurt zijn data in de body mee, niet in de URL.
+
+</details>
 
 ### Opdracht 3: Investigate - Zonder name
 
@@ -349,7 +349,7 @@ Maak een formulier om je aan te melden, met naam en leeftijd, op het adres `/aan
 <details>
 <summary>Tip</summary>
 
-Je hebt twee `<input>` velden nodig in je HTML (`name="naam"` en `name="leeftijd"`, die laatste met `type="number"`) en twee `Form(...)` parameters in Python. `leeftijd` is wel een `int` en geen `str`.
+Je hebt twee `<input>` velden nodig in je HTML (`name="naam"` en `name="leeftijd"`, die laatste met `type="number"`) en twee `Form(...)` parameters in Python. `leeftijd` is wel een `int` en geen `str`. Met `int` zet FastAPI de waarde om naar een heel getal. Letters kun je in een veld met `type="number"` niet eens typen; dat houdt de browser al tegen.
 
 </details>
 

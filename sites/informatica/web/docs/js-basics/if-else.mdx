@@ -66,6 +66,17 @@ export const onderzoek = [
   },
 ];
 
+export const puzzel = `function toonPrijs() {
+  const leeftijd = Number(prompt('Hoe oud ben je?'));
+  if (leeftijd < 12) {
+    alert('Gratis');
+  } else if (leeftijd < 18) {
+    alert('5 euro');
+  } else {
+    alert('10 euro');
+  }
+}`;
+
 export const makeHtml = `<!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -84,37 +95,81 @@ export const makeHtml = `<!DOCTYPE html>
 export const makeJs = `// Schrijf hier je code
 `;
 
-Tot nu toe deed je code altijd hetzelfde. Vaak wil je een andere actie afhankelijk van een waarde: "als de score boven 10 is, toon dan…". Dat schrijf je met een `if`-statement:
+Tot nu toe deed je code altijd hetzelfde. Vaak wil je een andere actie afhankelijk van een waarde: als de batterij bijna leeg is, toon dan een waarschuwing. Dat schrijf je met een `if`-statement.
+
+### Schrijf de if
+
+Een telefoon waarschuwt als de batterij onder de 20 procent komt:
 
 ```js
-if (score > 10) {
-  document.getElementById('uitvoer').textContent = 'Gewonnen.';
+const batterij = 15;
+
+if (batterij < 20) {
+  console.log('Zoek een oplader.');
 }
 ```
 
-Tussen de haakjes staat een **voorwaarde**: een expressie die `true` of `false` oplevert, precies wat je in [Vergelijken](site:web/docs/js-basics/vergelijken) leerde. Is de voorwaarde `true`, dan voert JavaScript de regels tussen `{ ... }` uit; anders slaat hij het blok over.
+Tussen de haakjes staat een **voorwaarde**: een expressie die `true` of `false` oplevert, zoals in [Vergelijken](site:web/docs/js-basics/vergelijken). Is de voorwaarde `true`, dan voert JavaScript de regels tussen `{ ... }` uit: de console logt `Zoek een oplader.` Anders slaat hij het blok over. Bij een batterij van 80 blijft de console daarom leeg: voor een volle batterij heeft de code geen bericht.
 
-## `else`: anders dit
+### Voeg else toe
 
-Met `else` geef je het alternatief voor wanneer de voorwaarde **niet** waar is:
+Met `else` geef je het alternatief voor wanneer de voorwaarde **niet** waar is. De gemarkeerde regels zijn nieuw of veranderd: de batterij staat op 80, en het `else`-blok heeft een eigen bericht.
 
-```js
-if (score > 10) {
-  document.getElementById('uitvoer').textContent = 'Gewonnen.';
+```js {1,5-6}
+const batterij = 80;
+
+if (batterij < 20) {
+  console.log('Zoek een oplader.');
 } else {
-  document.getElementById('uitvoer').textContent = 'Niet genoeg punten.';
+  console.log('Genoeg stroom.');
 }
 ```
 
-Precies één van de twee blokken draait — nooit allebei.
+De console logt `Genoeg stroom.` Eén van de twee blokken draait, nooit allebei. Een batterij van 25 krijgt hetzelfde bericht als een van 80, terwijl hij bijna leeg is.
 
-## `else if`: meerdere opties
+### Voeg een tak toe
 
-Voor meer dan twee gevallen zet je er `else if`-takken tussen:
+Voor meer dan twee gevallen zet je er een `else if`-tak tussen, met een eigen voorwaarde. De gemarkeerde regels zijn nieuw of veranderd: de batterij staat op 25, en er is een tak voor alles onder de 50.
+
+```js {1,5-6}
+const batterij = 25;
+
+if (batterij < 20) {
+  console.log('Zoek een oplader.');
+} else if (batterij < 50) {
+  console.log('Laad straks op.');
+} else {
+  console.log('Genoeg stroom.');
+}
+```
+
+De console logt `Laad straks op.` JavaScript probeert de voorwaarden van boven naar beneden en stopt bij de eerste die `true` is. Elke tak heeft een eigen `console.log`. Moet het bericht op de pagina komen, dan verander je alle drie die regels.
+
+### Bewaar de uitkomst
+
+`let advies;` maakt een variabele aan zonder waarde; één van de takken vult hem. Op de pagina staat een `<p id="melding">`. De gemarkeerde regels zijn nieuw of veranderd: elke tak bewaart zijn tekst in `advies`, en de laatste regel zet hem in de alinea.
+
+```js {2,5,7,9,11}
+const batterij = 25;
+let advies;
+
+if (batterij < 20) {
+  advies = 'Zoek een oplader.';
+} else if (batterij < 50) {
+  advies = 'Laad straks op.';
+} else {
+  advies = 'Genoeg stroom.';
+}
+document.getElementById('melding').textContent = advies;
+```
+
+Op de pagina staat nu `Laad straks op.` Welke tak ook draait, die ene regel onderaan zet zijn bericht op de pagina.
+
+## Predict
+
+Dit is een deel van de startcode van het oefenveld. `score` is het getal dat je in de prompt typt. Beantwoord de vraag **voordat** je de code draait.
 
 ```js
-let cijfer;
-
 if (score >= 90) {
   cijfer = 'A';
 } else if (score >= 70) {
@@ -124,28 +179,14 @@ if (score >= 90) {
 } else {
   cijfer = 'Onvoldoende';
 }
-```
 
-JavaScript probeert de voorwaarden van boven naar beneden en stopt bij de eerste die `true` is. De regel `let cijfer;` maakt de variabele alvast aan zonder waarde; precies één van de takken vult hem daarna.
-
-## Predict
-
-Wat verschijnt er op de pagina als deze code draait?
-
-```js
-const leeftijd = 16;
-
-if (leeftijd >= 18) {
-  document.getElementById('uitvoer').textContent = 'Je mag stemmen.';
-} else {
-  document.getElementById('uitvoer').textContent = 'Nog even wachten.';
-}
+document.getElementById('uitvoer').textContent = 'Score: ' + score + ' → ' + cijfer;
 ```
 
 <details>
-<summary>Welke van de twee zinnen wordt het?</summary>
+<summary>Je vult 75 in. Wat komt er op de pagina te staan?</summary>
 
-`Nog even wachten.` De voorwaarde `16 >= 18` is `false`, dus JavaScript slaat het `if`-blok over en voert het `else`-blok uit.
+`Score: 75 → B`. `75 >= 90` is `false`, dus JavaScript gaat door naar de volgende tak. `75 >= 70` is `true`: daar stopt hij, en de takken eronder komen niet meer aan de beurt.
 
 </details>
 
@@ -160,6 +201,16 @@ if (leeftijd >= 18) {
   stacked
   onderzoek={onderzoek}
 />
+
+## Puzzel
+
+Deze functie zegt wat een kaartje voor het zwembad kost, maar de regels staan door elkaar. Onder de 12 jaar is het gratis, onder de 18 kost het 5 euro, en anders 10 euro.
+
+<Puzzel code={puzzel} taal="js">
+
+JavaScript loopt de voorwaarden van boven naar beneden af en stopt bij de eerste die waar is. Daarom staat `leeftijd < 12` boven `leeftijd < 18`: andersom zou een kind van 8 bij de eerste voorwaarde al 5 euro krijgen. De `else` staat onderaan en vangt wat overblijft.
+
+</Puzzel>
 
 ## Opdracht 1: Extra grens
 
@@ -245,10 +296,8 @@ Typt iemand `Amsterdam` met een hoofdletter, dan telt dat nu als fout — string
 
 Bouw een weer-adviseur. Vraag de temperatuur met een prompt en toon hem op de pagina, met daaronder het advies:
 
-- warmer dan 25: "Drink genoeg water."
-- 15 tot en met 25: "Lekker weer."
-- 5 tot en met 14: "Trek een jas aan."
-- onder de 5: "Sjaal en muts mee."
+- warmer dan 25: "Drink genoeg water."; 15 tot en met 25: "Lekker weer."
+- 5 tot en met 14: "Trek een jas aan."; onder de 5: "Sjaal en muts mee."
 
 <CodeEditor
   initialHtml={makeHtml}
@@ -305,5 +354,5 @@ if (score = 10) {   // Fout: één =-teken
 
 Eén `=`-teken **kent toe** in plaats van **vergelijkt**. Deze regel zet `score` op `10` en geeft die `10` terug — en dat telt in JavaScript als `true`. Het `if`-blok draait dus altijd, wat de oorspronkelijke waarde ook was.
 
-Schrijf voor een vergelijking altijd `===` (drie tekens). De editor of een linter waarschuwt vaak voor deze fout; neem die waarschuwing serieus.
+Schrijf voor een vergelijking altijd `===` (drie tekens). Het oefenveld waarschuwt hier niet voor: de code draait zonder foutmelding. Let er dus zelf op.
 

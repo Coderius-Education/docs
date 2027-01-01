@@ -59,7 +59,8 @@ klassen = [
     ('O(n²)',    stappen_n2),
 ]
 
-print(f"{'n':<10} {'O(1)':<8} {'O(log n)':<10} {'O(n)':<12} {'O(n²)':<14}")
+print(f"{'n':<10} {'O(1)':<8} {'O(log n)':<10} "
+        f"{'O(n)':<12} {'O(n²)':<14}")
 for n in n_waarden:
     rij = f"{n:<10} "
     for _, fn in klassen:
@@ -159,5 +160,3 @@ gebruiken.
 
 Een goed-geschreven O(n²) is nog steeds trager dan een slordig-geschreven
 O(n) zodra `n` groot genoeg wordt. **Klasse > constanten**.
-
-Door naar [overzicht per algoritme →](site:algorithms/docs/big-o/08-overzicht).

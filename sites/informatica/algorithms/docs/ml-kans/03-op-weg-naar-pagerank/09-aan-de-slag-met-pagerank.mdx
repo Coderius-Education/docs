@@ -1,0 +1,151 @@
+---
+sidebar_position: 9
+sidebar_label: "9. Aan de slag met PageRank"
+---
+
+# Aan de slag met PageRank
+
+Je hebt voor het weer alles gebouwd wat PageRank van CS50 vraagt: kansen die
+optellen tot 1, kiezen met kansen, een steekproef, en doorrekenen tot het
+stilstaat. In deze laatste stap zet je de steekproef in een functie, en leg
+je hem naast de uitgerekende verdeling: twee wegen naar hetzelfde antwoord.
+
+## Voorspel
+
+```python
+telling = {"zon": 2770, "wolken": 3780, "regen": 3450}
+n = 10000
+
+deel = {}
+for w in telling:
+    deel[w] = telling[w] / n
+print(deel)
+```
+
+Wat print dit?
+
+<details>
+<summary>Antwoord</summary>
+
+```
+{'zon': 0.277, 'wolken': 0.378, 'regen': 0.345}
+```
+
+Elke telling gedeeld door het aantal dagen: het deel van de dagen met dat weer.
+
+</details>
+
+## Zo werkt het
+
+Bij CS50 heeft elk onderdeel dat je hier oefende een functie met dezelfde rol:
+
+| Bij het weer | Bij PageRank van CS50 |
+|:---:|:---:|
+| `kansen_morgen(vandaag)` | de kansen voor de volgende pagina, vanaf één pagina, met damping |
+| de steekproef van duizend dagen | de surfer laten klikken en tellen |
+| tot het stilstaat | rekenen in rondes tot geen rank meer dan 0,001 verandert |
+
+Elke functie geeft een dictionary terug met per weer, of per pagina, een getal.
+Samen tellen die getallen op tot 1.
+
+Bij Bouw zelf schrijf je de steekproef als functie `steekproef(n)`: hij kiest
+`n` dagen weer met `kansen_morgen`, en geeft per weer het deel van de dagen
+terug. De rest staat klaar achter de knop Klaargezette code boven de editor:
+het model, het
+seizoen, `kansen_morgen(vandaag)` uit
+[kansen mengen](site:algorithms/docs/ml-kans/03-op-weg-naar-pagerank/04-kansen-mengen),
+en `berekend()`, die doorrekent tot het stilstaat met `kansen_morgen(vandaag)`
+in plaats van `model[vandaag]`.
+
+## Bouw zelf
+
+Twee wegen, één antwoord: maak `steekproef(n)` af, die `n` dagen weer kiest met
+`kansen_morgen` en per weer het deel van de dagen teruggeeft.
+Begin klein, en breid de code stap voor stap uit:
+
+1. Draai de code: achter elk weer staat 0, en daarachter de kans die `berekend()` uitrekent.
+2. Kies vanaf `weer = "zon"` `n` keer het weer met `kansen_morgen(weer)`, en tel het in `telling`.
+3. Geef met `for w in telling:` per weer `telling[w] / n` terug. Hoe ver liggen de kolommen uit elkaar?
+
+Verwachte uitvoer, bijvoorbeeld:
+
+```
+zon 0.2791 0.277
+wolken 0.3768 0.378
+regen 0.3441 0.345
+```
+
+<PyRunner verborgen="weer-herfst" initialCode={`import random
+
+def steekproef(n):
+    telling = {"zon": 0, "wolken": 0, "regen": 0}
+    return telling
+
+geteld = steekproef(10000)
+uitgerekend = berekend()
+for weer in uitgerekend:
+    print(weer, geteld[weer], round(uitgerekend[weer], 3))`} />
+
+<details>
+<summary>Tip</summary>
+
+Zie je bijna dezelfde getallen als na een zonnige dag, 0,42 zon? Dan kies je
+elke dag met `kansen_morgen("zon")`. Het weer dat je kiest, moet de volgende
+dag het weer van vandaag zijn.
+
+</details>
+
+<details>
+<summary>Antwoord</summary>
+
+Dit vervangt de functie `steekproef` in de editor:
+
+{/* draaien-met: blok-erboven */}
+```python
+def steekproef(n):
+    telling = {"zon": 0, "wolken": 0, "regen": 0}
+    weer = "zon"
+    for dag in range(n):
+        kansen = kansen_morgen(weer)
+        weer = random.choices(list(kansen),
+                                weights=list(kansen.values()))[0]
+        telling[weer] = telling[weer] + 1
+    deel = {}
+    for w in telling:
+        deel[w] = telling[w] / n
+    return deel
+```
+
+De twee kolommen verschillen hoogstens een paar duizendsten, en elke run net
+anders. De steekproef schat, het rekenen in rondes geeft elke keer hetzelfde.
+
+</details>
+
+## Aan de slag met PageRank
+
+Met de surfer schatte je PageRank door het na te spelen. In
+[het hoofdstuk PageRank](site:algorithms/docs/pagerank/01-concept) rekende je
+het uit, in rondes, met een formule. Daar kwam je de surfer bij
+[Zelf bouwen](site:algorithms/docs/pagerank/09-zelf-bouwen) nog een keer tegen,
+in een iets andere vorm: hij begint op een willekeurige pagina, en telt de
+pagina waar hij is voordat hij klikt.
+
+Nu ben je klaar voor
+[PageRank](https://cs50.harvard.edu/ai/projects/2/pagerank/) van CS50 AI. Daar
+bouw je allebei de manieren: een surfer die klikt, en het rekenen in rondes.
+Je maakt het in de [Online Editor](site:ide/): kies bij **Nieuw project** de
+kaart PageRank (CS50 AI), met `pagerank.py` en de mappen van CS50 erin. Op je
+eigen computer kan het ook, met de bestanden van de projectpagina.
+Je project staat in de browser van deze computer: download het geregeld met
+**Downloaden (.zip)**, dat is je reservekopie en wat je inlevert.
+
+Drie dingen om op te letten:
+
+- De links van een pagina staan in een set. Voor `random.choice` maak je er
+  eerst een lijst van, zie [een set van links](site:algorithms/docs/ml-kans/03-op-weg-naar-pagerank/08-een-set-van-links).
+- Lees in de opdracht goed wat je moet doen met een pagina zonder links, want
+  daar loopt de surfer vast, zoals in
+  [duizend klikken](site:algorithms/docs/ml-kans/02-surfer/03-duizend-klikken#onderzoek).
+- Wil je de ranks van de vorige ronde bewaren terwijl je de nieuwe uitrekent,
+  maak dan een nieuwe dictionary of een kopie met `.copy()`, zie
+  [tot het stilstaat](site:algorithms/docs/ml-kans/03-op-weg-naar-pagerank/07-tot-het-stilstaat#er-gaat-iets-mis).

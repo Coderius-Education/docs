@@ -39,3 +39,22 @@ describe('WokwiSimulator: wat de kaart belooft', () => {
     expect(new Set(echt).size).toBe(echt.length);
   });
 });
+
+describe('WokwiSimulator in een les-tabblad', () => {
+  it('is een kaart van één regel, en opent de simulator in een venster', () => {
+    // De grote kaart van 250 pixels maakte zeven schermen met code te lang,
+    // en op het scherm met de code bleef voor de simulator zelf maar 320
+    // pixels over, voor de helft onder de rand (december 2026, bij het
+    // omzetten naar tabbladen; nagemeten in Chromium in Externe LED).
+    const bron = readFileSync(fileURLToPath(new URL('./index.tsx', import.meta.url)), 'utf8');
+    expect(bron).toMatch(/useInLesTab\(\)/);
+    expect(bron).toMatch(/inTab \? styles\.placeholderKlein : styles\.placeholder/);
+    expect(bron).toMatch(/<dialog/);
+    expect(bron).toMatch(/showModal\(\)/);
+    const css = readFileSync(
+      fileURLToPath(new URL('./styles.module.css', import.meta.url)),
+      'utf8',
+    );
+    expect(css).toMatch(/\.venster \{[^}]*height: 90vh/);
+  });
+});

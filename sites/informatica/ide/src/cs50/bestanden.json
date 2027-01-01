@@ -1,0 +1,204 @@
+[
+  {
+    "pad": "tictactoe/OpenSans-Regular.ttf",
+    "sha256": "e64e508b2aa2880f907e470c4550980ec4c0694d103a43f36150ac3f93189bee",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/0/tictactoe.zip",
+      "sha256": "e64e508b2aa2880f907e470c4550980ec4c0694d103a43f36150ac3f93189bee"
+    }
+  },
+  {
+    "pad": "tictactoe/runner.py",
+    "sha256": "714431786df490fdc78014993f1fcadc225e3b644f9d33b2498c631230607cf8",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/0/tictactoe.zip",
+      "sha256": "714431786df490fdc78014993f1fcadc225e3b644f9d33b2498c631230607cf8"
+    }
+  },
+  {
+    "pad": "tictactoe/tictactoe.py",
+    "sha256": "65db356b21f543cf20addfcaee3779b9d1cb977755f6df4d528c2e95f832a218",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/0/tictactoe.zip",
+      "sha256": "65db356b21f543cf20addfcaee3779b9d1cb977755f6df4d528c2e95f832a218"
+    }
+  },
+  {
+    "pad": "pagerank/corpus0/1.html",
+    "sha256": "bc10b6c78a45977b0823b4c9a79db9c6a518edf723732ddd48f96882798ab176",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "bc10b6c78a45977b0823b4c9a79db9c6a518edf723732ddd48f96882798ab176"
+    }
+  },
+  {
+    "pad": "pagerank/corpus0/2.html",
+    "sha256": "a61662ea3c60279b6e9ac0613fa6464d98a335f2fb291233e9eb67bdee3dd204",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "a61662ea3c60279b6e9ac0613fa6464d98a335f2fb291233e9eb67bdee3dd204"
+    }
+  },
+  {
+    "pad": "pagerank/corpus0/3.html",
+    "sha256": "17091eff6d180e4b5bd858590936a9ea1cee7e61511e7db4b131fff54016d18a",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "17091eff6d180e4b5bd858590936a9ea1cee7e61511e7db4b131fff54016d18a"
+    }
+  },
+  {
+    "pad": "pagerank/corpus0/4.html",
+    "sha256": "13a29bcf218f5501ed3ce0732f06d572754281e7b1284d217804f97116faece0",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "13a29bcf218f5501ed3ce0732f06d572754281e7b1284d217804f97116faece0"
+    }
+  },
+  {
+    "pad": "pagerank/corpus1/bfs.html",
+    "sha256": "a958486a7ab2cbe74fd7e08bfc3dba48c36891bfaeb36352b224bca15d99849b",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "a958486a7ab2cbe74fd7e08bfc3dba48c36891bfaeb36352b224bca15d99849b"
+    }
+  },
+  {
+    "pad": "pagerank/corpus1/dfs.html",
+    "sha256": "03a37ab1f5791f488369b17cae729a63e3216a46c1703923150ed5b6490097e1",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "03a37ab1f5791f488369b17cae729a63e3216a46c1703923150ed5b6490097e1"
+    }
+  },
+  {
+    "pad": "pagerank/corpus1/games.html",
+    "sha256": "31cb23e82148f604d279db24f9adad171b9b18d1347811fbb02c318bf6179cf1",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "31cb23e82148f604d279db24f9adad171b9b18d1347811fbb02c318bf6179cf1"
+    }
+  },
+  {
+    "pad": "pagerank/corpus1/minesweeper.html",
+    "sha256": "d20d0b9d0b81109a3419c234f8c4293c8a7b54afefa1238c46f04939c2dfcbbf",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "d20d0b9d0b81109a3419c234f8c4293c8a7b54afefa1238c46f04939c2dfcbbf"
+    }
+  },
+  {
+    "pad": "pagerank/corpus1/minimax.html",
+    "sha256": "633ad4873550abc90e667dd30f9f0524750eb3f505c26a40d638b111f36c1353",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "633ad4873550abc90e667dd30f9f0524750eb3f505c26a40d638b111f36c1353"
+    }
+  },
+  {
+    "pad": "pagerank/corpus1/search.html",
+    "sha256": "813182411600396bee753ceb461c4ef05efaea4ab4a2f4f6a5e38945427cdeac",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "813182411600396bee753ceb461c4ef05efaea4ab4a2f4f6a5e38945427cdeac"
+    }
+  },
+  {
+    "pad": "pagerank/corpus1/tictactoe.html",
+    "sha256": "7ced4b2efe366b244ee5cc15960c3b901ec4a3477450f42233f25f8a4f032f58",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "7ced4b2efe366b244ee5cc15960c3b901ec4a3477450f42233f25f8a4f032f58"
+    }
+  },
+  {
+    "pad": "pagerank/corpus2/ai.html",
+    "sha256": "a3c303d6e94bdf659c90969d76214a03c7a42dc81d1c6787b7cf51babed18e13",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "a3c303d6e94bdf659c90969d76214a03c7a42dc81d1c6787b7cf51babed18e13"
+    }
+  },
+  {
+    "pad": "pagerank/corpus2/algorithms.html",
+    "sha256": "f10953bb23d14c073d87a487b13a47a130bd28d6a8931a63f2ffd75f2c19aab3",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "f10953bb23d14c073d87a487b13a47a130bd28d6a8931a63f2ffd75f2c19aab3"
+    }
+  },
+  {
+    "pad": "pagerank/corpus2/c.html",
+    "sha256": "3da7446e00e6e3d12a3e4af5cc1b049e79f7dd5bd538073ae391762fcd3fe7f2",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "3da7446e00e6e3d12a3e4af5cc1b049e79f7dd5bd538073ae391762fcd3fe7f2"
+    }
+  },
+  {
+    "pad": "pagerank/corpus2/inference.html",
+    "sha256": "10b8dd246297ae96fbd9655732c78888d34e0c6466e797d7ce55fbea5a71f3f1",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "10b8dd246297ae96fbd9655732c78888d34e0c6466e797d7ce55fbea5a71f3f1"
+    }
+  },
+  {
+    "pad": "pagerank/corpus2/logic.html",
+    "sha256": "6f2ffc9f1ad3d26591d3fd3c5abf73d5df24e2fa2f736f9fdcd0f0df11adb398",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "6f2ffc9f1ad3d26591d3fd3c5abf73d5df24e2fa2f736f9fdcd0f0df11adb398"
+    }
+  },
+  {
+    "pad": "pagerank/corpus2/programming.html",
+    "sha256": "551de6552a6b1177b6656a9e33ad2294058a07e9e0fec2cd061c891fa923d116",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "551de6552a6b1177b6656a9e33ad2294058a07e9e0fec2cd061c891fa923d116"
+    }
+  },
+  {
+    "pad": "pagerank/corpus2/python.html",
+    "sha256": "c2dbc7f5c2caee1ea429b4a08ff9f7c1234fae22e0bc61540ff1449b6bff8e1a",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "c2dbc7f5c2caee1ea429b4a08ff9f7c1234fae22e0bc61540ff1449b6bff8e1a"
+    }
+  },
+  {
+    "pad": "pagerank/corpus2/recursion.html",
+    "sha256": "9315cf4363bbeab43bfb54e0f409f073ab4238f51bc4a076bb9203baaf511093",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "9315cf4363bbeab43bfb54e0f409f073ab4238f51bc4a076bb9203baaf511093"
+    }
+  },
+  {
+    "pad": "pagerank/pagerank.py",
+    "sha256": "f4ec2b38c910c4dd7d1282d5b560a8aa81b8c580c2fd3cb6a96f2540a3339f28",
+    "aangepast": true,
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/2/pagerank.zip",
+      "sha256": "3c4f4617673fd84f6c9d1b4ddff586bb72313afe2ff993295b80fac66954ee55"
+    }
+  },
+  {
+    "pad": "shopping/shopping.csv",
+    "sha256": "b3055ee355f59134d851d32641183cb4a8b45def7124d2f50442a042f358e0d9",
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/4/shopping.zip",
+      "sha256": "b3055ee355f59134d851d32641183cb4a8b45def7124d2f50442a042f358e0d9"
+    }
+  },
+  {
+    "pad": "shopping/shopping.py",
+    "sha256": "c43c3ec32eba725e28738174a566e8658277500ec016387b671abc2b0dc00813",
+    "aangepast": true,
+    "bron": {
+      "zip": "https://cdn.cs50.net/ai/2023/x/projects/4/shopping.zip",
+      "sha256": "213049904df82db334cc9f8740d590fccf7267f47195d373db864594a428b09b"
+    }
+  }
+]

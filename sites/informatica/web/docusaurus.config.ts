@@ -1,5 +1,5 @@
 import { createConfig } from '@coderius/shared/config';
-import { REPO_URL, repoEditUrl } from '@coderius/shared/sites';
+import { REPO_URL } from '@coderius/shared/sites';
 import lesstofPlugin from './src/checker/lesstof-plugin';
 
 export default createConfig({
@@ -8,6 +8,12 @@ export default createConfig({
   siteId: 'web',
   projectName: 'web-docs',
   matomoSiteId: 3,
+  // De oude pagina /html_css is weg; een oude link (werkblad,
+  // bladwijzer) komt op de eerste HTML-les uit.
+  omleidingen: [{ van: '/html_css', naar: '/docs/html-css/intro-html' }],
+  // Proef: elke ##-sectie van een les is een tabblad, zonder inhoudsopgave
+  // rechts (plugins/les-tabs.js in shared).
+  lesTabs: true,
   // Werk van web.coderius.nl (vóór de verhuizing): zie oude-opslag.js.
   oudeOpslag: {
     indexedDB: [
@@ -38,7 +44,6 @@ export default createConfig({
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          editUrl: repoEditUrl('web'),
         },
         blog: false,
       },
@@ -46,10 +51,8 @@ export default createConfig({
   ],
 
   themeConfig: {
-    image: 'img/docusaurus-social-card.jpg',
     navbar: {
       items: [
-        { to: '/html_css', label: 'Met Code.org', position: 'left' },
         { type: 'docSidebar', sidebarId: 'htmlCssSidebar', label: 'HTML & CSS', position: 'left' },
         { type: 'docSidebar', sidebarId: 'jsSidebar', label: 'JavaScript', position: 'left' },
         { to: '/cheatsheet', label: 'Cheatsheet', position: 'left' },
@@ -60,7 +63,9 @@ export default createConfig({
     },
     footer: {
       style: 'dark',
-      links: [],
+      // De pagina waar de melding bij een fout naar linkt. Niet in de navbar:
+      // met een zevende item breekt die al af vanaf 1240 pixels breed.
+      links: [{ label: 'Er gaat iets mis', to: '/hulp' }],
     },
   },
 });

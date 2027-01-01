@@ -23,7 +23,7 @@ Onderzoek is **valide** als je gegevens echt gaan over de vraag die je wilt bean
 - **Trek geen grotere conclusie dan je gegevens toelaten.** Heb je alleen 4-havo ondervraagd, dan gaat je conclusie over 4-havo — niet over "de jeugd".
 
 :::caution[Betrouwbaar maar niet valide]
-Je wilt weten of leerlingen je nieuwe school-app handig vinden en telt hoe vaak de app gedownload is. Dat kun je perfect herhaalbaar meten — maar downloads zeggen niets over *handig vinden*. Misschien was de download verplicht. Je meet het verkeerde: niet valide.
+Je wilt weten of leerlingen je nieuwe school-app handig vinden en telt hoe vaak de app gedownload is. Meet je opnieuw, dan krijg je hetzelfde getal. Maar downloads zeggen niets over *handig vinden*. Misschien was de download verplicht. Je meet het verkeerde: niet valide.
 :::
 
 **Bij [ontwerpgericht onderzoek](site:onderzoek/typen/ontwerpgericht)** betekent valide: toets je je prototype aan de eisen die je vooraf hebt opgesteld, en met de echte doelgroep. Is je spel bedoeld voor groep 8, dan bewijst een test met je klasgenoten van 16 weinig.

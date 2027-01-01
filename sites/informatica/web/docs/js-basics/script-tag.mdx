@@ -40,15 +40,11 @@ button {
 
 export const onderzoek = [
   {
-    vraag: "Klik op Run en daarna twee keer op de knop. Verandert er na de eerste klik nog iets? Waarom wel of niet?",
-    antwoord: "Na de eerste klik staat er `Geklikt.` in groen, en bij de tweede klik verandert er niets meer. De functie zet de tekst en de kleur opnieuw op precies dezelfde waarden.",
-  },
-  {
-    vraag: "Hernoem de functie in de `<script>`-tag naar `veranderTekst`, maar laat de `onclick` staan. Welke foutmelding zie je in de console onder het voorbeeld als je klikt?",
+    vraag: "Hernoem de functie in de `<script>`-tag naar `veranderTekst`, maar laat de `onclick` staan. Welke foutmelding geeft de console als je klikt?",
     antwoord: "`JavaScript fout: Uncaught ReferenceError: verander is not defined`. De knop roept nog steeds `verander()` aan, maar een functie met die naam bestaat niet meer, dus de tekst op de pagina verandert niet.",
   },
   {
-    vraag: "Zet onderaan de `<script>`-tag, onder de sluitende `}` van de functie, een losse regel `verander();` en klik op Run. Wat zie je al voordat je op de knop klikt?",
+    vraag: "Zet onder de sluitende `}` van de functie een losse regel `verander();` en klik op Run. Wat zie je al voordat je op de knop klikt?",
     antwoord: "De tekst staat meteen op `Geklikt.` in groen. Die regel roept de functie aan zodra de pagina laadt, zonder dat iemand op de knop drukt.",
   },
   {
@@ -56,6 +52,16 @@ export const onderzoek = [
     antwoord: "Al vóór de klik staat er `JavaScript fout: Uncaught SyntaxError: Unexpected end of input`. Na een klik komt er `JavaScript fout: Uncaught ReferenceError: verander is not defined` bij. De browser kon de `<script>` niet lezen en heeft de functie dus nooit gemaakt; de tweede melding volgt uit de eerste. Los bij meer meldingen altijd de bovenste eerst op.",
   },
 ];
+
+export const puzzel = `<body>
+  <p id="bel">Het is stil.</p>
+  <button onclick="belAan()">Bel aan</button>
+  <script>
+    function belAan() {
+      document.getElementById('bel').textContent = 'Tring.';
+    }
+  </script>
+</body>`;
 
 export const makeHtml = `<!DOCTYPE html>
 <html lang="nl">
@@ -72,84 +78,102 @@ export const makeHtml = `<!DOCTYPE html>
 export const makeCss = `/* Schrijf hier je stijl */
 `;
 
-Tot nu toe schreef je code direct in `onclick`. Dat werkt voor één regel, maar in [Opdracht 2 van Inline stijl](site:web/docs/js-basics/inline-stijl) zag je al hoe onleesbaar het wordt zodra er meer bij komt:
+Tot nu toe schreef je code direct in `onclick`. Dat werkt voor één regel, maar in [Opdracht 2 van Inline stijl](site:web/docs/js-basics/inline-stijl) zag je al hoe onleesbaar het wordt zodra er meer bij komt. De oplossing is een **functie**: een blok code met een naam.
+
+### Begin in onclick
+
+Een wekker verandert de tekst van een alinea en kleurt hem oranje: twee regels code. In een `onclick` staan ze samen in één attribuut, en dat leest lastig:
 
 ```html
-<!-- Onoverzichtelijk: -->
-<button onclick="document.getElementById('a').textContent='X'; document.getElementById('b').style.color='red'; ...">
+<button onclick="document.getElementById('wekker').textContent =
+  'Goedemorgen.'; document.getElementById('wekker').style.color =
+  'orange';">Wek mij</button>
 ```
 
-De oplossing is een **functie**.
+### Schrijf de functie
 
-## Stap 1: functies
-
-Een functie is een blok code met een naam. Je definieert hem één keer en roept hem daarna aan zo vaak als je wil:
+In een functie staan de twee regels van de wekker onder elkaar, met één naam erboven:
 
 ```js
-function verander() {
-  document.getElementById('bericht').textContent = 'Geklikt.';
-  document.getElementById('bericht').style.color = 'green';
+function wekMij() {
+  document.getElementById('wekker').textContent = 'Goedemorgen.';
+  document.getElementById('wekker').style.color = 'orange';
 }
 ```
 
 1. `function`: het sleutelwoord dat zegt dat hier een functie begint.
-2. `verander`: de **naam**, die kies je zelf. Geen spaties; gebruik camelCase voor meer woorden (`maakKleurRood`).
+2. `wekMij`: de **naam**, die kies je zelf. Geen spaties; gebruik camelCase voor meer woorden (`maakKleurRood`).
 3. `()`: twee ronde haakjes. Die horen bij elke functie; ze blijven in deze cursus leeg.
-4. `{ ... }`: accolades met daartussen de regels code die draaien zodra je de functie aanroept.
+4. `{ ... }`: accolades met daartussen de regels code die bij de functie horen.
 
-### Definiëren is nog niet uitvoeren
+De functie hoort nog bij geen pagina: er is geen alinea om te veranderen en geen knop om op te klikken.
 
-De code binnen de accolades draait niet vanzelf. Hij draait pas als je de functie **aanroept**: de naam typen met `()` erachter.
+### Zet hem in `<script>`
 
-```js
-verander();   // nu draait de code binnenin
-```
-
-In HTML gebeurt dat aanroepen via `onclick`:
-
-```html
-<button onclick="verander()">Klik mij</button>
-```
-
-:::tip[Naam zonder haakjes vs. mét haakjes]
-`verander` (zonder haakjes) is een **verwijzing** naar de functie — alsof je een telefoonnummer noemt.
-`verander()` (mét haakjes) is een **aanroep** — alsof je dat nummer ook echt belt.
-:::
-
-## Stap 2: de script-tag
-
-De functie zelf zet je in een `<script>`-tag, **onderaan** de `<body>` — zo bestaan alle HTML-elementen al op het moment dat de code laadt:
+De functie `wekMij` komt in een `<script>`-tag, **onderaan** de `<body>`: zo bestaan alle HTML-elementen al op het moment dat de code laadt. Erboven staan de alinea en de knop:
 
 ```html
 <body>
-  <p id="bericht">Klik op de knop.</p>
-  <button onclick="verander()">Klik mij</button>
+  <p id="wekker">Je slaapt nog.</p>
+  <button>Wek mij</button>
 
   <script>
-    function verander() {
-      document.getElementById('bericht').textContent = 'Geklikt.';
-      document.getElementById('bericht').style.color = 'green';
+    function wekMij() {
+      document.getElementById('wekker').textContent = 'Goedemorgen.';
+      document.getElementById('wekker').style.color = 'orange';
     }
   </script>
 </body>
 ```
 
+Een klik op de knop doet niets, en de console blijft leeg. De code tussen de accolades draait niet vanzelf: de functie bestaat, maar niemand voert hem uit.
+
+### Roep hem aan
+
+De code tussen de accolades draait pas als je de functie **aanroept**: zijn naam met `()` erachter. De gemarkeerde regel is veranderd: de knop roept `wekMij()` aan in zijn `onclick`.
+
+```html {3}
+<body>
+  <p id="wekker">Je slaapt nog.</p>
+  <button onclick="wekMij()">Wek mij</button>
+
+  <script>
+    function wekMij() {
+      document.getElementById('wekker').textContent = 'Goedemorgen.';
+      document.getElementById('wekker').style.color = 'orange';
+    }
+  </script>
+</body>
+```
+
+Na een klik staat er `Goedemorgen.` in oranje letters. De haakjes horen erbij: `wekMij` zonder haakjes noemt alleen de naam van de functie, `wekMij()` voert hem uit.
+
 ## Predict
 
-Bekijk de startcode in de editor. Beantwoord de vraag **voordat** je op de knop klikt.
+Dit is de startcode van het oefenveld. Beantwoord de vraag **voordat** je op de knop klikt.
+
+```html
+<p id="bericht">Klik op de knop.</p>
+<button onclick="verander()">Klik mij</button>
+
+<script>
+  function verander() {
+    document.getElementById('bericht').textContent = 'Geklikt.';
+    document.getElementById('bericht').style.color = 'green';
+  }
+</script>
+```
 
 <details>
-<summary>Hoeveel dingen veranderen er tegelijk als je op de knop klikt?</summary>
+<summary>Je klikt twee keer op de knop. Wat verandert er bij de tweede klik?</summary>
 
-Twee: de tekst én de kleur van de `<p>`. De functie voert bij een aanroep alle regels binnen de accolades uit, hoeveel het er ook zijn.
+Niets. De eerste klik zet de tekst op `Geklikt.` en de kleur op groen. Bij de tweede klik voert de functie dezelfde twee regels opnieuw uit, met dezelfde waarden: de tekst en de kleur staan er dan al.
 
 </details>
 
 ## Probeer en onderzoek
 
-:::tip[JavaScript in het HTML-tabblad]
-In deze les staat de JavaScript-code in een `<script>`-tag **binnenin** de HTML. Je vindt de code in het **index.html-tabblad**, onderaan de `<body>`.
-:::
+De JavaScript staat hier in een `<script>`-tag **in** de HTML: kijk in **index.html**, onderaan de `<body>`.
 
 <CodeEditor
   initialHtml={startHtml}
@@ -159,6 +183,16 @@ In deze les staat de JavaScript-code in een `<script>`-tag **binnenin** de HTML.
   stacked
   onderzoek={onderzoek}
 />
+
+## Puzzel
+
+Dit is de body van een pagina met een deurbel, maar de regels staan door elkaar. De tekst staat boven de knop, en het script staat onderaan de body, zoals in de les.
+
+<Puzzel code={puzzel} taal="html">
+
+Eerst komen de elementen die je op de pagina ziet, daarna het script. Zo bestaat de alinea met `id="bel"` al als de code laadt. De functie staat tussen `<script>` en `</script>`, en de regel die de tekst verandert staat tussen de accolades van de functie.
+
+</Puzzel>
 
 ## Opdracht 1: Derde regel
 
@@ -273,7 +307,7 @@ Gebruik `style.backgroundColor` voor de achtergrondkleur, en `''` om hem weer we
 
 ## Er gaat iets mis
 
-**`<script>`-tag staat vóór de HTML-elementen**
+### `<script>`-tag staat vóór de HTML-elementen
 
 ```html
 <head>
@@ -293,9 +327,9 @@ Gebruik `style.backgroundColor` voor de achtergrondkleur, en `''` om hem weer we
 JavaScript fout: Uncaught TypeError: Cannot set properties of null (setting 'textContent')
 ```
 
-De aanroep `verander();` draait zodra de browser de `<script>`-tag in de `<head>` tegenkomt — en op dat moment is de `<body>` nog niet geladen, dus `getElementById` geeft `null`. Alleen de functie *definiëren* in de `<head>` is niet erg (die draait pas later), maar code die meteen een element aanraakt wel. Zet de `<script>`-tag daarom **onderaan** de `<body>`, na alle HTML-elementen. In [script.js](site:web/docs/js-basics/scriptjs) zie je hoe je dit met `defer` ook vanuit de `<head>` oplost.
+De aanroep `verander();` draait zodra de browser de `<script>`-tag in de `<head>` leest. De `<body>` is er dan nog niet, dus `getElementById` geeft `null`. Zet de `<script>`-tag daarom **onderaan** de `<body>`.
 
-**Functienaam verschilt tussen `onclick` en `<script>`**
+### Functienaam verschilt tussen `onclick` en `<script>`
 
 ```html
 <button onclick="veranderTekst()">Klik</button>

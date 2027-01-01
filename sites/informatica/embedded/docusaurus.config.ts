@@ -1,4 +1,4 @@
-import { createConfig, prismThemes } from '@coderius/shared/config';
+import { createConfig } from '@coderius/shared/config';
 import { REPO_URL, repoEditUrl } from '@coderius/shared/sites';
 
 export default createConfig({
@@ -7,6 +7,12 @@ export default createConfig({
   siteId: 'embedded',
   projectName: 'embedded-docs',
   matomoSiteId: 13,
+  // Elke ##-sectie van een pagina is een tabblad (zie de root-CLAUDE.md).
+  // De lessen zijn kort: een pagina die in haar geheel op één scherm past,
+  // krijgt geen tabbladen, net als in de editor-cursus. Een tabblad
+  // `## Stap 2: De code` heet in de rij naar zijn naam, "De code". Een
+  // inleiding van twee alinea's opent het scherm erna als dat past.
+  lesTabs: { eenScherm: true, stapNaam: true, volScherm: true },
 
   description:
     'Leer embedded programmeren: van je eerste blink-LED in de Arduino IDE tot het configureren van IO en interfaces op een STM32. Simuleer alles in je browser.',
@@ -30,7 +36,6 @@ export default createConfig({
   ],
 
   themeConfig: {
-    image: 'img/logo.svg',
     navbar: {
       items: [
         {
@@ -57,8 +62,6 @@ export default createConfig({
       links: [],
     },
     prism: {
-      theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
       additionalLanguages: ['arduino', 'cpp', 'ini', 'bash'],
     },
   },

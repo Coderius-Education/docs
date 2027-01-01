@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyze } from './matchConcepts';
+import { analyze, bibliotheekMappen } from './matchConcepts';
 import { blanco, regelBegins, regelVan } from './plekken';
 import type { CheckerConfig, Concept, ProjectFile, ProjectFiles } from './types';
 
@@ -338,6 +338,68 @@ describe('analyze — onderdelen en extra concepten', () => {
     expect(matchOf(report, 'lijsten')).toMatchObject({ used: true, count: 3, delen: ['li', 'ul'] });
   });
 
+  it('telt met minDelen verschillende onderdelen, niet treffers', () => {
+    // Drie keer dezelfde node is geen drie nieuwe nodes.
+    const detect = {
+      type: 'regex' as const,
+      pattern: /type="(\w+)"/g,
+      delen: true as const,
+      minDelen: 3,
+    };
+    const drieKeerHetzelfde = analyze(
+      projectFiles(file('a.html', 'html', 'type="Marker" type="Marker" type="Marker"')),
+      config([concept('nodes', detect)]),
+    );
+    expect(matchOf(drieKeerHetzelfde, 'nodes')).toMatchObject({ used: false, count: 3 });
+    const drieVerschillende = analyze(
+      projectFiles(
+        file('a.html', 'html', 'type="Marker" type="Timer"'),
+        file('b.html', 'html', 'type="Path"'),
+      ),
+      config([concept('nodes', detect)]),
+    );
+    expect(matchOf(drieVerschillende, 'nodes')).toMatchObject({ used: true, count: 3 });
+  });
+
+  it('telt met soorten de soorten, en noemt ze zoals ze in het bestand staan', () => {
+    // Een leerling had een CanvasModulate in twee levels: het rapport zei
+    // "(2×)", en dat las als twee nieuwe nodes. Het aantal is nu het aantal
+    // soorten; de plekken zijn nog steeds alle treffers.
+    const detect = {
+      type: 'regex' as const,
+      pattern: /type="(\w+)"/g,
+      delen: true as const,
+      soorten: true,
+    };
+    const tweeKeer = analyze(
+      projectFiles(
+        file('level1.html', 'html', 'type="CanvasModulate"'),
+        file('level2.html', 'html', 'type="CanvasModulate"'),
+      ),
+      config([concept('nodes', detect)]),
+    );
+    expect(matchOf(tweeKeer, 'nodes')).toMatchObject({
+      used: true,
+      count: 1,
+      delen: ['CanvasModulate'],
+    });
+    expect(matchOf(tweeKeer, 'nodes')?.plekken).toHaveLength(2);
+    const tweeSoorten = analyze(
+      projectFiles(file('a.html', 'html', 'type="Marker2D" type="CanvasModulate" type="Marker2D"')),
+      config([concept('nodes', detect)]),
+    );
+    expect(matchOf(tweeSoorten, 'nodes')).toMatchObject({
+      count: 2,
+      delen: ['CanvasModulate', 'Marker2D'],
+    });
+    // Zonder soorten verandert er niets: treffers, en kleine letters.
+    const zonder = analyze(
+      projectFiles(file('a.html', 'html', 'type="Marker2D" type="Marker2D"')),
+      config([concept('nodes', { ...detect, soorten: undefined })]),
+    );
+    expect(matchOf(zonder, 'nodes')).toMatchObject({ count: 2, delen: ['marker2d'] });
+  });
+
   it('neemt met delen: true de eerste groep als onderdeel', () => {
     const files = projectFiles(file('a.css', 'css', 'p { color: red; }\nh1, h2 { margin: 0; }'));
     const report = analyze(
@@ -419,6 +481,38 @@ describe('analyze — onderdelen en extra concepten', () => {
     });
   });
 
+  it('geeft een afgeleide soort de andere eigen bestanden mee, zonder bibliotheek', () => {
+    // Robotica: een sensor die in sensoren.py staat, wordt in main.py
+    // gelezen. Per bestand alleen was dat niet te zien.
+    const gezien: string[][] = [];
+    analyze(
+      projectFiles(
+        file('a.js', 'js', 'een // weg'),
+        file('b.js', 'js', 'twee'),
+        file('lib.min.js', 'js', 'drie'),
+      ),
+      {
+        ...config([concept('x', { type: 'regex', pattern: /x/g, in: ['kopie'] })]),
+        commentaar: { js: 'js' },
+        bibliotheek: (pad) => pad.includes('.min.'),
+        afgeleid: [
+          {
+            kind: 'kopie',
+            van: ['js'],
+            maak: (t, _soort, alle) => {
+              gezien.push(alle);
+              return t;
+            },
+          },
+        ],
+      },
+    );
+    expect(gezien).toEqual([
+      ['een       ', 'twee'],
+      ['een       ', 'twee'],
+    ]);
+  });
+
   it('slaat een afgeleide tekst met een andere lengte over, zodat geen plek verschuift', () => {
     const report = analyze(projectFiles(file('a.js', 'js', 'if (x) {}')), {
       ...config([concept('als', { type: 'regex', pattern: /\bif\s*\(/g, in: ['kort'] })]),
@@ -482,5 +576,115 @@ describe('analyze — onderdelen en extra concepten', () => {
     expect(report.extra).toEqual([
       { id: 'padding', count: 1, used: true, plekken: [{ bestand: 'a.css', regel: 1 }] },
     ]);
+  });
+});
+
+describe('analyze — commentaar en per bestand', () => {
+  it('telt geen concept in commentaar als de config de taal kent', () => {
+    const cfg = {
+      ...config([
+        concept('tof', { type: 'regex', pattern: /TimeOfFlight\(/g }),
+        concept('toelichting', { type: 'regex', pattern: /#\s*\w/g, metCommentaar: true }),
+      ]),
+      textKinds: ['py'],
+      commentaar: { py: 'python' as const },
+    };
+    const report = analyze(
+      projectFiles(file('main.py', 'py', '# tof = TimeOfFlight()\nprint(1)\n')),
+      cfg,
+    );
+    expect(matchOf(report, 'tof')?.used).toBe(false);
+    // Een concept over commentaar zoekt in de tekst mét commentaar.
+    expect(matchOf(report, 'toelichting')?.used).toBe(true);
+  });
+
+  it('eist minCount in één bestand met perBestand', () => {
+    const cfg = config([
+      concept('vier', { type: 'regex', pattern: /IR\(/g, minCount: 4, perBestand: true }),
+      concept('vier-samen', { type: 'regex', pattern: /IR\(/g, minCount: 4 }),
+    ]);
+    const files = projectFiles(
+      file('a.html', 'html', 'IR( IR('),
+      file('b.html', 'html', 'IR( IR('),
+    );
+    const report = analyze(files, cfg);
+    expect(matchOf(report, 'vier')?.used).toBe(false);
+    expect(matchOf(report, 'vier-samen')?.used).toBe(true);
+    const vier = analyze(projectFiles(file('a.html', 'html', 'IR( IR( IR( IR(')), cfg);
+    expect(matchOf(vier, 'vier')?.used).toBe(true);
+    expect(analyze(files, cfg, { plekken: false }).concepts[0].used).toBe(false);
+  });
+
+  it('eist minDelen in één bestand met perBestand', () => {
+    const cfg = config([
+      concept('pinnen', {
+        type: 'regex',
+        pattern: /IR\("(\w+)"\)/g,
+        delen: true,
+        minDelen: 3,
+        perBestand: true,
+      }),
+    ]);
+    const twee = (a: string, b: string) => `IR("${a}") IR("${b}")`;
+    expect(
+      matchOf(
+        analyze(
+          projectFiles(
+            file('a.html', 'html', twee('A0', 'A1')),
+            file('b.html', 'html', twee('A2', 'A3')),
+          ),
+          cfg,
+        ),
+        'pinnen',
+      )?.used,
+    ).toBe(false);
+    expect(
+      matchOf(
+        analyze(projectFiles(file('a.html', 'html', `${twee('A0', 'A1')} IR("A2")`)), cfg),
+        'pinnen',
+      )?.used,
+    ).toBe(true);
+  });
+});
+
+describe('analyze — detectieVoor', () => {
+  it('neemt per project een andere herkenning voor een concept', () => {
+    const cfg = {
+      ...config([concept('naam', { type: 'regex', pattern: /Global\./g })]),
+      detectieVoor: (files: ProjectFiles) =>
+        'spel.html' in files
+          ? { naam: { type: 'regex' as const, pattern: /Spel\./g } }
+          : ({} as Record<string, Concept['detect']>),
+    };
+    const report = analyze(projectFiles(file('spel.html', 'html', 'Spel.punten')), cfg);
+    expect(matchOf(report, 'naam')?.used).toBe(true);
+    expect(
+      matchOf(analyze(projectFiles(file('a.html', 'html', 'Spel.x')), cfg), 'naam')?.used,
+    ).toBe(false);
+  });
+});
+
+describe('bibliotheekMappen', () => {
+  it('noemt een bovenste map met veel bestanden één keer, en twee losse apart', () => {
+    // Alleen de map lib/ van het bord: lib/ valt weg als gemeenschappelijke
+    // map, en de melding noemde eerst alle 23 bestanden.
+    const leaphy = ['actuators/buzzer.py', 'actuators/servo.py', 'sensors/tof.py', 'utils/i2c.py'];
+    expect(bibliotheekMappen(leaphy.map((p) => `leaphymicropython/${p}`))).toEqual([
+      'leaphymicropython (4 bestanden)',
+    ]);
+    expect(bibliotheekMappen(['static/js/htmx.min.js', 'static/css/pico.min.css'])).toEqual([
+      'static/css/pico.min.css',
+      'static/js/htmx.min.js',
+    ]);
+  });
+
+  it('noemt een addon één keer, met het aantal bestanden', () => {
+    const paden = Array.from({ length: 45 }, (_, i) => `addons/dialogue/onderdeel_${i}.gd`);
+    expect(bibliotheekMappen([...paden, 'static/js/htmx.min.js'])).toEqual([
+      'addons/dialogue (45 bestanden)',
+      'static/js/htmx.min.js',
+    ]);
+    // Eén bestand in zo'n map: dan het bestand zelf.
+    expect(bibliotheekMappen(['lib/leaphy/sensors/tof.py'])).toEqual(['lib/leaphy/sensors/tof.py']);
   });
 });

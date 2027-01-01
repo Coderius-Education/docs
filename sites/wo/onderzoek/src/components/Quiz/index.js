@@ -58,7 +58,7 @@ export default function Quiz({ vragen }) {
             </div>
             {isBeantwoord && (
               <div className={`${styles.uitleg} ${isGoed ? styles.uitlegGoed : styles.uitlegFout}`}>
-                <strong>{isGoed ? 'Goed!' : 'Helaas.'}</strong> {v.uitleg}
+                <strong>{isGoed ? 'Goed.' : 'Niet goed.'}</strong> {v.uitleg}
               </div>
             )}
           </div>
@@ -67,8 +67,9 @@ export default function Quiz({ vragen }) {
       {klaar && (
         <div className={styles.score}>
           <strong>
-            Je hebt {goed} van de {vragen.length} goed
-            {goed === vragen.length ? ' — perfect!' : '.'}
+            {goed === vragen.length
+              ? `Je hebt alle ${vragen.length} vragen goed.`
+              : `Je hebt ${goed} van de ${vragen.length} goed.`}
           </strong>
           <button type="button" className={styles.resetKnop} onClick={reset}>
             Opnieuw

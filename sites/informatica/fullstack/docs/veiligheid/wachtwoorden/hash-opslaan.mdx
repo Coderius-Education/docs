@@ -1,0 +1,196 @@
+---
+sidebar_label: '4. Een hash in je server'
+description: Bewaar bij het registreren de sha256-hash in plaats van het wachtwoord, en vergelijk bij het inloggen hash met hash.
+---
+
+# Wachtwoorden: een hash in je server
+
+De `sha256` uit [les 3](site:fullstack/docs/veiligheid/wachtwoorden/hash) gaat nu je server in: `/registreer` bewaart
+de hash, en `/inloggen` vergelijkt hash met hash.
+
+## Twee regels anders
+
+Zet `import hashlib` bovenaan `main.py`. In `/registreer` wordt de regel
+`db[naam] = wachtwoord`:
+
+{/* niet-compileren: één regel uit de functie registreer */}
+
+```python
+        db[naam] = hashlib.sha256(wachtwoord.encode()).hexdigest()
+```
+
+In de database staat nu de hash. `/inloggen` moet daarom de hash van het
+ingetypte wachtwoord vergelijken, met dezelfde berekening. De regel met de `if`
+wordt:
+
+{/* niet-compileren: één regel uit de functie inloggen */}
+
+```python
+        if db.get(naam) == hashlib.sha256(wachtwoord.encode()).hexdigest():
+```
+
+Dat werkt omdat hetzelfde wachtwoord altijd dezelfde hash geeft.
+
+## Opnieuw registreren en inloggen
+
+In `gebruikers.db` staan nog de wachtwoorden als gewone tekst. Gooi het bestand
+weg en draai `registreer.py` en `lees_database.py` opnieuw. Maak daarna een
+scriptje `inloggen.py` dat drie pogingen doet: Sara met haar wachtwoord, Sara
+met een letter ernaast, en Bob, die geen account heeft:
+
+{/* weg: gebruikers.db */}
+
+{/* draai-ook: registreer.py */}
+
+{/* bestand: inloggen.py */}
+
+```python
+import httpx
+
+adres = "http://127.0.0.1:8000/inloggen"
+
+pogingen = [("sara", "welkom123"), ("sara", "welkom124"), ("bob", "welkom123")]
+for naam, wachtwoord in pogingen:
+    antwoord = httpx.post(adres, data={"naam": naam, "wachtwoord": wachtwoord})
+    print(f"{naam}, {wachtwoord}: {antwoord.json()['bericht']}")
+```
+
+<details>
+<summary>Zo ziet je `main.py` er nu uit</summary>
+
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
+```python {1,13,20}
+import hashlib
+
+from fastapi import FastAPI, Form, HTTPException
+from sqlitedict import SqliteDict
+
+app = FastAPI()
+
+@app.post("/registreer")
+async def registreer(naam: str = Form(...), wachtwoord: str = Form(...)):
+    with SqliteDict("gebruikers.db") as db:
+        if naam in db:
+            raise HTTPException(status_code=400, detail="Deze naam is al bezet")
+        db[naam] = hashlib.sha256(wachtwoord.encode()).hexdigest()
+        db.commit()
+    return {"bericht": f"Welkom, {naam}"}
+
+@app.post("/inloggen")
+async def inloggen(naam: str = Form(...), wachtwoord: str = Form(...)):
+    with SqliteDict("gebruikers.db") as db:
+        if db.get(naam) == hashlib.sha256(wachtwoord.encode()).hexdigest():
+            return {"bericht": "Ingelogd"}
+    return {"bericht": "Naam of wachtwoord klopt niet"}
+```
+
+Les 5 en 6 veranderen niets aan je server; in les 7 gaat `/registreer` weer om.
+
+</details>
+
+### De uitkomst
+
+<Gelukt>
+
+`python lees_database.py` toont codes in plaats van wachtwoorden:
+
+{/* draai: lees_database.py */}
+
+```text
+sara: 2a5c5f2623024ce3de6fe7dc8f5e13ca55b7aadc13174254b40af574e37018c1
+alex: 9c6514b2297031c14bc3968b0dc45fc0ca22d6795a835f5abc8c08a9eb6d250d
+noor: 2a5c5f2623024ce3de6fe7dc8f5e13ca55b7aadc13174254b40af574e37018c1
+```
+
+En `python inloggen.py` laat alleen Sara met haar eigen wachtwoord binnen:
+
+{/* draai: inloggen.py */}
+
+```text
+sara, welkom123: Ingelogd
+sara, welkom124: Naam of wachtwoord klopt niet
+bob, welkom123: Naam of wachtwoord klopt niet
+```
+
+</Gelukt>
+
+Je leest de wachtwoorden niet meer af. Maar kijk naar Sara en Noor: dezelfde
+code. Daar gaat [les 5](site:fullstack/docs/veiligheid/wachtwoorden/zout) over.
+
+<Voorspel soort="Controlevraag" vraag="Iemand heeft een kopie van jouw gebruikers.db. Hij logt in met de naam sara, en typt als wachtwoord de code die daar bij Sara staat: 2a5c5f26… Komt hij binnen?">
+  <Keuze uitleg="Hij typt de code wel goed over, maar wat doet /inloggen eerst met alles wat er getypt wordt?">Ja, want hij typt precies wat bij sara opgeslagen staat</Keuze>
+  <Keuze goed uitleg="/inloggen hasht ook de code die hij typt. Dat geeft een nieuwe, andere code, en die staat niet bij sara.">Nee, want de server hasht ook wat hij typt</Keuze>
+  <Keuze uitleg="Je server kijkt nergens naar de lengte van een wachtwoord. Wat gebeurt er met de 64 tekens?">Nee, want een wachtwoord van 64 tekens weigert de server</Keuze>
+  <Uitleg>
+
+  De code in de database is geen wachtwoord: niemand typt hem ooit in. Wie het
+  bestand heeft, komt met die code dus niet binnen, en het wachtwoord zelf kan
+  hij er niet uit terugrekenen.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### Sara kan niet inloggen
+
+`registreer.py` geeft drie keer `{'detail': 'Deze naam is al bezet'}`, en
+`inloggen.py` geeft ook bij Sara met `welkom123`
+`Naam of wachtwoord klopt niet`.
+
+**Oorzaak:** de oude `gebruikers.db` staat er nog. Daarin staat `welkom123`
+als gewone tekst, en `/inloggen` vergelijkt dat met de hash van `welkom123`.
+Die twee zijn nooit gelijk. Nieuwe accounts komen er niet bij, want de namen
+bestaan al.
+
+**Oplossing:** gooi `gebruikers.db` weg en draai `registreer.py` opnieuw.
+`lees_database.py` laat daarna codes zien.
+
+### NameError: name 'hashlib' is not defined
+
+`registreer.py` stopt al bij Sara met een lange foutmelding die eindigt met
+`json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`. In
+de terminal van je server staat `"POST /registreer HTTP/1.1" 500`, en daaronder
+een foutmelding die eindigt met:
+
+```text
+NameError: name 'hashlib' is not defined
+```
+
+**Oorzaak:** `import hashlib` staat niet bovenaan `main.py`. De server start
+wel, want hij gebruikt `hashlib` pas in de functie. Bij het eerste verzoek
+loopt `/registreer` vast, en stuurt de server een 500 met de platte tekst
+`Internal Server Error`. Daar zit geen JSON in, dus `antwoord.json()` in je
+script loopt vast.
+
+**Oplossing:** zet `import hashlib` bovenaan `main.py`, sla op en draai
+`registreer.py` opnieuw.
+
+## Opdrachten
+
+### Opdracht 1: Predict - Een code opzoeken
+
+In een gelekte database van een andere site staat bij Lisa deze code:
+`7bca025eff4fb877bea86faac56c909b65c97adfba23b7c1fb6b9772d34b420e`.
+
+**Vraag:** kun je zien welk wachtwoord Lisa koos, terwijl je een hash niet
+kunt terugrekenen?
+
+<details>
+<summary>Tip</summary>
+
+Kijk naar de tabel met drie wachtwoorden in
+[les 3](site:fullstack/docs/veiligheid/wachtwoorden/hash). Herken je het begin van de code?
+
+</details>
+
+<details>
+<summary>Antwoord</summary>
+
+Ja: `Welkom123`. Terugrekenen kan niet, maar die code stond al in de tabel van
+les 3, en dezelfde invoer geeft altijd dezelfde hash. Wie de hashes van veel
+bekende wachtwoorden heeft uitgerekend, zoekt een gelekte code daarin op. Hoe
+je dat tegenhoudt, zie je in [les 5](site:fullstack/docs/veiligheid/wachtwoorden/zout).
+
+</details>

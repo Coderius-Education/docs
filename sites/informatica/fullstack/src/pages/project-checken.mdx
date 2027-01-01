@@ -2,6 +2,7 @@
 title: Project checken
 ---
 
+import { BeeldenUitleg } from '@coderius/checker/BeeldenUitleg';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 
 import { Checker } from '@coderius/checker/Checker';
@@ -9,17 +10,34 @@ import { fullstackConfig } from '@site/src/checker/config';
 
 # Project checken
 
-Heb je je FastAPI-project af, of ben je een eind op weg? Upload je projectbestanden (`main.py`, je `static/`-map en je `templates/`) en zie meteen hoeveel bestanden je hebt.
+Heb je je FastAPI-project af, of ben je een eind op weg? Upload je projectmap (met `main.py`, je `static/`-map en je `templates/`) en zie meteen hoeveel bestanden je hebt.
 
 **Let op:** je bestanden gaan nooit naar een server. Alles gebeurt in je eigen browser.
 
 ## Wat kun je uploaden?
 
-- Een **.zip-bestand** van je project
-- **Losse bestanden** (`main.py`, `style.css`, `home.html`, …)
 - Een **hele map** met je project
+- Een **.zip-bestand** van je project
+- **Losse bestanden** (`main.py`, `style.css`, `home.html`, …). Dan ziet de nakijker je mappen niet, en kan hij niet nagaan of je links en templates kloppen. Kies liever je map of een zip.
+
+Laat je scripts uit Gegevens opslaan (zoals `aanpassen.py`) in je map staan: de nakijker telt ze mee.
+
+Doe je Veiligheid of Online zetten, neem dan ook je `.gitignore`, `requirements.txt`, `README.md`, `Dockerfile` en `compose.yaml` mee: die herkent de nakijker aan hun naam. Je `.venv` en je databases (`*.db`) hoeven er niet in.
 
 <Checker config={fullstackConfig} variant="leerling" />
+
+## Beelden van je site
+
+<BeeldenUitleg
+  wat="dat je site werkt"
+  voorbeelden="de homepagina, een formulier dat je invult, en de pagina met de berichten daarna"
+  werk="je site"
+  terwijl="je server draait en je site open staat in de browser"
+  venster="het browservenster met je site"
+  bestand="main.py"
+  kop="Beelden van de site"
+  plaatje="een plaatje van je site"
+/>
 
 ## Je server controleren
 
@@ -40,10 +58,10 @@ Draait je server op een andere poort, zet het adres er dan achter: `python contr
 |:---|:---|
 | Je eerste server | `eerste-server` |
 | Losse pagina's en routes | `paginas` |
-| Eén route voor veel pagina's | `veel-paginas` |
 | CSS en afbeeldingen | `css-en-afbeeldingen` |
 | Templates en formulieren | `formulieren` |
 | Berichten opslaan | `berichten-opslaan` |
+| Eén route voor veel pagina's | `veel-paginas` |
 | Berichten tonen | `berichten-tonen` |
 | Berichten verwijderen | `berichten-verwijderen` |
 | Accounts | `accounts` |
@@ -64,8 +82,8 @@ Elke regel is één controle. Een ✓ betekent dat je server doet wat de les bel
 
 Vanaf Berichten opslaan schrijft het script in je databases. Het zegt vooraf wat het toevoegt:
 
-- een bericht met `controle-` en vier cijfers erin. Kan je server al verwijderen, dan haalt het script het daarna weer weg.
+- een bericht met `controle-` en acht cijfers erin. Kan je server al verwijderen, dan haalt het script het daarna weer weg.
 - het account `controle-0000`, als je gastenboek om een wachtwoord of een sessie vraagt. Dat blijft staan, want een account verwijderen zit niet in de cursus.
 - een sessie in `sessies.db` voor elke keer dat het inlogt, vanaf de uitbreiding over sessies. Die blijven staan, net als het account.
 - bij `berichten-opslaan` ook een naam in `namen.db`. Daarna zet het de naam terug die er stond.
-- bij `accounts` elke keer een nieuw account met `controle-` en vier cijfers, want dat hoofdstuk controleert ook het registreren.
+- bij `accounts` elke keer een nieuw account met `controle-` en acht cijfers, want dat hoofdstuk controleert ook het registreren.

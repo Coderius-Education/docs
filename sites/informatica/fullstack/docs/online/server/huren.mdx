@@ -1,0 +1,102 @@
+---
+sidebar_label: '24. Een server huren'
+description: Een server met Ubuntu 24.04 op internet, gemaakt met je ssh-sleutel, en de eerste keer inloggen als root.
+---
+
+# Online zetten: een server huren
+
+### Dag en nacht online
+
+<Voorkennis items={[{site: 'linux', to: '/docs/wsl/ssh', label: 'ssh en een sleutelpaar'}, {site: 'linux', to: '/docs/wsl/diensten', label: 'Een logboek lezen met journalctl'}]} />
+
+<WaarBenJe />
+
+Je site draait in Docker, achter een voordeur. Nu zet je hem op een computer die dag en nacht aan internet hangt: een **server**. Je huurt er een bij een hostingbedrijf, of je krijgt er een van school. Zo'n gehuurde server is meestal een stukje van een grotere computer, en heet een **VPS** (*virtual private server*). De kleinste is ruim genoeg voor een gastenboek.
+
+:::caution[Vraag eerst toestemming]
+Een server kost geld, ook als je hem vergeet. Huur er alleen een met toestemming van een ouder of verzorger, en zeg hem op als je klaar bent. Krijg je er een van school, houd je dan aan wat je docent erover zegt.
+:::
+
+## De server maken
+
+Bij het maken kies je een paar dingen:
+
+- **Besturingssysteem:** Ubuntu 24.04 LTS. LTS betekent dat Ubuntu het vijf jaar lang van beveiligingsupdates voorziet.
+- **Inloggen:** kies een ssh-sleutel, geen wachtwoord, en plak de inhoud van je publieke sleutel `~/.ssh/id_ed25519.pub` uit WSL. Nooit de privésleutel.
+- **Plaats:** een datacenter in Europa, dichtbij je bezoekers.
+
+Daarna krijg je een **IP-adres**: het nummer waarop je server op internet te vinden is. In deze lessen is dat `203.0.113.10`; dat adres is bedoeld voor voorbeelden en bestaat niet echt. Zet steeds je eigen adres op die plek.
+
+## De eerste keer inloggen
+
+Open Ubuntu in WSL en log in als `root`, de enige gebruiker die er nu is:
+
+```bash
+ssh root@203.0.113.10
+```
+
+ssh vraagt of je de vingerafdruk vertrouwt; typ `yes`. Bijna elk hostingbedrijf toont die vingerafdruk ook in zijn beheerpagina, zodat je kunt nakijken dat je echt met je eigen server praat. Gaf je je sleutel in de Linux-cursus een passphrase, dan vraagt ssh om die passphrase. Om een wachtwoord van de server vraagt hij niet: je logt in met je sleutel.
+
+### Alles bijwerken
+
+Je prompt begint nu met `root@`. Als `root` heb je geen `sudo` nodig: je bent het al. Werk eerst alles bij:
+
+```bash
+apt update
+apt upgrade
+```
+
+Bij sommige hostingbedrijven log je niet in als `root` maar als `ubuntu`, een gebruiker die al `sudo` mag. Zet dan `sudo` voor de commando's in de volgende stappen, en kopieer in [les 25](site:fullstack/docs/online/server/gebruiker) de sleutel uit `/home/ubuntu/.ssh/authorized_keys` in plaats van die van `root`.
+
+<Gelukt>
+
+De prompt in je terminal begint met `root@`, en ssh vroeg hooguit om de passphrase van je sleutel, niet om een wachtwoord van de server. `apt upgrade` eindigt zonder regel met `E:` erin.
+
+</Gelukt>
+
+<Voorspel soort="Controlevraag" vraag="Je server staat een uur aan, en je hebt het adres aan niemand gegeven. Je kijkt met journalctl -u ssh in het logboek van ssh. Wat staat er?">
+  <Keuze uitleg="Niemand kent je adres, maar programma's proberen alle adressen op internet, de hele dag.">Alleen de keren dat jij inlogde</Keuze>
+  <Keuze goed uitleg="Programma's lopen alle adressen op internet af en proberen in te loggen met namen als root en admin. Binnen een uur staan ze in je logboek.">Ook mislukte pogingen van onbekende adressen, met namen als root en admin</Keuze>
+  <Keuze uitleg="ssh schrijft elke poging op, ook een mislukte. Daar is het logboek voor.">Niets: ssh schrijft alleen op wie er echt binnenkwam</Keuze>
+  <Uitleg>
+
+  Je ziet regels als `Invalid user admin from …` en `Connection closed by authenticating user root …`. Dat zijn geen mensen die jou zoeken, maar programma's die elk adres proberen. In de volgende stappen maak je een eigen gebruiker, zet je wachtwoorden uit en doe je de andere deuren dicht. Doe die stappen meteen na deze, en zet pas daarna je site erop.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### `Permission denied (publickey)` als root
+
+```text
+root@203.0.113.10: Permission denied (publickey).
+```
+
+**Oorzaak:** de server kent jouw sleutel niet. Je koos bij het maken een andere sleutel, of geen.
+
+**Oplossing:** kijk in de beheerpagina van je hostingbedrijf welke sleutel bij de server staat, en vergelijk hem met `cat ~/.ssh/id_ed25519.pub` in WSL. Klopt hij niet, maak de server dan opnieuw met de goede sleutel; hij is nog leeg.
+
+## Opdrachten
+
+### Opdracht 1: Investigate - Wie klopt er aan?
+
+Tel hoeveel keer er in het afgelopen uur een onbekende gebruiker probeerde in te loggen.
+
+<details>
+<summary>Tip</summary>
+
+`journalctl` kent de optie `--since "1 hour ago"`. Tellen deed je met `wc -l`, en zoeken met `grep`.
+
+</details>
+
+<details>
+<summary>Antwoord</summary>
+
+```bash
+journalctl -u ssh --since "1 hour ago" | grep "Invalid user" | wc -l
+```
+
+Het getal verschilt per server en per uur, maar nul is het zelden.
+
+</details>

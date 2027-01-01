@@ -27,9 +27,10 @@ describe('leerling-doorloop van de FastAPI-route', () => {
     expect(route).not.toMatch(/eerste \w+ stappen/);
   });
 
-  it('path-parameters noemt alleen pagina’s die in de stand van Links staan', () => {
+  it('path-parameters noemt alleen pagina’s uit de stand van de les ervoor', () => {
     // "/contact" ontstaat alleen in een Make-opdracht van Links, en die mag je
-    // overslaan.
+    // overslaan. Path-parameters staat sinds november 2026 na Berichten
+    // opslaan, maar /contact komt ook daarna in geen enkele stand.
     expect(hoofdtekst(les('veel-paginas/path-parameters'))).not.toContain('/contact');
   });
 
@@ -83,9 +84,9 @@ describe('leerling-doorloop van de FastAPI-route', () => {
     // Laat het zien opdracht 5 gaf db[sleutel] = …, terwijl POST /gastenboek
     // sinds Cookies db[f"bericht_{time.time_ns()}"] gebruikt: overnemen gaf een
     // NameError en een 500.
-    const blokken = [...les('afronden/laat-het-zien').matchAll(/```python\n([\s\S]*?)```/g)].map(
-      (m) => m[1],
-    );
+    const blokken = [
+      ...les('afronden/laat-het-zien').matchAll(/```python[^\n]*\n([\s\S]*?)```/g),
+    ].map((m) => m[1]);
     for (const b of blokken) {
       if (b.includes('db[sleutel] =')) expect(b, b).toMatch(/sleutel = /);
     }

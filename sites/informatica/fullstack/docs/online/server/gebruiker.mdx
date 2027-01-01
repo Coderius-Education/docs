@@ -1,0 +1,96 @@
+---
+sidebar_label: '25. Een eigen gebruiker'
+description: Een gebruiker voor jezelf die met sudo beheerder mag zijn, met dezelfde ssh-sleutel als root.
+---
+
+# Online zetten: een eigen gebruiker
+
+<Voorkennis items={[{site: 'linux', to: '/docs/wsl/groepen', label: 'Iemand in een groep zetten met usermod -aG'}]} />
+
+<WaarBenJe />
+
+Als `root` werken is als altijd met `sudo` werken: één tikfout en je server is stuk. In de volgende stap zet je inloggen als `root` helemaal uit. Daarom maak je nu een gebruiker voor jezelf, die met `sudo` beheerder mag zijn.
+
+## Een gebruiker met sudo
+
+Je bent nog ingelogd als `root`:
+
+```bash
+adduser sam
+usermod -aG sudo sam
+```
+
+`sam` is een voorbeeld: kies je eigen gebruikersnaam, en zet die steeds op die plek, net als je eigen IP-adres. `adduser` vraagt een wachtwoord; dat heb je straks nodig voor `sudo`. `usermod -aG sudo` zet `sam` in de groep `sudo`.
+
+## Dezelfde sleutel
+
+Geef `sam` dezelfde sleutel als `root`:
+
+```bash
+mkdir -p /home/sam/.ssh
+cp /root/.ssh/authorized_keys /home/sam/.ssh/
+chown -R sam:sam /home/sam/.ssh
+```
+
+In `authorized_keys` staan de publieke sleutels waarmee je mag inloggen. `chown -R` maakt de map en alles erin van `sam`. Zonder die regel is de kopie van `root`, en mag alleen `root` hem lezen; dan kan ssh je sleutel voor `sam` niet vinden.
+
+### Inloggen als jezelf
+
+Laat deze terminal openstaan, en log in een tweede terminal in als jezelf:
+
+```bash
+ssh sam@203.0.113.10
+sudo whoami
+```
+
+`sudo` vraagt het wachtwoord dat je bij `adduser` koos.
+
+<Gelukt>
+
+`ssh sam@203.0.113.10` laat je binnen zonder om het wachtwoord van `sam` te vragen, en `sudo whoami` zegt:
+
+```text
+root
+```
+
+Vanaf nu log je zo in.
+
+</Gelukt>
+
+<Voorspel soort="Controlevraag" vraag="Je hebt thuis een tweede computer, met een eigen sleutelpaar. Ook daarmee wil je als sam inloggen. Wat doe je op de server?">
+  <Keuze uitleg="Dan kan thuis wel binnen, maar je laptop niet meer: zijn sleutel is uit de lijst.">Vervang authorized_keys door de publieke sleutel van thuis</Keuze>
+  <Keuze goed uitleg="authorized_keys is een lijst: elke publieke sleutel op een eigen regel mag binnen.">Zet de publieke sleutel van thuis als extra regel in authorized_keys</Keuze>
+  <Keuze uitleg="Een privésleutel blijft op zijn eigen computer. De server kent alleen publieke sleutels.">Zet de privésleutel van thuis in /home/sam/.ssh/</Keuze>
+  <Uitleg>
+
+  In `/home/sam/.ssh/authorized_keys` staat per regel een publieke sleutel die als `sam` binnen mag. Een computer erbij is een regel erbij. Raak je een laptop kwijt, dan gooi je zijn regel weg, en de andere sleutels blijven werken.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### ssh vraagt om het wachtwoord van sam
+
+```text
+sam@203.0.113.10's password:
+```
+
+**Oorzaak:** de server kan je sleutel voor `sam` niet lezen. Meestal is `authorized_keys` nog van `root`, of staat hij er niet. Omdat wachtwoorden nog aanstaan, vraagt ssh dan om het wachtwoord.
+
+**Oplossing:** druk op Ctrl+C. Kijk als `root`, in de terminal die nog openstaat, van wie de map is, en maak hem van `sam`:
+
+```bash
+ls -la /home/sam/.ssh
+chown -R sam:sam /home/sam/.ssh
+```
+
+### sam is not in the sudoers file
+
+```text
+sam is not in the sudoers file.
+```
+
+**Oorzaak:** `sam` staat niet in de groep `sudo`, of je was al ingelogd voordat je hem erin zette.
+
+**Oplossing:** doe als `root` `usermod -aG sudo sam`, log uit met `exit` en log opnieuw in.

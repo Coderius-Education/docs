@@ -9,7 +9,7 @@ Geen paniek. Fouten maken hoort bij leren programmeren. Hieronder vind je eerst 
 
 ---
 
-## Hoe los je zelf een fout op?
+## Hoe los je zelf een fout op? \{#hoe-los-je-zelf-een-fout-op}
 
 :::tip[1. Lees de laatste regel van de foutmelding]
 Python vertelt je wat er mis is en op welke regel. Lees altijd eerst de **laatste regel** van de foutmelding.
@@ -46,9 +46,9 @@ Probeer een klein stukje van je code los uit in de [speeltuin](site:python/playg
 
 ---
 
-## Foutmeldingen
+## Foutmeldingen \{#foutmeldingen}
 
-### SyntaxError
+### SyntaxError \{#syntaxerror}
 
 :::danger[SyntaxError]
 Python snapt de regel niet: er ontbreekt een teken. De melding zegt welk.
@@ -106,7 +106,7 @@ if leeftijd >= 18:
 ```
 :::
 
-### IndentationError
+### IndentationError \{#indentationerror}
 
 :::danger[IndentationError]
 De regels na `if`, `for`, `while`, `def` of `else` moeten inspringen, met 4 spaties.
@@ -132,7 +132,7 @@ if leeftijd >= 18:
 ```
 :::
 
-### NameError
+### NameError \{#nameerror}
 
 :::danger[NameError]
 Je gebruikt een naam die Python niet kent. Meestal is het een tikfout, een hoofdletter die anders is, of tekst zonder aanhalingstekens. Ook een variabele die pas verderop in je code een waarde krijgt, kent Python nog niet.
@@ -156,7 +156,7 @@ print(naam)
 ```
 :::
 
-### TypeError
+### TypeError \{#typeerror}
 
 :::danger[TypeError]
 Je probeert tekst en een getal samen te gebruiken op een manier die niet kan, bijvoorbeeld ze met `+` aan elkaar plakken.
@@ -182,7 +182,33 @@ print("Ik ben", leeftijd, "jaar oud.")
 Met een komma in `print()` gaat het goed, en later doe je het met een [f-string](site:python/docs/tekst/04a-f-strings). Komt de tekst uit `input()` en wil je ermee rekenen, maak er dan eerst een getal van met `int()`: zie [Tekst naar getal](site:python/docs/basis/03b-tekst-naar-getal).
 :::
 
-### ZeroDivisionError
+### ValueError \{#valueerror}
+
+:::danger[ValueError]
+Je geeft een functie een waarde die hij niet kan gebruiken. Meestal is het `int()` of `float()` met tekst die geen getal is: letters, een lege tekst, of een komma waar een punt hoort.
+
+{/* foutmelding-van: fout-helft */}
+
+```
+ValueError: invalid literal for int() with base 10: 'vijftien'
+```
+
+{/* niet-draaien: de FOUT-helft valt expres om */}
+
+```python
+# FOUT
+leeftijd = int("vijftien")
+print(leeftijd + 1)
+
+# GOED
+leeftijd = int("15")
+print(leeftijd + 1)
+```
+
+Achter de dubbele punt staat de tekst waar Python geen getal van kon maken. Komt die tekst uit `input()`, dan typte iemand iets anders dan een getal: zie [Tekst naar getal](site:python/docs/basis/03b-tekst-naar-getal). In [Try en except](site:python/docs/fouten/16a-try-en-except) vang je die fout af, zodat je programma niet stopt.
+:::
+
+### ZeroDivisionError \{#zerodivisionerror}
 
 :::danger[ZeroDivisionError]
 Je deelt door 0, en dat kan niet.
@@ -209,7 +235,7 @@ else:
 ```
 :::
 
-### IndexError
+### IndexError \{#indexerror}
 
 :::danger[IndexError]
 Je vraagt een plek in een lijst op die er niet is. Een lijst begint te tellen bij **0**.
@@ -235,7 +261,7 @@ print(namen[2])
 Drie namen staan op plek 0, 1 en 2. Plek 3 bestaat niet.
 :::
 
-### KeyError
+### KeyError \{#keyerror}
 
 :::danger[KeyError]
 Je zoekt een sleutel op die niet in de dictionary staat.

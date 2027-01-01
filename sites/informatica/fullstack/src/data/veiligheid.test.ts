@@ -47,7 +47,11 @@ describe('de reeks Veiligheid', () => {
     // Zonder startpagina opende de navbar midden in een reeks, zonder te zeggen
     // waar de route over gaat of wat de spelregel is. De afsluiter bundelt wat
     // de leerling op zijn eigen project moet toepassen.
-    expect(route.slice(0, 2)).toEqual(['veiligheid/index', 'veiligheid/gereedschap']);
+    expect(route.slice(0, 3)).toEqual([
+      'veiligheid/index',
+      'veiligheid/gereedschap',
+      'veiligheid/client',
+    ]);
     expect(route.at(-1)).toBe('veiligheid/eigen-project');
   });
 
@@ -93,36 +97,15 @@ describe('de reeks Veiligheid', () => {
     expect(fout).toEqual([]);
   });
 
-  it('het gereedschap wijst door naar de eerste les van de eerste reeks', () => {
-    // Toen Wat je server laat zien voor Invoer kwam, wees Een script als
-    // bezoeker nog naar Invoer.
-    const tekst = readFileSync(join(VEILIGHEID, 'gereedschap.mdx'), 'utf8');
-    const eerste = categorieen[0].items[0].slice('veiligheid/'.length);
-    expect(
-      tekst.match(
-        /Door naar de eerste reeks: \[[^\]]+\]\(site:fullstack\/docs\/veiligheid\/([^)]+)\)/,
-      )?.[1],
-    ).toBe(eerste);
-  });
-
-  it('elke reeks wijst aan het eind naar de volgende, de laatste naar de afsluiter', () => {
-    categorieen.forEach((categorie, i) => {
-      const map = eersteMap(categorie);
-      const volgende = categorieen[i + 1];
-      const doel = volgende
-        ? `](site:fullstack/docs/${volgende.items[0]})`
-        : '](site:fullstack/docs/veiligheid/eigen-project)';
-      expect(lees(map, 'praktijk'), `${map}/praktijk`).toContain(doel);
-    });
-  });
-
   it("de losse pagina's richten zich alleen op de eigen computer", () => {
-    for (const pagina of ['index', 'gereedschap', 'eigen-project']) {
+    for (const pagina of ['index', 'gereedschap', 'client', 'eigen-project']) {
       const tekst = readFileSync(join(VEILIGHEID, `${pagina}.mdx`), 'utf8');
       for (const [, host] of tekst.matchAll(/https?:\/\/([^/:"'\s)]+)/g)) {
         expect(['127.0.0.1', 'localhost'], `${pagina}: ${host}`).toContain(host);
       }
-      expect(tekst, pagina).toMatch(/:::danger\[Alleen je eigen [a-z]+\]/);
+      // Een bezoeker die onthoudt gaat verder op de server van het gereedschap,
+      // waar de waarschuwing al staat.
+      if (pagina !== 'client') expect(tekst, pagina).toMatch(/:::danger\[Alleen je eigen [a-z]+\]/);
     }
   });
 
@@ -193,14 +176,6 @@ describe('de reeks Veiligheid', () => {
 
       it('eindigt met de praktijk', () => {
         expect(stappen.at(-1)).toBe('praktijk');
-      });
-
-      it('elke stap wijst naar de volgende', () => {
-        stappen.slice(0, -1).forEach((stap, i) => {
-          expect(lees(map, stap), `${map}/${stap}`).toContain(
-            `](site:fullstack/docs/veiligheid/${map}/${stappen[i + 1]})`,
-          );
-        });
       });
 
       it('elke opdracht heeft een antwoord', () => {
@@ -448,17 +423,14 @@ describe('verwijzingen en vaste vormen in de route Veiligheid', () => {
 
   it('een verwijzing naar een latere reeks zegt dat die later komt', () => {
     // XSS in de praktijk verwees naar Cookies en Wie mag wat alsof de
-    // leerling die al had gedaan. De laatste regel van een praktijkpagina
-    // ("Door naar de volgende reeks") telt niet. Sinds alle links de vorm
+    // leerling die al had gedaan. Sinds alle links de vorm
     // site:fullstack/docs/… hebben, telt ook een link die vroeger absoluut was;
     // "tot je de reeks … doet" zegt ook dat die nog komt.
     const zegtLater = /\blater\b|\btot je de reeks\b/;
     const fout: string[] = [];
     reeksen.forEach((map, i) => {
       for (const stap of stappenVan(map)) {
-        const zinnen = lees(map, stap)
-          .replace(/^Door naar de volgende reeks:.*$/m, '')
-          .split(/(?<=[.?])\s+(?=[A-Z])/);
+        const zinnen = lees(map, stap).split(/(?<=[.?])\s+(?=[A-Z])/);
         for (const zin of zinnen) {
           for (const m of zin.matchAll(/\]\(site:fullstack\/docs\/veiligheid\/([a-z-]+)\//g)) {
             const j = reeksen.indexOf(m[1]);
@@ -533,5 +505,378 @@ describe('verwijzingen en vaste vormen in de route Veiligheid', () => {
     ]) {
       expect(woorden, term).toContain(term);
     }
+  });
+});
+
+// Elke les is één stap met een succesmoment, net als in Online zetten: wat je
+// ziet als het werkt (<Gelukt>, met een vinkje dat de Routekaart toont), en
+// daarna één controlevraag die laat zien dat je snapt waarom. De opdrachtgever
+// vond de stappen in Veiligheid te groot: een les eindigde met opdrachten,
+// zonder moment waarop de leerling zag dat het gelukt was, en de eerste les
+// van een reeks deed de map, het startbestand en de zwakheid tegelijk.
+describe('elke les in Veiligheid is een kleine stap met een succesmoment', () => {
+  const lessen = (sidebars.veiligheidSidebar as unknown as (string | Categorie)[])
+    .flatMap((i) => (typeof i === 'string' ? [i] : i.items))
+    .filter((id) => !/^veiligheid\/(index|eigen-project)$/.test(id) && !id.endsWith('/praktijk'));
+  const tekstVan = (id: string) =>
+    readFileSync(join(VEILIGHEID, `${id.slice('veiligheid/'.length)}.mdx`), 'utf8');
+
+  it('elke les: één Gelukt-blok, daarna één controlevraag, en dan Er gaat iets mis', () => {
+    const fout: string[] = [];
+    for (const id of lessen) {
+      const tekst = tekstVan(id);
+      const mis = tekst.indexOf('\n## Er gaat iets mis\n');
+      const gelukt = [...tekst.matchAll(/^<Gelukt>$/gm)];
+      const vragen = [...tekst.matchAll(/<Voorspel soort="Controlevraag"/g)];
+      if (mis === -1) fout.push(`${id}: Er gaat iets mis`);
+      if (gelukt.length !== 1) fout.push(`${id}: ${gelukt.length} Gelukt-blokken`);
+      if (vragen.length !== 1) fout.push(`${id}: ${vragen.length} controlevragen`);
+      const g = gelukt[0]?.index ?? -1;
+      const v = vragen[0]?.index ?? -1;
+      if (!(g < v && v < mis))
+        fout.push(`${id}: eerst Gelukt, dan de controlevraag, dan Er gaat iets mis`);
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('elke stap is klein: hooguit 450 woorden uitleg vóór Er gaat iets mis, tabellen meegeteld', () => {
+    const fout: string[] = [];
+    for (const id of lessen) {
+      const kop = tekstVan(id).split('\n---\n').slice(1).join('\n---\n');
+      const uitleg = kop
+        .slice(0, kop.indexOf('\n## Er gaat iets mis\n'))
+        .replace(/```[\s\S]*?```/g, '')
+        .replace(/<Voorspel[\s\S]*?<\/Voorspel>/g, '')
+        .replace(/<details>[\s\S]*?<\/details>/g, '')
+        .replace(/<[^>]+>/g, '')
+        // De kop van een stap is een label in de rij stappen, geen uitleg.
+        .replace(/^### .*$/gm, '')
+        .replace(/^\|(\s*:?-+:?\s*\|)+$/gm, '');
+      const woorden = uitleg.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length;
+      if (woorden > 450) fout.push(`${id}: ${woorden} woorden`);
+    }
+    expect(fout).toEqual([]);
+  });
+
+  const vragen = lessen.map((id) => ({
+    id,
+    vraag: tekstVan(id).match(/<Voorspel soort="Controlevraag" vraag="([^"]+)"/)?.[1] ?? '',
+    uitleg: tekstVan(id).match(/<Voorspel soort="Controlevraag"[\s\S]*?<\/Voorspel>/)?.[0] ?? '',
+  }));
+
+  it('een controlevraag verklapt geen opdracht en leunt er niet op', () => {
+    const fout = vragen.filter((v) => /opdracht \d/i.test(v.uitleg)).map((v) => v.id);
+    expect(fout).toEqual([]);
+  });
+
+  it('geen twee stappen stellen (bijna) dezelfde controlevraag', () => {
+    const woorden = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\d.]+/gu) ?? []);
+    const fout: string[] = [];
+    vragen.forEach((a, i) => {
+      for (const b of vragen.slice(i + 1)) {
+        const x = woorden(a.vraag);
+        const y = woorden(b.vraag);
+        if (!x.size || !y.size) continue;
+        const samen = [...x].filter((w) => y.has(w)).length;
+        if (samen / Math.min(x.size, y.size) > 0.7) fout.push(`${a.id} en ${b.id}`);
+      }
+    });
+    expect(fout).toEqual([]);
+  });
+  // De review van november 2026 (vier leerling-doorlopen) vond dat een
+  // controlevraag vaak de zin erboven terugvroeg, en dat het goede antwoord
+  // te herkennen was aan zijn lengte. Een controlevraag toetst begrip: het
+  // idee op een nieuw geval, niet de laatste alinea.
+  const keuzes = (blok: string) =>
+    [...blok.matchAll(/<Keuze( goed)?[^>]*>([\s\S]*?)<\/Keuze>/g)].map((m) => ({
+      goed: Boolean(m[1]),
+      tekst: m[2].replace(/`/g, '').trim(),
+    }));
+
+  it('het goede antwoord van een controlevraag staat niet letterlijk in de tekst ervoor', () => {
+    const reeksen = (s: string) => {
+      const w = s.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+      return new Set(w.slice(0, -5).map((_, i) => w.slice(i, i + 6).join(' ')));
+    };
+    const fout: string[] = [];
+    for (const v of vragen) {
+      const tekst = tekstVan(v.id);
+      const ervoor = tekst
+        .slice(0, tekst.indexOf('<Voorspel soort="Controlevraag"'))
+        .replace(/<Voorspel[\s\S]*?<\/Voorspel>/g, '')
+        .replace(/`/g, '');
+      const proza = reeksen(ervoor);
+      const goed = keuzes(v.uitleg).find((k) => k.goed);
+      if (goed && [...reeksen(goed.tekst)].some((r) => proza.has(r))) fout.push(v.id);
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('het goede antwoord van een controlevraag valt niet op door zijn lengte', () => {
+    const fout: string[] = [];
+    for (const v of vragen) {
+      const alle = keuzes(v.uitleg);
+      const goed = alle.find((k) => k.goed);
+      const fouteLengte = Math.max(...alle.filter((k) => !k.goed).map((k) => k.tekst.length));
+      if (goed && goed.tekst.length > 1.4 * fouteLengte)
+        fout.push(`${v.id}: ${goed.tekst.length} tegen ${fouteLengte}`);
+    }
+    expect(fout).toEqual([]);
+  });
+
+  // Een stap die een limiet op een endpoint zet, noemt wat er gebeurt zonder
+  // request: Request: dan start de server niet. In Wachtwoorden stond dat voor
+  // /wijzig alleen in een bijzin.
+  it('een stap die een limiet op een endpoint zet, noemt de startfout zonder request', () => {
+    const stand = (tekst: string) => {
+      const i = tekst.indexOf('<summary>Zo ziet je `main.py` er nu uit</summary>');
+      return i === -1 ? '' : (tekst.slice(i).match(/```python[^\n]*\n([\s\S]*?)```/)?.[1] ?? '');
+    };
+    const limieten = (c: string) => (c.match(/@limiter\.limit/g) ?? []).length;
+    const fout: string[] = [];
+    for (const map of zwakheden) {
+      let vorige = '';
+      for (const stap of stappenVan(map)) {
+        const tekst = lees(map, stap);
+        const nu = stand(tekst);
+        if (!nu) continue;
+        const mis = tekst.slice(tekst.indexOf('\n## Er gaat iets mis\n'));
+        if (
+          limieten(nu) > limieten(vorige) &&
+          !mis.includes('No "request" or "websocket" argument')
+        )
+          fout.push(`${map}/${stap}`);
+        vorige = nu;
+      }
+    }
+    expect(fout).toEqual([]);
+  });
+});
+
+describe('verwijzingen in en naar Veiligheid', () => {
+  const alleDocs = (map: string): string[] =>
+    readdirSync(map).flatMap((n) => {
+      const pad = join(map, n);
+      if (statSync(pad).isDirectory()) return alleDocs(pad);
+      return /\.mdx?$/.test(n) ? [pad] : [];
+    });
+  const DOCS = join(VEILIGHEID, '..');
+
+  it('een link met de naam van een reeks wijst naar de eerste les van die reeks', () => {
+    // Drie links "Wachtwoorden veilig opslaan" kwamen uit op les 2, die begint
+    // met "je server uit les 1".
+    const fout: string[] = [];
+    for (const pad of alleDocs(DOCS)) {
+      const tekst = readFileSync(pad, 'utf8');
+      for (const c of categorieen) {
+        const naam = c.label.replace(/\s*\(.*\)$/, '');
+        for (const m of tekst.matchAll(
+          /\[([^\]]+)\]\(site:fullstack\/docs\/(veiligheid\/[^)#]+)/g,
+        )) {
+          if (m[1].replace(/\s*\(.*\)$/, '') === naam && m[2] !== c.items[0])
+            fout.push(`${pad.slice(DOCS.length + 1)}: [${m[1]}] -> ${m[2]}`);
+        }
+      }
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('een linktekst noemt één les: "les 2 en 5" is twee links', () => {
+    const fout: string[] = [];
+    for (const pad of alleDocs(DOCS)) {
+      for (const m of readFileSync(pad, 'utf8').matchAll(/\[[^\]]*\bles \d+ en \d+[^\]]*\]\(/g))
+        fout.push(`${pad.slice(DOCS.length + 1)}: ${m[0]}`);
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('elke link in de tabel met statuscodes wijst naar een les die die code in de hoofdtekst heeft', () => {
+    // De link bij 401 wees naar een les waar 401 alleen in een uitklapblok stond.
+    const tekst = readFileSync(join(VEILIGHEID, 'index.mdx'), 'utf8');
+    const tabel = tekst.split(/^## Statuscodes/m)[1].split(/^## /m)[0];
+    const fout: string[] = [];
+    for (const rij of tabel.split('\n').filter((r) => /^\| `\d{3}`/.test(r))) {
+      const code = rij.match(/`(\d{3})`/)?.[1] ?? '';
+      for (const [, doel] of rij.matchAll(/\]\(site:fullstack\/docs\/([^)#]+)/g)) {
+        const bestand = join(DOCS, `${doel}.mdx`);
+        const hoofd = readFileSync(bestand, 'utf8').replace(/<details>[\s\S]*?<\/details>/g, '');
+        if (!hoofd.includes(code)) fout.push(`${code} -> ${doel}`);
+      }
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('elk invoerveld in een formulier van de route heeft een label of placeholder', () => {
+    // Twee naamloze vakken: wie naam en bericht omdraaide, zag [hoi] 4 tekens.
+    const fout: string[] = [];
+    for (const pad of alleDocs(VEILIGHEID)) {
+      for (const [, blok] of readFileSync(pad, 'utf8').matchAll(/```html[^\n]*\n([\s\S]*?)```/g)) {
+        for (const [veld] of blok.matchAll(/<(input|textarea)\b[^>]*>/g)) {
+          if (/type="(hidden|submit)"/.test(veld)) continue;
+          const id = veld.match(/id="([^"]+)"/)?.[1];
+          const label = id && blok.includes(`for="${id}"`);
+          if (
+            !veld.includes('placeholder=') &&
+            !label &&
+            !/<label>[^<]*$/.test(blok.slice(0, blok.indexOf(veld)))
+          )
+            fout.push(`${pad.slice(VEILIGHEID.length + 1)}: ${veld}`);
+        }
+      }
+    }
+    expect(fout).toEqual([]);
+  });
+
+  it('een stap in het diagram heet zoals de les waar hij naar wijst', () => {
+    // De XSS-stap heette "De zwakheid", de les "Tekst of HTML?".
+    const bron = readFileSync(
+      new URL('../components/VerzoekCyclus/index.tsx', import.meta.url),
+      'utf8',
+    );
+    const fout: string[] = [];
+    for (const m of bron.matchAll(/to: '\/docs\/(veiligheid\/[^']+)',\s*les: '([^']+)'/g)) {
+      const tekst = readFileSync(join(DOCS, `${m[1]}.mdx`), 'utf8');
+      const label = tekst.match(/^sidebar_label: '(?:\d+\. )?(.+)'$/m)?.[1] ?? '';
+      const titel = tekst.match(/^# (.+)$/m)?.[1] ?? '';
+      if (m[2] !== label && !titel.includes(m[2])) fout.push(`${m[1]}: ${m[2]} / ${label}`);
+    }
+    expect(fout).toEqual([]);
+  });
+});
+
+// Uit de doorloop als leerling van december 2026: het diagram en de naslag
+// zeiden iets anders dan de lessen waar ze bij staan.
+describe('het diagram en de naslag passen bij de lessen van Veiligheid', () => {
+  const diagram = readFileSync(
+    fileURLToPath(new URL('../components/VerzoekCyclus/index.tsx', import.meta.url)),
+    'utf8',
+  );
+  const stappen = (naam: string) => diagram.split(`const ${naam}: Stap[] = [`)[1].split('];')[0];
+
+  it('de reeks Wachtwoorden registreert met een script, niet met een formulier', () => {
+    expect(lees('wachtwoorden', 'registreren')).toContain('registreer.py');
+    expect(stappen('WACHTWOORDEN_STAPPEN')).not.toMatch(/formulier/);
+  });
+
+  it('het diagram van DoS staat in de les vóór headers_enabled en noemt het dus niet', () => {
+    expect(lees('dos', 'limiet')).toContain('<VerzoekCyclus variant="dos" />');
+    expect(lees('dos', 'limiet')).not.toContain('headers_enabled');
+    expect(stappen('DOS_STAPPEN')).not.toContain('headers_enabled');
+  });
+
+  it('de naslag noemt de limiet op /registreer, zoals de les', () => {
+    const cheatsheet = readFileSync(
+      fileURLToPath(new URL('../../docs/cheatsheet.md', import.meta.url)),
+      'utf8',
+    );
+    expect(lees('wachtwoorden', 'pogingen')).toMatch(/\/registreer/);
+    expect(cheatsheet).toContain('Een limiet op `/registreer`, `/inloggen` en `/wijzig`');
+  });
+
+  it('de woordenlijst noemt een rainbow table een ingedikte lijst, zoals de les', () => {
+    expect(lees('wachtwoorden', 'zout')).toMatch(/ingedikte/);
+    expect(readFileSync(join(VEILIGHEID, 'index.mdx'), 'utf8')).toMatch(
+      /\*rainbow tables\* \| een ingedikte vorm/,
+    );
+  });
+});
+
+// De review van PR #284 (december 2026, twee leerling-doorlopen en een op de
+// code) vond nog dit, verspreid over de reeksen.
+describe('Veiligheid na de review van december 2026', () => {
+  const alleLessen = (map: string): string[] =>
+    readdirSync(map).flatMap((naam) => {
+      const pad = join(map, naam);
+      if (statSync(pad).isDirectory()) return alleLessen(pad);
+      return naam.endsWith('.mdx') ? [pad] : [];
+    });
+  const lessen = alleLessen(VEILIGHEID).map((pad) => ({
+    id: pad.slice(VEILIGHEID.length + 1, -4),
+    tekst: readFileSync(pad, 'utf8'),
+  }));
+  const misVan = (tekst: string) =>
+    tekst.split('\n## Er gaat iets mis\n')[1]?.split('\n## ')[0] ?? '';
+
+  it('de uitleg van een vraag zegt niet wat de leerling moet doen', () => {
+    // "Verwijder het bericht daarom ook als Sara, in je browser" stond in de
+    // uitleg van een controlevraag (toegang/eigen-project). Die uitleg zie je
+    // pas na het goede antwoord: een opdracht hoort in de tekst of de opdracht.
+    // "Haal je de hulp weg, dan …" is een voorwaarde, geen opdracht.
+    const DOE =
+      /^(Verwijder|Draai|Zet|Maak|Open|Start|Test|Schrijf|Kopieer|Kijk|Probeer|Stop|Typ|Voeg|Haal|Log|Gooi|Controleer|Klik|Vervang|Sla)\b/;
+    const fout = lessen.flatMap(({ id, tekst }) =>
+      [...tekst.matchAll(/<Uitleg>([\s\S]*?)<\/Uitleg>/g)].flatMap((m) =>
+        m[1]
+          .split(/(?<=[.?!:])\s+/)
+          .map((z) => z.trim())
+          .filter((z) => DOE.test(z) && !/, dan\b/.test(z))
+          .map((z) => `${id}: ${z.slice(0, 60)}`),
+      ),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('een server die niet start: de oplossing zegt ook wat je doet als fastapi dev stopte', () => {
+    // "Sla main.py op; fastapi dev start de server dan opnieuw" klopt alleen
+    // als fastapi dev al draaide. Start je hem met een kapot main.py, dan
+    // stopt hij (fastapi-cli 0.0.34, exit 1), en doet opslaan niets.
+    const fout = lessen.flatMap(({ id, tekst }) =>
+      misVan(tekst)
+        .split(/\n(?=### )/)
+        .filter((s) => /start niet/.test(s) && /```python/.test(s))
+        .filter((s) => !s.includes('`fastapi dev main.py`'))
+        .map((s) => `${id}: ${s.split('\n')[0]}`),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('"Opdracht 1" midden in een zin heeft een kleine letter', () => {
+    // "het botnet uit Opdracht 1" in dos-en-ddos.
+    const fout = lessen.flatMap(({ id, tekst }) =>
+      tekst
+        .replace(/```[\s\S]*?```/g, '')
+        .split('\n')
+        .filter((r) => !r.startsWith('#') && /[a-zà-ÿ,] Opdracht \d/.test(r))
+        .map((r) => `${id}: ${r.trim()}`),
+    );
+    expect(fout).toEqual([]);
+  });
+
+  it('de Engelse melding van Windows staat er zoals Windows hem schrijft', () => {
+    // WinError 10048: "Only one usage of each socket address …".
+    const fout = lessen.filter(({ tekst }) => /`only one usage/.test(tekst)).map(({ id }) => id);
+    expect(fout).toEqual([]);
+  });
+});
+
+describe('het diagram noemt de bezoeker zoals de les hem laat zijn', () => {
+  const diagram = readFileSync(
+    fileURLToPath(new URL('../components/VerzoekCyclus/index.tsx', import.meta.url)),
+    'utf8',
+  );
+
+  it('een kolom met een script met httpx heet Bezoeker, niet Browser', () => {
+    // "Browser: Je registreert. Een script stuurt naam en wachtwoord naar
+    // /registreer." las een schermlezer in wachtwoorden; invoer en dos deden
+    // hetzelfde.
+    const fout: string[] = [];
+    for (const m of diagram.matchAll(/const (\w+): Stap\[\] = \[([\s\S]*?)\n\];/g)) {
+      const metScript = m[2]
+        .split(/\n {2}\{/)
+        .some(
+          (stap) =>
+            stap.includes("kant: 'browser'") && /(Een|Je) script (stuurt|slaat)|httpx/.test(stap),
+        );
+      if (!metScript) continue;
+      const variant = diagram.match(new RegExp(`\\{\\s*stappen: ${m[1]},[^}]*\\}`))?.[0] ?? '';
+      if (!variant.includes("links: 'Bezoeker'")) fout.push(m[1]);
+    }
+    expect(fout).toEqual([]);
+    expect(diagram).toMatch(/<span className=\{styles\.kop\}>\{links\}<\/span>/);
+    expect(diagram).toContain("stap.kant === 'browser' ? `${links}: `");
+  });
+
+  it('de zin boven het diagram van wachtwoorden zegt niet dat de browser registreert', () => {
+    expect(lees('wachtwoorden', 'inloggen')).not.toMatch(/de browser ziet hem nooit/);
   });
 });

@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "Coderius-documentatie — monorepo van alle leersites (Docusaurus) met gedeelde resources.",
+  "license": "CC-BY-NC-4.0",
   "packageManager": "pnpm@10.15.0",
   "engines": {
     "node": ">=20.0"
@@ -21,12 +22,18 @@
     "tekst": "node scripts/controleer-tekst-alles.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:dekking": "vitest run --coverage packages/python-runner",
     "cross-links": "node scripts/controleer-cross-links.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
-    "@cspell/dict-nl-nl": "^2.4.2",
-    "cspell": "^10.1.0",
+    "@cspell/dict-nl-nl": "^2.4.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@vitest/coverage-v8": "4.1.12",
+    "cspell": "^10.7.0",
+    "jsdom": "^31.3.0",
+    "playwright": "1.66.1",
     "vitest": "catalog:"
   }
 }

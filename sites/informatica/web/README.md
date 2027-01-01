@@ -33,7 +33,6 @@ src/
     jouw-website.mdx # Eindproject-pagina
   components/
     CodeEditor/      # Interactieve editor met live preview
-    HomepageFeatures/# Cursus-kaartjes op homepage
 docusaurus.config.ts # Site-configuratie
 sidebars.ts          # Sidebar-structuur (auto-generated per folder)
 leerlijn.md          # Curriculum-overzicht en verbeterpunten

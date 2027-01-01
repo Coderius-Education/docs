@@ -14,7 +14,7 @@ Een **literatuurmatrix** is een tabel met per bron dezelfde kolommen: wat de bro
 
 | Bron (APA) | Vraag of doel | Methode en groep | Belangrijkste uitkomst | Sterk / zwak | Voor mijn deelvraag |
 |---|---|---|---|---|---|
-| Jansen e.a. (2021) | Effect van één nacht slaaptekort op aandacht | Experiment, 60 studenten, controlegroep | Reactietijd 12% trager | Sterk: controlegroep. Zwak: studenten, één nacht | Deelvraag 2: bewijs dat slaaptekort concentratie raakt |
+| Jansen et al. (2021) | Effect van één nacht slaaptekort op aandacht | Experiment, 60 studenten, controlegroep | Reactietijd 12% trager | Sterk: controlegroep. Zwak: studenten, één nacht | Deelvraag 2: bewijs dat slaaptekort concentratie raakt |
 | Pietersen (2022) | Slaapduur van Nederlandse scholieren | Enquête, 1.400 leerlingen | 60% slaapt korter dan 8 uur | Sterk: grote groep. Zwak: zelfrapportage | Deelvraag 1: hoe groot is het probleem? |
 
 (De twee rijen zijn verzonnen voorbeelden.) De kolom *Sterk / zwak* vul je alleen in voor bronnen die je [grondig gelezen](site:onderzoek/literatuurstudie/deep-reading) hebt. Voor bronnen die je alleen hebt [geskimd](site:onderzoek/literatuurstudie/skimmen), schrijf je in de laatste kolom waarom je ze wel of niet meeneemt.

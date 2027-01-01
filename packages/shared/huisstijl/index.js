@@ -59,11 +59,12 @@ const CURSUSSEN = [
   { id: 'embedded', label: 'Embedded', tint: 106, glyph: 'chip' },
   { id: 'godot', label: 'Godot', tint: 236, glyph: 'dpad' },
   { id: 'ctf', label: 'Capture The Flag', tint: 25, glyph: 'vlag' },
-  { id: 'dvwa', label: 'DVWA', tint: 0, glyph: 'slot' },
+  { id: 'linux', label: 'Linux', tint: 0, glyph: 'pinguin' },
   { id: 'ide', label: 'Online Editor', tint: 212, glyph: 'terminal' },
   { id: 'didactiek', label: 'Didactiek', tint: 335, glyph: 'gesprek' },
   { id: 'onderzoek', label: 'Onderzoek', tint: 248, glyph: 'loep' },
   { id: 'hartjespuzzel', label: 'Hartjespuzzel', tint: 350, glyph: 'hart' },
+  { id: 'meesterproef', label: 'Meesterproef', tint: 120, glyph: 'cursor' },
 ];
 
 const CHROMA = 0.14;
@@ -116,4 +117,9 @@ const LETTERS = {
   code: '"Atkinson Hyperlegible Mono Variable", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace',
 };
 
-module.exports = { NEUTRAAL, GRIJS, MARKEER, CURSUSSEN, CURSUS_KLEUREN, LETTERS };
+// Het plaatje dat WhatsApp of Teams toont als iemand een link deelt (og:image):
+// het pad in static/ van elke site. De tekening staat in deelplaatje.js; die
+// laadt opentype.js en hoort daarom niet in de config van een site.
+const DEELPLAATJE = 'img/deelplaatje.png';
+
+module.exports = { NEUTRAAL, GRIJS, MARKEER, CURSUSSEN, CURSUS_KLEUREN, LETTERS, DEELPLAATJE };

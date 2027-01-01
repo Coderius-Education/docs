@@ -17,9 +17,15 @@ const geregistreerd = new WeakSet<object>();
 // Zet Blockly op zoals Easybloqs in het Nederlands: de Nederlandse teksten
 // van Blockly zelf, daarover die van Leaphy, en de Leaphy-blokken. Eén keer
 // per Blockly-instantie; de component en de test roepen allebei dit aan.
+//
+// De instantie herkennen we aan `B.Blocks`, de tabel met blokken van Blockly
+// zelf, niet aan `B`: dat is het object van `import * as B`, en twee
+// testbestanden in één proces krijgen elk een eigen object om dezelfde
+// Blockly. Het tweede bestand registreerde dan opnieuw, en Blockly weigert
+// dat ("Extension … is already registered").
 export function registreer(B: Blockly, nl: Record<string, string>): void {
-  if (geregistreerd.has(B)) return;
-  geregistreerd.add(B);
+  if (geregistreerd.has(B.Blocks)) return;
+  geregistreerd.add(B.Blocks);
 
   B.setLocale(nl);
   Object.assign(B.Msg, translations.nl);

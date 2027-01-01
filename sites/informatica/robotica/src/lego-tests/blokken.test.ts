@@ -6,7 +6,7 @@ import 'blockly/blocks';
 import * as nl from 'blockly/msg/nl';
 import { describe, expect, it } from 'vitest';
 import { registreer } from '../components/Blokken/leaphy';
-import { MINSTE_SCHAAL, schaalVoor } from '../components/Blokken/schaal';
+import { MINSTE_SCHAAL, maxHoogteInTab, schaalVoor } from '../components/Blokken/schaal';
 
 // De blokvoorbeelden van de Golfbot staan als JSON naast de lessen, in
 // de vorm waarin Blockly een programma bewaart. De browser tekent ze pas bij
@@ -105,6 +105,15 @@ const BAL = {
 };
 
 describe('de controle zelf', () => {
+  // Twee testbestanden in één proces krijgen van `import * as B` elk een
+  // eigen object om dezelfde Blockly. Het tweede registreerde opnieuw, en
+  // Blockly weigert een extensie die er al is.
+  it('registreert niet opnieuw via een ander object om dezelfde Blockly', () => {
+    const ander = Object.create(B) as typeof B;
+    expect(ander).not.toBe(B);
+    expect(() => registreer(ander, nl as unknown as Record<string, string>)).not.toThrow();
+  });
+
   it('laat een goed programma heel', () => {
     expect(laad(BAL)).toEqual(BAL.blocks.blocks.map(kern));
   });
@@ -135,6 +144,20 @@ describe('de voorbeelden in de lessen', () => {
   it.each(voorbeelden())('%s laadt precies zoals het er staat', (bestand) => {
     const programma = JSON.parse(readFileSync(join(MAP, bestand), 'utf8'));
     expect(laad(programma)).toEqual(programma.blocks.blocks.map(kern));
+  });
+
+  it('een als-blok met een anders-tak zegt ook "anders"', () => {
+    // Met Blockly 13 naast de 12 van leaphy-blocks laadde dit programma
+    // precies zoals het er stond, maar zonder dit woord op het blok.
+    const programma = JSON.parse(readFileSync(join(MAP, 'hole-in-one.json'), 'utf8'));
+    const ws = new B.Workspace();
+    B.serialization.workspaces.load(programma, ws);
+    const teksten = ws
+      .getBlocksByType('controls_if')
+      .map((blok) => blok.inputList.flatMap((i) => i.fieldRow.map((v) => v.getText())));
+    ws.dispose();
+    expect(teksten.length).toBeGreaterThan(0);
+    expect(teksten.flat()).toContain('anders');
   });
 
   it('elk voorbeeld staat op een pagina', () => {
@@ -271,6 +294,13 @@ describe('op een smal scherm blijven de blokken leesbaar', () => {
     expect(schaalVoor(320, 900)).toBe(MINSTE_SCHAAL);
     expect(schaalVoor(600, 400)).toBe(1);
     expect(schaalVoor(400, 500)).toBeCloseTo(0.8);
+    // In een les-tabblad telt ook de hoogte, tot dezelfde kleinste schaal.
+    expect(schaalVoor(600, 400, 430, 380)).toBeCloseTo(380 / 430);
+    expect(schaalVoor(600, 400, 300, 380)).toBe(1);
+    expect(schaalVoor(600, 400, 900, 380)).toBe(MINSTE_SCHAAL);
+    expect(maxHoogteInTab(720, true)).toBe(360);
+    expect(maxHoogteInTab(500, true)).toBe(240);
+    expect(maxHoogteInTab(720, false)).toBe(Number.POSITIVE_INFINITY);
   });
 
   it('het kader schuift opzij, niet de pagina', () => {

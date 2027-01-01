@@ -1,0 +1,144 @@
+---
+sidebar_position: 7
+---
+
+import LinuxTerminal from '@site/src/components/LinuxTerminal';
+
+# 4.1 Van wie is dit?
+
+## Eigenaar en groep
+
+<Voorkennis items={[{to: '/docs/terminal/bestanden-lezen', label: 'Permission denied bij cat'}]} />
+
+Typ in de oefenterminal `ls -l /etc`. De `-l` staat voor *long*: je krijgt per bestand een hele regel.
+
+<LinuxTerminal title="Oefenterminal" />
+
+```
+-rw-r--r-- 1 root root    318 Mar 26 10:00 passwd
+-rw-r----- 1 root shadow 1024 Mar 26 10:00 shadow
+```
+
+Twee regels uit die lijst. Bovenaan de lijst staat `total 24`: zoveel kilobyte nemen de bestanden samen in op de schijf. Dat is meer dan de groottes bij elkaar, want een bestand neemt minstens 4 KB, hoe klein het ook is. Elk bestand op Linux heeft een **eigenaar** (hier `root`) en een **groep** (`root` of `shadow`). `root` is de beheerder van de computer: die mag alles.
+
+## De rechten lezen
+
+Vooraan elke regel van `ls -l` staan tien tekens. Het eerste zegt wat het is: `-` voor een bestand, `d` voor een map (*directory*). De andere negen zijn drie groepjes van drie:
+
+| `-` | `rw-` | `r--` | `r--` |
+|:---:|:---:|:---:|:---:|
+| bestand | eigenaar | groep | de rest |
+
+### Wat de letters betekenen
+
+In elk groepje van drie staat wat er mag:
+
+- `r` (*read*): lezen;
+- `w` (*write*): veranderen;
+- `x` (*execute*): uitvoeren als programma, of bij een map: erin gaan;
+- `-`: dat mag niet.
+
+`passwd` heeft `rw-r--r--`: `root` mag lezen en schrijven, iedereen mag lezen. Daarom kon je `/etc/passwd` in [2.1](site:linux/docs/terminal/bestanden-lezen) lezen met `wc -l` en `tail`.
+
+### Schrijven in een map
+
+Een nieuw bestand maken is schrijven in de map: je zet er een naam bij. Je thuismap is van jou, dus daar mag dat. De rechten van de map `/etc` zelf staan niet in `ls -l /etc`, want dat toont wat erin staat. Ze staan in `ls -l /`, op de regel van `etc`:
+
+```
+drwxr-xr-x 2 root root 4096 Mar 26 10:00 etc
+```
+
+`/etc` is van `root`, en alleen de eigenaar heeft de `w`. Probeer maar:
+
+```bash
+touch /etc/test.txt
+```
+
+```
+touch: cannot touch '/etc/test.txt': Permission denied
+```
+
+## Voorspel
+
+`shadow` heeft `rw-r-----`. Jij bent `student`, en je zit niet in de groep `shadow`. Mag je dit bestand lezen?
+
+<details>
+<summary>Klik hier als je het hebt geprobeerd</summary>
+
+Nee. Voor "de rest" staat er `---`: niets. Dat is de `Permission denied` uit [2.1](site:linux/docs/terminal/bestanden-lezen). Alleen `root` en wie in de groep `shadow` zit, mag erin kijken. Zo komt geen gewone gebruiker bij de wachtwoorden.
+
+</details>
+
+## Wie ben jij?
+
+Met `id` zie je je naam en de groepen waarin je zit:
+
+```bash
+id
+```
+
+```
+uid=1000(student) gid=1000(student) groups=1000(student)
+```
+
+Je zit alleen in je eigen groep `student`. Voor een bestand van `root` met de groep `shadow` geldt voor jou dus het derde rijtje: dat van de rest.
+
+:::tip[Eerst op papier]
+Oefen met kaartjes welk rijtje van `ls -l` voor wie geldt: [Mag dit?](site:linux/docs/unplugged/rechten). Je docent kan de hand-out printen.
+:::
+
+## Opdracht 4.1.a: rechten lezen
+
+Lees deze regel en beantwoord de drie vragen.
+
+```
+-rwxr-x--- 1 www-data www-data 1024 Mar 26 10:00 start.sh
+```
+
+1. Van wie is het bestand?
+2. Mag iemand uit de groep `www-data` het uitvoeren?
+3. Mag `student` het lezen?
+
+<details>
+<summary>Klik hier voor een tip</summary>
+
+Knip de tien tekens op: één teken, dan drie keer drie.
+
+</details>
+
+<details>
+<summary>Klik hier voor het antwoord</summary>
+
+1. Van `www-data`, de gebruiker van de webserver.
+2. Ja: de groep heeft `r-x`, dus lezen en uitvoeren.
+3. Nee: voor de rest staat er `---`. `student` is niet de eigenaar en zit niet in de groep.
+
+</details>
+
+## Waarom dit ertoe doet
+
+Een webserver draait niet als `root`, maar als een eigen gebruiker zoals `www-data`. Vindt iemand een gat in de website, dan kan hij doen wat `www-data` mag, en niet meer. Als je in de fullstack-cursus je eigen site [online zet](site:fullstack/docs/online), geef je hem om dezelfde reden een eigen gebruiker.
+
+## Er gaat iets mis
+
+### Permission denied
+
+```
+touch: cannot touch '/etc/test.txt': Permission denied
+```
+
+**Oorzaak:** jij hebt op die plek niet het recht dat het commando nodig heeft: hier schrijven in een map van `root`.
+
+**Oplossing:** werk in je thuismap. Moet het echt in `/etc`, dan doe je het als beheerder met `sudo`; dat leer je in [6.1 Programma's installeren](site:linux/docs/wsl/apt). De oefenterminal kent `sudo` niet.
+
+### Cannot open directory
+
+```
+ls: cannot open directory '/root': Permission denied
+```
+
+**Oorzaak:** de thuismap van `root` heeft `drwx------`: alleen `root` mag erin kijken.
+
+**Oplossing:** geen. Hier is niets mis: dit is wat rechten doen.
+
+Je kent nu de terminal. Vanaf hier werk je in Linux op je eigen computer: [5.1 WSL installeren](site:linux/docs/wsl/installeren).

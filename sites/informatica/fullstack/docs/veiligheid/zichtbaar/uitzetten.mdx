@@ -1,5 +1,5 @@
 ---
-sidebar_label: '3. De handleiding uitzetten'
+sidebar_label: '4. De handleiding uitzetten'
 description: Zet /docs, /redoc en /openapi.json uit met drie instellingen in FastAPI(), en haal een endpoint dat alleen voor jou was weg, want verstoppen is geen slot.
 ---
 
@@ -7,14 +7,14 @@ import VerzoekCyclus from '@site/src/components/VerzoekCyclus';
 
 # Wat je server laat zien: de handleiding uitzetten
 
-In [les 2](site:fullstack/docs/veiligheid/zichtbaar/vergeten) gaf je server elk sessie-id weg, via een endpoint dat
+In [les 3](site:fullstack/docs/veiligheid/zichtbaar/vergeten) gaf je server elk sessie-id weg, via een endpoint dat
 op de handleiding stond. Er zijn twee dingen te doen: de handleiding uit, en
 het endpoint weg. Je begint met het eerste, en ziet dan waarom het tweede nodig
 is.
 
 ## Drie adressen uit
 
-De handleiding staat op drie adressen. `/docs` ken je uit [les 1](site:fullstack/docs/veiligheid/zichtbaar/handleiding).
+De handleiding staat op drie adressen. `/docs` ken je uit [les 2](site:fullstack/docs/veiligheid/zichtbaar/handleiding).
 `/redoc` is dezelfde lijst in een andere opmaak, en `/openapi.json` is de lijst
 zelf. Alle drie zet je uit in de regel waar je app begint:
 
@@ -34,7 +34,10 @@ Vervang je regel `app = FastAPI()` door deze. De rest van `main.py` blijft.
 
 ## Doe de test
 
-Maak een script `dicht.py` dat de vier adressen afloopt:
+Maak een script `dicht.py` dat de vier adressen afloopt, en draai het met
+`python dicht.py`:
+
+{/* bestand: dicht.py */}
 
 ```python
 import httpx
@@ -54,10 +57,10 @@ Uitvoer:
 ```
 
 De handleiding is weg: een `404`, alsof het adres nooit bestond. Maar
-`/sessies` antwoordt nog. Draai `sessies.py` uit les 2, en je krijgt dezelfde
+`/sessies` antwoordt nog. Draai `sessies.py` uit les 3, en je krijgt dezelfde
 sessie-id's als eerst.
 
-## Verstoppen is geen slot
+### Verstoppen is geen slot
 
 Wie het pad `/sessies` kent, heeft de handleiding niet nodig. Hij heeft het
 bijvoorbeeld eerder gezien, voordat je de handleiding uitzette, of hij probeert
@@ -66,19 +69,37 @@ te vinden, maar het gat blijft. Iets beveiligen door het te verstoppen heet
 *security through obscurity*, en het houdt niemand tegen die het toch vindt.
 
 Haal daarom het endpoint zelf weg. Verwijder `alle_sessies` met zijn
-`@app.get("/sessies")` uit `main.py`, en draai `dicht.py` opnieuw:
+`@app.get("/sessies")` uit `main.py`, en sla op.
 
-```
+### Kijk het na
+
+Draai `dicht.py` opnieuw, nu `/sessies` uit `main.py` is.
+
+<Gelukt>
+
+`dicht.py` print vier keer `404`:
+
+{/* draai: dicht.py */}
+
+```text
 /docs 404
 /redoc 404
 /openapi.json 404
 /sessies 404
 ```
 
-Nu valt er niets te vinden en niets te gebruiken. Draai je `sessies.py` nog
+Nu valt er niets te vinden en niets te gebruiken.
+
+</Gelukt>
+
+### Het script nog een keer
+
+Draai je `sessies.py` nog
 een keer, dan print het één vreemde regel:
 
-```
+{/* draai: sessies.py */}
+
+```text
 detail {'naam': 'onbekend'}
 ```
 
@@ -91,6 +112,18 @@ Wat je server laat zien, bepaal je in `main.py`: met de drie instellingen, en
 met welke endpoints er staan. De bezoeker kan alleen gebruiken wat er is.
 
 <VerzoekCyclus variant="zichtbaar" />
+
+<Voorspel soort="Controlevraag" vraag="Een klasgenoot zet zijn handleiding uit, en hernoemt zijn /sessies naar /x9-sessies. Is zijn gat daarmee dicht?">
+  <Keuze uitleg="Moeilijk te vinden is niet onmogelijk. Wat krijgt iemand die het pad toch kent?">Ja: zonder handleiding en met dit pad vindt niemand het nog</Keuze>
+  <Keuze uitleg="Ook een lang pad kan uitlekken, bijvoorbeeld via een oude link of zijn main.py. Wat gebeurt er dan?">Bijna: het pad moet nog langer, zodat raden echt niet lukt</Keuze>
+  <Keuze goed uitleg="Het endpoint antwoordt nog steeds, aan iedereen. Verstoppen maakt het moeilijker te vinden, maar het gat blijft.">Nee: wie het nieuwe pad vindt, krijgt nog elk sessie-id</Keuze>
+  <Uitleg>
+
+  Een ander pad is ook verstoppen. Alleen een endpoint dat niet meer in
+  `main.py` staat, kan een bezoeker niet gebruiken.
+
+  </Uitleg>
+</Voorspel>
 
 ## Er gaat iets mis
 
@@ -112,10 +145,11 @@ browser wat er echt op `/docs` staat: een `404` met
 
 ### Opdracht 1: Predict - Alleen `docs_url`
 
-Je zet alleen `app = FastAPI(docs_url=None)` en draait `dicht.py`, met
-`/sessies` nog in je `main.py`.
+Je vervangt de regel waar je app begint door `app = FastAPI(docs_url=None)`, en
+draait `dicht.py`. `/sessies` heb je al weggehaald.
 
-**Vraag:** welke vier statuscodes print het script?
+**Vraag:** welke vier statuscodes print het script? Zet de regel daarna terug
+op alle drie de instellingen.
 
 <details>
 <summary>Tip</summary>
@@ -131,10 +165,10 @@ Elke instelling zet één adres uit.
 /docs 404
 /redoc 200
 /openapi.json 200
-/sessies 200
+/sessies 404
 ```
 
-Alleen `/docs` is weg. Op `/redoc` staat dezelfde lijst in een andere opmaak, en
+Alleen `/docs` is weg, en `/sessies` bestaat niet meer. Op `/redoc` staat dezelfde lijst in een andere opmaak, en
 `/openapi.json` is de lijst zelf. Daarom zet je ze alle drie op `None`.
 
 </details>
@@ -142,13 +176,14 @@ Alleen `/docs` is weg. Op `/redoc` staat dezelfde lijst in een andere opmaak, en
 ### Opdracht 2: Investigate - Alleen `openapi_url`
 
 Probeer nu `app = FastAPI(openapi_url=None)`, zonder de andere twee. Wat geeft
-`dicht.py` voor `/docs` en `/redoc`, en waarom?
+`dicht.py` voor `/docs` en `/redoc`, en waarom? Zet de regel daarna terug op
+alle drie de instellingen, zoals op het tabblad `main.py`.
 
 <details>
 <summary>Antwoord</summary>
 
 Allebei `404`. De pagina's op `/docs` en `/redoc` lezen hun lijst uit
-`/openapi.json`, zoals je in les 1 zag. Zonder die lijst maakt FastAPI ze niet
+`/openapi.json`, zoals je in les 2 zag. Zonder die lijst maakt FastAPI ze niet
 aan. Zet de andere twee er toch bij: dan ziet wie je `main.py` leest, dat de
 handleiding bewust uit staat.
 
@@ -157,7 +192,9 @@ handleiding bewust uit staat.
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 
-```python
+De gemarkeerde regels zijn nieuw of veranderd in deze les. Er zijn 4 regels weg.
+
+```python {8}
 import secrets
 import time
 
@@ -186,7 +223,12 @@ async def bericht_plaatsen(
         sessies[sessie_id] = mijn
         sessies.commit()
     antwoord = JSONResponse({"opgeslagen": sleutel})
-    antwoord.set_cookie(key="sessie_id", value=sessie_id, httponly=True, samesite="lax")
+    antwoord.set_cookie(
+        key="sessie_id",
+        value=sessie_id,
+        httponly=True,
+        samesite="lax",
+    )
     return antwoord
 
 @app.get("/berichten")
@@ -205,5 +247,3 @@ De handleiding staat uit, en `GET /sessies` is weg. In de volgende lessen
 verandert `main.py` niet meer: die gaan over de bestanden naast je code.
 
 </details>
-
-Door naar [les 4: wat er in je map staat](site:fullstack/docs/veiligheid/zichtbaar/bestanden).

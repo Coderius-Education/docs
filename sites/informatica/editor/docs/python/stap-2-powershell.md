@@ -14,16 +14,6 @@ title: "Stap 2: PowerShell openen vanuit je map"
 
 Op Windows 10 heet die keuze **PowerShell-venster hier openen**, en die verschijnt pas als je de Shift-toets ingedrukt houdt terwijl je rechtsklikt.
 
-## Wat je nu ziet
-
-Een venster met een prompt die eindigt op het pad van je map, gevolgd door een `>`:
-
-```
-PS C:\Users\jij\Documenten\python-project>
-```
-
-Staat daar een ander pad, dan heb je PowerShell vanuit de verkeerde map geopend. Sluit het venster en begin opnieuw bij stap 1 hierboven.
-
 <details>
 <summary>De keuze staat niet in het menu</summary>
 
@@ -37,8 +27,29 @@ Het resultaat is hetzelfde: een prompt die op je projectmap staat.
 </details>
 
 <details>
-<summary>Op een Mac of Linux</summary>
+<summary>Op een Mac</summary>
 
-Daar heet het de Terminal. In Finder klik je met de rechtermuisknop op de map en kies je **Diensten** → **Nieuwe terminal bij map**. Staat die optie er niet, open dan de Terminal en typ `cd`, een spatie, en sleep de map het venster in; druk daarna op Enter.
+Daar heet het de **Terminal**. Klik in Finder met twee vingers op je projectmap (of met Control ingedrukt) en kies **Diensten** → **Nieuwe Terminal bij map**.
+
+Staat die keuze er niet, druk dan op Cmd+spatie, typ `Terminal` en druk op Enter. Typ `cd` en een spatie, sleep je projectmap het venster in en druk op Enter.
+
+De prompt eindigt op de naam van je map en een `%`, bijvoorbeeld `jij@MacBook-Air python-project %`.
 
 </details>
+
+<details>
+<summary>Op Linux</summary>
+
+Klik in je bestandsbeheerder met de rechtermuisknop in je projectmap en kies **Open in Terminal**. Staat die keuze er niet, open dan een terminal, typ `cd` en een spatie, sleep de map het venster in en druk op Enter.
+
+</details>
+
+## Wat je nu ziet
+
+Een venster met een prompt die eindigt op het pad van je map, gevolgd door een `>`:
+
+```
+PS C:\Users\jij\Documenten\python-project>
+```
+
+Staat daar een ander pad, dan heb je PowerShell vanuit de verkeerde map geopend. Sluit het venster en open PowerShell opnieuw, nu vanuit je projectmap in de Verkenner.

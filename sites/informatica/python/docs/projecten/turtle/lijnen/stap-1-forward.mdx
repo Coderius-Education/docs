@@ -8,6 +8,8 @@ import CodeExercise from '@site/src/components/CodeExercise';
 
 # Stap 1: Een schildpad die tekent (forward en left)
 
+### Lijnen tekenen
+
 Met **turtle** laat je een schildpad met een pen over het scherm lopen. Waar
 hij langskomt, trekt hij een lijn. Jij geeft de commando's, één voor één,
 van boven naar beneden.
@@ -27,6 +29,8 @@ Druk op Uitvoeren en kijk wat er gebeurt.
 turtle.forward(100)
 turtle.left(90)
 turtle.forward(50)`}</CodeExercise>
+
+### Wat de commando's doen
 
 - `import turtle` zet de turtle-commando's klaar. Hoe dat precies werkt, lees
   je later in [Modules](site:python/docs/modules/09d-modules).
@@ -53,7 +57,7 @@ turtle.forward(50)`}</CodeExercise>
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Je hebt dezelfde drie commando's nodig als hierboven. Alleen de getallen in
+Je hebt dezelfde drie commando's nodig als in de uitleg. Alleen de getallen in
 de twee `forward`-regels veranderen.
 
 </details>
@@ -92,5 +96,3 @@ AttributeError: module 'turtle' has no attribute 'Forward'. Did you mean: 'forwa
 
 **Oplossing:** schrijf de commando's met kleine letters, zoals
 `turtle.forward(100)`. Python raadt het zelf al: `Did you mean: 'forward'?`.
-
-Door naar [stap 2: naar rechts draaien](site:python/docs/projecten/turtle/lijnen/stap-2-right).

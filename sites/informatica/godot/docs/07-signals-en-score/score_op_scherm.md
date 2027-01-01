@@ -7,8 +7,6 @@ slug: /score_op_scherm
 
 Je hebt nu `Global.score` die de hele speelsessie blijft bestaan. Tijd om hem zichtbaar te maken bovenaan het scherm — met een `Label`.
 
-<GodotVersie />
-
 ## Voorspel: hoe vaak update je de tekst?
 
 Je wilt dat de tekst op het scherm verandert zodra `Global.score` verandert. **Hoe vaak zou je de tekst opnieuw moeten zetten?**
@@ -20,7 +18,7 @@ Het simpelst is om de tekst **elke frame** opnieuw te zetten. Dan staat hij alti
 
 </details>
 
-## Stap 1: Voeg een `CanvasLayer` met een `Label` toe \{#canvaslayer-label}
+## Stap 1: Label toevoegen \{#canvaslayer-label}
 
 Een score hoort altijd op dezelfde plek op het scherm te blijven — ook als je camera de speler volgt. Daarom zet je de Label op een **`CanvasLayer`**: die tekent bovenop je spel en beweegt **niet** mee met de camera.
 
@@ -34,7 +32,7 @@ Een score hoort altijd op dezelfde plek op het scherm te blijven — ook als je 
 Je Scene Tree ziet er nu zo uit:
 
 ```
-World
+Node2D (de root van je level)
 ├── ...
 └── CanvasLayer
     └── ScoreLabel (Label)
@@ -42,14 +40,11 @@ World
 
 De `CanvasLayer` en `Label` staan met hun instellingen in de [Nodes cheatsheet](site:godot/cheatsheet#ui-menu).
 
-## Stap 2: Voeg een script toe aan de Label
+## Stap 2: Tekst bijwerken
 
 1. Selecteer `ScoreLabel`.
 2. Klik op het script-icoontje of klik met rechts → **Attach Script** → **Create**.
-
-## Stap 3: `_process(delta)` — elke frame bijwerken
-
-Vervang de inhoud van het script door:
+3. Vervang de inhoud van het script door:
 
 ```gdscript
 extends Label
@@ -64,26 +59,24 @@ func _process(delta: float) -> void:
 | `text`               | De tekst die de Label op het scherm toont                         |
 | `str(Global.score)`  | Zet het getal om naar tekst zodat je het kunt plakken aan `"Score: "` |
 
-### `_process` vs `_physics_process`
+Start het spel met `F5` en pak een muntje op. De Label telt live mee.
 
-Je hebt eerder `_physics_process(delta)` gebruikt in je karakter-script. Wat is het verschil?
+## `_process`: het verschil met `_physics_process`
+
+Je Label-script gebruikt `_process(delta)`. In je karakter-script gebruikte je eerder `_physics_process(delta)`. Wat is het verschil?
 
 |         Functie          | Wanneer gebruiken?                                                  |
 | :----------------------: | :------------------------------------------------------------------ |
 | `_physics_process(delta)` | Voor beweging, zwaartekracht, botsingen — alles met physics        |
 | `_process(delta)`         | Voor algemene updates — UI, timers, animatie-logica zonder physics |
 
-Voor een Label die alleen tekst toont is `_process` perfect.
-
-## Stap 4: Test het
-
-Start het spel met `F5` en pak een muntje op. De Label telt live mee.
+Een Label die alleen tekst toont heeft geen physics nodig: daar gebruik je `_process`.
 
 ## Opdracht 7.4.a: een levens-Label
 
 Je hebt nu een Score-Label. Doe hetzelfde voor `Global.levens`.
 
-Voeg een tweede Label toe (`LevensLabel`) die `Global.levens` toont in **rood**.
+Voeg een tweede Label toe (`LevensLabel`) die `Global.levens` toont in **rood**. Geef hem een eigen plek, zodat hij niet over de score heen staat.
 
 <details>
 <summary>Klik hier voor een tip.</summary>
@@ -113,11 +106,11 @@ func _process(delta: float) -> void:
 ## Er gaat iets mis
 
 <details>
-<summary>Mijn Label blijft op "0" staan</summary>
+<summary>Mijn Label blijft op "Score: 0" staan</summary>
 
 **Oorzaak:** Het script werkt wel, maar `Global.score` wordt nergens opgehoogd — bijvoorbeeld omdat je vergeten bent het muntje-script te updaten naar `Global.score += 1`.
 
-**Oplossing:** Open je muntje-script en controleer dat er `Global.score += 1` staat (niet `body.score += 1` uit de vorige les).
+**Oplossing:** Open je muntje-script en controleer dat er `Global.score += 1` staat (niet `body.score += 1` uit Score bijhouden in je karakter).
 
 **Zelf vinden:** print `Global.score` op twee plekken: in het muntje-script vlak na het ophogen, en in je Label-script. Loopt de eerste wel op en de tweede niet, dan zit het verschil in je Label; loopt de eerste al niet op, dan is het muntje de boosdoener.
 
@@ -137,9 +130,19 @@ func _process(delta: float) -> void:
 </details>
 
 <details>
-<summary>Ik krijg <code>Invalid call. Nonexistent function 'Str' in base 'int'</code></summary>
+<summary>Foutmelding: <code>Function "Str()" not found in base self.</code></summary>
 
-**Oorzaak:** GDScript is hoofdlettergevoelig. `Str` bestaat niet — alleen `str` (kleine letter).
+**Oorzaak:** GDScript is hoofdlettergevoelig. `Str` bestaat niet, alleen `str` met een kleine letter.
+
+{/* verwacht-fout: Function "Str()" not found in base self. */}
+
+```gdscript
+# FOUT
+extends Label
+
+func _process(delta: float) -> void:
+    text = "Score: " + Str(Global.score)
+```
 
 **Oplossing:** Vervang `Str(...)` door `str(...)`.
 
@@ -148,8 +151,12 @@ func _process(delta: float) -> void:
 <details>
 <summary>Mijn score telt twee keer op per muntje</summary>
 
-**Oorzaak:** Het `body_entered`-signal is per ongeluk twee keer gekoppeld aan dezelfde functie.
+**Oorzaak:** Er liggen twee muntjes op dezelfde plek: je ziet er één en pakt er twee. Dat gebeurt snel als je `muntje.tscn` twee keer naar bijna dezelfde plek sleept. Of de regel `Global.score += 1` staat twee keer in je muntje-script.
 
-**Oplossing:** Zie [Signals & een muntje oppakken](site:godot/docs/signals_muntje) → "Er gaat iets mis" → "signal already connected".
+**Oplossing:** Klik in de Scene Tree je muntjes een voor een aan en kijk in de viewport waar ze liggen; sleep er één weg of verwijder hem. Kijk daarna in `_on_body_entered` of de score daar één keer wordt opgehoogd.
+
+**Zelf vinden:** kijk in **Uitvoer** wat je muntje print. Twee regels `Score:` voor één muntje betekent twee muntjes. Eén regel waarin het getal met twee omhoog gaat, betekent een dubbele regel in je script.
 
 </details>
+
+Staat je fout er niet bij? In [Fouten zoeken](site:godot/docs/fouten-zoeken) staat hoe je hem zelf opspoort.

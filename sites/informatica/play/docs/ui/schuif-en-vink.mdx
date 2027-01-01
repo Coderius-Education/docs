@@ -14,23 +14,25 @@ Een knop kent maar twee toestanden: geklikt of niet. Voor instellingen met een *
 
 ## De schuifbalk
 
-**`play.new_slider`** maakt een schuifbalk tussen een minimum en een maximum. Met `@schuif.when_changed` reageer je op elke verandering; de functie krijgt de nieuwe waarde mee als parameter.
+**`play.new_slider`** maakt een schuifbalk tussen een minimum en maximum. Sleep eraan: de cirkel groeit en krimpt mee.
 
 <PygbagRunner code={`import play
 
-cirkel = play.new_circle(color='seagreen', y=80)
+cirkel = play.new_circle(color='seagreen', y=80, radius=50)
 schuif = play.new_slider(min_value=10, max_value=100, value=50, y=-120)
 
 @schuif.when_changed
 def grootte_veranderd(waarde):
     cirkel.radius = int(waarde)`} height={340} />
 
+## De schuifbalk regel voor regel
+
 <CodeUitleg>
 
 ```python showLineNumbers
 import play
 
-cirkel = play.new_circle(color='seagreen', y=80)
+cirkel = play.new_circle(color='seagreen', y=80, radius=50)
 schuif = play.new_slider(min_value=10, max_value=100, value=50, y=-120)
 
 @schuif.when_changed
@@ -39,7 +41,7 @@ def grootte_veranderd(waarde):
 ```
 
 <Regel n={4}>
-De schuifbalk loopt van 10 tot 100 en begint op 50. Die 50 is dus ook meteen de startgrootte van de cirkel.
+De schuifbalk loopt van 10 tot 100 en begint op 50, net als de `radius` van de cirkel op regel 3. Zonder `radius=50` begon de cirkel op 100 en sprong hij bij de eerste beweging van de schuif ineens naar de helft.
 </Regel>
 
 <Regel n={6}>
@@ -56,7 +58,7 @@ Koppelt de functie eronder aan de schuif. Elke verandering roept hem opnieuw aan
 
 </CodeUitleg>
 
-Sleep aan de schuif en de cirkel groeit en krimpt mee. Je kunt de waarde ook altijd direct uitlezen met `schuif.value`.
+Je kunt de waarde ook altijd direct uitlezen met `schuif.value`.
 
 **Tip:** met `show_value=True` toont de schuifbalk zijn eigen waarde, en met `step=5` verspringt hij in stappen van 5.
 
@@ -82,10 +84,13 @@ Uitlezen kan ook hier direct: `vinkje.checked` is `True` of `False`.
 
 Maak een cirkel die naar rechts beweegt en aan de linkerkant weer opnieuw begint. Zet er een schuifbalk onder (van 0 tot 10) die de snelheid bepaalt.
 
+<PygbagRunner code={`import play
+`} height={300} />
+
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Gebruik `@play.repeat_forever` voor de beweging en lees daarbinnen `schuif.value` uit. Is de cirkel voorbij `x = 300`, zet hem dan terug op `x = -300`.
+Gebruik `@play.repeat_forever` voor de beweging en lees daarbinnen `schuif.value` uit. Het scherm loopt van `x = -400` tot `x = 400`. Is de cirkel voorbij `x = 420` (helemaal uit beeld), zet hem dan terug op `x = -420`, net links buiten beeld.
 
 </details>
 
@@ -96,25 +101,29 @@ Gebruik `@play.repeat_forever` voor de beweging en lees daarbinnen `schuif.value
 import play
 
 cirkel = play.new_circle(color='purple', radius=20, y=60)
-schuif = play.new_slider(min_value=0, max_value=10, value=3, y=-120, show_value=True)
+schuif = play.new_slider(
+    min_value=0, max_value=10, value=3, y=-120, show_value=True
+)
 
 @play.repeat_forever
 def beweeg():
     cirkel.x = cirkel.x + schuif.value
-    if cirkel.x > 300:
-        cirkel.x = -300
+    if cirkel.x > 420:
+        cirkel.x = -420
 ```
 
 <PygbagRunner code={`import play
 
 cirkel = play.new_circle(color='purple', radius=20, y=60)
-schuif = play.new_slider(min_value=0, max_value=10, value=3, y=-120, show_value=True)
+schuif = play.new_slider(
+    min_value=0, max_value=10, value=3, y=-120, show_value=True
+)
 
 @play.repeat_forever
 def beweeg():
     cirkel.x = cirkel.x + schuif.value
-    if cirkel.x > 300:
-        cirkel.x = -300`} height={340} />
+    if cirkel.x > 420:
+        cirkel.x = -420`} height={340} />
 
 Hier is geen `when_changed` nodig: de beweging leest de waarde elk frame zelf uit. Staat de schuif op 0, dan staat de cirkel stil.
 

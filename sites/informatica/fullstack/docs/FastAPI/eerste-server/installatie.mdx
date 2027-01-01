@@ -1,29 +1,31 @@
 # Installatie
 
-Tijd voor een back-end. Voordat je de eerste server start, loop je deze vijf checks van boven naar beneden door. Elke check zegt hoe je ziet dat het goed is. Klopt het niet, klap dan de hulp eronder open: daar staat wat er ontbreekt en waar de uitleg staat.
+Tijd voor een back-end. Voordat je de eerste server start, loop je vijf checks door, van 1 tot en met 5. Elke check zegt hoe je ziet dat het goed is. Klopt het niet, klap dan de hulp bij die check open: daar staat wat er ontbreekt en waar de uitleg staat.
 
 De volledige installatie staat in zeven stappen, met schermafbeeldingen, in de editor-cursus: [Python in VS Code](site:editor/python).
 
-## Check 1: VS Code
+## 1. VS Code
 
 Start Visual Studio Code. Je ziet het welkomstscherm of het project waar je het laatst aan werkte.
 
 <details>
 <summary>Heb je dit nog niet? Klik hier.</summary>
 
-Visual Studio Code is de editor waarin je in deze cursus werkt. Hij is gratis. Laat tijdens de installatie op Windows het vakje **Add to PATH** aangevinkt staan; zonder dat vakje werkt het commando `code .` niet, waarmee je bij check 4 je project opent.
+Visual Studio Code is de editor waarin je in deze cursus werkt. Hij is gratis. Laat tijdens de installatie op Windows het vakje **Add to PATH** aangevinkt staan; zonder dat vakje werkt het commando `code .` niet, waarmee je bij check 4 je project opent. Op een Mac zet je dat commando na de installatie zelf aan.
 
 [VS Code installeren](site:editor/installatie-vscode)
 
 </details>
 
-## Check 2: een projectmap met een terminal erin
+## 2. Projectmap
 
-In die map komt alles van deze cursus te staan. Open PowerShell vanuit die map: klik met de rechtermuisknop in het lege deel van het Verkenner-venster en kies **Openen in Terminal**. Het prompt eindigt op het pad van je map:
+Je hebt een projectmap: daar komt alles van deze cursus te staan. Open PowerShell vanuit die map: klik met de rechtermuisknop in het lege deel van het Verkenner-venster en kies **Openen in Terminal**. Het prompt eindigt op het pad van je map:
 
 ```
 PS C:\Users\jij\Documenten\fullstack-project>
 ```
+
+Op een Mac werk je in de Terminal: klik in Finder met twee vingers op je projectmap en kies **Diensten** → **Nieuwe Terminal bij map**. De prompt eindigt dan op de naam van je map en een `%`.
 
 <details>
 <summary>Heb je dit nog niet? Klik hier.</summary>
@@ -34,7 +36,7 @@ Het maakt uit vanuit welke map je de terminal opent: alles wat je typt gebeurt i
 
 </details>
 
-## Check 3: Python
+## 3. Python
 
 Typ in PowerShell:
 
@@ -42,35 +44,39 @@ Typ in PowerShell:
 python --version
 ```
 
-Het antwoord begint met `Python 3`.
+Op een Mac typ je `python3.14 --version`: een Mac heeft geen commando `python`. Het antwoord begint met `Python 3.14`. Een nieuwere versie is niet beter: op Python 3.15 liet FastAPI zich bij check 5 niet installeren.
 
 <details>
 <summary>Heb je dit nog niet? Klik hier.</summary>
 
-Typ `python` zonder meer, dan wijst Windows je de weg naar de Microsoft Store. Wat je doet als die Store geblokkeerd is, en hoe het op een Mac gaat, staat in de stap zelf.
+Typ `python` zonder meer, dan wijst Windows je de weg naar de Microsoft Store. Wat je doet als die Store geblokkeerd is, en hoe het op een Mac gaat, staat in de stap zelf. Heb je al een andere versie dan 3.14, dan zet je eerst 3.14 neer.
 
-[Python installeren](site:editor/python/stap-3-installeren)
+[Python installeren](site:editor/python/stap-3-installeren) en [van Python-versie wisselen](site:editor/python/andere-versie)
 
 </details>
 
-## Check 4: een virtual environment
+## 4. Virtual environment
 
 Je project staat open in VS Code, met een map `.venv` in de Explorer links. Open een terminal via **Terminal** → **New Terminal**; vóór de prompt staat `(.venv)`:
 
 ![De terminal in VS Code met (.venv) voor de prompt](@site/static/vs_code/venv.png)
+
+Typ in die terminal `python --version`. Ook hier begint het antwoord met `Python 3.14`: een omgeving houdt de versie waarmee je hem maakte, ook als je daarna een andere Python installeerde.
 
 Deze check gaat het vaakst mis. Zonder `(.venv)` installeer je FastAPI straks op de verkeerde plek en zegt Python later dat het `fastapi` niet kent.
 
 <details>
 <summary>Heb je dit nog niet? Klik hier.</summary>
 
-Een virtual environment is een afgesloten omgeving voor dit project. Packages die je hier installeert, komen niet in de weg van andere projecten. Je maakt hem aan met `python -m venv .venv` en opent je project daarna met `code .`; VS Code zet de omgeving in zijn eigen terminal vanzelf aan.
+Een virtual environment is een afgesloten omgeving voor dit project. Packages die je hier installeert, komen niet in de weg van andere projecten. Je maakt hem aan met `python -m venv .venv` (op een Mac `python3.14 -m venv .venv`) en opent je project daarna met `code .`; VS Code zet de omgeving in zijn eigen terminal vanzelf aan.
 
-[Een virtual environment aanmaken](site:editor/python/stap-4-venv) en [je project openen in VS Code](site:editor/python/stap-5-vscode)
+Heb je al een `.venv` met een andere versie, gooi hem dan weg en maak hem opnieuw.
+
+[Een virtual environment aanmaken](site:editor/python/stap-4-venv), [je project openen in VS Code](site:editor/python/stap-5-vscode) en [een omgeving opnieuw maken](site:editor/python/andere-versie#de-oude-omgeving-weggooien)
 
 </details>
 
-## Check 5: FastAPI
+## 5. FastAPI
 
 Typ in de terminal van VS Code (met `(.venv)` ervoor):
 
@@ -97,6 +103,6 @@ De aanhalingstekens horen erbij. Het installeren duurt even; daarna geeft `fasta
 
 ## Loopt er iets vast
 
-De foutmeldingen van deze vijf checks staan bij elkaar in de editor-cursus, met per melding de oorzaak: [problemen bij het installeren](site:editor/python/problemen). Fouten die je later in deze cursus tegenkomt, staan op [Er gaat iets mis](site:fullstack/docs/troubleshooting).
+De foutmeldingen van deze vijf checks staan bij elkaar in de editor-cursus, met per melding de oorzaak: [problemen bij het installeren](site:editor/python/problemen). Fouten die je later in deze cursus tegenkomt, staan op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting).
 
 Alle vijf checks goed? Dan ben je klaar voor [je eerste endpoint](site:fullstack/docs/FastAPI/eerste-server/eerste_endpoint).

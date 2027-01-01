@@ -74,6 +74,13 @@ describe('de tabel op de docentenpagina', () => {
     expect(editor && inKlas5(editor)).toBe(true);
   });
 
+  it('linux hoort alleen bij klas 5+', () => {
+    // Linux hoort bij Fullstack niveau 3, en stond eerst ook bij klas 4.
+    const linux = docentenCursussen.find((c) => c.id === 'linux');
+    expect(linux && inKlas4(linux)).toBe(false);
+    expect(linux && inKlas5(linux)).toBe(true);
+  });
+
   it('een gedeelde cursus telt in beide klassen mee', () => {
     const robotica = docentenCursussen.find((c) => c.id === 'robotica');
     expect(robotica?.klas).toBe('4 en 5+');

@@ -16,6 +16,19 @@ python -m venv .venv
 
 Het commando zegt niets terug en duurt een paar seconden.
 
+<details>
+<summary>Op een Mac of Linux</summary>
+
+Typ in je Terminal, in je projectmap:
+
+```bash
+python3.14 -m venv .venv
+```
+
+Finder laat een map waarvan de naam met een punt begint niet zien. Druk in Finder op **Cmd+Shift+.** (de punt) om zulke mappen te tonen, of typ in de Terminal `ls -a`: tussen de namen staat dan `.venv`.
+
+</details>
+
 ## Wat je nu ziet
 
 In de Verkenner staat er een map `.venv` in je projectmap. Daar zit de losse kopie van Python die alleen bij dit project hoort; je hoeft er nooit iets in te veranderen.
@@ -24,13 +37,4 @@ Verschijnt die map niet, kijk dan of het prompt van PowerShell nog op je project
 
 **Let op:** de omgeving bestaat nu wel, maar is nog niet in gebruik. Dat regelt VS Code in de volgende stap.
 
-<details>
-<summary>Op een Mac of Linux</summary>
-
-```bash
-python3 -m venv .venv
-```
-
-Verder gaat het precies hetzelfde.
-
-</details>
+Een omgeving hoort bij de Python waarmee je hem maakte. Wissel je later van versie, dan gooi je `.venv` weg en maak je hem opnieuw: [Van Python-versie wisselen](site:editor/python/andere-versie).

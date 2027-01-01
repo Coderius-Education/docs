@@ -4,7 +4,7 @@ sidebar_position: 1
 
 # 8.1 Waarom STM32?
 
-De Arduino Uno is een prima leerbord, maar voor serieuzere projecten is hij beperkt. De **STM32** is een populaire stap omhoog: krachtiger, sneller en met veel meer mogelijkheden, terwijl een bordje als de "Blue Pill" nauwelijks duurder is.
+De Arduino Uno is een prima leerbord, maar voor serieuzere projecten is hij beperkt. De **STM32** is een populaire stap omhoog: hij is sneller en heeft veel meer mogelijkheden, terwijl een bordje als de "Blue Pill" nauwelijks duurder is.
 
 ## 8-bit versus 32-bit
 
@@ -29,7 +29,7 @@ Waarom die stap? Omdat je dan precies ziet en bepaalt wat de chip doet: welke kl
 
 Het is even wennen — HAL is wat uitgebreider dan `digitalWrite()` — maar elke stap is logisch, en je doet het stap voor stap.
 
-## Wat verandert er?
+#### Wat verandert er?
 
 Een paar dingen zijn anders dan bij de Arduino, en daar gaan de volgende hoofdstukken over:
 
@@ -37,5 +37,3 @@ Een paar dingen zijn anders dan bij de Arduino, en daar gaan de volgende hoofdst
 - **Pin-namen.** De STM32 werkt met poorten en pinnen: `GPIOC` met `GPIO_PIN_13` in plaats van `13`.
 - **Spanning.** De STM32 werkt op **3,3 volt**, niet 5 volt. Sluit er geen 5V-signalen zomaar op aan.
 - **Uploaden.** Je hebt meestal een aparte programmer nodig (een ST-Link). Daarover gaat les 8.3.
-
-In de volgende les bekijk je het bord zelf: de Blue Pill.

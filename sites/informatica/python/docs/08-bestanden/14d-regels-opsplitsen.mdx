@@ -7,6 +7,8 @@ import CodeExercise from '@site/src/components/CodeExercise';
 
 # 14d Regels opsplitsen
 
+### Een regel knippen
+
 :::info
 Deze les gebruikt regels lezen met `strip()`, uit [Een tekstbestand lezen](site:python/docs/bestanden/14b-tekstbestand-lezen), en uitpakken, uit [Tuples](site:python/docs/data/tuples).
 :::
@@ -35,6 +37,8 @@ Sara
 `split(";")` knipt de tekst op elke `;` en geeft een lijst met de stukken.
 Die stukken zijn allemaal tekst, ook `'120'`. Om ermee te rekenen maak je er
 eerst een getal van met `int()`.
+
+### Voorspel
 
 ```python
 regel = "Sara;120"
@@ -90,7 +94,7 @@ manier, met `split(",")`.
 
 ## Er gaat iets mis
 
-**Rekenen met tekst**
+### Rekenen met tekst
 
 ```python
 punten = ["120", "95", "150"]
@@ -109,7 +113,7 @@ vergelijkt Python letter voor letter, zoals in een woordenboek. `"9"` komt na
 `"1"`, dus `"95"` is de grootste. Uit een bestand komt altijd tekst: maak er
 met `int()` een getal van voordat je gaat vergelijken of rekenen.
 
-**Een regel zonder puntkomma**
+### Een regel zonder puntkomma
 
 ```python
 regel = "Sara 120"

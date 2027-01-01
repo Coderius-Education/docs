@@ -11,3 +11,5 @@ export type MatomoOptOutStatus = 'active' | 'opted-out' | 'unavailable';
 export function matomoOptOut(): void;
 export function matomoForgetOptOut(): void;
 export function matomoIsOptedOut(callback: (status: MatomoOptOutStatus) => void): void;
+/** Meldt de stand zodra Matomo er is; geeft een functie terug die stopt met kijken. */
+export function matomoVolgStatus(callback: (status: MatomoOptOutStatus) => void): () => void;

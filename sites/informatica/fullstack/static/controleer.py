@@ -38,10 +38,10 @@ CURSUS = "https://informatica.coderius.nl/fullstack"
 HOOFDSTUKKEN = {
     "eerste-server": "Je eerste server",
     "paginas": "Losse pagina's en routes",
-    "veel-paginas": "Eén route voor veel pagina's",
     "css-en-afbeeldingen": "CSS en afbeeldingen",
     "formulieren": "Templates en formulieren",
     "berichten-opslaan": "Berichten opslaan",
+    "veel-paginas": "Eén route voor veel pagina's",
     "berichten-tonen": "Berichten tonen",
     "berichten-verwijderen": "Berichten verwijderen",
     "accounts": "Accounts",
@@ -59,6 +59,7 @@ UITLEG = {
     "html-tonen": "docs/FastAPI/paginas/html_tonen#een-html-pagina-tonen",
     "fileresponse": "docs/FastAPI/paginas/html_bestanden#fileresponse-gebruiken",
     "paginas": "docs/troubleshooting#losse-paginas-en-routes",
+    "imports": "docs/troubleshooting#algemeen",
     "a-tag": "docs/FastAPI/paginas/links#de-a-tag",
     "dier": "docs/FastAPI/veel-paginas/path-parameters#de-tekst-opzoeken",
     "dier-fout": "docs/FastAPI/veel-paginas/path-parameters#er-gaat-iets-mis",
@@ -470,7 +471,10 @@ class Controle:
         self.s = server
         self.goed = 0
         self.totaal = 0
-        self.marker = f"controle-{random.randint(1000, 9999)}"
+        # Acht cijfers: het account van het hoofdstuk accounts blijft in
+        # gebruikers.db staan, en met vier trok een latere controle soms een
+        # naam die er al stond ("Deze naam is al bezet" bij een goede server).
+        self.marker = f"controle-{random.randint(10_000_000, 99_999_999)}"
         # Berichten schrijft het script onder een vast account, zodat er
         # niet bij elke controle een account bij komt. Alleen het hoofdstuk
         # accounts maakt een nieuw account met de marker als naam.
@@ -1796,10 +1800,10 @@ def afronden(c: Controle):
 CONTROLES = {
     "eerste-server": eerste_server,
     "paginas": paginas,
-    "veel-paginas": veel_paginas,
     "css-en-afbeeldingen": css_en_afbeeldingen,
     "formulieren": formulieren,
     "berichten-opslaan": berichten_opslaan,
+    "veel-paginas": veel_paginas,
     "berichten-tonen": berichten_tonen,
     "berichten-verwijderen": berichten_verwijderen,
     "accounts": accounts,
@@ -1866,6 +1870,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Je server is niet bereikbaar op {server.adres} ({e}).")
         print("Start je server met fastapi dev main.py in de terminal van VS Code, en draai dit script")
         print("in een tweede terminal: klik op het plusje (+) rechtsboven in het terminalpaneel.")
+        print()
+        print("Start hij niet, of stopt hij meteen? Lees de onderste regel in de terminal van je server.")
+        print("Staat daar NameError: name '...' is not defined, dan mist er meestal een import bovenaan")
+        print("main.py. In welke regel een naam hoort, staat hier: " + link("imports"))
         return 2
 
     if c.achteraf:

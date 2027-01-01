@@ -1,5 +1,9 @@
+import EditorHulp, { SNELTOETSEN_MONACO } from '@coderius/shared/components/EditorHulp';
+import FoutMelding from '@coderius/shared/components/FoutMelding';
 import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import { bevestig, meld, vraag } from '@coderius/shared/dialoog';
+import { PREFIX } from '@coderius/shared/projectlink';
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import clsx from 'clsx';
 import {
   Check,
@@ -13,10 +17,19 @@ import {
   Pencil,
   Plus,
   Trash2,
+  TriangleAlert,
   Upload,
   X,
 } from 'lucide-react';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { downloadBestand } from '../../lib/download';
 import { languageForPath } from '../../lib/languages';
 import { useSiteId } from '../../lib/siteId';
@@ -32,13 +45,13 @@ import {
   uploadPad,
   veiligeBestandsnaam,
 } from '../../vfs/bestanden';
+import { bestandenVan } from '../../vfs/bron';
 import {
   deleteProject,
   listProjects,
   loadProject,
   newProjectId,
   projectOpslag,
-  saveProject,
 } from '../../vfs/store';
 import { BUILTIN_TEMPLATES } from '../../vfs/templates';
 import type { Project, ProjectSummary, ProjectTemplate } from '../../vfs/types';
@@ -48,7 +61,12 @@ import { useRunSession } from '../shared/useRunSession';
 import BalkKnop from './BalkKnop';
 import BestandVoorbeeld from './BestandVoorbeeld';
 import FileTree from './FileTree';
+import { maakBewaarder } from './bewaarder';
+import { foutInBestand } from './foutInBestand';
+import { useFoutNaPauze } from './foutNaPauze';
 import type { ProjectEditorProps } from './index';
+import { useLaadVooraf } from './laadVooraf';
+import { naastBestand } from './naast';
 import {
   deleteFromProject,
   isDeletedPath,
@@ -58,9 +76,13 @@ import {
   renamedPath,
 } from './paths';
 import styles from './styles.module.css';
+import { luisterNaarLinks, projectUitLink } from './uitLink';
+import { isVerouderd } from './verouderd';
 
 const AUTOSAVE_DEBOUNCE_MS = 500;
 const AUTO_RUN_DEBOUNCE_MS = 600;
+// Zo lang wacht Uitvoeren hoogstens op het opslaan.
+const OPSLAAN_VOOR_RUN_MS = 1500;
 
 const DEFAULT_RUNNERS: RunnerId[] = ['python', 'web', 'micropython'];
 
@@ -72,6 +94,7 @@ export default function ProjectEditorImpl({
 }: ProjectEditorProps): ReactNode {
   // Standaard de database van deze site (projectOpslag), niet één voor het hele vak.
   const siteId = useSiteId();
+  const basisUrl = useBaseUrl('/');
   const storagePrefix = eigenPrefix ?? projectOpslag(siteId);
   const allTemplates = useMemo(
     () => [...BUILTIN_TEMPLATES, ...(templates ?? [])].filter((t) => runners.includes(t.runnerId)),
@@ -82,12 +105,19 @@ export default function ProjectEditorImpl({
   const [project, setProject] = useState<Project | null>(null);
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
+  const actiefRef = useRef(activePath);
+  actiefRef.current = activePath;
   const [showTemplates, setShowTemplates] = useState(false);
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  // De naam van het startproject waarvan de bestanden nu worden opgehaald.
+  const [ophalen, setOphalen] = useState<string | null>(null);
+  // Telt de keren dat er iets werd opgehaald of afgebroken: Annuleren tijdens
+  // het ophalen maakt daarna geen project meer.
+  const ophaalVersieRef = useRef(0);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'mislukt'>('idle');
 
-  const sessionClearRef = useRef<() => void>(() => {});
+  const sessionResetRef = useRef<() => void>(() => {});
   const session = useRunSession(project?.runnerId ?? 'python');
-  sessionClearRef.current = session.clear;
+  sessionResetRef.current = session.reset;
 
   // Het hele project (bestanden, editor, uitvoer) op volledig scherm; zonder
   // navbar en browserbalken is er op een schoollaptop van 1366x768 merkbaar
@@ -100,29 +130,72 @@ export default function ProjectEditorImpl({
   const editorVol = useVolledigScherm(editorRef);
   const uitvoerRef = useRef<HTMLElement>(null);
   const uitvoerVol = useVolledigScherm(uitvoerRef);
+  // De bestanden van de laatste run: is het project sindsdien veranderd, dan
+  // zegt een paneel zonder live voorbeeld dat de wijziging nog niet draait.
+  const [gedraaid, setGedraaid] = useState<Record<string, string> | null>(null);
   const projectRef = useRef(project);
   projectRef.current = project;
 
-  const switchToProject = useCallback((next: Project) => {
+  // Wat er in de opslag gaat, en wanneer: ook als een ander tabblad hetzelfde
+  // project open heeft (bewaarder.ts).
+  const bewaarder = useMemo(() => maakBewaarder(storagePrefix), [storagePrefix]);
+
+  // De code staat in beeld: pas dan laadt een runner alvast (useLaadVooraf).
+  const [codeInBeeld, setCodeInBeeld] = useState(false);
+  useLaadVooraf(session.runner, codeInBeeld);
+
+  // `open`: het bestand dat de leerling ziet; een link naar een script uit
+  // Veiligheid opent dat script naast het startbestand.
+  const switchToProject = useCallback((next: Project, open = next.entry) => {
     setProject(next);
-    setOpenTabs([next.entry]);
-    setActivePath(next.entry);
+    setOpenTabs(open === next.entry ? [next.entry] : [next.entry, open]);
+    setActivePath(open);
     setShowTemplates(false);
     setSaveState('idle');
     // Console-output hoort bij het vorige project.
-    sessionClearRef.current();
+    sessionResetRef.current();
+    setGedraaid(null);
   }, []);
+
+  // Een project dat al in de opslag staat.
+  const openOpgeslagen = useCallback(
+    (next: Project, open?: string) => {
+      bewaarder.geladen(next);
+      switchToProject(next, open);
+    },
+    [bewaarder, switchToProject],
+  );
+
+  // Telt de projecten die een link in een open tabblad opende.
+  const linkVersieRef = useRef(0);
 
   // Bij het openen: projectlijst laden en het meest recente project openen.
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // Een link uit een les ("Open in de editor") gaat voor het laatste
+      // project. Het #-deel gaat daarna uit de adresbalk: herladen opent dan
+      // gewoon het project, en de link maakt geen tweede.
+      const hash = typeof window !== 'undefined' ? window.location.hash : '';
+      if (hash.startsWith(PREFIX)) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      // Een tweede link die binnenkomt terwijl dit nog laadt, gaat voor
+      // (luisterNaarLinks): dit project zette anders het zijne eroverheen.
+      const versie = linkVersieRef.current;
+      // Wat bij het sluiten van de pagina niet meer in de opslag kwam.
+      await bewaarder.herstel().catch((err) => console.error('Noodkopie herstellen:', err));
+      const uitLink = hash ? await projectUitLink(hash, storagePrefix) : null;
       const list = await listProjects(storagePrefix);
       if (cancelled) return;
       setSummaries(list);
-      if (list.length > 0) {
+      if (linkVersieRef.current !== versie) return;
+      if (uitLink) {
+        openOpgeslagen(uitLink.project, uitLink.open);
+      } else if (list.length > 0) {
         const latest = await loadProject(storagePrefix, list[0].id);
-        if (!cancelled && latest) switchToProject(latest);
+        // Ook hier: een link die tijdens het laden kwam, staat al open.
+        if (!cancelled && latest && linkVersieRef.current === versie) openOpgeslagen(latest);
       } else {
         setShowTemplates(true);
       }
@@ -130,31 +203,77 @@ export default function ProjectEditorImpl({
     return () => {
       cancelled = true;
     };
-  }, [storagePrefix, switchToProject]);
+  }, [bewaarder, storagePrefix, openOpgeslagen]);
 
-  // Telt elke wijziging; "Opgeslagen ✓" verschijnt pas als de laatste
-  // wijziging echt in IndexedDB staat (en niet een eerdere save).
-  const dirtyCounterRef = useRef(0);
+  // De melding dat opslaan niet lukt, komt één keer, tot het weer lukt: elke
+  // halve seconde typen gaf anders een nieuw venster.
+  const misluktGemeldRef = useRef(false);
+  // De kopie waarover de melding al kwam.
+  const kopieGemeldRef = useRef<string | null>(null);
 
   const persist = useCallback(
-    async (p: Project) => {
-      const atCounter = dirtyCounterRef.current;
-      setSaveState('saving');
-      await saveProject(storagePrefix, p);
-      setSummaries((prev) => {
-        const summary = { id: p.id, name: p.name, runnerId: p.runnerId, updatedAt: p.updatedAt };
-        return [summary, ...(prev ?? []).filter((s) => s.id !== p.id)];
-      });
-      if (dirtyCounterRef.current === atCounter) {
-        setSaveState('saved');
+    async (p: Project, { stil = false } = {}): Promise<boolean> => {
+      try {
+        const uit = await bewaarder.bewaar(p);
+        misluktGemeldRef.current = false;
+        if (uit.soort === 'kopie' && projectRef.current?.id === p.id) {
+          const { id, name } = uit.project;
+          setProject((prev) => (prev?.id === p.id ? { ...prev, id, name } : prev));
+          setSummaries(await listProjects(storagePrefix));
+          if (kopieGemeldRef.current === id) return true;
+          kopieGemeldRef.current = id;
+          void meld(
+            `Je hebt dit project ook in een ander tabblad veranderd. Die versie blijft staan. Wat je hier schreef, staat nu in "${name}".`,
+            { titel: 'Opgeslagen als kopie' },
+          );
+        } else if (uit.soort === 'bewaard') {
+          setSummaries((prev) => {
+            const summary = {
+              id: p.id,
+              name: p.name,
+              runnerId: p.runnerId,
+              updatedAt: p.updatedAt,
+            };
+            return [summary, ...(prev ?? []).filter((s) => s.id !== p.id)];
+          });
+        }
+        // "Opgeslagen" pas als de laatste wijziging er staat, niet een eerdere.
+        if (projectRef.current && !bewaarder.vuil(projectRef.current)) setSaveState('saved');
+        return true;
+      } catch (err) {
+        console.error('Project opslaan mislukt:', err);
+        if (projectRef.current?.id === p.id) setSaveState('mislukt');
+        if (!stil && !misluktGemeldRef.current) {
+          misluktGemeldRef.current = true;
+          void meld(
+            'De browser kon je laatste wijzigingen niet opslaan. Misschien is de schijf vol, of houdt de browser het tegen. Download je project met Downloaden (.zip) voordat je de pagina sluit.',
+            { titel: 'Niet opgeslagen' },
+          );
+        }
+        return false;
       }
     },
-    [storagePrefix],
+    [bewaarder, storagePrefix],
   );
+
+  // Voordat er een ander project open komt: eerst het werk in dit project
+  // opslaan. Lukt dat niet, dan beslist de leerling.
+  const magWeg = useCallback(async (): Promise<boolean> => {
+    const huidig = projectRef.current;
+    if (!huidig || !bewaarder.vuil(huidig) || (await persist(huidig, { stil: true }))) return true;
+    return bevestig(
+      `Je laatste wijzigingen in "${huidig.name}" konden niet opgeslagen worden. Ga je door, dan ben je ze kwijt. Download het project eerst als je ze wilt bewaren.`,
+      { titel: 'Niet opgeslagen', bevestigLabel: 'Toch doorgaan', gevaarlijk: true },
+    );
+  }, [bewaarder, persist]);
 
   // Autosave met debounce; direct wegschrijven bij tab-sluiten/verbergen.
   useEffect(() => {
     if (!project) return;
+    if (!bewaarder.vuil(project)) {
+      setSaveState('saved');
+      return;
+    }
     const timer = window.setTimeout(() => void persist(project), AUTOSAVE_DEBOUNCE_MS);
     const flush = () => {
       if (projectRef.current) void persist(projectRef.current);
@@ -162,22 +281,85 @@ export default function ProjectEditorImpl({
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') flush();
     };
+    const sluit = () => {
+      if (projectRef.current) bewaarder.noodkopie(projectRef.current, true);
+      flush();
+    };
     document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('pagehide', flush);
-    window.addEventListener('beforeunload', flush);
+    window.addEventListener('pagehide', sluit);
+    window.addEventListener('beforeunload', sluit);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('pagehide', flush);
-      window.removeEventListener('beforeunload', flush);
+      window.removeEventListener('pagehide', sluit);
+      window.removeEventListener('beforeunload', sluit);
     };
-  }, [project, persist]);
+  }, [project, persist, bewaarder]);
 
-  const mutateProject = useCallback((mutate: (p: Project) => Project) => {
-    dirtyCounterRef.current += 1;
-    setSaveState('saving');
-    setProject((prev) => (prev ? { ...mutate(prev), updatedAt: Date.now() } : prev));
-  }, []);
+  // Terug in dit tabblad: is het project intussen in een ander tabblad
+  // veranderd, en hier niet, dan komt die versie in beeld. Zo werkt niemand
+  // verder in code van gisteren.
+  useEffect(() => {
+    const kijk = async () => {
+      const huidig = projectRef.current;
+      if (!huidig || document.visibilityState === 'hidden') return;
+      const nieuw = await bewaarder.ververs(huidig).catch(() => null);
+      // Intussen getypt, of een ander project geopend: laat het zo.
+      if (!nieuw || projectRef.current !== huidig) return;
+      bewaarder.geladen(nieuw);
+      // Meteen ook hier: wie nu typt, werkt verder op deze versie.
+      projectRef.current = nieuw;
+      setProject(nieuw);
+      const over = (pad: string) => nieuw.files[pad] !== undefined;
+      const open = actiefRef.current;
+      const actief = open && over(open) ? open : nieuw.entry;
+      setOpenTabs((tabs) => {
+        const nog = tabs.filter(over);
+        return nog.includes(actief) ? nog : [...nog, actief];
+      });
+      setActivePath(actief);
+    };
+    const luister = () => void kijk();
+    // Een tabblad dat sluit, schrijft zijn noodkopie soms pas als dit al open is.
+    const opNoodkopie = async (e: StorageEvent) => {
+      if (!e.newValue || !bewaarder.isNoodkopie(e.key)) return;
+      try {
+        await bewaarder.herstel(true);
+        setSummaries(await listProjects(storagePrefix));
+      } catch (err) {
+        console.error('Noodkopie herstellen:', err);
+      }
+      await kijk();
+    };
+    const luisterNaarLade = (e: StorageEvent) => void opNoodkopie(e);
+    window.addEventListener('storage', luisterNaarLade);
+    window.addEventListener('focus', luister);
+    document.addEventListener('visibilitychange', luister);
+    return () => {
+      window.removeEventListener('storage', luisterNaarLade);
+      window.removeEventListener('focus', luister);
+      document.removeEventListener('visibilitychange', luister);
+    };
+  }, [bewaarder, storagePrefix]);
+
+  const mutateProject = useCallback(
+    (mutate: (p: Project) => Project) => {
+      const huidig = projectRef.current;
+      if (!huidig) return;
+      setSaveState((nu) => (nu === 'mislukt' ? nu : 'saving'));
+      // Altijd een nieuwe versie, ook bij twee wijzigingen in dezelfde milliseconde.
+      const volgende = {
+        ...mutate(huidig),
+        updatedAt: Math.max(Date.now(), huidig.updatedAt + 1),
+      };
+      projectRef.current = volgende;
+      setProject(volgende);
+      // Hier, in de toetsaanslag, en niet na de volgende render: laadt Python
+      // net, dan komt die pas als de browser weer vrij is.
+      bewaarder.noodkopie(volgende, false);
+    },
+    [bewaarder],
+  );
 
   // ---- projectbeheer ----
 
@@ -189,15 +371,37 @@ export default function ProjectEditorImpl({
         bevestigLabel: 'Maken',
       });
       if (name === null) return;
+      // Bestanden die het startproject pas nu ophaalt (de CS50-projecten). Zolang
+      // dat duurt, zegt de kiezer het en staan de kaarten uit: een tweede klik
+      // gaf anders een tweede project.
+      let files: Record<string, string>;
+      const versie = ++ophaalVersieRef.current;
+      if (template.bron) setOphalen(template.name);
+      try {
+        files = await bestandenVan(template, basisUrl);
+      } catch (err) {
+        console.error('Startproject ophalen mislukt:', err);
+        // Afgebroken met Annuleren: geen melding over iets wat niet meer hoeft.
+        if (versie !== ophaalVersieRef.current) return;
+        await meld(
+          'De bestanden van dit project konden niet opgehaald worden. Controleer je internetverbinding en probeer het opnieuw.',
+          { titel: 'Project niet gemaakt' },
+        );
+        return;
+      } finally {
+        // Na Annuleren is de staat al opgeruimd, en kan er een nieuw ophalen lopen.
+        if (versie === ophaalVersieRef.current) setOphalen(null);
+      }
+      if (versie !== ophaalVersieRef.current) return;
       // Openstaande wijzigingen van het huidige project niet kwijtraken.
-      if (projectRef.current) void persist(projectRef.current);
+      if (!(await magWeg())) return;
       const now = Date.now();
       const next: Project = {
         id: newProjectId(),
         name: name || template.name,
         runnerId: template.runnerId,
         entry: template.entry,
-        files: { ...template.files },
+        files,
         folders: [],
         createdAt: now,
         updatedAt: now,
@@ -205,17 +409,45 @@ export default function ProjectEditorImpl({
       switchToProject(next);
       void persist(next);
     },
-    [persist, switchToProject],
+    [basisUrl, magWeg, persist, switchToProject],
   );
 
   const openProject = useCallback(
     async (id: string) => {
       if (projectRef.current?.id === id) return;
-      if (projectRef.current) await persist(projectRef.current);
+      if (!(await magWeg())) return;
       const next = await loadProject(storagePrefix, id);
-      if (next) switchToProject(next);
+      if (next) openOpgeslagen(next);
     },
-    [persist, storagePrefix, switchToProject],
+    [magWeg, storagePrefix, openOpgeslagen],
+  );
+
+  // Een tweede link uit een les komt in hetzelfde tabblad: alleen het #-deel
+  // verandert, en Python en FastAPI hoeven niet opnieuw te laden (uitLink.ts).
+  useEffect(
+    () =>
+      luisterNaarLinks(storagePrefix, {
+        bewaar: async () => {
+          if (!(await magWeg())) throw new Error('De leerling blijft in dit project.');
+        },
+        open: async ({ project: next, open }) => {
+          linkVersieRef.current += 1;
+          setSummaries(await listProjects(storagePrefix));
+          if (projectRef.current?.id !== next.id) {
+            openOpgeslagen(next, open);
+            return;
+          }
+          // De link schreef het project opnieuw weg: die versie is van hier.
+          const schoon = !bewaarder.vuil(projectRef.current);
+          bewaarder.geladen(next);
+          if (schoon) setProject(next);
+          // Hetzelfde project staat al open: alleen het bestand erbij, zodat
+          // een app die draait blijft draaien.
+          setOpenTabs((tabs) => (tabs.includes(open) ? tabs : [...tabs, open]));
+          setActivePath(open);
+        },
+      }),
+    [bewaarder, magWeg, storagePrefix, openOpgeslagen],
   );
 
   const renameProject = useCallback(async () => {
@@ -244,7 +476,7 @@ export default function ProjectEditorImpl({
     if (list.length > 0) {
       const next = await loadProject(storagePrefix, list[0].id);
       if (next) {
-        switchToProject(next);
+        openOpgeslagen(next);
         return;
       }
     }
@@ -252,7 +484,7 @@ export default function ProjectEditorImpl({
     setOpenTabs([]);
     setActivePath(null);
     setShowTemplates(true);
-  }, [storagePrefix, switchToProject]);
+  }, [storagePrefix, openOpgeslagen]);
 
   // fflate laadt pas bij de klik: de meeste leerlingen downloaden nooit, en
   // dan hoort het niet in de bundel van de editor.
@@ -289,16 +521,22 @@ export default function ProjectEditorImpl({
   const newFile = useCallback(async () => {
     const current = projectRef.current;
     if (!current) return;
-    const path = await vraag('Naam van het nieuwe bestand:', {
-      titel: 'Nieuw bestand',
-      placeholder: 'utils.py of map/data.txt',
-      bevestigLabel: 'Maken',
-      valideer: (w) => {
-        if (!isValidPath(w)) return 'Dat is geen geldige bestandsnaam.';
-        if (current.files[w] !== undefined) return 'Er bestaat al een bestand met deze naam.';
-        return null;
+    // Met de map erbij: een map in de lijst is geen plek om op te klikken, en
+    // wie eerst de map templates maakte en dan index.html, kreeg het bestand
+    // ernaast in plaats van erin.
+    const path = await vraag(
+      'Naam van het nieuwe bestand. Hoort het in een map, zet die er dan voor.',
+      {
+        titel: 'Nieuw bestand',
+        placeholder: 'utils.py of templates/index.html',
+        bevestigLabel: 'Maken',
+        valideer: (w) => {
+          if (!isValidPath(w)) return 'Dat is geen geldige bestandsnaam.';
+          if (current.files[w] !== undefined) return 'Er bestaat al een bestand met deze naam.';
+          return null;
+        },
       },
-    });
+    );
     if (!path) return;
     mutateProject((p) => ({ ...p, files: { ...p.files, [path]: '' } }));
     openFile(path);
@@ -451,12 +689,49 @@ export default function ProjectEditorImpl({
 
   // ---- uitvoeren ----
 
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+
+  // Eerst opslaan, dan draaien: code die de browser laat vastlopen, nam anders
+  // de laatste wijziging mee (opslaan gebeurt een halve seconde na het typen).
+  // Hapert de opslag, dan draait het programma na even wachten toch.
+  const startenRef = useRef(false);
+  const naOpslaan = useCallback(
+    async (draai: (current: Project) => void) => {
+      if (!projectRef.current || startenRef.current) return;
+      // De sneltoets tijdens een run die zich niet opnieuw laat starten.
+      if (sessionRef.current.running && sessionRef.current.runner?.eenRunTegelijk) return;
+      startenRef.current = true;
+      try {
+        await Promise.race([
+          persist(projectRef.current),
+          new Promise((klaar) => window.setTimeout(klaar, OPSLAAN_VOOR_RUN_MS)),
+        ]);
+      } finally {
+        startenRef.current = false;
+      }
+      if (projectRef.current) draai(projectRef.current);
+    },
+    [persist],
+  );
+
   const handleRun = useCallback(() => {
-    const current = projectRef.current;
-    if (!current) return;
-    session.clear();
-    void session.run(current.files, current.entry);
-  }, [session.run, session.clear]);
+    void naOpslaan((current) => {
+      session.clear();
+      setGedraaid(current.files);
+      void session.run(current.files, current.entry, { mappen: current.folders });
+    });
+  }, [naOpslaan, session.run, session.clear]);
+
+  // Een script naast de app (FastAPI): het open bestand, zonder de app te
+  // stoppen en zonder de uitvoer leeg te maken.
+  const naast = naastBestand(session.runner, activePath, project?.entry);
+  const handleRunNaast = useCallback(() => {
+    if (!naast) return;
+    void naOpslaan((current) => {
+      void session.runFile(current.files, naast, { mappen: current.folders });
+    });
+  }, [naast, naOpslaan, session.runFile]);
 
   const runRef = useRef(handleRun);
   runRef.current = handleRun;
@@ -466,10 +741,15 @@ export default function ProjectEditorImpl({
   useEffect(() => {
     if (!wantAutoRun || !project) return;
     const timer = window.setTimeout(() => {
-      void session.run(project.files, project.entry);
+      void session.run(project.files, project.entry, { mappen: project.folders });
     }, AUTO_RUN_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [wantAutoRun, project, session.run]);
+
+  // De melding boven de code bij een fout, met links naar de uitleg van de
+  // cursus die deze taal leert (Runner.foutUitleg). Bij een live project
+  // (web) pas als de leerling even niet typt.
+  const zichtbareFout = useFoutNaPauze(session.fout, wantAutoRun, project?.files, project?.id);
 
   // ---- render ----
 
@@ -479,6 +759,8 @@ export default function ProjectEditorImpl({
 
   const runner = session.runner;
   const Preview = runner?.capabilities.preview ? runner.PreviewComponent : undefined;
+  // Voorbeeld is het woord voor een website; een spel van play heet Spel.
+  const previewLabel = runner?.previewLabel ?? 'Voorbeeld';
   const Input = runner?.InputComponent;
 
   return (
@@ -544,6 +826,12 @@ export default function ProjectEditorImpl({
                     Opgeslagen
                   </>
                 )}
+                {saveState === 'mislukt' && (
+                  <span className={styles.nietOpgeslagen}>
+                    <TriangleAlert aria-hidden="true" size={14} />
+                    Niet opgeslagen
+                  </span>
+                )}
               </output>
             </>
           )}
@@ -563,7 +851,18 @@ export default function ProjectEditorImpl({
               onClick={volledig.wissel}
             />
           )}
-          {project && <RunControls session={session} onRun={handleRun} sneltoets="Ctrl ↵" />}
+          {project && (
+            <RunControls
+              session={session}
+              onRun={handleRun}
+              sneltoets="Ctrl ↵"
+              naast={
+                session.runner?.runFile
+                  ? { bestand: naast, onRun: handleRunNaast, bezig: session.naastRunning }
+                  : undefined
+              }
+            />
+          )}
         </div>
       </div>
 
@@ -572,12 +871,16 @@ export default function ProjectEditorImpl({
           <h2 className={styles.templateTitle}>
             {project ? 'Nieuw project' : 'Waar wil je mee aan de slag?'}
           </h2>
+          {ophalen && (
+            <output className={styles.templateOphalen}>Bestanden van {ophalen} ophalen…</output>
+          )}
           <div className={styles.templateGrid}>
             {allTemplates.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 className={styles.templateCard}
+                disabled={ophalen !== null}
                 onClick={() => void createFromTemplate(t)}
               >
                 <span className={styles.templateName}>{t.name}</span>
@@ -590,7 +893,11 @@ export default function ProjectEditorImpl({
               icoon={X}
               label="Annuleren"
               title="Terug naar je project"
-              onClick={() => setShowTemplates(false)}
+              onClick={() => {
+                ophaalVersieRef.current++;
+                setOphalen(null);
+                setShowTemplates(false);
+              }}
             />
           )}
         </div>
@@ -707,6 +1014,7 @@ export default function ProjectEditorImpl({
                   </span>
                 ))}
               </div>
+              <EditorHulp sneltoetsen={SNELTOETSEN_MONACO} className={styles.balkKnop} />
               {editorVol.kan && (
                 <BalkKnop
                   icoon={editorVol.aan ? Minimize2 : Maximize2}
@@ -717,6 +1025,9 @@ export default function ProjectEditorImpl({
                 />
               )}
             </div>
+            {session.runner?.foutUitleg && (
+              <FoutMelding fout={zichtbareFout} uitleg={session.runner.foutUitleg} />
+            )}
             <div className={styles.editorPane}>
               {activePath !== null && isDataUrl(project.files[activePath] ?? '') ? (
                 <BestandVoorbeeld
@@ -732,7 +1043,9 @@ export default function ProjectEditorImpl({
                   language={languageForPath(activePath)}
                   path={`project-${project.id}/${activePath}`}
                   height="100%"
+                  fout={foutInBestand(zichtbareFout, activePath)}
                   onMount={(editor, monaco) => {
+                    setCodeInBeeld(true);
                     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
                       runRef.current();
                     });
@@ -750,7 +1063,7 @@ export default function ProjectEditorImpl({
 
           <section ref={uitvoerRef} className={styles.outputArea} aria-label="Uitvoer">
             <div className={clsx(styles.paneelKop, styles.uitvoerKop)}>
-              <span className={styles.paneelTitel}>{Preview ? 'Voorbeeld' : 'Uitvoer'}</span>
+              <span className={styles.paneelTitel}>{Preview ? previewLabel : 'Uitvoer'}</span>
               {uitvoerVol.kan && (
                 <BalkKnop
                   icoon={uitvoerVol.aan ? Minimize2 : Maximize2}
@@ -758,7 +1071,7 @@ export default function ProjectEditorImpl({
                     uitvoerVol.aan
                       ? 'Sluiten (Esc)'
                       : Preview
-                        ? 'Voorbeeld op volledig scherm'
+                        ? `${previewLabel} op volledig scherm`
                         : 'Uitvoer op volledig scherm'
                   }
                   alleenIcoon
@@ -768,8 +1081,21 @@ export default function ProjectEditorImpl({
               )}
             </div>
             {Preview && (
-              <div className={styles.previewPane}>
-                <Preview session={session} apparaten />
+              <div
+                className={styles.previewPane}
+                // Een variabele en geen flexGrow: in volledig scherm geeft de
+                // opmaak het voorbeeld driekwart, en een inline stijl won daarvan.
+                style={
+                  runner?.previewAandeel
+                    ? ({ '--preview-aandeel': runner.previewAandeel } as CSSProperties)
+                    : undefined
+                }
+              >
+                <Preview
+                  session={session}
+                  apparaten
+                  verouderd={isVerouderd(gedraaid, project?.files, project?.entry)}
+                />
               </div>
             )}
             <Console events={session.events} />

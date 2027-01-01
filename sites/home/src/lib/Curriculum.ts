@@ -1,4 +1,4 @@
-import { SITES, SITES_BY_ID } from '@coderius/shared/sites';
+import { SITES, SITES_BY_ID, type WerktIn, normalizeUrl } from '@coderius/shared/sites';
 import type { ExamMapping } from './ExamProgram';
 
 export const KLASSEN = ['4', '5+', '4 en 5+'] as const;
@@ -13,6 +13,8 @@ export type Activity = {
   description: string;
   /** Voorkennis (registry-ids van cursussen waarop deze voortbouwt). */
   requires: string[];
+  /** Het deel van een andere cursus waarin je werkt (VS Code voor Python), uit de registry. */
+  werktIn: WerktIn[];
   /** Vak uit de registry (SUBJECTS-id), bv. 'informatica' of 'wo'. */
   subject: string;
   labels: string[]; // Keep for backward compatibility
@@ -52,7 +54,10 @@ function siteVan(id: string) {
   return site;
 }
 
-type CurriculumEntry = Omit<Activity, 'label' | 'description' | 'requires' | 'subject' | 'link'>;
+type CurriculumEntry = Omit<
+  Activity,
+  'label' | 'description' | 'requires' | 'werktIn' | 'subject' | 'link'
+>;
 
 // examDomains: 'strong' is een kern van de cursus, 'weak' een zijdelings
 // raakvlak. Beoordeeld op de inhoudsopgave van elke cursussite (PR #58);
@@ -208,22 +213,22 @@ const entries: CurriculumEntry[] = [
     },
   },
   {
-    id: 'dvwa',
-    labels: ['Cybersecurity', 'Web'],
+    id: 'linux',
+    labels: ['Linux'],
     programmingLanguages: ['Linux Shell'],
-    projectTypes: ['Cybersecurity', 'Web Development'],
+    // Security: rechten (1.7), sudo, een eigen sleutel voor ssh (2.6).
+    projectTypes: ['Cybersecurity'],
     operatingSystems: ['Windows', 'Linux'],
-    // N2 sterk: elk Impossible-niveau en 'Word de Developer' leggen de
-    // maatregel uit. D2: PHP-code aanpassen in de fix-it-challenge.
+    // E2 sterk: eigenaar en rechten, root en sudo, en inloggen met een
+    // sleutel in plaats van een wachtwoord. L1/L4: ssh naar een andere
+    // computer, localhost en poorten in WSL.
     examDomains: [
       { code: 'E2', strength: 'strong' },
-      { code: 'N1', strength: 'strong' },
-      { code: 'N2', strength: 'strong' },
-      { code: 'D2', strength: 'weak' },
-      { code: 'L2', strength: 'weak' },
+      { code: 'L1', strength: 'weak' },
       { code: 'L4', strength: 'weak' },
     ],
-    level: 'Medium',
+    level: 'Beginner',
+    // Alleen in de verdieping: Linux hoort bij Fullstack niveau 3.
     klas: '5+',
     order: {
       vwo: 5,
@@ -341,6 +346,23 @@ const entries: CurriculumEntry[] = [
       havo: 1,
     },
   },
+  {
+    id: 'meesterproef',
+    labels: [],
+    programmingLanguages: [],
+    projectTypes: ['Python'],
+    operatingSystems: ['Windows', 'Linux', 'macOS', 'ChromeOS'],
+    // Een eigen project aan het eind van het vak: gevorderd, en pas in 5+
+    // (opdrachtgever, december 2026).
+    level: 'Medium',
+    klas: '5+',
+    order: {
+      vwo: 1,
+      havo: 1,
+    },
+    // Voorlopig, bij het aanmaken gekozen: zet de raakvlakken goed.
+    examDomains: [{ code: 'D1', strength: 'strong' }],
+  },
 ];
 
 // Eerst alle cursussen voor beginners, dan de gevorderde; binnen een niveau in
@@ -356,6 +378,7 @@ export const curriculum: Activity[] = entries
       label: site.label,
       description: site.description,
       requires: site.requires,
+      werktIn: site.werktIn ?? [],
       subject: site.subject,
       link: site.url,
     };
@@ -378,6 +401,18 @@ export const levelLabels: { [key in Activity['level']]: string } = {
   Beginner: 'Beginner',
   Medium: 'Gevorderd',
 };
+
+/**
+ * Wat je naast de voorkennis nodig hebt om in de cursus te werken (VS Code voor
+ * Python), met de link naar dat deel van de cursus. De docentenpagina's noemen
+ * het bij de voorkennis; de cursuskaart niet, want daar past geen tweede regel.
+ */
+export function werktInVan(activity: Activity): (WerktIn & { url: string })[] {
+  return activity.werktIn.map((w) => ({
+    ...w,
+    url: `${normalizeUrl(SITES_BY_ID[w.site]?.url ?? '')}/${w.pad}`,
+  }));
+}
 
 /** De voorkennis van een cursus als leesbare namen, uit de registry. */
 export function voorkennisVan(activity: Activity): string {

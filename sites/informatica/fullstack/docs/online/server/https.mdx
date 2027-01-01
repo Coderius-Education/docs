@@ -1,0 +1,195 @@
+---
+sidebar_label: '34. Je domein met HTTPS'
+description: Traefik krijgt een ingang op 443, stuurt http door naar https en vraagt zelf een certificaat aan bij Let's Encrypt.
+---
+
+import VerzoekCyclus from '@site/src/components/VerzoekCyclus';
+
+# Online zetten: je domein met HTTPS
+
+### Waarom https
+
+<WaarBenJe />
+
+Over `http` gaat alles leesbaar over de lijn. Wie op hetzelfde wifi zit, of ergens onderweg een kabel beheert, kan meelezen: het wachtwoord waarmee een bezoeker inlogt, en de cookie met zijn sessie-id. Met `https` is het versleuteld, en weet de browser bovendien zeker dat hij met jouw server praat en niet met een die zich voor jou uitgeeft.
+
+Daarvoor heb je een **certificaat** nodig: een bewijs, ondertekend door een bekende partij, dat jouw server bij jouw domeinnaam hoort. Traefik vraagt er zelf een aan, gratis, bij **Let's Encrypt**, en vernieuwt het op tijd.
+
+## Traefik op 443
+
+Open op de server de `compose.yaml` van Traefik:
+
+```bash
+cd ~/traefik
+nano compose.yaml
+```
+
+Er komen vijf regels bij `command` bij, een poort, en een volume voor de certificaten:
+
+```yaml
+services:
+  traefik:
+    image: traefik:v3
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls.certresolver=letsencrypt
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - letsencrypt:/letsencrypt
+    networks:
+      - web
+    restart: unless-stopped
+
+volumes:
+  letsencrypt:
+
+networks:
+  web:
+    external: true
+```
+
+### Wat de nieuwe regels doen
+
+| Nieuw | Betekenis |
+|:---|:---|
+| `web.http.redirections.entrypoint.to=websecure` | stuur elk verzoek op poort 80 door naar `https` |
+| `websecure.address=:443` | een tweede ingang, `websecure`, op poort 443 |
+| `websecure.http.tls.certresolver=letsencrypt` | elke site op 443 krijgt een certificaat van `letsencrypt` |
+| `letsencrypt.acme.httpchallenge.entrypoint=web` | Let's Encrypt controleert via poort 80 of de naam bij jouw server hoort |
+| `letsencrypt.acme.storage=…` | waar de certificaten bewaard worden: in het volume `letsencrypt` |
+
+Zonder dat volume vraagt Traefik bij elke herstart een nieuw certificaat aan, en Let's Encrypt geeft er maar een paar per week voor dezelfde naam.
+
+### Traefik opnieuw starten
+
+Start Traefik opnieuw, met de nieuwe regels:
+
+```bash
+docker compose up -d
+```
+
+Aan je site verandert niets: de labels uit [les 23](site:fullstack/docs/online/docker/traefik) gelden voor beide ingangen. Open `https://gastenboek.voorbeeld.nl` op je telefoon. Je site opent zonder waarschuwing over de verbinding.
+
+Twee dingen moeten kloppen voordat het lukt: het A-record wijst naar je server ([les 27](site:fullstack/docs/online/server/naam)), en poort 80 en 443 staan open in de firewall ([les 28](site:fullstack/docs/online/server/dichtzetten)).
+
+## De hele weg
+
+Met de route rond zie je de hele weg van een verzoek. Elke melding uit de lessen hiervoor hoort bij één stap.
+
+<VerzoekCyclus variant="online" />
+
+### Waar het mis kan gaan
+
+Een verzoek dat ufw niet doorlaat, krijgt geen antwoord: de browser wacht en geeft het op. Kiest Traefik geen container, dan antwoordt hij zelf, met `404 page not found` of `Bad Gateway`. Pas bij de stap Je site draait als app komt jouw code aan de beurt.
+
+<Gelukt>
+
+`https://gastenboek.voorbeeld.nl` opent op je telefoon zonder waarschuwing over de verbinding. Klik je in de adresbalk op het pictogram voor het adres, dan staat Let's Encrypt erbij als uitgever.
+
+</Gelukt>
+
+<Voorspel soort="Controlevraag" vraag="Op het wifi van een café staat een server die zich uitgeeft voor gastenboek.voorbeeld.nl, met een certificaat dat de eigenaar zelf maakte. Een bezoeker in het café typt https://gastenboek.voorbeeld.nl. Wat ziet hij?">
+  <Keuze uitleg="De naam typen kan iedereen. Wie heeft het certificaat van die server ondertekend?">Jouw gastenboek, want de naam klopt</Keuze>
+  <Keuze goed uitleg="Niemand die de browser kent, ondertekende dat certificaat. Dan vertrouwt hij het niet.">Een waarschuwing dat de verbinding niet veilig is</Keuze>
+  <Keuze uitleg="https alleen is niet genoeg: het certificaat moet van een partij zijn die de browser kent.">De pagina van die server, met https</Keuze>
+  <Uitleg>
+
+  Een certificaat bewijst alleen iets als een bekende partij het ondertekende, zoals Let's Encrypt. Dezelfde waarschuwing krijgt een bezoeker van jouw site als het aanvragen misgaat: dan gebruikt Traefik een certificaat dat hij zelf maakte (zie Er gaat iets mis).
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### Geen certificaat
+
+De browser zegt dat de verbinding niet veilig is. Klik je op de details, dan is het certificaat van `TRAEFIK DEFAULT CERT`. In `docker compose logs` van Traefik staat `Unable to obtain ACME certificate`.
+
+**Oorzaak:** Let's Encrypt kon niet controleren dat de naam bij jouw server hoort, en Traefik gebruikt zolang een certificaat dat hij zelf maakte. Meestal wijst het A-record nog niet naar je server, of poort 80 is dicht. Of een oud `AAAA`-record (een IPv6-adres) van je domeinbedrijf wijst ergens anders heen; dat zie je niet met `ping`, en Let's Encrypt kiest dan dat adres.
+
+**Oplossing:** bekijk alle adressen van je naam:
+
+```bash
+getent ahosts gastenboek.voorbeeld.nl | grep STREAM
+```
+
+```text
+2001:db8::1     STREAM gastenboek.voorbeeld.nl
+203.0.113.10    STREAM
+```
+
+Je ziet één regel per adres; een adres met dubbele punten is een IPv6-adres uit een `AAAA`-record. Staat er een adres tussen dat niet van jouw server is, haal dan dat record weg bij je domeinbedrijf. Kijk met `sudo ufw status` of 80 en 443 openstaan. Wacht daarna even: Traefik probeert het zelf opnieuw. Herstart hem niet steeds, want Let's Encrypt laat maar een paar mislukte pogingen per uur toe.
+
+### Je site werkt niet op het IP-adres
+
+Op `http://203.0.113.10` krijg je een waarschuwing over de verbinding, en daarna `404 page not found`.
+
+**Oorzaak:** Traefik stuurt `http` door naar `https`, ook voor het IP-adres. Daar heeft hij geen certificaat voor, en geen site: je site hoort bij de naam.
+
+**Oplossing:** open je site met je domeinnaam. Dat is ook het adres dat je aan anderen geeft.
+
+## Opdrachten
+
+:::tip[Eerst op papier]
+Speel zonder computer na langs welke stations een verzoek reist, en waar het stopt bij elke melding uit deze route: [Waar komt je verzoek langs?](site:fullstack/docs/unplugged/waar-langs). Je docent kan de hand-out printen.
+:::
+
+### Opdracht 1: Investigate - De omleiding van dichtbij
+
+Een browser volgt een omleiding zo snel dat je hem niet ziet. `curl` volgt hem niet, en met `-i` toont hij ook de koppen van het antwoord. Typ in WSL:
+
+```bash
+curl -i http://gastenboek.voorbeeld.nl
+```
+
+Welke statuscode staat op de eerste regel, en in welke kop staat het adres waar de browser daarna heen gaat?
+
+<details>
+<summary>Antwoord</summary>
+
+```text
+HTTP/1.1 301 Moved Permanently
+Location: https://gastenboek.voorbeeld.nl/
+Date: Mon, 07 Dec 2026 14:00:54 GMT
+Content-Length: 17
+
+Moved Permanently
+```
+
+`301` betekent: deze pagina staat voortaan ergens anders. Het nieuwe adres staat in de kop `Location`, en een browser vraagt dat meteen op, nu over `https`. Er komt over poort 80 dus geen inhoud van je site mee. Toch moet die poort open blijven: voor deze omleiding, en voor Let's Encrypt, dat er je naam mee controleert.
+
+</details>
+
+### Opdracht 2: Modify - Nooit meer http
+
+Traefik stuurt `http` door naar `https`, maar de allereerste keer gaat het verzoek nog onversleuteld. Met de kop `Strict-Transport-Security` vertel je de browser: gebruik voor deze naam voortaan altijd `https`, ook als iemand `http` typt. Zet bij de labels van je site twee regels:
+
+```yaml
+      - traefik.http.routers.gastenboek.middlewares=hsts
+      - traefik.http.middlewares.hsts.headers.stsSeconds=86400
+```
+
+De tweede maakt een **middleware**: een stap die Traefik doet met elk antwoord. De eerste zet die stap op je site. Commit, haal het op op de server, en start opnieuw. Hoe zie je in de ontwikkelaarstools dat de kop meekomt?
+
+<details>
+<summary>Tip</summary>
+
+De koppen van een antwoord staan in het tabblad Netwerk, bij een verzoek. Zie [Kijken wat de browser doet](site:fullstack/docs/FastAPI/eerste-server/devtools-netwerk).
+
+</details>
+
+<details>
+<summary>Antwoord</summary>
+
+Klik in Netwerk op het verzoek van de pagina. Onder de koppen van het antwoord staat `strict-transport-security: max-age=86400`. `max-age` is in seconden: een dag lang gebruikt de browser alleen nog `https` voor je naam. Grote sites zetten hier een jaar (`31536000`), maar begin klein: een browser die de kop kent, gaat die tijd niet terug naar `http`, ook niet als je server later weg is of iets anders draait. Op je laptop zie je de kop niet: Traefik zet hem alleen bij een antwoord over `https`.
+
+</details>

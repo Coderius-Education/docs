@@ -53,7 +53,7 @@ thema. Zo leest de rechterbladzijde overal even goed.
 | Embedded | chip | een microcontroller |
 | Godot | kruistoets | een gamecontroller |
 | Capture The Flag | vlag | de vlag die je verovert |
-| DVWA | hangslot | websecurity |
+| Linux | pinguïn | Tux, de mascotte van Linux |
 | Online Editor | terminalvenster | code draaien in de browser |
 | Didactiek | tekstballon | het gesprek, zoals in de *Colloquia* |
 | Onderzoek | vergrootglas | goed kijken voordat je iets concludeert |
@@ -68,6 +68,24 @@ Per cursus zijn er vijf bestanden in `static/img/merk/`:
 niets in te stellen. Teken een merk nooit na en zet het niet op een andere
 kleur dan zijn eigen tegel.
 
+## Het deelplaatje
+
+Deelt iemand een link in WhatsApp of Teams, dan staat daar het deelplaatje van
+de cursus: het boek op de cursuskleur, met de naam eronder. De tekening staat
+in `deelplaatje.js`; `scripts/genereer-deelplaatjes.mjs` maakt er per site een
+`static/img/deelplaatje.png` van (een svg toont geen van die programma's).
+
+```sh
+CHROMIUM=/pad/naar/chromium node scripts/genereer-deelplaatjes.mjs
+```
+
+- Alles wat telt, staat in het vierkant in het midden: een lijst met chats
+  snijdt het plaatje af.
+- Chromium tekent per versie net iets anders. `deelplaatjes.json` onthoudt
+  daarom van welke tekening een png komt, en `deelplaatje.test.ts` vergelijkt
+  dat met de bron, niet de pixels.
+- Een eigen plaatje per vak of cursus uit docs-management gaat voor.
+
 ## Kleur
 
 - Elke cursus heeft één tint in OKLCH. De lichtheid rekent het script uit:
@@ -80,6 +98,11 @@ kleur dan zijn eigen tegel.
 - De neutralen hebben een zweem bordgroen (tint 165).
 - `--coderius-markeer` is de markeerstift: gemarkeerde coderegels en
   selecties. Alleen als vlak achter tekst, nooit als tekstkleur.
+- Een gemarkeerde coderegel (```` ```python {2-3} ````) heeft de tint van de
+  markeerstift en een balk links in `--coderius-markeer-rand`. In donker is de
+  tint 4%: sterker, en gekleurde code op die regel zakt onder 4,5:1
+  (`prism-thema.test.tsx`). Zeg in de tekst ook in woorden welke regel
+  gemarkeerd is: een schermlezer ziet de markering niet.
 
 ## Letters
 
@@ -95,8 +118,9 @@ Alle drie zelf gehost via fontsource, zonder verzoek naar Google.
 ## Iets aanpassen
 
 - Nieuwe cursus: voeg hem toe aan `packages/shared/sites.js` én aan
-  `CURSUSSEN` in `index.js` (tint en glyph), en draai het script. De test eist
-  dat elke site in de registry een merk heeft.
+  `CURSUSSEN` in `index.js` (tint en glyph), en draai beide scripts
+  (`genereer-huisstijl.mjs` en `genereer-deelplaatjes.mjs`). De tests eisen dat
+  elke site in de registry een merk en een deelplaatje heeft.
 - Nieuwe glyph: teken hem in `merk.js` rond (0,0), binnen x -7..7 en y -8..8,
   met lijn 2.4; `gat` spaart papier uit in een vlak.
 - Verander nooit de gegenereerde bestanden met de hand.

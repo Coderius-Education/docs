@@ -115,6 +115,34 @@ describe('de registry van sites', () => {
     expect(SITES_BY_ID[HOME.id]).toBeUndefined();
   });
 
+  it('werktIn wijst naar een deel van een cursus dat bestaat en eerder in de leerlijn staat', () => {
+    // Fullstack en Algoritmes werken in VS Code voor Python, Webontwikkeling
+    // in VS Code voor web: een map in docs/ van de cursus VS Code & Git. De
+    // docentenpagina's linken ernaar, dus de map moet er zijn.
+    const positie = new Map(SITES.map((s, i) => [s.id, i]));
+    const kapot: string[] = [];
+    for (const s of SITES) {
+      for (const w of s.werktIn ?? []) {
+        const doel = SITES_BY_ID[w.site];
+        if (!doel) kapot.push(`${s.id}: onbekende cursus ${w.site}`);
+        else if (!existsSync(join(ROOT, siteDir(w.site), 'docs', w.pad, '_category_.json')))
+          kapot.push(`${s.id}: geen map ${w.pad} in docs/ van ${w.site}`);
+        else if ((positie.get(w.site) ?? 0) >= (positie.get(s.id) ?? 0))
+          kapot.push(`${s.id}: ${w.site} staat niet eerder in de leerlijn`);
+        if (!w.label) kapot.push(`${s.id}: ${w.site}/${w.pad} heeft geen naam`);
+      }
+    }
+    expect(kapot).toEqual([]);
+    const vscode = Object.fromEntries(
+      SITES.filter((s) => s.werktIn).map((s) => [s.id, s.werktIn?.map((w) => w.label)]),
+    );
+    expect(vscode).toEqual({
+      web: ['VS Code voor web'],
+      algorithms: ['VS Code voor Python'],
+      fullstack: ['VS Code voor Python'],
+    });
+  });
+
   it('voorkennis wijst naar een cursus die eerder in de leerlijn staat', () => {
     // De volgorde van SITES is de leerlijn; een cursus hoort ná zijn voorkennis.
     const positie = new Map(SITES.map((s, i) => [s.id, i]));

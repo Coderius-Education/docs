@@ -9,6 +9,7 @@ import {
   levelLabels,
   themasVan,
   themasVoorVakken,
+  werktInVan,
 } from './Curriculum';
 import { examDomainByCode } from './ExamProgram';
 
@@ -81,6 +82,22 @@ describe('curriculum versus de registry', () => {
   it('elke cursus valt onder minstens één thema van de filterrij', () => {
     const zonder = curriculum.filter((c) => themasVan(c).length === 0).map((c) => c.id);
     expect(zonder).toEqual([]);
+  });
+
+  it('noemt het deel van VS Code & Git waarin je werkt, met de link naar dat deel', () => {
+    // Fullstack en Algoritmes werken in VS Code voor Python, Webontwikkeling in
+    // VS Code voor web (werktIn in de registry). De docentenpagina's linken
+    // naar dat deel van de cursus VS Code & Git, niet naar de hele cursus.
+    const editor = SITES_BY_ID.editor.url.replace(/\/+$/, '');
+    const van = (id: string) => {
+      const c = curriculum.find((x) => x.id === id);
+      return c ? werktInVan(c).map((w) => [w.label, w.url]) : null;
+    };
+    expect(van('fullstack')).toEqual([['VS Code voor Python', `${editor}/python`]]);
+    expect(van('algorithms')).toEqual([['VS Code voor Python', `${editor}/python`]]);
+    expect(van('web')).toEqual([['VS Code voor web', `${editor}/web`]]);
+    expect(van('godot')).toEqual([]);
+    for (const c of curriculum) expect(c.werktIn).toBe(SITES_BY_ID[c.id]?.werktIn ?? c.werktIn);
   });
 });
 

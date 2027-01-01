@@ -22,9 +22,9 @@ import {
 
 const PAGINA = fileURLToPath(new URL('../../docs/minimax/02-pen-en-papier.mdx', import.meta.url));
 
-/** Het eerste bord onder "## Deel 2", in de ` X | X | O `-notatie van de les. */
+/** Het eerste bord onder "## Een eindspel", in de ` X | X | O `-notatie van de les. */
 function bordUit(tekst: string): Bord {
-  const deel2 = tekst.slice(tekst.indexOf('## Deel 2'));
+  const deel2 = tekst.slice(tekst.indexOf('## Een eindspel'));
   const rijen = [...deel2.matchAll(/^ ([XO.]) \| ([XO.]) \| ([XO.])/gm)].slice(0, 3);
   expect(rijen, 'de pagina toont het bord van Deel 2 als drie rijen X | O | .').toHaveLength(3);
   return parseBord(rijen.map((m) => m.slice(1, 4).join('')).join('/'));
@@ -87,5 +87,27 @@ describe('minimax op papier', () => {
     expect(tekst).toMatch(
       new RegExp(`de uitkomst bij (perfect|optimaal) spel is \\*{0,2}${beste}\\*{0,2}`),
     );
+  });
+
+  it('Deel 1 laat de leerling rekenen: de uitkomst staat in het antwoord', () => {
+    // De review als leerling: Deel 1 zei "jij rekent … uit", en het scherm
+    // erna begon met de uitkomst.
+    const deel1 = tekst.slice(
+      tekst.indexOf('## Een boom met getallen'),
+      tekst.indexOf('## Een eindspel'),
+    );
+    const zichtbaar = deel1.replace(/<details>[\s\S]*?<\/details>/g, '');
+    expect(zichtbaar).not.toMatch(/(min|max)\([\d, ]+\)/);
+    expect(deel1).toMatch(/<summary>Antwoord<\/summary>[\s\S]*max\(3, 2, 0\)/);
+  });
+
+  it('de stappen van Deel 2 hebben korte namen, zodat de rij ze niet inkort', () => {
+    const deel2 = tekst.slice(
+      tekst.indexOf('## Een eindspel'),
+      tekst.indexOf('\n## ', tekst.indexOf('## Een eindspel') + 1),
+    );
+    const stappen = [...deel2.matchAll(/^### (.+)$/gm)].map((m) => m[1]);
+    expect(stappen.length).toBeGreaterThan(0);
+    for (const stap of stappen) expect(stap.length, stap).toBeLessThanOrEqual(14);
   });
 });

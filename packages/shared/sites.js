@@ -18,11 +18,28 @@
 //   url         afgeleid: `${vak.url}/${path}/`; productie-URL van de cursus
 //   legacyUrl   (optioneel) het oude subdomein, bv. https://python.coderius.nl;
 //               dat stuurt door naar url (delivery) en mag niet meer in links
+//   legacyPaths (optioneel) paden op het oude subdomein die níet doorsturen,
+//               bv. ['oud/']: die serveert het oude subdomein zelf, zodat een
+//               pagina daar de browseropslag van die origin kan overzetten
+//   legacyLiveUntil (optioneel) datum (JJJJ-MM-DD) tot en met wanneer de site
+//               ook nog op het oude subdomein draait, onder zijn eigen pad
+//   renamedFrom (optioneel) vroegere namen van deze site, [{ id, path }]: het
+//               oude pad stuurt door naar de start van deze site (delivery)
 //   description korte omschrijving (footer/overzicht)
 //   requires    leerlijn-voorkennis: cursussen waarop deze voortbouwt
+//   werktIn     (optioneel) het deel van een andere cursus waarin je werkt,
+//               [{ site, pad, label }]: Fullstack en Algoritmes in VS Code voor
+//               Python, Webontwikkeling in VS Code voor web. De docentenpagina's
+//               noemen het bij de voorkennis; pad is een map in docs/ van die site.
+//               Met niveaus: ['2'] hoort het alleen bij die niveaus (uit de
+//               leerdoelen van de cursus); zonder bij elk niveau
 //
 // De volgorde hieronder is de globale leerlijn-volgorde (gebruikt door het
 // /cursussen-overzicht).
+
+// De delen van de cursus VS Code & Git waarin een andere cursus werkt.
+const VSCODE_PYTHON = { site: 'editor', pad: 'python', label: 'VS Code voor Python' };
+const VSCODE_WEB = { site: 'editor', pad: 'web', label: 'VS Code voor web' };
 
 const SUBJECTS = [
   { id: 'informatica', label: 'Informatica', url: 'https://informatica.coderius.nl' },
@@ -68,8 +85,11 @@ const SITES = defineSites([
     subject: 'informatica',
     path: 'web',
     legacyUrl: 'https://web.coderius.nl',
+    legacyPaths: ['oud/'],
     description: 'Maak je eerste website met HTML, CSS en JavaScript.',
     requires: [],
+    // Niveau 1 maak je in de browser, in het oefenveld van de lessen.
+    werktIn: [{ ...VSCODE_WEB, niveaus: ['2'] }],
   },
   {
     id: 'play',
@@ -88,6 +108,7 @@ const SITES = defineSites([
     legacyUrl: 'https://algoritmes.coderius.nl',
     description: 'Leer algoritmes door ze zelf uit te voeren.',
     requires: ['python'],
+    werktIn: [VSCODE_PYTHON],
   },
   {
     id: 'fullstack',
@@ -97,6 +118,7 @@ const SITES = defineSites([
     legacyUrl: 'https://fullstack.coderius.nl',
     description: 'Voeg een Python back-end toe aan je website met FastAPI.',
     requires: ['python', 'web'],
+    werktIn: [VSCODE_PYTHON],
   },
   {
     id: 'robotica',
@@ -104,6 +126,7 @@ const SITES = defineSites([
     subject: 'informatica',
     path: 'robotica',
     legacyUrl: 'https://robotica.coderius.nl',
+    legacyPaths: ['oud/'],
     description: 'Stuur sensoren en motoren aan met MicroPython.',
     requires: ['python'],
   },
@@ -131,17 +154,21 @@ const SITES = defineSites([
     subject: 'informatica',
     path: 'ctf',
     legacyUrl: 'https://ctf.coderius.nl',
+    legacyPaths: ['oud/'],
     description: 'Leer cybersecurity door CTF-challenges op te lossen.',
     requires: ['python', 'web'],
   },
   {
-    id: 'dvwa',
-    label: 'DVWA Websecurity',
+    id: 'linux',
+    label: 'Linux',
     subject: 'informatica',
-    path: 'dvwa',
+    path: 'linux',
+    // Hier stond tot november 2026 de DVWA-cursus; dat oude subdomein stuurt
+    // nu door naar Linux.
     legacyUrl: 'https://dvwa.coderius.nl',
-    description: 'Oefen websecurity in een veilige DVWA-omgeving.',
-    requires: ['web'],
+    renamedFrom: [{ id: 'dvwa', path: 'dvwa' }],
+    description: 'Werk in de terminal van Linux, en zet Linux op je eigen computer met WSL.',
+    requires: [],
   },
   {
     id: 'ide',
@@ -149,6 +176,8 @@ const SITES = defineSites([
     subject: 'informatica',
     path: 'ide',
     legacyUrl: 'https://ide.coderius.nl',
+    legacyPaths: ['oud/'],
+    legacyLiveUntil: '2027-07-31',
     description: 'Schrijf en draai code direct in je browser.',
     requires: [],
   },
@@ -166,6 +195,14 @@ const SITES = defineSites([
     subject: 'techniek',
     path: 'hartjespuzzel',
     description: 'Leermateriaal: Opdracht hartjespuzzel',
+    requires: [],
+  },
+  {
+    id: 'meesterproef',
+    label: 'Meesterproef',
+    subject: 'informatica',
+    path: 'meesterproef',
+    description: 'Sluit het vak af met een eigen project: jij kiest wat je leert of maakt.',
     requires: [],
   },
 ]);

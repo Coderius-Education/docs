@@ -1,0 +1,75 @@
+/* Een eigen blok, geen admonition: het valt op als het eind van een stap.
+   De maten die Infima ook zet (p, label) staan op de opgehoogde selector,
+   anders wint Infima stil (zie de huisstijl-README). */
+
+.blok:not(#\#):not(#\#) {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--ifm-color-success);
+  border-radius: var(--ifm-global-radius);
+  background: var(--ifm-color-success-contrast-background);
+}
+
+.blok:not(#\#):not(#\#) .kop {
+  margin: 0 0 0.5rem;
+  font-weight: 700;
+  color: var(--ifm-color-success-contrast-foreground);
+}
+
+.blok:not(#\#):not(#\#) .inhoud > :last-child {
+  margin-bottom: 0;
+}
+
+.blok:not(#\#):not(#\#) .vinkje {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vinkje input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--ifm-color-success);
+}
+
+.blok:not(#\#):not(#\#) .niet {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+  color: var(--ifm-color-emphasis-700);
+}
+
+/* In een les-tabblad: minder lucht, en het vinkje met de verwijzing op één
+   regel. Een blok met veertien regels was 330 pixels hoog, en met de zin
+   erboven en de uitleg eronder net te lang voor een scherm. */
+.blok.inTab:not(#\#):not(#\#) {
+  margin: 0.75rem 0;
+  padding: 0.6rem 1rem 0.65rem;
+}
+
+.blok.inTab:not(#\#):not(#\#) .kop {
+  margin-bottom: 0.3rem;
+}
+
+.blok.inTab:not(#\#):not(#\#) .inhoud > * {
+  margin-bottom: 0.5rem;
+}
+
+.blok.inTab:not(#\#):not(#\#) .inhoud > :last-child {
+  margin-bottom: 0;
+}
+
+.inTab .onder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.blok.inTab:not(#\#):not(#\#) .vinkje,
+.blok.inTab:not(#\#):not(#\#) .niet {
+  margin-top: 0;
+}

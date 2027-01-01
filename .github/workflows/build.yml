@@ -25,6 +25,13 @@ on:
         description: 'Alles controleren, ook wat niet gewijzigd is'
         type: boolean
         default: true
+      # Een smalle run naspelen op een branch die ook de workflow wijzigt:
+      # vergeleken met main draait dan alles. Zet `volledig` uit en geef de
+      # commit waarmee vergeleken wordt.
+      base:
+        description: 'Vergelijk met deze commit (alleen zonder volledig)'
+        type: string
+        default: ''
 
 # Snel achter elkaar pushen op dezelfde branch: alleen de nieuwste build telt.
 # De nachtelijke run heeft een eigen groep, zodat een push hem niet afbreekt.
@@ -34,6 +41,13 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  # De nachtelijke run en een handmatige volle run meten elk scherm, ook van
+  # een build die al groen gemeten is (packages/shared/build-hash.js). Zo valt
+  # iets op wat buiten de vingerafdruk veranderde, zoals een lettertype op de
+  # runner, en is er een run om de meting zelf mee te klokken.
+  ALTIJD_METEN: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.volledig) }}
 
 jobs:
   # Wat raakt deze wijziging? Vergelijkt met de merge-base van de PR (of met
@@ -52,6 +66,8 @@ jobs:
       checks: ${{ steps.plan.outputs.checks }}
       tekst: ${{ steps.plan.outputs.tekst }}
       crosslinks: ${{ steps.plan.outputs.crosslinks }}
+      browser: ${{ steps.plan.outputs.browser }}
+      terminal: ${{ steps.plan.outputs.terminal }}
       python: ${{ steps.plan.outputs.python }}
       algorithms: ${{ steps.plan.outputs.algorithms }}
       play: ${{ steps.plan.outputs.play }}
@@ -59,11 +75,16 @@ jobs:
       robotica: ${{ steps.plan.outputs.robotica }}
       fullstack: ${{ steps.plan.outputs.fullstack }}
       blokken: ${{ steps.plan.outputs.blokken }}
+      schermen: ${{ steps.plan.outputs.schermen }}
+      meten: ${{ steps.plan.outputs.meten }}
+      direct: ${{ steps.plan.outputs.direct }}
+      voorraad: ${{ steps.plan.outputs.voorraad }}
+      tegelijk: ${{ steps.plan.outputs.tegelijk }}
     steps:
       # De hele geschiedenis, maar zonder blobs: git merge-base en pnpm's
       # `[<base>]`-filter hebben alleen commits en trees nodig, en git diff
       # haalt de paar gewijzigde bestanden zelf op.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -76,30 +97,55 @@ jobs:
           store: 'false'
           install: 'false'
 
+      # Wat de gebeurtenis betekent (een PR, een push, de nacht, handmatig),
+      # beslist ciKeuze in packages/shared/wijzigingen.js. De job `test`
+      # draait precies deze stap ook, en krijgt zo hetzelfde plan zonder op
+      # deze job te wachten (ci-poort.test.ts).
       - name: Plan
         id: plan
         env:
           EVENT: ${{ github.event_name }}
           VOLLEDIG: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.volledig) }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          set -euo pipefail
-          if [ "$VOLLEDIG" = "true" ]; then
-            node scripts/wijzigingen.mjs plan --volledig --reden "$EVENT"
-          elif [ "$EVENT" = "workflow_dispatch" ] && [ "$GITHUB_REF" != "refs/heads/main" ]; then
-            # Handmatig op een branch, zonder volledig: vergelijk met main.
-            node scripts/wijzigingen.mjs plan --base "$(git rev-parse origin/main)"
-          elif [ "$EVENT" = "workflow_dispatch" ]; then
-            node scripts/wijzigingen.mjs plan --volledig --reden "handmatig op main"
-          else
-            node scripts/wijzigingen.mjs plan --base "$BASE"
-          fi
+          BASE_GEKOZEN: ${{ inputs.base }}
+        run: node scripts/wijzigingen.mjs plan --ci
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: wijzigingen
           path: changed.json
           retention-days: 7
+
+  # Het register van vakken en sites (packages/shared/sites.js) voor de
+  # hostingbackend. Die heeft geen eigen kopie meer: hij haalt het artifact
+  # `registry` met `sites.json` uit elke run op main (docs-management,
+  # backend/app/ingest/registry.py), en kent zonder register geen enkele host.
+  # Elke preview gaf toen "onbekende host". Daarom bij elke run, los van het
+  # plan: ook een wijziging die niets bouwt, of een plan dat omvalt, levert
+  # het register. Een verse backend zoekt bij het opstarten het nieuwste
+  # register van main dat nog niet verlopen is; de nachtelijke run maakt elke
+  # dag een nieuw, dus de bewaartijd is ruim.
+  registry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Node
+        uses: ./.github/actions/node-pnpm
+        with:
+          pnpm: 'false'
+          store: 'false'
+          install: 'false'
+
+      - name: Register naar sites.json
+        run: node scripts/sites-json.mjs > sites.json
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: registry
+          path: sites.json
+          if-no-files-found: error
+          retention-days: 90
 
   # Aparte, kleine job omdat `publiceer` erop wacht. De nakijker bepaalt wat
   # een leerling als beoordeling ziet, en een scoringsfout geeft geen
@@ -115,37 +161,137 @@ jobs:
   # lestekst of andere bestanden lezen in plaats van importeren (die ziet
   # related niet) uit elk package waarin iets veranderde, en de guards die over
   # alle sites lopen. De vitest-config of -setup gewijzigd: alles.
+  # Wacht niet op `plan`: de job rekent het plan zelf uit, met dezelfde stap
+  # (plan --ci). Zo begint hij bij de start van de run in plaats van een
+  # kwartminuut later, en bij een wijziging in één cursus is dit de job waar
+  # `publiceer` en de check `build` op wachten. Raakt de wijziging geen test
+  # (dat is zeldzaam: elke les en elk codebestand raakt er een), dan slaat hij
+  # de tests zelf over.
   test:
-    needs: plan
-    if: needs.plan.outputs.test == 'true'
     runs-on: ubuntu-latest
+    env:
+      # De git waartegen de git-simulator van de editor-cursus wordt gelegd
+      # (echte-git.test.ts, naast-git.test.ts). Zie de stappen hieronder.
+      GIT_VERSIE: '2.56.1'
     steps:
-      - uses: actions/checkout@v5
+      # De geschiedenis zonder blobs, zoals in `plan`: het plan vergelijkt
+      # met de base.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Node, pnpm en dependencies
         uses: ./.github/actions/node-pnpm
+
+      # Dezelfde stap als in `plan`, op de samenvatting na (--stil): die staat
+      # daar al. Vóór de eigen git hieronder, zodat beide plannen met de git
+      # van de runner rekenen.
+      - name: Plan
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          VOLLEDIG: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.volledig) }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_GEKOZEN: ${{ inputs.base }}
+        run: node scripts/wijzigingen.mjs plan --ci --stil
+
+      # De git van de runner ligt niet vast: op één dag zagen we 2.56.0 en
+      # 2.56.1, en een nieuwe git maakte dan PR's rood die niets met de
+      # simulator te maken hadden. Daarom een eigen git van een vaste versie,
+      # eenmaal gebouwd en daarna uit de cache. Een nieuwere git volgen is een
+      # bewuste stap: GIT_VERSIE ophogen en de simulator bijwerken tot
+      # naast-git.test.ts groen is (leerlingen installeren de nieuwste Git
+      # voor Windows). De test eist dat deze git de gebruikte is.
+      #
+      # De sleutel noemt het image (ImageOS, bv. ubuntu24): de git is tegen de
+      # bibliotheken van dat image gelinkt (libcurl, libssl), en toen
+      # ubuntu-latest naar 26.04 ging, kwam anders een git van 24.04 uit de
+      # cache. Niet ImageVersion: die verandert elke week. ImageOS staat
+      # alleen in de omgeving van de runner, niet in de context `env`.
+      - name: Cache-sleutel van git ${{ env.GIT_VERSIE }}
+        id: git-sleutel
+        run: echo "sleutel=git-${RUNNER_OS}-${ImageOS}-${GIT_VERSIE}" >> "$GITHUB_OUTPUT"
+
+      - name: Git ${{ env.GIT_VERSIE }} uit de cache
+        id: git-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/git-vast
+          key: ${{ steps.git-sleutel.outputs.sleutel }}
+
+      - name: Git ${{ env.GIT_VERSIE }} bouwen (niet in de cache)
+        if: steps.git-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libcurl4-openssl-dev libexpat1-dev zlib1g-dev libssl-dev gettext tcl
+          curl -fsSL "https://mirrors.edge.kernel.org/pub/software/scm/git/git-${GIT_VERSIE}.tar.xz" \
+            | tar -xJ -C "$RUNNER_TEMP"
+          make -C "$RUNNER_TEMP/git-${GIT_VERSIE}" -j"$(nproc)" prefix="$HOME/git-vast" all
+          make -C "$RUNNER_TEMP/git-${GIT_VERSIE}" prefix="$HOME/git-vast" install
+
+      # Meteen na het bouwen, niet aan het eind van de job zoals actions/cache
+      # doet: die bewaart alleen als de job slaagt, en dan bouwde elke run
+      # na een rode test de git opnieuw (een paar minuten).
+      - name: Git ${{ env.GIT_VERSIE }} in de cache
+        if: steps.git-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/git-vast
+          key: ${{ steps.git-sleutel.outputs.sleutel }}
+
+      - name: Git ${{ env.GIT_VERSIE }} vooraan in het pad
+        run: |
+          echo "$HOME/git-vast/bin" >> "$GITHUB_PATH"
+          "$HOME/git-vast/bin/git" --version
 
       # De stap-voor-stap-opnemer is Python die in de browser in Pyodide draait.
       # Zijn test draait hem tegen een echte CPython, en die hoort dezelfde
       # taalversie te spreken als Pyodide meelevert: 3.13, zowel in de
       # gebundelde als in de CDN-variant. De runner heeft standaard wel een
       # python3, maar niet noodzakelijk die versie.
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
-      - uses: actions/download-artifact@v6
-        with:
-          name: wijzigingen
-
-      - name: Test (nakijker, editor, DVWA-labs en de stap-opnemer)
+      - name: Test (nakijker, editor, oefenterminal en de stap-opnemer)
+        if: steps.plan.outputs.test == 'true'
         run: |
           read -ra argumenten <<< "$(node scripts/wijzigingen.mjs vitest changed.json)"
           pnpm exec vitest "${argumenten[@]}"
 
+      # De tests zonder `vi` en zonder DOM delen een proces (project `gedeeld`
+      # in vitest.config.ts). Een test die een global of een pakket van buiten
+      # blijvend verandert, raakt dan het bestand dat erna in hetzelfde proces
+      # komt, en welk bestand dat is, wisselt per run. Elke nacht daarom alles
+      # in één proces en in een andere volgorde: zo valt zo'n test binnen een
+      # dag op, in plaats van af en toe in een PR. Het getal van de dag is de
+      # volgorde: `--sequence.seed=<getal>` speelt hem na.
+      - name: Tests in een willekeurige volgorde (elke nacht)
+        if: steps.plan.outputs.test == 'true' && github.event_name == 'schedule'
+        run: |
+          volgorde="$(date -u +%Y%m%d)"
+          echo "Volgorde: --sequence.seed=$volgorde"
+          pnpm exec vitest run --project gedeeld --maxWorkers=1 --sequence.shuffle.files --sequence.seed="$volgorde"
+
       # De selectie van --alleen in de blokrunners (scripts/alleen.py).
       - name: Test (blokrunners)
+        if: steps.plan.outputs.test == 'true'
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      # De dekking van de python-runner, met de ondergrens uit vitest.config.ts.
+      # Alleen als zijn tests in de selectie zitten: een deelrun van andere
+      # tests zegt niets over zijn dekking.
+      - name: Dekking van de python-runner
+        if: steps.plan.outputs.test == 'true'
+        run: |
+          argumenten="$(node scripts/wijzigingen.mjs vitest changed.json)"
+          if [ "$argumenten" = "run" ] || grep -q 'packages/python-runner/' <<< "$argumenten"; then
+            pnpm test:dekking
+          else
+            echo "De python-runner is niet geraakt."
+          fi
 
   # Vijf blokrunners in één job, tegelijk. Elk draait de codevoorbeelden uit
   # de lessen van één cursus:
@@ -154,8 +300,12 @@ jobs:
   #               print, of een uitvoerblok eronder) wordt vergeleken, en de
   #               geciteerde foutmeldingen worden gereproduceerd. Op 3.13, de
   #               Python van Pyodide 0.29.4 in de speeltuin.
-  #   algorithms  dezelfde controle, op 3.12 met numpy en matplotlib gepind op
-  #               de versies uit static/pyodide/pyodide-lock.json (--pins).
+  #   algorithms  dezelfde controle, ook op 3.13, met numpy en matplotlib
+  #               gepind op de versies van de wheels die de site serveert
+  #               (static/pyodide/, --pins). Voor matplotlib 3.8.4 heeft PyPI
+  #               geen wheel voor 3.13; pip bouwt hem uit de bron (een paar
+  #               minuten), en de pip-cache hieronder bewaart die wheel tot de
+  #               wheels van de site veranderen.
   #   play        elk speeltuin-blok draait echt tegen de gebundelde wheel uit
   #               static/whl/, met precies de pygame/numpy die de wheel pint.
   #   robotica    elk MicroPython-blok compileert; er is geen board in CI.
@@ -190,17 +340,18 @@ jobs:
       BLOK_GODOT: ${{ needs.plan.outputs.godot }}
       GODOT_VERSIE: 4.7.2-stable
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      # Alleen robotica en godot halen hun blokken met pnpm uit de docs.
+      # Robotica en godot halen hun blokken met pnpm uit de docs; python haalt
+      # zijn blokken na CPython ook door de speeltuin in Pyodide (vitest).
       - name: Node, pnpm en dependencies
-        if: env.BLOK_ROBOTICA == 'true' || env.BLOK_GODOT == 'true'
+        if: env.BLOK_ROBOTICA == 'true' || env.BLOK_GODOT == 'true' || env.BLOK_PYTHON == 'true'
         uses: ./.github/actions/node-pnpm
 
       - name: Cache Godot
         id: godot-cache
         if: env.BLOK_GODOT == 'true'
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/godot-bin
           key: godot-${{ env.GODOT_VERSIE }}
@@ -222,15 +373,32 @@ jobs:
           mv "$(find /tmp/godot -type f -name 'Godot_v*' | head -1)" ~/godot-bin/godot
           chmod +x ~/godot-bin/godot
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: |
             3.12
             3.13
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
+
+      # leaphymicropython voor scripts/draai-leaphy-blokken.py, op de commit uit
+      # leaphy-api.json: alleen bij een nieuwe commit opnieuw van GitHub.
+      - name: Cache leaphymicropython (robotica)
+        if: env.BLOK_ROBOTICA == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/coderius
+          key: leaphymicropython-${{ hashFiles('sites/informatica/robotica/src/lego-tests/leaphy-api.json') }}
+
+      # De wheel van matplotlib die pip voor algorithms uit de bron bouwt.
+      - name: Cache pip (algorithms)
+        if: env.BLOK_ALGORITHMS == 'true'
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pip
+          key: pip-algorithms-${{ runner.os }}-${{ hashFiles('sites/informatica/algorithms/static/pyodide/*.whl') }}
 
       - name: Codevoorbeelden van python, algorithms, play, robotica en godot
         run: |
@@ -243,12 +411,16 @@ jobs:
             shift 2
             "$python" -m venv "$map" && { [ $# -eq 0 ] || "$map/bin/pip" install -q "$@"; }
           }
+          # Eerst CPython, dan dezelfde blokken door runPython in Pyodide, zoals
+          # de speeltuin ze draait (lessen-in-pyodide.test.ts).
           python_() {
-            python3.13 scripts/draai-python-blokken.py --alleen changed.json
+            local blokken="$RUNNER_TEMP/python-blokken.json"
+            python3.13 scripts/draai-python-blokken.py --alleen changed.json --json "$blokken" &&
+              CODERIUS_BLOKKEN_JSON="$blokken" pnpm exec vitest run packages/python-runner/src/lessen-in-pyodide.test.ts
           }
           algorithms_() {
             # shellcheck disable=SC2046
-            venv algorithms python3.12 $(python3.12 scripts/draai-python-blokken.py algorithms --pins) &&
+            venv algorithms python3.13 $(python3.13 scripts/draai-python-blokken.py algorithms --pins) &&
               "$RUNNER_TEMP/venv-algorithms/bin/python" scripts/draai-python-blokken.py algorithms --alleen changed.json
           }
           play_() {
@@ -256,9 +428,12 @@ jobs:
             venv play python3.12 $(python3.12 scripts/draai-play-blokken.py --pins) &&
               "$RUNNER_TEMP/venv-play/bin/python" scripts/draai-play-blokken.py --alleen changed.json
           }
+          # Eerst compileren, dan elk blok echt draaien met leaphymicropython
+          # op de commit uit leaphy-api.json en een nagebootst bord.
           robotica_() {
             pnpm --filter @coderius/robotica-docs lego:extract &&
-              python3.13 scripts/compileer-blokken.py sites/informatica/robotica/lego-tests/extracted --alleen changed.json
+              python3.13 scripts/compileer-blokken.py sites/informatica/robotica/lego-tests/extracted --alleen changed.json &&
+              python3.13 scripts/draai-leaphy-blokken.py --alleen changed.json
           }
           godot_() {
             local tests=sites/informatica/godot/godot-tests
@@ -323,6 +498,10 @@ jobs:
   # zijn ✗ moet geven. Op Python 3.10, de oudste die het script belooft, en
   # met dezelfde packages als de installatieles.
   #
+  # Als laatste de Gelukt-blokken van de route Veiligheid (src/gelukt/draai.py):
+  # elk script uit een les draait tegen de server van die les, en wat het
+  # print moet gelijk zijn aan wat het groene blok belooft.
+  #
   # Een eigen job, niet in `blokken`: het controlescript start twee processen
   # per core, en naast de andere runners duurde het daar 90 s in plaats van
   # een kleine minuut.
@@ -331,7 +510,7 @@ jobs:
     if: needs.plan.outputs.fullstack == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Node, pnpm en dependencies
         uses: ./.github/actions/node-pnpm
@@ -339,22 +518,35 @@ jobs:
       - name: Codeblokken uit de docs halen
         run: pnpm --filter @coderius/fullstack-docs code:extract
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
 
       - name: Codevoorbeelden compileren
         run: python3 scripts/compileer-blokken.py sites/informatica/fullstack/code-tests/extracted --alleen changed.json
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.10'
 
+      # OpenTelemetry onder 1.46: die versie (4 december 2026) wil de
+      # argumenten van get_logger bij naam, en FastAPI 0.165.1 geeft ze op
+      # volgorde mee. Elk verzoek aan elke server werd een 500. Haal de grens
+      # weg zodra een FastAPI erbij past.
       - name: Packages van de cursus installeren
-        run: python -m pip install "fastapi[standard]" sqlitedict
+        run: >-
+          python -m pip install "fastapi[standard]" sqlitedict slowapi argon2-cffi
+          "opentelemetry-api<1.46" "opentelemetry-sdk<1.46"
+          "opentelemetry-exporter-otlp-proto-http<1.46"
 
       - name: Controlescript tegen het referentieproject en een kapotte kopie
         run: python sites/informatica/fullstack/src/controle/draai.py
+
+      # De Gelukt-blokken van de route Veiligheid: per reeks een lege map, de
+      # lessen in volgorde, en wat elk script print naast wat de les belooft
+      # (src/gelukt/draai.py, met de markers in de lessen).
+      - name: Gelukt-blokken van Veiligheid nadoen
+        run: python sites/informatica/fullstack/src/gelukt/draai.py
 
 
   # Lestekst is het product van deze repo, maar niets controleerde hem. Een
@@ -385,17 +577,26 @@ jobs:
   # gewijzigde regel raken (`--regels`). Een melding over meer regels (een
   # alinea) telt als één ervan gewijzigd is. De woordenlijst, de
   # cspell-config of de stijlregels gewijzigd: alles.
+  #
+  # Wacht op de builds, al gebruikt hij ze niet. In een volle run willen na
+  # `plan` de zestien builds, test, checks, blokken en fullstack een runner:
+  # twintig, precies wat GitHub tegelijk geeft. Met `tekst` erbij wachtte één
+  # build een halve minuut op een runner (in twee runs die van home en die van
+  # ide), en op de hele matrix wachten cross-links, de rooktests en het meten
+  # van de schermen. Deze job telt niet mee voor de check `build` en kan dus
+  # het best wachten (ci-poort.test.ts).
   tekst:
-    needs: plan
-    if: needs.plan.outputs.tekst == 'true'
+    needs: [plan, build]
+    if: >-
+      !cancelled() && needs.plan.outputs.tekst == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Node, pnpm en dependencies
         uses: ./.github/actions/node-pnpm
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
 
@@ -444,7 +645,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # biome --changed vergelijkt met de base, dus die commit moet er zijn.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -452,7 +653,7 @@ jobs:
       - name: Node, pnpm en dependencies
         uses: ./.github/actions/node-pnpm
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wijzigingen
 
@@ -499,7 +700,7 @@ jobs:
         # package-naam (ide heet @coderius/ide, zonder -docs-suffix).
         site: ${{ fromJSON(needs.plan.outputs.sites) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # De install pas na de sleutels (zie hieronder), en zonder de
       # pnpm-store uit de cache: zie `map` in .github/actions/node-pnpm.
@@ -529,11 +730,18 @@ jobs:
       - name: Build ${{ matrix.site }}
         run: pnpm --filter "./${{ steps.map.outputs.dir }}" build
 
+      # .gz en .br naast elk tekstbestand en elke wasm, voor een server die
+      # vooraf gecomprimeerde bestanden serveert (packages/shared/comprimeer.js).
+      # Na de build en niet in een postBuild: die draaien tegelijk, en dan kan
+      # een bestand van een andere plugin ontbreken.
+      - name: Comprimeren
+        run: node scripts/comprimeer.mjs "${{ steps.map.outputs.dir }}/build"
+
       # Voor cross-links in een latere run waarin deze site niet verandert. De
       # sleutel is een hash van alles waar de build van afhangt
       # (scripts/site-hash.mjs), dus een treffer is dezelfde build.
       - name: Build in de cache
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: ${{ steps.map.outputs.dir }}/build
           key: ${{ steps.map.outputs.sleutel }}
@@ -543,7 +751,7 @@ jobs:
       # draait iemand een rode test later opnieuw, dan publiceert `publiceer`
       # deze bundle alsnog, en die moet er dan nog zijn.
       - name: Upload gebouwde bundle
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.site }}-gebouwd
           path: ${{ steps.map.outputs.dir }}/build
@@ -572,13 +780,13 @@ jobs:
     steps:
       # Faalde de build van deze site, dan is er geen bundle; de download
       # faalt dan, en deze site wordt niet gepubliceerd. De andere wel.
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.site }}-gebouwd
           path: bundle
 
       - name: Upload static bundle
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.site }}-static
           path: bundle
@@ -588,16 +796,23 @@ jobs:
   # een eerdere build (main vult hem bij elke push en elke nacht), en bij een
   # misser alsnog gebouwd. Bewust als `<site>-voorraad` en kort bewaard: de
   # hostingbackend pakt alleen `<site>-static` op, en deze sites staan al live.
+  # Ook voor `schermen`: een cursus die die job meet maar die deze run niet
+  # bouwt, komt zo één keer in de cache. Eerst bouwde bij een misser elk deel
+  # van `schermen` hem zelf (voorraadSites in wijzigingen.js).
   voorraad:
     needs: plan
-    if: needs.plan.outputs.crosslinks == 'true' && needs.plan.outputs.ongewijzigd != '[]'
+    if: needs.plan.outputs.voorraad != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
+      # Niet meer tegelijk dan er naast de builds, het directe meten en de
+      # lange jobs op de runners past (voorraadTegelijk in wijzigingen.js).
+      # Eerst startten ze alle veertien tegelijk, en wachtte het meten.
+      max-parallel: ${{ fromJSON(needs.plan.outputs.tegelijk) }}
       matrix:
-        site: ${{ fromJSON(needs.plan.outputs.ongewijzigd) }}
+        site: ${{ fromJSON(needs.plan.outputs.voorraad) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # pnpm voor site-hash.mjs; de install alleen bij een misser.
       - name: Node en pnpm
@@ -614,7 +829,7 @@ jobs:
 
       - name: Uit de cache
         id: cache
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@v6
         with:
           path: ${{ steps.map.outputs.dir }}/build
           key: ${{ steps.map.outputs.sleutel }}
@@ -625,19 +840,23 @@ jobs:
         with:
           map: ${{ steps.map.outputs.dir }}
 
+      # Ook gecomprimeerd: deze build gaat onder dezelfde sleutel de cache in
+      # als die van de job `build`, en de job `browser` haalt hem daar weer uit.
       - name: Build ${{ matrix.site }} (niet in de cache)
         if: steps.cache.outputs.cache-hit != 'true'
-        run: pnpm --filter "./${{ steps.map.outputs.dir }}" build
+        run: |
+          pnpm --filter "./${{ steps.map.outputs.dir }}" build
+          node scripts/comprimeer.mjs "${{ steps.map.outputs.dir }}/build"
 
       - name: Build in de cache
         if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@v6
         with:
           path: ${{ steps.map.outputs.dir }}/build
           key: ${{ steps.map.outputs.sleutel }}
 
       - name: Upload voor cross-links
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.site }}-voorraad
           path: ${{ steps.map.outputs.dir }}/build
@@ -662,7 +881,7 @@ jobs:
       && (needs.voorraad.result == 'success' || needs.voorraad.result == 'skipped')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Het script heeft geen dependencies: alleen Node, geen pnpm.
       - name: Node
@@ -677,13 +896,13 @@ jobs:
       # raakt, gaf zo "Geen build van: fullstack": de build stond los in
       # builds/. Daarom elk patroon in een eigen map, en daarna per site een
       # map `<site>-static` (zie `Eén map per site`).
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         if: needs.plan.outputs.build == 'true'
         with:
           pattern: '*-gebouwd'
           path: geraakt
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         if: needs.plan.outputs.ongewijzigd != '[]'
         with:
           pattern: '*-voorraad'
@@ -714,6 +933,400 @@ jobs:
       - name: Links, afbeeldingen en 3D-modellen tegen de gebouwde sites
         run: node scripts/controleer-cross-links.mjs builds --annotaties --compleet
 
+  # De Python-speeltuin in een echte browser (scripts/rooktest-speeltuin.mjs):
+  # de gebouwde python-site, met zijn eigen Pyodide en wasm, in Chromium; daar
+  # een print, lege variabelen bij elke run, input() via het venster, een
+  # turtle-tekening en Stap voor stap. De node-tests draaien Pyodide buiten de
+  # browser; dit is de enige plek waar het geheel samen draait. Nodig als de
+  # python-site gebouwd wordt (ook bij een wijziging in packages/python-runner)
+  # of als het script verandert; dan komt de build uit de cache, of wordt hij
+  # hier gebouwd.
+  browser:
+    needs: [plan, build]
+    timeout-minutes: 15
+    if: >-
+      !cancelled() && needs.plan.outputs.browser == 'true'
+      && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    # Vast op 24.04, niet ubuntu-latest: op 2 november 2026 werd latest
+    # Ubuntu 26.04, en Playwright 1.56.1 installeerde daar geen Chromium
+    # ("Playwright does not support chromium on ubuntu26.04-x64"). De job
+    # blijft op een vaste Ubuntu (ci-setup.test.ts): de schermmeting is op
+    # dit image geijkt, en een nieuwer image is een bewuste stap, met een
+    # volledige meting ernaast.
+    runs-on: ubuntu-24.04
+    env:
+      GEBOUWD: ${{ contains(fromJSON(needs.plan.outputs.sites), 'python') }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Alleen de root, zoals in `schermen`.
+      - name: Node, pnpm en dependencies
+        uses: ./.github/actions/node-pnpm
+        with:
+          map: .
+
+      - name: Map en cache-sleutel van python
+        id: map
+        run: |
+          echo "dir=$(node scripts/sites-json.mjs python)" >> "$GITHUB_OUTPUT"
+          echo "sleutel=site-${{ runner.os }}-python-$(node scripts/site-hash.mjs python)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v8
+        if: env.GEBOUWD == 'true'
+        with:
+          name: python-gebouwd
+          path: ${{ steps.map.outputs.dir }}/build
+
+      - name: Uit de cache
+        id: cache
+        if: env.GEBOUWD != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.map.outputs.dir }}/build
+          key: ${{ steps.map.outputs.sleutel }}
+
+      - name: Build python (niet gebouwd en niet in de cache)
+        if: env.GEBOUWD != 'true' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "{./${{ steps.map.outputs.dir }}}..."
+          pnpm --filter "./${{ steps.map.outputs.dir }}" build
+          node scripts/comprimeer.mjs "${{ steps.map.outputs.dir }}/build"
+
+      - name: Chromium
+        # Zeven seconden op een gewone dag. Op één runner bleef de stap een
+        # half uur staan, en zonder grens had de job zes uur gehangen: de
+        # check `build` wacht erop. Dus na drie minuten nog één keer, en dan
+        # rood (ci-setup.test.ts).
+        #
+        # Zonder `--with-deps`: elke bibliotheek die Chromium nodig heeft,
+        # staat al op het image van ubuntu-24.04. `--with-deps` haalde er met
+        # apt alleen negen pakketten lettertypen bij (CJK, Thai, Unifont), en
+        # dat kostte dertig van de zevenendertig seconden, in elke job die
+        # Chromium gebruikt. De lessen brengen hun eigen lettertypen mee
+        # (fontsource), en de losse tekens daarbuiten (▶ ✓ → en de lijnen van
+        # een tekening in tekst) dekt DejaVu Sans, dat op het image staat
+        # (nagekeken in de run van PR 219: 53 lettertypen). Start Chromium
+        # toch niet, omdat het image een bibliotheek kwijt is, of heeft geen
+        # lettertype ▶ meer, dan komen de pakketten er alsnog bij.
+        run: |
+          timeout 180 pnpm exec playwright install chromium ||
+            timeout 180 pnpm exec playwright install chromium
+          node -e "require('playwright').chromium.launch({ channel: 'chromium' }).then((b) => b.close())" && [ -n "$(fc-list ':charset=25b6')" ] ||
+            timeout 180 pnpm exec playwright install-deps chromium
+
+      - name: De speeltuin in Chromium
+        run: node scripts/rooktest-speeltuin.mjs "${{ steps.map.outputs.dir }}/build" --eis-compressie
+
+  # De oefenterminal van linux in een echte browser (scripts/rooktest-linux.mjs):
+  # wat alleen Chromium ziet. Tab vult aan, ook na Esc, wegklikken en
+  # terugkomen; Esc en dan Tab gaat naar de knop Volgende; het antwoord uit de
+  # les vinkt elk doel af; met een open antwoord plakt de terminal in beeld;
+  # op een telefoon schuift niets zijwaarts. Elk van die dingen ging een keer
+  # stil mis, terwijl de tests in node groen bleven.
+  terminal:
+    needs: [plan, build]
+    timeout-minutes: 15
+    if: >-
+      !cancelled() && needs.plan.outputs.terminal == 'true'
+      && (needs.build.result == 'success' || needs.build.result == 'skipped')
+    # Vast op 24.04, zoals `browser` (ci-setup.test.ts).
+    runs-on: ubuntu-24.04
+    env:
+      GEBOUWD: ${{ contains(fromJSON(needs.plan.outputs.sites), 'linux') }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Alleen de root, zoals in `schermen`.
+      - name: Node, pnpm en dependencies
+        uses: ./.github/actions/node-pnpm
+        with:
+          map: .
+
+      - name: Map en cache-sleutel van linux
+        id: map
+        run: |
+          echo "dir=$(node scripts/sites-json.mjs linux)" >> "$GITHUB_OUTPUT"
+          echo "sleutel=site-${{ runner.os }}-linux-$(node scripts/site-hash.mjs linux)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v8
+        if: env.GEBOUWD == 'true'
+        with:
+          name: linux-gebouwd
+          path: ${{ steps.map.outputs.dir }}/build
+
+      - name: Uit de cache
+        id: cache
+        if: env.GEBOUWD != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.map.outputs.dir }}/build
+          key: ${{ steps.map.outputs.sleutel }}
+
+      - name: Build linux (niet gebouwd en niet in de cache)
+        if: env.GEBOUWD != 'true' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "{./${{ steps.map.outputs.dir }}}..."
+          pnpm --filter "./${{ steps.map.outputs.dir }}" build
+          node scripts/comprimeer.mjs "${{ steps.map.outputs.dir }}/build"
+
+      - name: Chromium
+        # Met een grens en één herkansing, en zonder de lettertypen van apt,
+        # zoals in `browser`.
+        run: |
+          timeout 180 pnpm exec playwright install chromium ||
+            timeout 180 pnpm exec playwright install chromium
+          node -e "require('playwright').chromium.launch({ channel: 'chromium' }).then((b) => b.close())" && [ -n "$(fc-list ':charset=25b6')" ] ||
+            timeout 180 pnpm exec playwright install-deps chromium
+
+      - name: De oefenterminal in Chromium
+        run: node scripts/rooktest-linux.mjs "${{ steps.map.outputs.dir }}/build"
+
+  # Past elk scherm nog op 1280×720 en 1366×768? Een les paste tot iemand er
+  # een alinea bij schreef, en dat zag alleen een meting met de hand. Deze job
+  # meet in Chromium, per gebouwde cursus met les-tabbladen, de lessen die de
+  # wijziging raakt (alle lessen als er iets anders aan de site of aan een
+  # package veranderde; packages/shared/meet-selectie.js), met klassieke
+  # schuifbalken zoals op Windows. Een scherm dat bewust niet past, staat met
+  # een reden in scripts/meet-les-tabs-uitzonderingen.json.
+  #
+  # Verandert de meting zelf (scripts/meet-les-tabs.mjs, de uitzonderingen,
+  # meet-selectie.js), dan meet hij elke cursus met tabbladen, ook een die
+  # deze wijziging niet bouwt: die build komt dan uit de cache, of wordt
+  # hier gebouwd, net als in `terminal`. Eerst viel de job dan weg.
+  schermen:
+    name: schermen (${{ matrix.site }} ${{ matrix.deel }}/${{ matrix.delen }})
+    needs: [plan, build, voorraad]
+    if: >-
+      !cancelled() && needs.plan.outputs.meten == 'true'
+    # Vast op 24.04, zoals `browser` (ci-setup.test.ts).
+    runs-on: ubuntu-24.04
+    # Een deel is in anderhalf tot twee minuten klaar; wat een half uur
+    # duurt, hangt.
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Per cursus één of meer delen ({ site, deel, delen }): een hele cursus
+      # meten meer runners naast elkaar, elk een deel van de lessen
+      # (schermenMatrix in packages/shared/wijzigingen.js). Op één runner
+      # kostte algoritmes zestien minuten.
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.schermen) }}
+    env:
+      GEBOUWD: ${{ contains(fromJSON(needs.plan.outputs.sites), matrix.site) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Alleen de root: het script heeft Playwright nodig en de gebouwde site,
+      # niets uit de node_modules van de sites. De hele workspace installeren
+      # kostte hier 14 tot 22 seconden, in een job waar de check `build` op
+      # wacht.
+      - name: Node, pnpm en dependencies
+        uses: ./.github/actions/node-pnpm
+        with:
+          map: .
+
+      - name: Map en cache-sleutel van ${{ matrix.site }}
+        id: map
+        run: |
+          echo "dir=$(node scripts/sites-json.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
+          echo "sleutel=site-${{ runner.os }}-${{ matrix.site }}-$(node scripts/site-hash.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v8
+        if: env.GEBOUWD == 'true'
+        with:
+          name: ${{ matrix.site }}-gebouwd
+          path: ${{ steps.map.outputs.dir }}/build
+
+      - name: Uit de cache
+        id: cache
+        if: env.GEBOUWD != 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.map.outputs.dir }}/build
+          key: ${{ steps.map.outputs.sleutel }}
+
+      - name: Build ${{ matrix.site }} (niet gebouwd en niet in de cache)
+        if: env.GEBOUWD != 'true' && steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "{./${{ steps.map.outputs.dir }}}..."
+          pnpm --filter "./${{ steps.map.outputs.dir }}" build
+          node scripts/comprimeer.mjs "${{ steps.map.outputs.dir }}/build"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wijzigingen
+
+      # Is deze build al groen gemeten? Een wijziging in de workflow, de
+      # planner of een test bouwt elke cursus byte voor byte gelijk aan de
+      # vorige keer, en mat daarna elk scherm opnieuw: twintig runners, samen
+      # ruim een half uur. De vingerafdruk is die van de gebouwde site en van
+      # de meter (packages/shared/build-hash.js). Alleen als de hele cursus
+      # gemeten wordt (`heel`): bij een paar gewijzigde lessen is er weinig te
+      # winnen, en controleert het meetscript ook of de les in de build staat.
+      - name: De vingerafdruk van de build en de meter
+        id: gemeten
+        run: node scripts/build-hash.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} >> "$GITHUB_OUTPUT"
+
+      - name: Al groen gemeten?
+        id: merkje
+        if: steps.gemeten.outputs.heel == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: .schermen-gemeten
+          key: ${{ steps.gemeten.outputs.sleutel }}
+          lookup-only: true
+
+      - name: Overgeslagen
+        if: steps.merkje.outputs.cache-hit == 'true' && env.ALTIJD_METEN != 'true'
+        run: |
+          echo "::notice title=schermen ${{ matrix.site }} ${{ matrix.deel }}/${{ matrix.delen }}::Niet opnieuw gemeten: deze build is al groen gemeten (${{ steps.gemeten.outputs.sleutel }})."
+
+      - name: Chromium
+        if: steps.merkje.outputs.cache-hit != 'true' || env.ALTIJD_METEN == 'true'
+        # Met een grens en één herkansing, en zonder de lettertypen van apt,
+        # zoals in `browser`.
+        run: |
+          timeout 180 pnpm exec playwright install chromium ||
+            timeout 180 pnpm exec playwright install chromium
+          node -e "require('playwright').chromium.launch({ channel: 'chromium' }).then((b) => b.close())" && [ -n "$(fc-list ':charset=25b6')" ] ||
+            timeout 180 pnpm exec playwright install-deps chromium
+
+      - name: De schermen van ${{ matrix.site }} meten
+        if: steps.merkje.outputs.cache-hit != 'true' || env.ALTIJD_METEN == 'true'
+        run: node scripts/meet-les-tabs.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} --streng
+
+      # Alleen na een groene meting van de hele cursus (een rode stap hierboven
+      # slaat deze over). Een merkje dat er al is, blijft staan: ook de
+      # nachtelijke run, die altijd meet, bewaart het dan niet nog eens.
+      - name: Het merkje van deze meting
+        if: steps.gemeten.outputs.heel == 'true' && steps.merkje.outputs.cache-hit != 'true'
+        run: mkdir -p .schermen-gemeten && echo "run ${{ github.run_id }}, commit ${{ github.sha }}" > .schermen-gemeten/merkje
+
+      - name: Het merkje bewaren
+        if: steps.gemeten.outputs.heel == 'true' && steps.merkje.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .schermen-gemeten
+          key: ${{ steps.gemeten.outputs.sleutel }}
+
+  # De schermen meten zonder op de job `build` te wachten.
+  #
+  # `schermen` wacht op de hele build-matrix, start dan pas een runner en
+  # haalt het artifact op. Bij een wijziging in een paar cursussen (de meeste
+  # PR's) was dat het langste pad van de run: bij één les was de check `build`
+  # er na ruim twee minuten, waarvan het meten zelf twintig seconden, en een
+  # run met vijf cursussen duurde even lang als een volle. Deze job start
+  # meteen na `plan` en bouwt de cursus zelf; een build is byte voor byte
+  # gelijk aan die van de job `build`. Het plan kiest hem als de builds en de delen samen op
+  # de runners passen (schermenDirect in packages/shared/wijzigingen.js), en
+  # dan draait `schermen` niet. Bij een volle run wachtte een deel hier twee
+  # minuten op een runner; die meet na de builds. De plek in dit bestand
+  # maakt niet uit: vóór `voorraad` kregen de korte jobs daar toch eerst een
+  # runner (gemeten). De stappen zijn die van `schermen`, op het artifact na
+  # (ci-setup.test.ts).
+  schermen-direct:
+    name: schermen (${{ matrix.site }} ${{ matrix.deel }}/${{ matrix.delen }}, direct)
+    needs: plan
+    if: needs.plan.outputs.direct == 'true'
+    # Vast op 24.04, zoals `browser` (ci-setup.test.ts).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.schermen) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Alleen de root: het script heeft Playwright nodig en de gebouwde site,
+      # niets uit de node_modules van de sites. De hele workspace installeren
+      # kostte hier 14 tot 22 seconden, in een job waar de check `build` op
+      # wacht.
+      - name: Node, pnpm en dependencies
+        uses: ./.github/actions/node-pnpm
+        with:
+          map: .
+
+      - name: Map en cache-sleutel van ${{ matrix.site }}
+        id: map
+        run: |
+          echo "dir=$(node scripts/sites-json.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
+          echo "sleutel=site-${{ runner.os }}-${{ matrix.site }}-$(node scripts/site-hash.mjs ${{ matrix.site }})" >> "$GITHUB_OUTPUT"
+
+      # Een treffer als deze inhoud al eens gebouwd is (een herhaalde run).
+      - name: Uit de cache
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.map.outputs.dir }}/build
+          key: ${{ steps.map.outputs.sleutel }}
+
+      # Zonder comprimeren: deze job meet alleen. De build gaat niet naar de
+      # cache en niet naar de hostingbackend; dat doet de job `build`, die
+      # dezelfde cursus tegelijk bouwt en wel comprimeert.
+      - name: Build ${{ matrix.site }} (niet in de cache)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          pnpm install --frozen-lockfile --filter "{./${{ steps.map.outputs.dir }}}..."
+          pnpm --filter "./${{ steps.map.outputs.dir }}" build
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wijzigingen
+
+      # Is deze build al groen gemeten? Een wijziging in de workflow, de
+      # planner of een test bouwt elke cursus byte voor byte gelijk aan de
+      # vorige keer, en mat daarna elk scherm opnieuw: twintig runners, samen
+      # ruim een half uur. De vingerafdruk is die van de gebouwde site en van
+      # de meter (packages/shared/build-hash.js). Alleen als de hele cursus
+      # gemeten wordt (`heel`): bij een paar gewijzigde lessen is er weinig te
+      # winnen, en controleert het meetscript ook of de les in de build staat.
+      - name: De vingerafdruk van de build en de meter
+        id: gemeten
+        run: node scripts/build-hash.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} >> "$GITHUB_OUTPUT"
+
+      - name: Al groen gemeten?
+        id: merkje
+        if: steps.gemeten.outputs.heel == 'true'
+        uses: actions/cache/restore@v6
+        with:
+          path: .schermen-gemeten
+          key: ${{ steps.gemeten.outputs.sleutel }}
+          lookup-only: true
+
+      - name: Overgeslagen
+        if: steps.merkje.outputs.cache-hit == 'true' && env.ALTIJD_METEN != 'true'
+        run: |
+          echo "::notice title=schermen ${{ matrix.site }} ${{ matrix.deel }}/${{ matrix.delen }}::Niet opnieuw gemeten: deze build is al groen gemeten (${{ steps.gemeten.outputs.sleutel }})."
+
+      - name: Chromium
+        if: steps.merkje.outputs.cache-hit != 'true' || env.ALTIJD_METEN == 'true'
+        # Met een grens en één herkansing, en zonder de lettertypen van apt,
+        # zoals in `browser`.
+        run: |
+          timeout 180 pnpm exec playwright install chromium ||
+            timeout 180 pnpm exec playwright install chromium
+          node -e "require('playwright').chromium.launch({ channel: 'chromium' }).then((b) => b.close())" && [ -n "$(fc-list ':charset=25b6')" ] ||
+            timeout 180 pnpm exec playwright install-deps chromium
+
+      - name: De schermen van ${{ matrix.site }} meten
+        if: steps.merkje.outputs.cache-hit != 'true' || env.ALTIJD_METEN == 'true'
+        run: node scripts/meet-les-tabs.mjs ${{ matrix.site }} --bronnen=changed.json --deel=${{ matrix.deel }}/${{ matrix.delen }} --streng
+
+      # Alleen na een groene meting van de hele cursus (een rode stap hierboven
+      # slaat deze over). Een merkje dat er al is, blijft staan: ook de
+      # nachtelijke run, die altijd meet, bewaart het dan niet nog eens.
+      - name: Het merkje van deze meting
+        if: steps.gemeten.outputs.heel == 'true' && steps.merkje.outputs.cache-hit != 'true'
+        run: mkdir -p .schermen-gemeten && echo "run ${{ github.run_id }}, commit ${{ github.sha }}" > .schermen-gemeten/merkje
+
+      - name: Het merkje bewaren
+        if: steps.gemeten.outputs.heel == 'true' && steps.merkje.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: .schermen-gemeten
+          key: ${{ steps.gemeten.outputs.sleutel }}
+
   # De branch protection eist een check die exact "build" heet, maar een
   # matrix-job rapporteert alleen "build (site)" per site — die eis kon dus
   # nooit vervuld raken en mergen kon alleen met een bypass. Deze verzameljob
@@ -734,13 +1347,14 @@ jobs:
     # en kon een PR met kapotte voorbeelden groen worden. `tekst` blijft
     # erbuiten: een spel- of stijlfout mag een merge niet tegenhouden (keuze
     # van de opdrachtgever; schrijfgids §17).
-    needs: [plan, test, build, publiceer, voorraad, checks, cross-links, fullstack, blokken]
+    needs: [plan, test, build, publiceer, voorraad, checks, cross-links, fullstack, blokken, browser, terminal, schermen, schermen-direct, registry]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Plan, tests, codevoorbeelden, site-builds, publiceren, lint, typecheck en cross-site links groen?
+      - name: Plan, register, tests, codevoorbeelden, site-builds, publiceren, lint, typecheck, cross-site links, de speeltuin, de oefenterminal en de schermen groen?
         env:
           PLAN: ${{ needs.plan.result }}
+          REGISTRY: ${{ needs.registry.result }}
           TEST: ${{ needs.test.result }}
           BUILD: ${{ needs.build.result }}
           PUBLICEER: ${{ needs.publiceer.result }}
@@ -749,12 +1363,19 @@ jobs:
           CROSSLINKS: ${{ needs.cross-links.result }}
           FULLSTACK: ${{ needs.fullstack.result }}
           BLOKKEN: ${{ needs.blokken.result }}
-          NODIG_TEST: ${{ needs.plan.outputs.test }}
+          BROWSER: ${{ needs.browser.result }}
+          TERMINAL: ${{ needs.terminal.result }}
+          SCHERMEN: ${{ needs.schermen.result }}
+          SCHERMEN_DIRECT: ${{ needs.schermen-direct.result }}
           NODIG_BUILD: ${{ needs.plan.outputs.build }}
           NODIG_CHECKS: ${{ needs.plan.outputs.checks }}
           NODIG_CROSSLINKS: ${{ needs.plan.outputs.crosslinks }}
           NODIG_FULLSTACK: ${{ needs.plan.outputs.fullstack }}
           NODIG_BLOKKEN: ${{ needs.plan.outputs.blokken }}
+          NODIG_BROWSER: ${{ needs.plan.outputs.browser }}
+          NODIG_TERMINAL: ${{ needs.plan.outputs.terminal }}
+          NODIG_SCHERMEN: ${{ needs.plan.outputs.meten }}
+          NODIG_SCHERMEN_DIRECT: ${{ needs.plan.outputs.direct }}
         run: |
           fout=0
           # oordeel <job> <resultaat> <nodig volgens het plan>
@@ -772,7 +1393,8 @@ jobs:
             esac
           }
           oordeel plan "$PLAN" true
-          oordeel test "$TEST" "$NODIG_TEST"
+          oordeel registry "$REGISTRY" true
+          oordeel test "$TEST" true
           oordeel build "$BUILD" "$NODIG_BUILD"
           oordeel publiceer "$PUBLICEER" "$NODIG_BUILD"
           oordeel voorraad "$VOORRAAD" false
@@ -780,4 +1402,43 @@ jobs:
           oordeel cross-links "$CROSSLINKS" "$NODIG_CROSSLINKS"
           oordeel fullstack "$FULLSTACK" "$NODIG_FULLSTACK"
           oordeel blokken "$BLOKKEN" "$NODIG_BLOKKEN"
+          oordeel browser "$BROWSER" "$NODIG_BROWSER"
+          oordeel terminal "$TERMINAL" "$NODIG_TERMINAL"
+          oordeel schermen "$SCHERMEN" "$NODIG_SCHERMEN"
+          oordeel schermen-direct "$SCHERMEN_DIRECT" "$NODIG_SCHERMEN_DIRECT"
           exit $fout
+
+  # Een rode nachtelijke run meldt zich: hij opent een issue, zet er bij een
+  # volgende rode nacht een regel onder en sluit het bij de eerstvolgende
+  # groene (packages/shared/nachtmelding.js). Eerst stond een rode nacht
+  # alleen in de lijst van Actions. Bij een handmatige volle run draait de
+  # melding droog: hij haalt de issues en de jobs op en zegt wat hij zou doen,
+  # zonder te schrijven. Zo blijkt het ophalen te werken voordat een nacht
+  # rood is. Alleen deze job mag issues schrijven.
+  nachtmelding:
+    needs: build-klaar
+    if: >-
+      always() && (github.event_name == 'schedule'
+      || (github.event_name == 'workflow_dispatch' && inputs.volledig))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Node
+        uses: ./.github/actions/node-pnpm
+        with:
+          pnpm: 'false'
+          store: 'false'
+          install: 'false'
+
+      - name: Rood melden, groen sluiten
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          UITKOMST: ${{ needs.build-klaar.result }}
+          DROOG: ${{ github.event_name != 'schedule' && '--droog' || '' }}
+        run: node scripts/nachtmelding.mjs $DROOG

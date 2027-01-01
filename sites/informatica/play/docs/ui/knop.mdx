@@ -13,6 +13,8 @@ sidebar_position: 1
 
 Tot nu toe reageerde je spel op het toetsenbord en de muis. Met **`play.new_button`** maak je een echte knop: hij licht op als je eroverheen beweegt en reageert op een klik.
 
+## Je eerste knop
+
 <PygbagRunner code={`import play
 
 teller = 0
@@ -23,7 +25,9 @@ knop = play.new_button(text="Klik mij")
 def geklikt():
     global teller
     teller = teller + 1
-    tekst.words = str(teller) + " keer geklikt"`} height={300} />
+    tekst.words = f"{teller} keer geklikt"`} height={300} />
+
+## Regel voor regel
 
 <CodeUitleg>
 
@@ -38,7 +42,7 @@ knop = play.new_button(text="Klik mij")
 def geklikt():
     global teller
     teller = teller + 1
-    tekst.words = str(teller) + " keer geklikt"
+    tekst.words = f"{teller} keer geklikt"
 ```
 
 <Regel n={3}>
@@ -54,11 +58,11 @@ Koppelt de functie eronder aan de knop. Bij elke klik roept play `geklikt()` aan
 </Regel>
 
 <Regel n={9}>
-Zonder `global` zou `teller` op de volgende regel een nieuwe variabele binnen de functie worden, en begon het tellen elke klik opnieuw.
+Zonder `global` ziet Python `teller` op de volgende regel als een nieuwe variabele binnen de functie. Die heeft nog geen waarde als `teller + 1` hem leest, en elke klik geeft een `UnboundLocalError`, net als in 4.5.
 </Regel>
 
 <Regel n={11}>
-Zet de nieuwe stand op het scherm. `str()` maakt van het getal weer tekst.
+Zet de nieuwe stand op het scherm. De f-string zet het getal in de tekst.
 </Regel>
 
 </CodeUitleg>
@@ -107,6 +111,9 @@ Een uitgezette knop wordt grijs en zijn `when_clicked`-functie wordt niet meer a
 
 Maak een cirkel en twee knoppen: **Rood** en **Blauw**. Klik je op een knop, dan krijgt de cirkel die kleur.
 
+<PygbagRunner code={`import play
+`} height={300} />
+
 <details>
 <summary>Klik hier voor een tip.</summary>
 
@@ -152,6 +159,9 @@ def maak_blauw():
 ## Opdracht 7.1.b: Maar één keer
 
 Maak een knop **Start** die zichzelf uitzet zodra erop geklikt is, en een tekst die daarna "Gestart" laat zien.
+
+<PygbagRunner code={`import play
+`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>

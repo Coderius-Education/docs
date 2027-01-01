@@ -11,7 +11,7 @@ Tot nu toe gaven je endpoints JSON terug. Nu geef je een HTML-pagina terug.
 
 ## HTMLResponse importeren
 
-Zet `HTMLResponse` bij de imports. Je endpoints blijven staan. De bovenkant van je `main.py` ziet er dan zo uit:
+Zet `HTMLResponse` bij de imports, op een eigen regel: hij komt niet uit `fastapi` zelf, maar uit `fastapi.responses`. Je endpoints blijven staan. De bovenkant van je `main.py` ziet er dan zo uit:
 
 ```python
 from fastapi import FastAPI
@@ -19,6 +19,23 @@ from fastapi.responses import HTMLResponse
 
 app = FastAPI()
 ```
+
+:::tip[Waar komt een naam vandaan?]
+
+Elke plek heeft een eigen regel bovenaan: `from fastapi import …`,
+`from fastapi.responses import …`, enzovoort. Een nieuwe naam van een plek die
+er al staat, zet je in die regel, met een komma ertussen. Komt hij van een
+nieuwe plek, dan krijgt hij een eigen regel. Welke naam waar hoort, staat op de
+[cheatsheet](site:fullstack/docs/cheatsheet#fastapi).
+
+Vergeet je een naam, dan staat er in de terminal
+`NameError: name '…' is not defined`. Staat de naam in een `@app`-regel of
+tussen de haakjes van een functie, dan start de server niet. Staat hij in de
+functie zelf, dan gaat het pas mis bij het eerste verzoek, met een 500. VS Code
+ziet het eerder: zet je cursor op de kronkel onder de naam en druk op `Ctrl+.`,
+dan stelt hij vaak de import-regel voor.
+
+:::
 
 ## Een HTML pagina tonen
 
@@ -53,7 +70,7 @@ De functie geeft één lange string terug. De drie aanhalingstekens `"""` openen
 
 </CodeUitleg>
 
-## Testen
+#### Testen
 
 Ga naar [http://127.0.0.1:8000/pagina](http://127.0.0.1:8000/pagina). Je ziet nu een echte webpagina.
 
@@ -83,15 +100,25 @@ async def styled():
 ```
 
 :::danger[Gaat er iets mis?]
-Zie je geen pagina maar platte tekst? Kijk of `response_class=HTMLResponse` in je decorator staat. Meer oplossingen staan op [Er gaat iets mis](site:fullstack/docs/troubleshooting).
+Zie je geen pagina maar platte tekst? Kijk of `response_class=HTMLResponse` in je decorator staat. Meer oplossingen staan op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting).
 :::
+
+## Soorten antwoord
+
+Je endpoints geven nu twee soorten antwoord. Wat je teruggeeft, bepaalt wat de bezoeker ziet: gegevens of een pagina.
+
+<Antwoorden tot="html" />
+
+Aan het soort verzoek verandert daardoor niets: `/info` en `/pagina` zijn allebei een `@app.get`. Er komen nog vier soorten bij. Het hele overzicht staat op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij#wat-kan-een-endpoint-teruggeven).
 
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 
 Dit is je hele `main.py` na deze les, zonder wat je in de opdrachten maakte.
 
-```python
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
+```python {2,14-27,29-46}
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 

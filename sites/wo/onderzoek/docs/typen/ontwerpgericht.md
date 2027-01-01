@@ -9,7 +9,7 @@ sidebar_position: 2
 
 <Definitie gewoneTaal="je bouwt iets dat een probleem oplost, en je toont met tests aan dat het werkt.">
 
-Bij **ontwerpgericht onderzoek** wil je een **product maken** dat een probleem oplost: een app, een website, een machine, een lesprogramma of een spel. Het eindresultaat is geen conclusie, maar een **werkend ontwerp** — vaak nog geen af product, maar een <B t="prototype" tekst="prototype"/>: een eerste versie waarmee je kunt testen of je oplossing werkt.
+Bij **ontwerpgericht onderzoek** wil je een **product maken** dat een probleem oplost: een app, een website, een machine, een lesprogramma of een spel. Wat je oplevert is geen antwoord op een kennisvraag, maar een **werkend ontwerp** — vaak nog geen af product, maar een <B t="prototype" tekst="prototype"/>: een eerste versie waarmee je kunt testen of je oplossing werkt. Je werkstuk eindigt wel met een [conclusie](site:onderzoek/schrijven/ontwerp-beschrijven): het antwoord op je ontwerpvraag, op grond van je tests.
 
 </Definitie>
 

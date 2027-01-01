@@ -15,12 +15,14 @@ export function FileStats({ report, config }: FileStatsProps) {
           <span className={styles.counterNumber}>{report.fileStats.total}</span>
           <span className={styles.counterLabel}>Totaal</span>
         </div>
-        {config.fileKinds.map((kind) => (
-          <div className={styles.counter} key={kind.id}>
-            <span className={styles.counterNumber}>{report.fileStats.byKind[kind.id] ?? 0}</span>
-            <span className={styles.counterLabel}>{kind.label}</span>
-          </div>
-        ))}
+        {config.fileKinds
+          .filter((kind) => !kind.verbergLeeg || (report.fileStats.byKind[kind.id] ?? 0) > 0)
+          .map((kind) => (
+            <div className={styles.counter} key={kind.id}>
+              <span className={styles.counterNumber}>{report.fileStats.byKind[kind.id] ?? 0}</span>
+              <span className={styles.counterLabel}>{kind.label}</span>
+            </div>
+          ))}
       </div>
     </section>
   );

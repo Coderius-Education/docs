@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { themes: prismThemes } = require('prism-react-renderer');
+const prismThema = require('../prism-thema');
 const transpileShared = require('../plugins/transpile-shared');
 const { plugin: mdxInspringing } = require('../plugins/mdx-inspringing');
 const cursussenRoute = require('../plugins/cursussen-route');
@@ -18,14 +19,22 @@ const {
   siteByUrl,
   sitesOfSubject,
 } = require('../sites');
-const { CURSUSSEN } = require('../huisstijl');
+const { CURSUSSEN, DEELPLAATJE } = require('../huisstijl');
 const { resolvePackageDir } = transpileShared;
 const { loadSettings, applySettings, deepMerge } = require('./managed-settings');
 const managedManifest = require('../plugins/managed-manifest');
 const sidebarManifest = require('../plugins/sidebar-manifest');
 const klasPlugin = require('../plugins/klas');
+const geenEmojiPlugin = require('../plugins/geen-emoji');
 const oudeOpslagPlugin = require('../plugins/oude-opslag');
+const leerdoelenPlugin = require('../plugins/leerdoelen');
+const { remarkLesTabs } = require('../plugins/les-tabs');
+const begrippenPlugin = require('../plugins/begrippen');
+const werkvormenPlugin = require('../plugins/werkvormen');
+const { begrippenBestand } = require('../begrippen');
 const { controleerRegels } = require('../oude-opslag');
+const { gebruiktPyodide, pyodideStaticDir } = require('./pyodide-runtime');
+const pyodideCachePlugin = require('../plugins/pyodide-cache');
 
 /**
  * Welke site uit de registry bouwen we? De registry is de bron van waarheid
@@ -77,11 +86,6 @@ const LETTER_CSS = [
 function merkVoorSite(site) {
   return site ? CURSUSSEN.find((c) => c.id === site.id) : undefined;
 }
-
-// Coderius gebruikt overal dezelfde licentie (zie org-handbook).
-const CC_BY_NC =
-  'Licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.nl" target="_blank" rel="license noopener noreferrer">' +
-  'Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)</a>.';
 
 // Sommige gedeelde packages (zoals @coderius/editor) brengen hun eigen
 // static-assets mee (bijv. de self-hosted Monaco-distributie). Elke shared
@@ -165,6 +169,74 @@ function withSiteLinks(presets, plugins, siteId) {
   };
 }
 
+// Begrippen (plugins/begrippen.js): bij een site met src/begrippen.json komt
+// de remark-stap die een begrip een tooltip geeft achteraan in de docs van het
+// classic preset. Achteraan, want Docusaurus heeft dan zijn eigen stappen
+// gedaan (<details> heet dan <Details>, de links zijn omgezet).
+function metBegrippen(presets, siteDir) {
+  const bestand = begrippenBestand(siteDir);
+  if (!fs.existsSync(bestand)) return presets;
+  return presets.map((entry) => {
+    if (!Array.isArray(entry)) return entry;
+    const [name, opts] = entry;
+    if ((name !== 'classic' && !/preset-classic$/.test(name)) || !opts?.docs) return entry;
+    const docsDir = path.resolve(siteDir, opts.docs.path ?? 'docs');
+    const remark = [begrippenPlugin.remarkBegrippen, { bestand, docsDir }];
+    const docs = { ...opts.docs, remarkPlugins: [...(opts.docs.remarkPlugins || []), remark] };
+    return [name, { ...opts, docs }];
+  });
+}
+
+// Les-tabbladen (plugins/les-tabs.js): met `lesTabs: true` wikkelt een
+// remark-stap elke `##`-sectie van een les in een tabblad. Helemaal achteraan
+// in de docs van het classic preset, ook na de begrippen: die stap slaat een
+// component over, en zou in een paneel dus geen begrip meer markeren.
+//
+// `lesTabs: { eenScherm: true }` zet ze ook aan, met de keuze dat een pagina
+// die in haar geheel op één scherm past geen tabbladen krijgt (de
+// editor-cursus, met stappen van tien regels).
+const lesTabsOpties = (aan) => (aan && typeof aan === 'object' ? aan : {});
+// Zonder opties de plugin zelf, zoals met `lesTabs: true` altijd al.
+const metOpties = (plugin, aan) =>
+  Object.keys(lesTabsOpties(aan)).length ? [plugin, lesTabsOpties(aan)] : plugin;
+// Een cursus met tabbladen heeft geen link "Bewerk deze pagina": hij stond
+// onder elk scherm, en elke pixel daar gaat van de les af. Een site kan hem
+// niet terugzetten; de bron staat in de repo.
+const zonderBewerken = ({ editUrl, ...opts }) => opts;
+function metLesTabs(presets, aan) {
+  if (!aan) return presets;
+  return presets.map((entry) => {
+    if (!Array.isArray(entry)) return entry;
+    const [name, opts] = entry;
+    if ((name !== 'classic' && !/preset-classic$/.test(name)) || !opts?.docs) return entry;
+    const docs = {
+      ...zonderBewerken(opts.docs),
+      remarkPlugins: [...(opts.docs.remarkPlugins || []), metOpties(remarkLesTabs, aan)],
+    };
+    return [name, { ...opts, docs }];
+  });
+}
+
+// Een site met meer dan één docs-plugin (robotica: de Lego-auto en de Golfbot
+// naast de docs van het preset) heeft de lessen ook daar. Zonder deze stap
+// kregen alleen de pagina's van het preset tabbladen.
+const DOCS_PLUGIN = /(^|[/-])(plugin-)?content-docs$/;
+function metLesTabsInPlugins(plugins, aan) {
+  if (!aan) return plugins;
+  return (plugins || []).map((entry) => {
+    if (!Array.isArray(entry) || typeof entry[0] !== 'string' || !DOCS_PLUGIN.test(entry[0]))
+      return entry;
+    const [name, opts = {}] = entry;
+    return [
+      name,
+      {
+        ...zonderBewerken(opts),
+        remarkPlugins: [...(opts.remarkPlugins || []), metOpties(remarkLesTabs, aan)],
+      },
+    ];
+  });
+}
+
 /**
  * Docusaurus Faster, op twee onderdelen na:
  *  - swcHtmlMinimizer: die laat aanhalingstekens weg (`href=/python/…`), en
@@ -195,9 +267,11 @@ const FASTER = {
  *    woordmerk per cursus, gegenereerd uit huisstijl/)
  *  - navbar-merk, naam en favicon van de cursus uit de huisstijl
  *  - gedeelde merk-CSS vóór de site-CSS
- *  - de CC BY-NC 4.0 copyright als de footer er geen heeft
+ *  - de footer op één regel: cursuslinks, de licentie (CC BY-NC 4.0), Coderius
  *  - transpilatie van @coderius/* workspace-componenten
  *  - static-mappen van sharedPackages worden automatisch mee-geserveerd
+ *  - de Pyodide-runtime onder <baseUrl>pyodide/, uit node_modules, voor een
+ *    site met `pyodide` als dependency (pyodide-runtime.js)
  *  - sensible defaults (i18n nl, onBrokenLinks throw, future.v4, prism-thema)
  *
  * Handige extra's: geef `description`/`keywords` mee i.p.v. zelf headTags te
@@ -206,6 +280,23 @@ const FASTER = {
  * cursus op zijn oude subdomein iets in de browser, geef dan `oudeOpslag` mee
  * (zie oude-opslag.js): de leerling kan dat werk dan overzetten.
  */
+/**
+ * Heeft de site een eigen service worker (@docusaurus/plugin-pwa)? Uit zijn
+ * plugins, ook als naam van een opgelost pad, of uit zijn package.json: wie
+ * de PWA als dependency heeft, gebruikt hem (play).
+ */
+function heeftPwa(plugins, siteDir) {
+  const naam = (p) => (Array.isArray(p) ? p[0] : p);
+  if ((plugins || []).some((p) => typeof naam(p) === 'string' && naam(p).includes('plugin-pwa')))
+    return true;
+  const pad = path.join(siteDir, 'package.json');
+  if (!fs.existsSync(pad)) return false;
+  const pkg = JSON.parse(fs.readFileSync(pad, 'utf8'));
+  return Boolean(
+    pkg.dependencies?.['@docusaurus/plugin-pwa'] || pkg.devDependencies?.['@docusaurus/plugin-pwa'],
+  );
+}
+
 function createConfig(course = {}) {
   const managed = loadSettings(process.cwd());
   const site = managed ? applySettings(course, managed, process.cwd()) : course;
@@ -222,6 +313,7 @@ function createConfig(course = {}) {
     matomoSiteId,
     omleidingen,
     oudeOpslag,
+    lesTabs,
     siteId,
     ...rest
   } = site;
@@ -244,19 +336,33 @@ function createConfig(course = {}) {
     controleerRegels(oudeOpslag);
   }
 
+  // Leerdoelen (plugins/leerdoelen.js): elke site met src/leerdoelen.json
+  // krijgt /leerdoelen (met de uitleg van Bloom), een pagina per niveau en een
+  // link in de footer.
+  const heeftLeerdoelen = fs.existsSync(leerdoelenPlugin.leerdoelenBestand(process.cwd()));
+
   const seoTags = [];
   if (description)
     seoTags.push({ tagName: 'meta', attributes: { name: 'description', content: description } });
   if (keywords)
     seoTags.push({ tagName: 'meta', attributes: { name: 'keywords', content: keywords } });
 
+  const merk = merkVoorSite(registry);
   const themeConfig = deepMerge(
     {
       colorMode: { respectPrefersColorScheme: true },
-      prism: { theme: prismThemes.github, darkTheme: prismThemes.dracula },
+      // Licht github, donker dracula met de getallen in dezelfde kleur (prism-thema.js).
+      prism: { theme: prismThema.licht, darkTheme: prismThema.donker },
       // Rechter inhoudsopgave toont standaard alleen H2-koppen. Een site mag dit
       // overschrijven via themeConfig.tableOfContents.
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 },
+      // De lijst met lessen links is in te klappen (de knop onderaan de
+      // lijst). Op 1280 pixels neemt hij 300 van de breedte; ingeklapt blijft
+      // er een strook van 30 over en is de les 1218 pixels breed in plaats
+      // van 948. Standaard staat hij open: wie hem dichtklapt, kiest dat zelf.
+      docs: { sidebar: { hideable: true } },
+      // Het plaatje bij een gedeelde link (WhatsApp, Teams), uit de huisstijl.
+      ...(merk ? { image: DEELPLAATJE } : {}),
     },
     siteThemeConfig || {},
   );
@@ -284,39 +390,41 @@ function createConfig(course = {}) {
       themeConfig.prism[key] = prismThemes[value];
     }
   }
-  const linkbaar = withSiteLinks(presets, plugins, registry?.id);
+  const linkbaar = withSiteLinks(
+    metLesTabs(metBegrippen(presets, process.cwd()), lesTabs),
+    metLesTabsInPlugins(plugins, lesTabs),
+    registry?.id,
+  );
+  const heeftBegrippen = fs.existsSync(begrippenBestand(process.cwd()));
   const others = otherSites(registry);
-  const merk = merkVoorSite(registry);
 
-  // Footer: zorg voor de CC-BY-NC copyright en één teruglink naar de homepage.
-  // Cross-site navigatie tussen cursussen zit in de navbar-dropdown "Cursussen"
-  // en op /cursussen; de footer wijst terug naar de overkoepelende coderius.nl.
-  const footer = themeConfig.footer ? { ...themeConfig.footer } : { style: 'dark' };
-  if (!footer.copyright) footer.copyright = CC_BY_NC;
-  const footerLinks = footer.links ? [...footer.links] : [];
-  const hasHomeLink = footerLinks.some((col) =>
-    (col.items || []).some((item) => item.href === HOME.url),
-  );
-  const hasPrivacyLink = footerLinks.some((col) =>
-    (col.items || []).some((item) => item.to === '/privacy'),
-  );
-  if (!hasHomeLink) {
-    footerLinks.push({
-      title: HOME.label,
-      items: [
-        { label: 'Home', href: HOME.url },
-        ...(hasPrivacyLink ? [] : [{ label: 'Privacy', to: '/privacy' }]),
-      ],
-    });
-  } else if (!hasPrivacyLink) {
-    footerLinks.push({ title: 'Privacy', items: [{ label: 'Privacy', to: '/privacy' }] });
-  }
-  if (oudeOpslag) {
-    // Werk van het oude subdomein ophalen: onder Home en Privacy, voor wie het zoekt.
-    const kolom = footerLinks.find((col) => col.title === HOME.label) ?? footerLinks.at(-1);
-    kolom.items = [...(kolom.items || []), { label: 'Werk van het oude adres', to: '/overzetten' }];
-  }
-  footer.links = footerLinks;
+  // Footer: één regel op elke pagina (theme/Footer). Links de cursus: de
+  // leerdoelen, de docentenhandleiding en wat de site zelf in zijn footer zet;
+  // in het midden de licentie als klein plaatje; rechts Coderius. Twee kolommen
+  // in de config, zodat Docusaurus hem valideert; de kolomtitels toont de
+  // footer niet. Een site kan geen eigen copyright meer zetten: de licentie is
+  // overal CC BY-NC 4.0 (zie org-handbook), en een bronvermelding hoort bij de
+  // les die de bron gebruikt.
+  const { copyright: _eigen, ...footer } = { style: 'dark', ...(themeConfig.footer ?? {}) };
+  const vanSite = (footer.links ?? []).flatMap((kol) => kol.items ?? [kol]);
+  const cursus = [
+    ...(heeftLeerdoelen ? [{ label: 'Leerdoelen', to: '/leerdoelen' }] : []),
+    { label: 'Docenten', to: '/docenten' },
+    ...vanSite.filter(
+      (item) =>
+        item.href !== HOME.url && !['/privacy', '/leerdoelen', '/docenten'].includes(item.to),
+    ),
+  ];
+  const coderius = [
+    { label: 'coderius.nl', href: HOME.url },
+    { label: 'Privacy', to: '/privacy' },
+    // Werk van het oude subdomein ophalen, voor wie het zoekt.
+    ...(oudeOpslag ? [{ label: 'Werk van het oude adres', to: '/overzetten' }] : []),
+  ];
+  footer.links = [
+    { title: registry?.label ?? 'Cursus', items: cursus },
+    { title: HOME.label, items: coderius },
+  ];
   themeConfig.footer = footer;
 
   // Navbar: één "Cursussen"-dropdown (rechts) om naar een andere cursus van
@@ -383,11 +491,24 @@ function createConfig(course = {}) {
       ...(registry ? { siteId: registry.id } : {}),
       ...(oudeOpslag ? { oudeOpslag } : {}),
     },
-    staticDirectories:
-      staticDirectories ||
-      uniqueDirs(['static', SHARED_STATIC, ...packageStaticDirs(sharedPackages)]),
+    // De Pyodide-runtime komt uit node_modules (pyodide-runtime.js), naast de
+    // wheels in static/pyodide/ van de site; ook als een site eigen
+    // staticDirectories meegeeft.
+    staticDirectories: [
+      ...(staticDirectories ||
+        uniqueDirs(['static', SHARED_STATIC, ...packageStaticDirs(sharedPackages)])),
+      ...[pyodideStaticDir(process.cwd())].filter(Boolean),
+    ],
     presets: withSharedCustomCss(linkbaar.presets, merk),
-    clientModules: [...LETTER_CSS, ...(rest.clientModules || [])],
+    clientModules: [
+      ...LETTER_CSS,
+      // Code heel op één regel, ook op een pagina zonder tabbladen (de
+      // cheatsheet): zie components/LesTabs/pasCode.ts.
+      ...(lesTabs
+        ? [path.join(__dirname, '..', 'components', 'LesTabs', 'codeOpElkePagina.ts')]
+        : []),
+      ...(rest.clientModules || []),
+    ],
     plugins: [
       ...linkbaar.plugins,
       ...(managed ? [[managedManifest, { settings: managed }]] : []),
@@ -395,6 +516,9 @@ function createConfig(course = {}) {
       // klasweergave in de sidebar voor leerlingen.
       sidebarManifest,
       klasPlugin,
+      // De emoji-herkenning van Docusaurus draait niet op elke browser
+      // die wij beloven (plugins/geen-emoji.js).
+      geenEmojiPlugin,
       [transpileShared, { packages: sharedPackages }],
       mdxInspringing,
       cursussenRoute,
@@ -402,9 +526,19 @@ function createConfig(course = {}) {
       [matomoPlugin, { siteId: matomoSiteId }],
       ...(omleidingen?.length ? [[omleidingenPlugin, { omleidingen }]] : []),
       ...(oudeOpslag ? [[oudeOpslagPlugin, { siteId: registry?.id, regels: oudeOpslag }]] : []),
+      ...(heeftLeerdoelen ? [[leerdoelenPlugin, { siteId: registry?.id }]] : []),
+      ...(heeftBegrippen ? [begrippenPlugin] : []),
+      // Bij les-tabbladen: per les de werkvormen, voor de docentenhandleiding
+      // (plugins/werkvormen.js).
+      ...(lesTabs ? [metOpties(werkvormenPlugin, lesTabs)] : []),
+      // De Pyodide van de site in een eigen cache (plugins/pyodide-cache.js),
+      // behalve waar een PWA dat al doet (play).
+      ...(gebruiktPyodide(process.cwd()) && !heeftPwa(plugins, process.cwd())
+        ? [pyodideCachePlugin]
+        : []),
     ],
     themeConfig,
   };
 }
 
-module.exports = { createConfig, withSiteLinks, prismThemes, CC_BY_NC, FASTER };
+module.exports = { createConfig, withSiteLinks, prismThemes, FASTER };

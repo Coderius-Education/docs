@@ -16,7 +16,7 @@ In zijn beroemde **grotallegorie** zitten mensen hun leven lang vastgeketend in 
 
 Ontsnapt er één, dan is hij eerst verblind door het daglicht. Langzaam ziet hij de echte voorwerpen en uiteindelijk de zon. Keert hij terug om het te vertellen, dan wordt hij uitgelachen: de anderen kennen niets anders dan hun schaduwen. Als ze de kans kregen, zouden ze hem zelfs ombrengen, schrijft Plato — een verwijzing naar zijn leraar Socrates, die in Athene ter dood werd veroordeeld.
 
-Zo verhoudt onze waarneming zich volgens Plato tot de werkelijkheid. Wat je ziet is een afschaduwing van iets volmaakters: de **Ideeën**. De perfecte cirkel, de rechtvaardigheid zelf, het goede — die bestaan echt, los van de dingen die je tegenkomt, en je bereikt ze alleen met je verstand. Die opvatting heet **begripsrealisme**.
+Zo verhoudt onze waarneming zich volgens Plato tot de werkelijkheid. Wat je ziet is een afschaduwing van iets volmaakters: de **Ideeën**. De volmaakte cirkel, de rechtvaardigheid zelf en het goede bestaan echt, los van de dingen die je tegenkomt, en je bereikt ze alleen met je verstand. Die opvatting heet **begripsrealisme**.
 
 Een cirkel die je op papier tekent is nooit helemaal rond; toch weet je precies wat een volmaakte cirkel is. Die kennis kan dus niet uit je ogen komen — ze is [a priori](site:onderzoek/kennisleer/a-priori).
 

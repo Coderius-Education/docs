@@ -168,6 +168,18 @@ describe('de homepage van elke cursus past in één scherm', () => {
         .matchAll(/([^{}]+)\{([^{}]*)\}/g),
     ].map(([, sel, body]) => ({ sel: sel.trim().split('\n').pop() ?? '', body }));
 
+  it('de kale hero staat in een gewone container, zonder eigen marge of breedte', () => {
+    // De hero van didactiek (variant plain) gaf zijn container een max-width
+    // en een berekende margin-left. Op een telefoon werd de pagina daardoor
+    // 16px te breed, en buiten 1140 tot 1440 breed stond de kop niet boven
+    // het zoekveld eronder. Of het uitlijnt, meet alleen een browser; hier
+    // staat vast dat de container zelf niet meer verschoven wordt.
+    const f = path.join(__dirname, 'components', 'HomepageSections', 'styles.module.css');
+    const opContainer = regels(f).filter(({ sel }) => /\.plainInner$/.test(sel));
+    expect(opContainer.filter(({ body }) => /margin|width/.test(body))).toEqual([]);
+    expect(regels(f).some(({ sel }) => sel === '.plainInner > *')).toBe(true);
+  });
+
   it('de maten van hero en kaarten winnen van Infima: ze staan op de opgehoogde selector', () => {
     // Infima's .hero, h2, h3 en p staan door de layer-polyfill op
     // :not(#\#):not(#\#). Een kale module-klasse verloor: de hero van elke
@@ -199,9 +211,25 @@ describe('de homepage van elke cursus past in één scherm', () => {
     expect(fout).toEqual([]);
   });
 
-  it('elke homepage draagt coderius-homepage, zodat de footer daar compact staat', () => {
+  it('de footer staat op elke pagina op één regel', () => {
+    // Eerst alleen op de homepage compact (94 pixels), en op een les 270:
+    // elke kolom met zijn titel onder elkaar, en de licentie in een zin.
     const custom = fs.readFileSync(path.join(__dirname, 'css', 'custom.css'), 'utf8');
-    expect(custom).toMatch(/html:has\(\.coderius-homepage\) \.footer__items/);
+    expect(custom).not.toMatch(/coderius-homepage\) \.footer/);
+    expect(custom).toMatch(
+      /\.coderius-footer__rij:not\(#\\#\):not\(#\\#\) \{[^}]*grid-template-columns: 1fr auto 1fr;/,
+    );
+    const footer = fs.readFileSync(path.join(__dirname, 'theme', 'Footer', 'index.jsx'), 'utf8');
+    expect(footer).toContain("useBaseUrl('/img/cc-by-nc.svg')");
+    expect(fs.existsSync(path.join(__dirname, 'static', 'img', 'cc-by-nc.svg'))).toBe(true);
+    // Geen site met een eigen footer: die schaduwt deze.
+    const eigen = alleSiteMappen()
+      .filter(({ dir }) => fs.existsSync(path.join(ROOT, dir, 'src', 'theme', 'Footer')))
+      .map(({ id }) => id);
+    expect(eigen).toEqual([]);
+  });
+
+  it('elke homepage draagt coderius-homepage', () => {
     // ManagedHomepage zet de klasse; elke homepage loopt daardoorheen.
     const managed = fs.readFileSync(
       path.join(__dirname, 'components', 'ManagedHomepage', 'index.tsx'),

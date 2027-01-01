@@ -88,7 +88,7 @@ De lijst gaat mee onder de naam `berichten`, en dat is precies de naam die de te
 3. Vul het formulier op `/gastenboek` nog een keer in. Na het versturen kom je vanzelf op de lijst uit, en die is gegroeid
 
 :::danger[Gaat er iets mis?]
-Blijft de lijst leeg terwijl er wel data in je database staat? Dan komt de lijst waarschijnlijk onder een andere naam binnen dan de template verwacht. Meer oplossingen staan op [Er gaat iets mis](site:fullstack/docs/troubleshooting).
+Blijft de lijst leeg terwijl er wel data in je database staat? Dan komt de lijst waarschijnlijk onder een andere naam binnen dan de template verwacht. Meer oplossingen staan op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting).
 :::
 
 <details>
@@ -96,9 +96,11 @@ Blijft de lijst leeg terwijl er wel data in je database staat? Dan komt de lijst
 
 Dit is je hele `main.py` na deze les, zonder wat je in de opdrachten maakte.
 
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
 <Bestand pad="main.py" />
 
-```python
+```python {125,128-132}
 import random
 import time
 
@@ -157,30 +159,6 @@ async def styled():
 @app.get("/about")
 async def about():
     return FileResponse("static/pages/about.html")
-
-DIEREN = {
-    "kat": "Een kat spint als hij tevreden is.",
-    "hond": "Een hond kwispelt als hij blij is.",
-    "vis": "Een vis ademt met kieuwen.",
-}
-
-@app.get("/dier/{naam}", response_class=HTMLResponse)
-async def dier(naam: str):
-    tekst = DIEREN.get(naam, "Dit dier staat nog niet op de site.")
-    return f"""
-    <!DOCTYPE html>
-    <html>
-        <body>
-            <h1>Over dieren</h1>
-            <p>{tekst}</p>
-            <a href="/">Terug naar Home</a>
-        </body>
-    </html>
-    """
-
-@app.get("/zoek")
-async def zoek(term: str):
-    return {"je_zocht": term}
 
 @app.get("/foto")
 async def foto():
@@ -255,6 +233,25 @@ async def berichten(request: Request):
         "berichten.html",
         {"berichten": alle_berichten}
     )
+
+DIEREN = {
+    "kat": "Een kat spint als hij tevreden is.",
+    "hond": "Een hond kwispelt als hij blij is.",
+    "vis": "Een vis ademt met kieuwen.",
+}
+
+@app.get("/dier/{naam}")
+async def dier(request: Request, naam: str):
+    tekst = DIEREN.get(naam, "Dit dier staat nog niet op de site.")
+    return templates.TemplateResponse(
+        request,
+        "dier.html",
+        {"tekst": tekst}
+    )
+
+@app.get("/zoek")
+async def zoek(term: str):
+    return {"je_zocht": term}
 ```
 
 </details>
@@ -305,11 +302,11 @@ return templates.TemplateResponse(request, "namen.html", {"namen": namen})
 
 ### Opdracht 2: Run
 
-Maak `templates/berichten.html` uit het voorbeeld en pas je `/berichten` endpoint aan. Vul het gastenboek een paar keer in en kijk of je lijst groeit.
+Maak `templates/berichten.html` uit de uitleg en pas je `/berichten` endpoint aan. Vul het gastenboek een paar keer in en kijk of je lijst groeit.
 
 ### Opdracht 3: Investigate - Endfor vergeten
 
-Haal in je complete `berichten.html` de regel `{% endfor %}` weg en herlaad de pagina.
+Haal in je complete `berichten.html` de regel `{% endfor %}` weg en herlaad de pagina. Zet de regel daarna terug.
 
 <details>
 <summary>Antwoord</summary>
@@ -320,7 +317,7 @@ De browser zegt `Internal Server Error`. Onderaan in je terminal staat:
 jinja2.exceptions.TemplateSyntaxError: Unexpected end of template. Jinja was looking for the following tags: 'endfor' or 'else'. The innermost block that needs to be closed is 'for'.
 ```
 
-Jinja2 leest je template van boven naar beneden. De lus is nog open als het bestand ophoudt, en dan weet hij niet waar de herhaling stopt. Elke `{% for %}` heeft een `{% endfor %}` nodig. Zet de regel terug.
+Jinja2 leest je template van boven naar beneden. De lus is nog open als het bestand ophoudt, en dan weet hij niet waar de herhaling stopt. Elke `{% for %}` heeft een `{% endfor %}` nodig.
 
 </details>
 
@@ -386,5 +383,3 @@ De `<tr>` met de kopjes hoort buiten de lus. Alleen de `<tr>` met de data herhaa
 De kopregel staat buiten de lus, dus die verschijnt één keer. De rij met `<td>` staat erbinnen en komt er voor elk bericht opnieuw.
 
 </details>
-
-Door naar [Nog niets? if en else in je template](site:fullstack/docs/FastAPI/berichten-tonen/leeg).

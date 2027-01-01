@@ -3,15 +3,21 @@
  * Supports two modes: "pygame" (pure pygame-ce) and "play" (coderius-play library).
  */
 
-// Deze versie hoort gelijk te lopen met PYODIDE_VERSION in
-// packages/python-runner en met de `pyodide` in de catalog; een test in dat
-// package houdt de drie naast elkaar. Play liep hier lang achter op 0.27.x
+// Deze versie hoort gelijk te lopen met de `pyodide` in de catalog;
+// pyodide-kopie.test.ts in packages/python-runner houdt ze naast elkaar. Play liep hier lang achter op 0.27.x
 // (Python 3.12), omdat de physics-wheel alleen als cp312 bestond. Sinds pymunk
 // 7.3.0 publiceert het project zelf een wasm-wheel voor Python 3.13, en die
 // staat hieronder. Ga je hierin bumpen, dan moet de pymunk-wheel mee: zijn
 // ABI-tag (pyemscripten_2025_0) hoort bij de abi_version van de Pyodide-versie.
+//
+// Pyodide komt van de site zelf (<baseUrl>pyodide/: de runtime zet createConfig
+// er bij de build uit node_modules, de wheels van pygame-ce, numpy en cffi
+// staan in static/pyodide/), niet van een CDN: een schoolnetwerk dat
+// cdn.jsdelivr.net blokkeert, blokkeerde zo de hele speeltuin. Een bump gaat
+// via de catalog; de workflow pyodide-wheels haalt daarna de wheels erbij. De versie gaat als ?v= mee met elke
+// aanvraag, zodat de service worker een nieuwe versie niet uit zijn cache
+// van de oude beantwoordt.
 export const PYODIDE_VERSION = '0.29.4';
-const PYODIDE_CDN = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/pyodide.mjs`;
 // Eén regel per wheel: play-wheels.py, draai-play-blokken.py en de tests
 // zoeken ze zo, en een build-tag met een lange branchnaam maakt hem lang.
 // biome-ignore format: zie hierboven
@@ -29,6 +35,9 @@ import {
 } from './puur';
 
 import { siteBasis } from './sitebasis';
+
+/** Waar de iframe Pyodide vandaan haalt (via de pagina, zie wielen.js). */
+const pyodideBasis = (siteOrigin) => `${siteOrigin}/pyodide/`;
 import { LAAD_WIELEN_SNIPPET } from './wielen';
 
 export { detectMode, ensureAsync, isBerichtVanOuder, rewriteTraceback } from './puur';
@@ -102,9 +111,8 @@ export function buildPrewarmSrcDoc(codes) {
 <script type="module">
 ${LAAD_WIELEN_SNIPPET}
 try {
-  const { loadPyodide } = await import('${PYODIDE_CDN}');
   // Parallel-load Pyodide's own packages with the WASM init.
-  const pyodide = await loadPyodide({ packages: [${pyodidePackagesCode}] });
+  const pyodide = await laadPyodide('${pyodideBasis(siteOrigin)}', '${PYODIDE_VERSION}', { packages: [${pyodidePackagesCode}] });
   const WHEELS = [${wheelsCode}];
   if (WHEELS.length) {
     await laadWielen(pyodide, WHEELS);
@@ -218,9 +226,8 @@ ${REWRITE_TRACEBACK_SNIPPET}
 
 try {
   loading.textContent = 'Runtime laden...';
-  const { loadPyodide } = await import('${PYODIDE_CDN}');
   // Load Pyodide's own packages in parallel with the WASM init.
-  const pyodide = await loadPyodide({ packages: [${pyodidePackagesCode}] });
+  const pyodide = await laadPyodide('${pyodideBasis(siteOrigin)}', '${PYODIDE_VERSION}', { packages: [${pyodidePackagesCode}] });
 
   // Capture print() output and show it in the visible console panel
   pyodide.setStdout({ batched: (msg) => appendConsole(msg + '\\n') });
@@ -323,7 +330,7 @@ export function buildSharedRunnerSrcDoc(codes) {
   html, body { width: 100%; height: 100%; overflow: hidden; background: #1a1a2e; }
   body { display: flex; flex-direction: column; }
   #canvas-wrap { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; }
-  canvas { display: block; max-height: 100%; width: auto; }
+  canvas { display: block; max-height: 100%; max-width: 100%; width: auto; height: auto; }
   #loading { color: #888; font-family: sans-serif; font-size: 14px; padding: 16px; }
 </style>
 </head>
@@ -354,8 +361,7 @@ let pyodide = null;
 let booting = (async () => {
   try {
     loading.textContent = 'Runtime laden...';
-    const { loadPyodide } = await import('${PYODIDE_CDN}');
-    pyodide = await loadPyodide({ packages: [${pyodidePackagesCode}] });
+    pyodide = await laadPyodide('${pyodideBasis(siteOrigin)}', '${PYODIDE_VERSION}', { packages: [${pyodidePackagesCode}] });
 
     pyodide.setStdout({ batched: (msg) => post('stdout', { text: msg + '\\n' }) });
     pyodide.setStderr({ batched: (msg) => post('stderr', { text: rewriteTraceback(msg, CURRENT_OFFSET, CURRENT_INGEVOEGD) + '\\n' }) });
@@ -412,6 +418,35 @@ window.addEventListener('message', (e) => {
 // rij niet langer op dan dit. Een play-programma is in milliseconden klaar.
 const LANGSTE_WACHT_MS = 2000;
 
+// De map van het project. Bij elke run eerst leeg: een bestand dat de
+// leerling weghaalde, hoort niet meer te importeren. Modules uit die map gaan
+// uit sys.modules, anders gaf een import de versie van de vorige run.
+const PROJECT = '/home/pyodide/project';
+function zetProjectKlaar(bestanden) {
+  pyodide.runPython(\`
+import os, shutil, sys
+# De map is de werkmap van de vorige run, en die gaat niet weg.
+os.chdir('/home/pyodide')
+shutil.rmtree('\${PROJECT}', ignore_errors=True)
+os.makedirs('\${PROJECT}', exist_ok=True)
+for _naam, _mod in list(sys.modules.items()):
+    if (getattr(_mod, '__file__', None) or '').startswith('\${PROJECT}/'):
+        del sys.modules[_naam]
+\`);
+  for (const [pad, inhoud] of Object.entries(bestanden)) {
+    const map = pad.includes('/') ? pad.slice(0, pad.lastIndexOf('/')) : '';
+    if (map) pyodide.FS.mkdirTree(PROJECT + '/' + map);
+    pyodide.FS.writeFile(PROJECT + '/' + pad, inhoud);
+  }
+  pyodide.runPython(\`
+import importlib, os, sys
+os.chdir('\${PROJECT}')
+if '\${PROJECT}' not in sys.path:
+    sys.path.insert(0, '\${PROJECT}')
+importlib.invalidate_caches()
+\`);
+}
+
 async function verwerk(bericht) {
   const { type, requestId } = bericht;
 
@@ -430,6 +465,18 @@ async function verwerk(bericht) {
     // (een finally, een laatste frame) hoort bij de oude run, niet bij
     // de nieuwe console.
     try { await pyodide.runPythonAsync('await __pygbag_reset()'); } catch (e) { console.error('__pygbag_reset:', e); }
+    // Een project uit de Online Editor (de spelerpagina) stuurt zijn bestanden
+    // mee: andere .py-bestanden om te importeren, plaatjes en geluiden om te
+    // laden. Ze komen in een eigen map, die de werkmap wordt.
+    if (bericht.bestanden) {
+      try {
+        zetProjectKlaar(bericht.bestanden);
+      } catch (err) {
+        CURRENT_REQUEST = requestId;
+        post('error', { requestId, message: 'Je bestanden konden niet klaargezet worden: ' + String(err && err.message ? err.message : err) });
+        return;
+      }
+    }
     CURRENT_OFFSET = offset;
     CURRENT_INGEVOEGD = ingevoegd;
     CURRENT_REQUEST = requestId;

@@ -9,6 +9,7 @@ title: "Deel 3: Eén sensor uitlezen"
 <Voorkennis
   items={[
     {site: 'python', to: '/docs/basis/jouw-naam-op-het-scherm', label: 'Tekst tonen met print'},
+    {site: 'python', to: '/docs/tekst/04a-f-strings', label: 'Tekst en getallen combineren met f-strings'},
   ]}
 />
 
@@ -19,7 +20,7 @@ Je sensoren zitten aangesloten en gemonteerd. Tijd om te zien wat zo'n sensor ei
 
 De sensor komt in je loop. Het lampje uit Deel 1 en 2 heeft zijn werk gedaan: die regels gaan eruit, de loop is voortaan van de sensor.
 
-## Stap 1: Kijk naar het ruwe getal
+## Stap 1: Het ruwe getal \{#stap-1-kijk-naar-het-ruwe-getal}
 
 Vervang je script door dit — de loop-opbouw herken je, alleen de inhoud is nieuw:
 
@@ -37,7 +38,7 @@ while True:
 ```
 
 <Regel n={4}>
-Maakt een sensor-object voor de sensor op pin **A0**. We noemen hem alvast `links` — in Deel 4 komt er een tweede bij. Wat die `2500` doet, zie je in Stap 2.
+Maakt een sensor-object voor de sensor op pin **A0**. We noemen hem alvast `links` — in Deel 4 komt er een tweede bij. Wat die `2500` doet, zie je bij Van getal naar kleur.
 </Regel>
 
 <Regel n={7}>
@@ -73,12 +74,16 @@ links = AnalogIR("A0", 2500)
 
 while True:
     kleur_links = links.black_or_white()
-    print("Links:", kleur_links)
+    print(f"Links: {kleur_links}")
     sleep(0.2)
 ```
 
 <Regel n={7}>
 Vergelijkt de meting met je drempel van `2500` en geeft `"black"` of `"white"` terug. Die tekst bewaar je in de variabele `kleur_links`, zodat je er straks op kunt reageren.
+</Regel>
+
+<Regel n={8}>
+Print een f-string: de `f` voor de aanhalingstekens laat Python de waarde van `kleur_links` op de plek van de accolades zetten. Zo staat er `Links: white` in de Shell. Hoe dat werkt, staat bij [Tekst en getallen combineren met f-strings](site:python/docs/tekst/04a-f-strings).
 </Regel>
 
 </CodeUitleg>
@@ -91,9 +96,9 @@ Beweeg de sensor boven wit en boven de zwarte lijn. De Shell wisselt mee tussen 
 
 De `2500` is een gok. Meet wat jouw sensor écht ziet en kies een betere drempel.
 
-1. Zet de print uit Stap 1 terug en noteer het getal boven **wit** en boven **zwart**.
+1. Zet de print uit het tabblad Het ruwe getal terug en noteer het getal boven **wit** en boven **zwart**.
 2. Kies de waarde die er precies tussenin ligt en vul die in op de plek van `2500`.
-3. Controleer met Stap 2 dat de kleuren nu kloppen.
+3. Controleer met de code uit Van getal naar kleur dat de kleuren nu kloppen.
 
 <details>
 <summary>Klik hier voor een tip.</summary>
@@ -113,7 +118,7 @@ links = AnalogIR("A0", 2900)
 
 while True:
     kleur_links = links.black_or_white()
-    print("Links:", kleur_links)
+    print(f"Links: {kleur_links}")
     sleep(0.2)
 ```
 
@@ -121,7 +126,7 @@ De `2900` is hier een voorbeeld — jouw getal hangt af van jouw sensor, de hoog
 
 </details>
 
-## Je script tot nu toe
+## Je script
 
 <details>
 <summary>Klik hier om te vergelijken</summary>
@@ -134,7 +139,7 @@ links = AnalogIR("A0", 2500)
 
 while True:
     kleur_links = links.black_or_white()
-    print("Links:", kleur_links)
+    print(f"Links: {kleur_links}")
     sleep(0.2)
 ```
 
@@ -162,12 +167,7 @@ Met jouw eigen drempel op de plek van `2500`.
 
 </details>
 
-<details>
-<summary>Controlevraag</summary>
-
-Je drempel staat op 2500 en de sensor meet 2400 boven de lijn. Wat zegt `black_or_white()` dan — en klopt dat?
-
-</details>
+**Controlevraag:** Je drempel staat op 2500 en de sensor meet 2400 boven de lijn. Wat zegt `black_or_white()` dan — en klopt dat?
 
 <details>
 <summary>Antwoord</summary>

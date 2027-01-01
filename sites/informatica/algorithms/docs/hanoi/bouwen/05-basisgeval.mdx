@@ -27,7 +27,7 @@ RecursionError: maximum recursion depth exceeded
 Het **basisgeval** is die afslag: het allerkleinste probleem, dat je
 direct kunt beantwoorden zonder jezelf nog eens aan te roepen.
 
-## Wat is het kleinste geval?
+#### Wat is het kleinste geval?
 
 Nog kleiner dan één schijf is nul schijven, en een lege stapel verplaatsen
 kost geen enkele zet. Bij `n == 0` geef je dus een lege lijst `[]` terug.
@@ -48,15 +48,22 @@ af tot 0 en valt alles op zijn plek.
 
 
 # === Tests ===
-assert hanoi(0, "A", "C", "B") == [], "0 schijven: verwacht een lege lijst"
-assert hanoi(0, "B", "A", "C") == [], "0 schijven, andere palen: verwacht een lege lijst"
+assert hanoi(0, "A", "C", "B") == [], (
+    "0 schijven: verwacht een lege lijst"
+)
+assert hanoi(0, "B", "A", "C") == [], (
+    "0 schijven, andere palen: verwacht een lege lijst"
+)
 
 print("Basisgeval werkt ✓")`} />
 
 <details>
 <summary>Antwoord</summary>
 
-```python
+De gemarkeerde regels zijn nieuw in deze bouwsteen: de `if` en de
+`return []`.
+
+```python {2-3}
 def hanoi(n, bron, doel, hulp):
     if n == 0:
         return []
@@ -68,5 +75,3 @@ niet meer aan bod. Die tijdelijke regel vervang je op de volgende pagina
 door de echte recursie.
 
 </details>
-
-Door naar [de recursie →](site:algorithms/docs/hanoi/bouwen/06-recursie-stap).

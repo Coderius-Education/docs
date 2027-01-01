@@ -1,10 +1,11 @@
 ---
 sidebar_position: 2
+les_tabs: false
 ---
 
 # Python leren via Hedy
 
-[Hedy](https://hedy.org/) is een programmeertaal die stap voor stap meer op Python gaat lijken. Je begint met commando's in het Nederlands en bij elk niveau verdwijnt er een stukje hulp, tot je aan het eind gewoon Python schrijft.
+[Hedy](https://hedy.org/) is een programmeertaal die stap voor stap meer op Python gaat lijken. Je begint met commando's in het Nederlands en bij elk niveau verdwijnt er een stukje hulp, tot je aan het eind Python schrijft.
 
 Dat maakt het een zachte instap als code je nog helemaal niets zegt. Je werkt in de browser, in het Nederlands, en je hoeft niets te installeren.
 

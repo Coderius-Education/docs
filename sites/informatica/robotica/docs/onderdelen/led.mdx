@@ -1,0 +1,89 @@
+---
+sidebar_label: LED
+description: Een LED is een lampje met twee pootjes dat je met een digitale pin aan en uit zet.
+sidebar_custom_props:
+  kort: Een lampje aan en uit zetten
+  foto: led/led.png
+  aansluiting: digitale pin
+---
+
+import ShieldRijen from '@site/docs/onderdelen/_delen/shield/rijen.md';
+
+# LED
+
+Een **LED** is een lampje met twee pootjes. Je sluit hem aan op een digitale pin en zet hem vanuit je code aan en uit.
+
+<Voorkennis items={[{site: 'python', to: '/docs/basis/jij-als-variabele', label: 'Variabelen in Python'}]} />
+
+## Materiaal
+
+<Onderdelenlijst>
+  <Onderdeel naam="Nano op het shield" foto="ir-analoog/leaphy_murphy_shield.jpeg" alt="Het Leaphy Murphy Shield, de groene printplaat waar de Nano in past">Arduino Nano RP2040 Connect op het Leaphy Murphy Shield</Onderdeel>
+  <Onderdeel naam="LED-lampje" foto="led/led.png" alt="Tekening van een LED met een lang en een kort pootje">Extern, met twee pootjes</Onderdeel>
+  <Onderdeel naam="weerstand van 220 Ω" />
+</Onderdelenlijst>
+
+Let goed op: een LED heeft een **lange** en een **korte** pin. De lange pin is de **plus** (+), de korte pin is de **min** (-).
+
+**Controlevraag:** Welke pin van de LED gaat naar GND?
+
+<details>
+<summary>Antwoord</summary>
+
+De **korte** pin (de min, -). De **lange** pin gaat naar een digitale uitgang van de microcontroller.
+
+</details>
+
+## Aansluiten
+
+![Aansluitschema: pin D7 van het shield via een weerstand van 220 Ω naar de lange pin van de LED, en de korte pin naar GND](@site/static/fritzing/shield_led_bb.png)
+
+<ShieldRijen />
+
+Verbind:
+
+- de pin **D7** (binnenste rij) aan de weerstand, en de weerstand aan de **lange pin** (plus) van de LED
+- de **korte pin** (min) van de LED aan **GND** op hetzelfde rijtje (buitenste rij)
+
+Laat de weerstand niet weg. Zonder weerstand trekt de LED meer stroom dan een
+pin hoort te leveren. Hij brandt dan wel, maar de LED of de pin kan stukgaan.
+Welke kant van de weerstand waar zit, maakt niet uit.
+
+## Code
+
+### Het lampje aanzetten
+
+```python
+from machine import Pin
+
+pin_7 = Pin('D7', Pin.OUT)
+pin_7.on()
+```
+
+Als alles goed is aangesloten, brandt je lampje nu.
+
+### Uitleg
+
+- `Pin('D7', Pin.OUT)` zegt: gebruik pin **D7** als uitgang.
+- `.on()` zet de pin op 3,3V, waardoor er stroom door de weerstand en de LED loopt en de LED gaat branden.
+
+## Opdracht: lampje uitzetten
+
+Hoe zou je het lampje na 1 seconde weer uit zetten?
+
+<details>
+<summary>Oplossing</summary>
+
+```python
+from machine import Pin
+from time import sleep
+
+pin_7 = Pin('D7', Pin.OUT)
+pin_7.on()
+sleep(1)
+pin_7.off()
+```
+
+Met `sleep(1)` wacht je 1 seconde en daarna zet je het lampje uit met `.off()`.
+
+</details>

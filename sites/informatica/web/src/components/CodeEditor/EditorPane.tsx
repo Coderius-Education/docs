@@ -1,10 +1,11 @@
 import { css } from '@codemirror/lang-css';
 import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
-import { EditorView } from '@codemirror/view';
+import { Decoration, EditorView } from '@codemirror/view';
+import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
 import { vscodeDark } from '@uiw/codemirror-theme-vscode';
-import CodeMirror from '@uiw/react-codemirror';
-import React from 'react';
+import CodeMirror, { Prec, keymap } from '@uiw/react-codemirror';
+import React, { useMemo, useRef } from 'react';
 import styles from './CodeEditor.module.css';
 
 const langExtension = {
@@ -21,14 +22,65 @@ interface EditorPaneProps {
   /** Meegroeien met de code: de editor eindigt waar de code eindigt en
    *  gebruikt `height` als maximum (daarna scrollt hij intern). */
   autoHeight?: boolean;
+  /** De regel van een fout (vanaf 1): hij licht op, zoals in de Python-editor. */
+  foutRegel?: number;
+  /** Ctrl+Enter: Run, in een veld met een Run-knop. */
+  onRun?: () => void;
 }
 
-export function EditorPane({ language, value, onChange, height, autoHeight }: EditorPaneProps) {
+/** Een klasse op één regel, die de regel houdt zolang hij bestaat. */
+function regelKlasse(regel: number, klasse: string) {
+  return EditorView.decorations.compute(['doc'], (state) => {
+    if (regel < 1 || regel > state.doc.lines) return Decoration.none;
+    return Decoration.set([Decoration.line({ class: klasse }).range(state.doc.line(regel).from)]);
+  });
+}
+
+export function EditorPane({
+  language,
+  value,
+  onChange,
+  height,
+  autoHeight,
+  foutRegel,
+  onRun,
+}: EditorPaneProps) {
+  // De nieuwste Run, zonder de extensies opnieuw te maken bij elke render.
+  const runRef = useRef(onRun);
+  runRef.current = onRun;
+  const heeftRun = !!onRun;
+  const { schaal } = useLettergrootte();
+  const extensions = useMemo(
+    () => [
+      langExtension[language],
+      EditorView.lineWrapping,
+      // A− en A+ (EditorHulp): een thema, zodat CodeMirror opnieuw meet.
+      ...(schaal !== 1 ? [EditorView.theme({ '&': { fontSize: `${schaal}em` } })] : []),
+      ...(foutRegel ? [regelKlasse(foutRegel, styles.foutRegel)] : []),
+      // Vóór de standaardtoetsen: daar voegt Ctrl+Enter een lege regel in.
+      ...(heeftRun
+        ? [
+            Prec.high(
+              keymap.of([
+                {
+                  key: 'Mod-Enter',
+                  run: () => {
+                    runRef.current?.();
+                    return true;
+                  },
+                },
+              ]),
+            ),
+          ]
+        : []),
+    ],
+    [language, foutRegel, heeftRun, schaal],
+  );
   return (
     <CodeMirror
       value={value}
       onChange={onChange}
-      extensions={[langExtension[language], EditorView.lineWrapping]}
+      extensions={extensions}
       theme={vscodeDark}
       height={autoHeight ? 'auto' : height}
       minHeight={autoHeight ? '120px' : undefined}

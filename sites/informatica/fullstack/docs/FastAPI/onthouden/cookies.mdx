@@ -61,7 +61,17 @@ Gebruik je het htmx-formulier uit de [htmx-recepten](site:fullstack/docs/FastAPI
 
 ## De cookie terugkrijgen
 
-Vanaf nu stuurt de browser die cookie mee bij elk verzoek aan jouw server. Je vraagt hem op met `Cookie`, net zoals je formuliervelden met `Form` opvraagt. Vervang je `GET /gastenboek`, dat tot nu toe een `FileResponse` gaf:
+Vanaf nu stuurt de browser die cookie mee bij elk verzoek aan jouw server. Je vraagt hem op met `Cookie`, net zoals je formuliervelden met `Form` opvraagt. `Cookie` komt uit `fastapi`, net als `Form`. Zet hem daarom in die regel bovenaan je `main.py`:
+
+<Bestand pad="main.py" />
+
+```python
+from fastapi import Cookie, FastAPI, Form, HTTPException, Request
+```
+
+### GET /gastenboek leest de cookie
+
+Vervang daarna je `GET /gastenboek`, dat tot nu toe een `FileResponse` gaf:
 
 <Bestand pad="main.py" />
 
@@ -69,18 +79,18 @@ Vanaf nu stuurt de browser die cookie mee bij elk verzoek aan jouw server. Je vr
 
 {/* route-dubbel: vervangt GET /gastenboek uit Elk bericht bewaren, nu met een template */}
 ```python showLineNumbers
-from fastapi import Cookie
-
 @app.get("/gastenboek")
 async def gastenboek_form(request: Request, naam: str = Cookie(default="")):
     return templates.TemplateResponse(request, "gastenboek.html", {"naam": naam})
 ```
 
-<Regel n={4}>
+<Regel n={2}>
 `Cookie(default="")` haalt de cookie `naam` uit het verzoek, zoals `Form(...)` een formulierveld haalt. `default=""` bepaalt wat je krijgt als er nog geen cookie is: bij een eerste bezoek een lege tekst.
 </Regel>
 
 </CodeUitleg>
+
+### De template met je naam
 
 Je formulier was tot nu toe een vast bestand, `static/pages/gastenboek_form.html`. Om er een naam in te kunnen zetten moet het een **template** worden: verplaats het hele bestand naar `templates/gastenboek.html`, met de `<head>` en de script-tags die er misschien al in staan, en zet de waarde in het naamveld. Alleen dat veld verandert: `value="{{ naam }}"` komt erbij. Zonder htmx en JavaScript ziet het formulier er dan zo uit:
 
@@ -104,7 +114,7 @@ Bij een eerste bezoek is `{{ naam }}` leeg en zie je een leeg veld. Daarna staat
 3. Open de ontwikkelaarstools met `F12` en zoek in het tabblad **App** (Application; in Firefox **Opslag**) bij Cookies de regel `http://127.0.0.1:8000`. Daar staat jouw naam. Heeft je naam een spatie of een letter als ë, dan zet de server er aanhalingstekens omheen of maakt hij van de ë een code als `\353`; in het formulier staat hij weer zoals je hem typte
 
 :::danger[Gaat er iets mis?]
-Blijft het veld leeg terwijl je wel een bericht hebt verstuurd? Controleer of `set_cookie` op het antwoord staat dat je ook echt returnt. Meer oplossingen staan op [Er gaat iets mis](site:fullstack/docs/troubleshooting).
+Blijft het veld leeg terwijl je wel een bericht hebt verstuurd? Controleer of `set_cookie` op het antwoord staat dat je ook echt returnt. Meer oplossingen staan op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting).
 :::
 
 <Voorspel soort="Controlevraag" vraag="Je hebt al eens een bericht geschreven en opent later opnieuw /gastenboek. Hoe komt je naam in het naamveld?">
@@ -185,7 +195,7 @@ async def vergeet():
 
 Na het klikken is het naamveld weer leeg: de browser heeft de cookie weggegooid en stuurt hem dus niet meer mee.
 
-Dit mag een GET zijn, want op de server verandert er niets: alleen een cookie voor het gemak verdwijnt uit de browser. Bij een sessie is uitloggen wel een POST, want dan verandert er iets op de server. Dat bouw je later, in [Uitloggen](site:fullstack/docs/veiligheid/cookies/uitloggen) in de route Veiligheid.
+Dit mag een GET zijn, want op de server verandert er niets: alleen een cookie voor het gemak verdwijnt uit de browser. Bij een sessie is uitloggen wel een POST, want dan verandert er iets op de server. Dat bouw je later, in opdracht 5 van [Cookie of sessie?](site:fullstack/docs/FastAPI/onthouden/cookie-of-sessie#opdracht-5-make---uitloggen), en uitgebreider in [Uitloggen](site:fullstack/docs/veiligheid/cookies/uitloggen) in de route Veiligheid.
 
 </details>
 

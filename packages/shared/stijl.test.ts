@@ -101,6 +101,13 @@ describe('waarschuwingen', () => {
     expect(namen('Een krachtige bibliotheek.')).toContain('superlatief');
   });
 
+  it("vindt Engelse opvulling, maar niet de naam Let's Encrypt", () => {
+    expect(namen("Let's begin met een server.")).toContain('engels-opvulling');
+    expect(namen("Caddy vraagt een certificaat aan bij Let's Encrypt.")).not.toContain(
+      'engels-opvulling',
+    );
+  });
+
   it('vindt een formulaire opener aan het begin van een regel', () => {
     expect(namen('Laten we eens kijken naar lijsten.')).toContain('formulaire-opener');
   });
@@ -135,6 +142,17 @@ describe('waarschuwingen', () => {
 
   it('vindt "de leerling" in lestekst', () => {
     expect(namen('Zo leert de leerling variabelen kennen.')).toContain('leerling-vorm');
+  });
+
+  it('laat "de leerling" staan in docentmateriaal, ook op de didactiek-site', () => {
+    const zin = 'Zo leert de leerling variabelen kennen.';
+    const op = (bestand: string) =>
+      controleer(zin, { bestand })
+        .map((m) => m.naam)
+        .includes('leerling-vorm');
+    expect(op('sites/informatica/didactiek/docs/constructive-alignment.md')).toBe(false);
+    expect(op('sites/informatica/web/src/pages/docenten.mdx')).toBe(false);
+    expect(op('sites/informatica/web/docs/html/intro.md')).toBe(true);
   });
 });
 
@@ -178,7 +196,7 @@ describe('alinea-posities', () => {
   // alinea "+ 2" optelde wees daarna te vroeg: de linklijst onderaan de
   // Hanoi-hand-out werd op regel 112 gemeld terwijl hij op 130 stond, en
   // viel zo buiten zijn eigen stijl-uitzondering.
-  const lijst = '- [a](/a) — b\n- [c](/c) — d\n- [e](/e) — f\n';
+  const lijst = '- een alinea — met — drie — streepjes\n';
 
   it('meldt een alinea op zijn eigen regel, ook na een regel spaties', () => {
     const tekst = `Eerste alinea.\n\n<div className="x">\n\n${lijst}`;
@@ -189,5 +207,49 @@ describe('alinea-posities', () => {
   it("een stijl-uitzondering vóór zo'n alinea dekt hem", () => {
     const tekst = `Eerste alinea.\n\n<div className="x">\n\n{/* stijl-uitzondering: em-dash linklijst */}\n\n${lijst}`;
     expect(namen(tekst)).toEqual([]);
+  });
+});
+
+describe('een opsomming is geen alinea', () => {
+  // 217 van de 228 meldingen over streepjes en vet gingen over een lijst met
+  // één streepje of één vet woord per punt.
+  const links = '- [a](/a) — b\n- [c](/c) — d\n- [e](/e) — f\n';
+  const vet = ['een', 'twee', 'drie', 'vier', 'vijf'].map((w) => `- **${w}**: uitleg`).join('\n');
+  const tabel = ['| a | b |', '|---|---|', ...'pqrst'].map((r) =>
+    r.length === 1 ? `| **${r}** | uitleg |` : r,
+  );
+
+  it('telt streepjes en vet per punt en per rij', () => {
+    expect(namen(links)).toEqual([]);
+    expect(namen(vet)).toEqual([]);
+    expect(namen(tabel.join('\n'))).toEqual([]);
+  });
+
+  it('en ziet ze nog wel binnen één punt', () => {
+    expect(namen('- kort\n- a — b — c — d')).toEqual(['em-dash']);
+    expect(namen('- kort\n- **a** **b** **c** **d** **e**')).toEqual(['vet-overdaad']);
+  });
+});
+
+describe('herhaalde-opening', () => {
+  it('telt een lidwoord, een voorzetsel en een regel die met code begint niet', () => {
+    expect(namen('- Bij `a` is het 1\n- Bij `b` is het 2\n- Bij `c` is het 3')).toEqual([]);
+    expect(namen('- een lege lijst\n- een volle lijst\n- een lange lijst')).toEqual([]);
+    expect(namen('- `a` is een\n- `b` is twee\n- `c` is drie')).toEqual([]);
+  });
+
+  it('ziet drie keer hetzelfde woord nog wel', () => {
+    expect(namen('- Verander dit\n- Verander dat\n- Verander alles')).toEqual([
+      'herhaalde-opening',
+    ]);
+  });
+});
+
+describe('leerling-vorm', () => {
+  it('slaat het blok voor de docent over, en de les eronder niet', () => {
+    const blok =
+      '<details className="docentblok">\n<summary>Docent</summary>\n\nKijk of de leerling dit kan.\n\n</details>\n';
+    expect(namen(blok)).toEqual([]);
+    expect(namen(`${blok}\nVraag de leerling naast je.`)).toEqual(['leerling-vorm']);
   });
 });

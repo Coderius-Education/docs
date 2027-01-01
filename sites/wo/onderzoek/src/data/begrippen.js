@@ -22,6 +22,12 @@ const begrippen = {
     lang: 'Een van de vier spelregels: onderzoek is aanvaardbaar als het ethisch verantwoord is — eerlijk uitgevoerd, met toestemming, met respect voor privacy en zonder iemand te schaden.',
     url: '/spelregels/aanvaardbaar',
   },
+  abductie: {
+    term: 'Abductie',
+    kort: 'Bij een opvallende waarneming de meest waarschijnlijke verklaring zoeken: van gevolg naar mogelijke oorzaak.',
+    lang: 'Een redenering waarbij je bij een opvallende waarneming de meest waarschijnlijke verklaring zoekt. Het resultaat is geen zekerheid maar een mogelijke verklaring, waaruit je daarna een hypothese afleidt en die toetst.',
+    url: '/wetenschapsfilosofie/abductie',
+  },
   abstract: {
     term: 'Abstract',
     kort: 'De samenvatting bovenaan een wetenschappelijk artikel: doel, methode, resultaten en conclusie in een paar honderd woorden.',
@@ -63,6 +69,12 @@ const begrippen = {
     kort: 'De plek van een naam in de auteurslijst: eerste auteur deed het werk, laatste auteur leidde het — behalve waar alfabetisch geldt.',
     lang: 'De volgorde van de namen boven een artikel. In de meeste vakgebieden deed de eerste auteur het meeste werk en is de laatste auteur de groepsleider; in economie en wiskunde staan namen vaak gewoon alfabetisch.',
     url: '/literatuurstudie/auteurvolgorde',
+  },
+  begrijpen: {
+    term: 'Begrijpen',
+    kort: 'In de wetenschapsfilosofie: de redenen en de betekenis van menselijk handelen, teksten of kunst snappen vanuit hun eigen tijd; het doel van de hermeneutiek.',
+    lang: 'Het doel van de geesteswetenschappen volgens Dilthey (Verstehen): je verplaatst je in iemands wereld en snapt wat iets voor hem betekende, in plaats van een oorzaak of wet te zoeken.',
+    url: '/wetenschapsfilosofie/verklaren-vs-begrijpen',
   },
   begripsrealisme: {
     term: 'Begripsrealisme',
@@ -138,8 +150,9 @@ const begrippen = {
   },
   conclusie: {
     term: 'Conclusie',
-    kort: 'Het onderbouwde antwoord op je hoofdvraag; het eindresultaat van theoriegericht onderzoek.',
-    url: '/typen/theoriegericht',
+    kort: 'Het onderbouwde antwoord op je hoofdvraag; het laatste hoofdstuk van je profielwerkstuk.',
+    lang: 'Het laatste hoofdstuk van je profielwerkstuk: een kort antwoord op elke deelvraag en op de hoofdvraag, in de woorden van die vragen, en hoe zeker dat antwoord is. Er staat niets in wat niet al eerder in je werkstuk stond. In de wetenschapsfilosofie heet ook de uitkomst van een redenering een conclusie.',
+    url: '/schrijven/conclusie',
   },
   controlegroep: {
     term: 'Controlegroep',
@@ -159,6 +172,12 @@ const begrippen = {
     lang: 'Een open licentie waarmee de maker vooraf toestemming geeft om een werk te gebruiken, onder voorwaarden die met codes worden aangegeven: BY (naamsvermelding), SA (gelijk delen), NC (niet commercieel) en ND (geen bewerkingen). CC0 betekent: geen rechten voorbehouden.',
     url: '/spelregels/auteursrecht',
   },
+  deductie: {
+    term: 'Deductie',
+    kort: 'Uit een algemene uitspraak via een logische redenering een conclusie over een individueel geval trekken.',
+    lang: 'Een redenering van het algemene naar het bijzondere: uit een algemene uitspraak trek je via een logische redenering een conclusie over één geval. Zijn de uitgangspunten waar en is de redenering geldig, dan volgt de conclusie er noodzakelijk uit; ze kan ook over een groep gaan.',
+    url: '/wetenschapsfilosofie/deductie',
+  },
   deelvraag: {
     term: 'Deelvraag',
     kort: 'Een kleinere vraag die helpt om de hoofdvraag te beantwoorden; per deelvraag kies je functie, soort en methode.',
@@ -170,6 +189,18 @@ const begrippen = {
     kort: 'Een artikel volledig, actief en kritisch lezen, met de tabellen en de methode erbij.',
     lang: 'Het volledig, actief en kritisch lezen van een artikel: elke sectie, met aantekeningen en met de tabellen erbij, zodat je de methode kunt beoordelen en de conclusie zelf kunt controleren. Alleen voor de bronnen waar je een bewering op bouwt.',
     url: '/literatuurstudie/deep-reading',
+  },
+  descriptief: {
+    term: 'Descriptief',
+    kort: 'Beschrijvend: een uitspraak over hoe iets is, die je kunt controleren door te kijken of te meten.',
+    lang: 'Een descriptieve uitspraak beschrijft de werkelijkheid en is waar of onwaar; je controleert haar met waarneming. Het tegenovergestelde is een normatieve uitspraak.',
+    url: '/wetenschapsfilosofie/descriptief-vs-normatief',
+  },
+  'empirisch-analytische-methode': {
+    term: 'Empirisch-analytische methode',
+    kort: 'De methode van de natuurwetenschappen: waarnemen, een hypothese opstellen, die met experimenten toetsen en zo tot een wetmatigheid komen.',
+    lang: 'De methode van de natuurwetenschappen, met als kenmerken de uniformiteit van de natuur, herhaalbaarheid van experimenten, feiten die los van elkaar worden beschreven en een scheiding tussen object en subject. De stappen: waarneming, hypothese, toetsen met experimenten, resultaten afleiden, een wetmatigheid opstellen.',
+    url: '/wetenschapsfilosofie/empirisch-analytisch',
   },
   empirisme: {
     term: 'Empirisme',
@@ -195,6 +226,12 @@ const begrippen = {
     lang: 'De mate waarin je conclusie ook geldt buiten je onderzoek: voor andere mensen, situaties en momenten (ook wel generaliseerbaarheid).',
     url: '/spelregels/externe-validiteit',
   },
+  falsificatie: {
+    term: 'Falsificatie',
+    kort: 'Een theorie of hypothese weerleggen met een waarneming die ermee in strijd is.',
+    lang: 'Het weerleggen van een theorie met een waarneming die ermee in strijd is. Volgens Karl Popper is een uitspraak alleen wetenschappelijk als ze falsifieerbaar is: er moet een waarneming denkbaar zijn die haar onderuit haalt.',
+    url: '/wetenschapsfilosofie/falsificatie',
+  },
   grotallegorie: {
     term: 'Grotallegorie',
     kort: 'Het beeld waarin geketende mensen alleen schaduwen op een wand zien.',
@@ -213,6 +250,30 @@ const begrippen = {
     lang: 'Het verschijnsel dat mensen hun gedrag aanpassen zodra ze weten dat ze onderzocht worden. Genoemd naar onderzoek in de Hawthorne-fabriek in de jaren twintig; hoe groot het effect is, staat ter discussie.',
     url: '/opzet/methoden/observatie',
   },
+  hermeneutiek: {
+    term: 'Hermeneutiek',
+    kort: 'De leer van het interpreteren: de betekenis van teksten, kunst en menselijk handelen begrijpen; de methode van de geesteswetenschappen.',
+    lang: 'De methode van de geesteswetenschappen, gericht op begrijpen in plaats van verklaren. Uitgangspunten: holisme, historiciteit, en object en subject zijn niet gescheiden.',
+    url: '/wetenschapsfilosofie/hermeneutiek',
+  },
+  'hermeneutische-cirkel': {
+    term: 'Hermeneutische cirkel',
+    kort: 'Bij het interpreteren heen en weer gaan tussen deel en geheel: de delen begrijp je vanuit het geheel, en het geheel vanuit de delen.',
+    lang: 'De beweging tussen deel en geheel bij het interpreteren. Bij elke ronde wordt het begrip preciezer, daarom is het geen vicieuze cirkel maar eerder een spiraal.',
+    url: '/wetenschapsfilosofie/hermeneutische-cirkel',
+  },
+  historiciteit: {
+    term: 'Historiciteit',
+    kort: 'Mensen, teksten en gebeurtenissen horen bij hun tijd en plaats.',
+    lang: 'Een uitgangspunt van de hermeneutiek: wat mensen doen en schrijven, begrijp je alleen vanuit hun historische context.',
+    url: '/wetenschapsfilosofie/hermeneutiek',
+  },
+  holisme: {
+    term: 'Holisme',
+    kort: 'Een deel begrijp je alleen vanuit het geheel waar het bij hoort.',
+    lang: 'Een uitgangspunt van de hermeneutiek: een zin, een handeling of een gebeurtenis krijgt pas betekenis binnen het geheel waar hij deel van is. Het tegenovergestelde van feiten los van elkaar beschrijven.',
+    url: '/wetenschapsfilosofie/hermeneutiek',
+  },
   hoofdvraag: {
     term: 'Hoofdvraag',
     kort: 'De centrale vraag van je onderzoek: een kennisvraag (theoriegericht) of een ontwerpvraag (ontwerpgericht).',
@@ -227,8 +288,8 @@ const begrippen = {
   },
   hypothese: {
     term: 'Hypothese',
-    kort: 'Je verwachte antwoord, opgesteld vóórdat je gegevens verzamelt; een hypothese die niet klopt is óók een geldig resultaat.',
-    lang: 'Je verwachte antwoord op je (deel)vraag, opgesteld vóórdat je gegevens verzamelt. Centraal in verklarend-toetsend onderzoek — en een hypothese die niet klopt is óók een geldig resultaat.',
+    kort: 'Je verwachte antwoord op een deelvraag, opgesteld vóórdat je gegevens verzamelt; een hypothese die wordt verworpen is óók een geldig resultaat.',
+    lang: 'Je verwachte antwoord op een deelvraag, opgesteld vóórdat je gegevens verzamelt. Centraal in verklarend-toetsend onderzoek; een werkstuk kan er meer hebben, of geen. Een hypothese die wordt verworpen is óók een geldig resultaat.',
     url: '/vragen/hypothese',
   },
   idealisme: {
@@ -242,6 +303,12 @@ const begrippen = {
     kort: 'Een waarneembaar kenmerk waaraan je een begrip herkent en dat je kunt meten.',
     lang: 'Een waarneembaar en meetbaar kenmerk dat aangeeft hoe het met een begrip staat, zoals het aantal fouten op een aandachtstaak als indicator voor concentratie.',
     url: '/vragen/operationaliseren',
+  },
+  inductie: {
+    term: 'Inductie',
+    kort: 'Uit herhaalde waarnemingen een algemene conclusie trekken.',
+    lang: 'Een redenering van het bijzondere naar het algemene: uit een reeks losse waarnemingen trek je een algemene conclusie. Die is meer of minder waarschijnlijk, maar nooit zeker: zie het inductieprobleem.',
+    url: '/wetenschapsfilosofie/inductie',
   },
   inductieprobleem: {
     term: 'Inductieprobleem',
@@ -326,6 +393,12 @@ const begrippen = {
     kort: 'De essentie bestaat niet los van de dingen; algemene begrippen zijn slechts namen.',
     lang: 'De opvatting dat de essentie niet los van de dingen bestaat: er zijn alleen afzonderlijke dingen, en algemene begrippen zijn de namen die wij daaraan geven.',
     url: '/kennisleer/aristoteles',
+  },
+  normatief: {
+    term: 'Normatief',
+    kort: 'Een uitspraak over hoe iets zou moeten zijn: een oordeel of norm, niet te controleren met alleen een meting.',
+    lang: 'Een normatieve uitspraak zegt wat goed, slecht, wenselijk of verplicht is. Om haar te onderbouwen heb je naast feiten een maatstaf nodig, die je erbij zet en verantwoordt. Het tegenovergestelde is een descriptieve uitspraak.',
+    url: '/wetenschapsfilosofie/descriptief-vs-normatief',
   },
   objectief: {
     term: 'Objectieve kennis',
@@ -507,6 +580,12 @@ const begrippen = {
     lang: 'De sluitredenering in drie stappen die Aristoteles ontwierp: alle mensen zijn sterfelijk; Socrates is een mens; dus Socrates is sterfelijk.',
     url: '/kennisleer/aristoteles',
   },
+  'synthetisch-a-priori': {
+    term: 'Synthetisch a priori',
+    kort: 'Volgens Kant: een uitspraak die iets nieuws over de wereld zegt en toch zeker is zonder te meten, zoals 7 + 5 = 12.',
+    lang: 'Een soort uitspraak die bij de vork van Hume niet bestond: synthetisch omdat ze iets nieuws zegt, a priori omdat ze zeker is vóór elke waarneming. Volgens Kant hoort de wiskunde hierbij, en is ze zeker omdat ze voortkomt uit de vormen waarmee we waarnemen (ruimte en tijd) en ordenen (begrippen als oorzaak).',
+    url: '/kennisleer/kant',
+  },
   'synthetische-uitspraak': {
     term: 'Synthetische uitspraak',
     kort: 'Waar op grond van de waarneming; de ontkenning is voorstelbaar.',
@@ -537,6 +616,12 @@ const begrippen = {
     lang: 'Een van de vier spelregels: onderzoek is transparant als een ander precies kan nagaan wat je hebt gedaan — methode beschreven, bronnen vermeld, gegevens zichtbaar.',
     url: '/spelregels/transparant',
   },
+  'uniformiteit-van-de-natuur': {
+    term: 'Uniformiteit van de natuur',
+    kort: 'De aanname dat de natuur zich overal en altijd volgens dezelfde wetten gedraagt.',
+    lang: 'Een kenmerk van de empirisch-analytische methode: zonder de aanname dat de natuur morgen en elders net zo werkt als hier en nu, kun je uit een experiment geen wetmatigheid afleiden.',
+    url: '/wetenschapsfilosofie/empirisch-analytisch',
+  },
   'universele-grammatica': {
     term: 'Universele grammatica',
     kort: 'De aangeboren aanleg voor taalstructuur die volgens Chomsky ieder kind meebrengt.',
@@ -560,6 +645,12 @@ const begrippen = {
     kort: 'Gegevens verzamelen in de echte situatie: observeren, enquêteren, interviewen of meten op locatie.',
     lang: 'Een soort onderzoek waarbij je gegevens verzamelt in de echte situatie, bijvoorbeeld door te observeren, enquêteren, interviewen of meten op locatie.',
     url: '/opzet/soorten/veldonderzoek',
+  },
+  verklaren: {
+    term: 'Verklaren',
+    kort: 'In de wetenschapsfilosofie: de oorzaak of wetmatigheid achter een verschijnsel vinden; het doel van de natuurwetenschappen.',
+    lang: 'Het doel van de empirisch-analytische methode: een verschijnsel herleiden tot een oorzaak of een wet, zodat je kunt voorspellen wat er de volgende keer gebeurt. Dilthey zette het tegenover begrijpen. Niet te verwarren met verklarend onderzoek bij de functies, waar verklaren betekent: een waaromvraag beantwoorden.',
+    url: '/wetenschapsfilosofie/verklaren-vs-begrijpen',
   },
   'verklarend-explorerend': {
     term: 'Verklarend-explorerend onderzoek',
@@ -590,6 +681,73 @@ const begrippen = {
     kort: 'Elke zinvolle uitspraak is analytisch of synthetisch; wat in geen van beide past, is onzin.',
     lang: 'De indeling van Hume van alle zinvolle uitspraken in analytische (a priori) en synthetische (a posteriori); de namen zelf zijn later door Kant bedacht. Wat in geen van beide vakken past, noemde Hume onzin.',
     url: '/kennisleer/vork-van-hume',
+  },
+  // Wetenschappelijk schrijven (november 2026)
+  inleiding: {
+    term: 'Inleiding',
+    kort: 'Het eerste hoofdstuk van je werkstuk: aanleiding, belang, hoofdvraag en deelvragen, en een leeswijzer.',
+    lang: 'Het eerste hoofdstuk van je profielwerkstuk, opgebouwd als een trechter van aanleiding en belang naar je hoofdvraag, je deelvragen en eventueel je hypothese. Een leeswijzer zegt per hoofdstuk wat erin staat; wat je vond, hoort er niet in.',
+    url: '/schrijven/inleiding',
+  },
+  achtergrond: {
+    term: 'Achtergrond (theoretisch kader)',
+    kort: 'Het hoofdstuk waarin je laat zien wat er al bekend is, geordend per onderwerp en niet per bron.',
+    lang: 'Het hoofdstuk, ook wel theoretisch kader genoemd, waarin je de begrippen uit je vraag definieert en ordent wat de literatuur zegt. Het loopt uit op je hypothese of op wat nog niet bekend is.',
+    url: '/schrijven/achtergrond',
+  },
+  synthese: {
+    term: 'Synthese',
+    kort: 'Bronnen samen tot één verhaal verwerken: vergelijken waar ze het eens of oneens zijn, in plaats van ze een voor een samen te vatten.',
+    lang: 'In een theoretisch kader orden je wat bronnen zeggen per onderwerp en vergelijk je ze. Zo ontstaat één verhaal dat uitloopt op je eigen vraag, in plaats van een rij losse samenvattingen.',
+    url: '/schrijven/achtergrond',
+  },
+  methodologie: {
+    term: 'Methodologie',
+    kort: 'Het hoofdstuk dat zo precies beschrijft hoe je onderzocht, dat een ander het kan overdoen.',
+    lang: 'Het hoofdstuk waarin je in de verleden tijd beschrijft wie of wat je onderzocht, met welke materialen, in welke stappen, hoe je mat en hoe je de gegevens verwerkte. Het hoort bij de spelregel transparant: een ander moet je onderzoek kunnen herhalen.',
+    url: '/schrijven/methodologie',
+  },
+  resultaten: {
+    term: 'Resultaten',
+    kort: 'Het hoofdstuk waarin je laat zien wat je onderzoek opleverde, zonder uitleg of mening.',
+    lang: 'Het hoofdstuk van je verslag waarin je je gegevens per deelvraag laat zien in tabellen, figuren en tekst. Wat de uitkomsten betekenen, staat er niet in; dat bespreek je in de discussie.',
+    url: '/schrijven/resultaten',
+  },
+  uitschieter: {
+    term: 'Uitschieter',
+    kort: 'Een meting die ver van de andere metingen ligt.',
+    lang: 'Een meting die ver van de rest ligt, door toeval, een meetfout of iets bijzonders. Je laat hem in je resultaten zien en zegt of je hem hebt meegeteld; weglaten omdat hij niet past, mag niet.',
+    url: '/schrijven/resultaten',
+  },
+  discussie: {
+    term: 'Discussie',
+    kort: 'Het hoofdstuk waarin je uitlegt wat je resultaten betekenen en hoe zeker ze zijn.',
+    lang: 'Het hoofdstuk waarin je je resultaten uitlegt, ze vergelijkt met eerder onderzoek en zegt per hypothese, als je er een had, of hij standhoudt. Je noemt er ook de beperkingen van je onderzoek, wat die betekenen voor je antwoord, en wat een vervolgonderzoek zou moeten doen.',
+    url: '/schrijven/discussie',
+  },
+  beperking: {
+    term: 'Beperking',
+    kort: 'Een zwak punt van je onderzoek waardoor je antwoord minder zeker is of voor minder mensen geldt.',
+    lang: 'Een zwak punt van je onderzoek, zoals een kleine groep, een meting die niet precies meet wat je wilt weten, of een storende variabele. In de discussie noem je de belangrijkste beperkingen en zeg je wat ze betekenen voor je antwoord.',
+    url: '/schrijven/discussie',
+  },
+  tussenconclusie: {
+    term: 'Tussenconclusie',
+    kort: 'Eén zin na de resultaten van een experiment: wat eruit kwam en wat je daardoor in het volgende experiment deed.',
+    lang: 'Als experimenten op elkaar voortbouwen, sluit je de resultaten van het eerste af met één zin: de uitkomst en wat je daardoor in het volgende experiment deed. Uitleg en beperkingen horen in de discussie.',
+    url: '/schrijven/meer-experimenten',
+  },
+  parafraseren: {
+    term: 'Parafraseren',
+    kort: 'Weergeven wat een bron zegt in je eigen woorden en zinsbouw, met een verwijzing.',
+    lang: 'Weergeven wat een bron zegt in je eigen woorden en zinsbouw, met een verwijzing naar die bron. Een paar woorden van een zin vervangen is geen parafrase maar plagiaat.',
+    url: '/schrijven/verwijzen',
+  },
+  literatuurlijst: {
+    term: 'Literatuurlijst',
+    kort: 'De lijst achter je laatste hoofdstuk met de volledige gegevens van elke bron waarnaar je in de tekst verwijst.',
+    lang: 'De lijst achter je laatste hoofdstuk met de volledige gegevens van elke bron waarnaar je in de tekst verwijst, op alfabet van de achternaam van de eerste auteur. Elke bron in de lijst komt in de tekst voor, en omgekeerd.',
+    url: '/schrijven/literatuurlijst',
   },
 };
 

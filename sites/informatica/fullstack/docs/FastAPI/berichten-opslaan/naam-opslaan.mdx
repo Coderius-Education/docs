@@ -31,7 +31,9 @@ Zet bij je imports bovenaan:
 from sqlitedict import SqliteDict
 ```
 
-En onder je andere endpoints:
+### Onder je andere endpoints
+
+Zet deze twee endpoints onder je andere endpoints:
 
 <Bestand pad="main.py" />
 
@@ -85,7 +87,7 @@ async def toon_naam():
 
 </CodeUitleg>
 
-## De naam testen
+#### De naam testen
 
 1. Ga naar `http://127.0.0.1:8000/opslaan`
 2. Vul een naam in en klik Opslaan
@@ -97,9 +99,11 @@ async def toon_naam():
 
 Dit is je hele `main.py` na deze les, zonder wat je in de opdrachten maakte.
 
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
 <Bestand pad="main.py" />
 
-```python
+```python {7,93-95,97-102,104-108}
 import random
 
 from fastapi import FastAPI, Form, Request
@@ -157,30 +161,6 @@ async def styled():
 @app.get("/about")
 async def about():
     return FileResponse("static/pages/about.html")
-
-DIEREN = {
-    "kat": "Een kat spint als hij tevreden is.",
-    "hond": "Een hond kwispelt als hij blij is.",
-    "vis": "Een vis ademt met kieuwen.",
-}
-
-@app.get("/dier/{naam}", response_class=HTMLResponse)
-async def dier(naam: str):
-    tekst = DIEREN.get(naam, "Dit dier staat nog niet op de site.")
-    return f"""
-    <!DOCTYPE html>
-    <html>
-        <body>
-            <h1>Over dieren</h1>
-            <p>{tekst}</p>
-            <a href="/">Terug naar Home</a>
-        </body>
-    </html>
-    """
-
-@app.get("/zoek")
-async def zoek(term: str):
-    return {"je_zocht": term}
 
 @app.get("/foto")
 async def foto():
@@ -339,5 +319,3 @@ async def toon_score():
 ```
 
 </details>
-
-Door naar [Elk bericht bewaren: een eigen sleutel](site:fullstack/docs/FastAPI/berichten-opslaan/eigen-sleutel).

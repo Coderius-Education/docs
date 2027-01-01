@@ -4,6 +4,7 @@ import { python } from '@codemirror/lang-python';
 import { indentUnit } from '@codemirror/language';
 import { type Extension, Prec } from '@codemirror/state';
 import { Decoration, EditorView, keymap } from '@codemirror/view';
+import EditorHulp, { sneltoetsenCodeMirror } from '@coderius/shared/components/EditorHulp';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import CodeMirror from '@uiw/react-codemirror';
@@ -11,7 +12,9 @@ import clsx from 'clsx';
 import {
   AArrowDown,
   AArrowUp,
-  BookOpen,
+  ArrowDown,
+  Blocks,
+  Download,
   FilePlus,
   FlaskConical,
   FolderOpen,
@@ -25,7 +28,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 // Lees de kleurmodus van het `data-theme`-attribuut op <html> i.p.v. via
 // useColorMode uit @docusaurus/theme-common. Met pnpm krijgt theme-common
@@ -55,12 +58,16 @@ function useColorMode(): { colorMode: 'light' | 'dark' } {
   return { colorMode };
 }
 
-import Keuzelijst from '@coderius/shared/components/Keuzelijst';
 import { bevestig, vraag } from '@coderius/shared/dialoog';
 import { storageKey } from '@coderius/shared/opslag';
+import Palet from './Palet';
+import Voorbeeld from './Voorbeeld';
+import type { Bouwsteen } from './bouwstenen';
 import { leesEditorHash } from './codeLink';
+import { downloadCode, downloadNaam } from './download';
 import { friendlyError } from './errorMessages';
 import { BoardFS } from './filesystem';
+import { editorThema } from './kleuren';
 import {
   DEFAULT_LEAPHY_BRANCH,
   DEFAULT_LEAPHY_REPO,
@@ -73,7 +80,6 @@ import { type PythonFout, splitsFoutSegmenten, vindLaatsteFout } from './pythonE
 import { SerialClient } from './serial';
 import { type SessieStatus, type Stand, sessie } from './sessie';
 import styles from './styles.module.css';
-import { TEMPLATES } from './templates';
 
 // Opnieuw kijken na een dialoog: terwijl de leerling nadacht kan er een
 // andere actie begonnen zijn. Als functie, want TypeScript houdt de stand van
@@ -83,7 +89,7 @@ function nuBezig(ref: { current: string }): boolean {
 }
 
 // Eén vraag voor alle plekken waar nieuwe code over niet-opgeslagen werk heen
-// komt: een bestand openen, een nieuw bestand, een sjabloon.
+// komt: een bestand openen of een nieuw bestand.
 function overschrijvenGoed(): Promise<boolean> {
   return bevestig('Je niet-opgeslagen wijzigingen in de editor gaan verloren.', {
     titel: 'Wijzigingen overschrijven?',
@@ -92,8 +98,7 @@ function overschrijvenGoed(): Promise<boolean> {
   });
 }
 
-const DEBUG_DOCS_URL =
-  '/docs/Microcontrollers/Arduino Nano RP2040 Connect/Tutorial-debuggen/debuggen';
+const DEBUG_DOCS_URL = '/docs/onderdelen/er-gaat-iets-mis';
 
 /** Markeert één regel in de editor als foutregel. */
 function foutRegelExtension(regel: number, klasse: string): Extension {
@@ -187,6 +192,12 @@ const pythonTabExtensions = [
 const LEAPHY_REPO_STORAGE_KEY = storageKey('robotica', 'webMicroEditor.leaphyRepo');
 const LEAPHY_BRANCH_STORAGE_KEY = storageKey('robotica', 'webMicroEditor.leaphyBranch');
 const FONT_STORAGE_KEY = storageKey('robotica', 'webMicroEditor.fontSize');
+// De sneltoetsen van deze editor (sneltoetsen hieronder en in de basicSetup).
+const SNELTOETSEN = sneltoetsenCodeMirror({
+  uitvoeren: 'Je code op het board draaien',
+  bewaren: 'Het open bestand op het board bewaren',
+});
+const PALET_STORAGE_KEY = storageKey('robotica', 'webMicroEditor.bouwstenen');
 
 // Officiële MicroPython-firmware voor de Arduino Nano RP2040 Connect.
 // Nieuwe versie? Pak de laatste .uf2 van de download-pagina hieronder en werk
@@ -212,6 +223,7 @@ export default function WebMicroEditor(): React.JSX.Element {
   const supported = useMemo(() => SerialClient.isSupported(), []);
   const { colorMode } = useColorMode();
   const replRef = useRef<HTMLDivElement | null>(null);
+  const vorigeTopRef = useRef<number>(0);
 
   // Code, geopend bestand en installer-voortgang leven in de sessie; deze
   // component toont ze alleen. Zie sessie.ts voor waarom.
@@ -219,6 +231,12 @@ export default function WebMicroEditor(): React.JSX.Element {
   const { code, loadedCode, currentFile, progress } = stand;
   const [status, setStatus] = useState<Status>(() => sessie.status);
   const [replText, setReplText] = useState<string>(() => sessie.replText);
+  // Wie omhoog schuift om een meting terug te lezen, houdt de tekst van dat
+  // moment tot hij weer onderaan is. Alleen niet meeschuiven was niet genoeg:
+  // de sessie knipt vooraan weg wat boven haar maximum komt, en dan liep de
+  // tekst alsnog onder de lezer door.
+  const [teruggekeken, setTeruggekeken] = useState<string | null>(null);
+  const shellTekst = teruggekeken ?? replText;
   const [files, setFiles] = useState<Array<{ name: string; isDir: boolean; path: string }> | null>(
     null,
   );
@@ -248,6 +266,23 @@ export default function WebMicroEditor(): React.JSX.Element {
     const bewaard = Number(localStorage.getItem(FONT_STORAGE_KEY));
     return bewaard >= 12 && bewaard <= 24 ? bewaard : 14;
   });
+  // Het palet met bouwstenen links van de code. Onder de 1100 pixels begint
+  // het dicht: op 1024 breed bleven er naast het palet 49 tekens code over, en
+  // op een telefoon staat het boven de code. Wie het open of dicht zet, houdt
+  // dat.
+  const [paletOpen, setPaletOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const bewaard = localStorage.getItem(PALET_STORAGE_KEY);
+    if (bewaard !== null) return bewaard === 'open';
+    return !window.matchMedia?.('(max-width: 1100px)').matches;
+  });
+  // De bouwsteen waarvan het voorbeeld is gekozen, en of het voorbeeld of de
+  // shell nu te zien is: ze delen de kolom rechts van de code.
+  const [voorbeeld, setVoorbeeld] = useState<Bouwsteen | null>(null);
+  const [toonVoorbeeld, setToonVoorbeeld] = useState<boolean>(false);
+  // De uitvoer die de leerling al zag; komt er meer bij terwijl het voorbeeld
+  // open staat, dan krijgt het tabblad Shell een stip.
+  const [gezieneUitvoer, setGezieneUitvoer] = useState<string>(() => sessie.replText);
   const samplesRef = useRef<number[][]>([]);
   const lineBufRef = useRef<string>('');
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -261,6 +296,7 @@ export default function WebMicroEditor(): React.JSX.Element {
   }, [status]);
 
   const isDirty = code !== loadedCode;
+  const paletZichtbaar = paletOpen && files === null;
 
   // De laatste Python-fout uit de REPL-stroom, voor de banner en de
   // regelmarkering. Wissen van de REPL (bij elke Run) reset dit vanzelf.
@@ -279,11 +315,16 @@ export default function WebMicroEditor(): React.JSX.Element {
     }
   }, [leaphyBranch]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: replText triggert bewust een her-scroll bij nieuwe REPL-output; de body zelf leest alleen de ref.
-  useEffect(() => {
+  // In een layout-effect: bij een gewoon effect kan de browser tussen de
+  // nieuwe tekst en het schuiven een scroll melden, en dan leek het alsof de
+  // leerling zelf omhoog was gegaan.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: shellTekst en toonVoorbeeld zijn de aanleiding (nieuwe uitvoer, de shell weer in beeld).
+  useLayoutEffect(() => {
     const el = replRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [replText]);
+    if (!el || teruggekeken !== null) return;
+    el.scrollTop = el.scrollHeight;
+    vorigeTopRef.current = el.scrollTop;
+  }, [shellTekst, teruggekeken, toonVoorbeeld]);
 
   const appendRepl = useCallback((text: string) => {
     // Voed de plotter met complete regels; de rest wacht op de volgende chunk.
@@ -309,6 +350,7 @@ export default function WebMicroEditor(): React.JSX.Element {
     lineBufRef.current = '';
     plotVersieRef.current += 1;
     setFoutWeggedrukt(null);
+    setTeruggekeken(null);
     sessie.wis();
     setReplText('');
   }, []);
@@ -763,16 +805,33 @@ export default function WebMicroEditor(): React.JSX.Element {
     setIdle(operatie);
   }, [schrijf, setBusy, setIdle]);
 
-  const applyTemplate = useCallback(
-    async (id: string) => {
-      if (!id) return;
-      const t = TEMPLATES.find((x) => x.id === id);
-      if (!t) return;
-      if (isDirty && !(await overschrijvenGoed())) return;
-      sessie.zet({ code: t.code, loadedCode: t.code, currentFile: null });
+  // Een klik op een bouwsteen toont zijn voorbeeld; nog een klik sluit het.
+  const kiesBouwsteen = useCallback(
+    (bouwsteen: Bouwsteen) => {
+      const sluit = toonVoorbeeld && voorbeeld?.id === bouwsteen.id;
+      setVoorbeeld(sluit ? null : bouwsteen);
+      setToonVoorbeeld(!sluit);
     },
-    [isDirty],
+    [toonVoorbeeld, voorbeeld],
   );
+
+  // Wie zijn code draait, wil de uitvoer zien: terug naar de shell.
+  useEffect(() => {
+    if (status === 'busy') setToonVoorbeeld(false);
+  }, [status]);
+
+  useEffect(() => {
+    if (!toonVoorbeeld) setGezieneUitvoer(replText);
+  }, [toonVoorbeeld, replText]);
+
+  // Bouwstenen en Bestanden op board delen de kolom links van de code: wie
+  // de ene opent, sluit de andere.
+  const wisselPalet = useCallback(() => {
+    const open = files !== null ? true : !paletOpen;
+    setFiles(null);
+    setPaletOpen(open);
+    localStorage.setItem(PALET_STORAGE_KEY, open ? 'open' : 'dicht');
+  }, [files, paletOpen]);
 
   const downloadFirmware = useCallback(() => {
     // micropython.org levert het bestand als octet-stream, dus de browser
@@ -794,10 +853,7 @@ export default function WebMicroEditor(): React.JSX.Element {
           <p>
             Gebruik Google Chrome of Microsoft Edge (versie 89+) om met het board te kunnen praten
             vanuit de browser. Werkt dat niet? Volg dan de Thonny-instructies onder{' '}
-            <Link to="/docs/Microcontrollers/Arduino Nano RP2040 Connect/Tutorial-installatie/2_editor">
-              Tutorial installatie
-            </Link>
-            .
+            <Link to="/docs/onderdelen/installatie#editor">Installatie</Link>.
           </p>
         </div>
       </div>
@@ -929,6 +985,15 @@ export default function WebMicroEditor(): React.JSX.Element {
             <SaveAll aria-hidden="true" size={15} />
             Opslaan als...
           </button>
+          <button
+            type="button"
+            className={styles.btn}
+            onClick={() => downloadCode(code, downloadNaam(currentFile))}
+            title={`Bewaar de code als ${downloadNaam(currentFile)} op je computer, bijvoorbeeld om in te leveren bij Robot checken`}
+          >
+            <Download aria-hidden="true" size={15} />
+            Download
+          </button>
         </fieldset>
         <fieldset className={styles.knopGroep} aria-label="Board">
           <button
@@ -952,21 +1017,20 @@ export default function WebMicroEditor(): React.JSX.Element {
             {files === null ? 'Bestanden op board' : 'Verberg bestanden'}
           </button>
         </fieldset>
-        <Keuzelijst
-          className={styles.select}
-          label="Voorbeeld laden"
-          placeholder="Voorbeeld laden..."
-          // Geen vaste keuze: na het laden staat er weer "Voorbeeld laden...",
-          // zodat je hetzelfde voorbeeld nog eens kunt kiezen.
-          waarde={null}
-          opties={TEMPLATES.map((t) => ({ waarde: t.id, label: t.label }))}
-          onKies={(id) => void applyTemplate(id)}
-          voor={<BookOpen aria-hidden="true" size={15} className={styles.selectIcoon} />}
-        />
+        <button
+          type="button"
+          className={clsx(styles.btn, paletZichtbaar && styles.btnActief)}
+          onClick={wisselPalet}
+          aria-pressed={paletZichtbaar}
+          title="Onderdelen en Python-stappen, elk met een voorbeeld en links naar de uitleg"
+        >
+          <Blocks aria-hidden="true" size={15} />
+          Bouwstenen
+        </button>
 
         <span className={styles.spacer} />
 
-        <fieldset className={styles.knopGroep} aria-label="Lettergrootte">
+        <fieldset className={styles.knopGroep} aria-label="Lettergrootte en sneltoetsen">
           <button
             type="button"
             className={styles.btn}
@@ -987,6 +1051,7 @@ export default function WebMicroEditor(): React.JSX.Element {
           >
             <AArrowUp aria-hidden="true" size={17} />
           </button>
+          <EditorHulp sneltoetsen={SNELTOETSEN} letters={false} className={styles.btn} />
         </fieldset>
       </div>
 
@@ -1155,9 +1220,9 @@ export default function WebMicroEditor(): React.JSX.Element {
           </div>
           {fout.melding && <code className={styles.foutBannerMelding}>{fout.melding}</code>}
           <p className={styles.foutBannerUitleg}>
-            {fout.uitleg} Kom je er niet uit? Kijk op de{' '}
+            {fout.uitleg} Kom je er niet uit? Kijk op de pagina{' '}
             <a href={debugDocsUrl} target="_blank" rel="noreferrer">
-              Debuggen-pagina
+              Er gaat iets mis
             </a>
             .
           </p>
@@ -1213,6 +1278,18 @@ export default function WebMicroEditor(): React.JSX.Element {
           </div>
         )}
 
+        {paletZichtbaar && (
+          <div className={clsx(styles.workPaneNarrow, styles.workPanePalet)}>
+            <div className={styles.fileLabel}>
+              <span>Kies een voorbeeld</span>
+            </div>
+            <Palet
+              onKies={kiesBouwsteen}
+              gekozen={toonVoorbeeld ? (voorbeeld?.id ?? null) : null}
+            />
+          </div>
+        )}
+
         <div className={styles.workPaneWide}>
           <div className={styles.fileLabel}>
             <span>
@@ -1228,11 +1305,12 @@ export default function WebMicroEditor(): React.JSX.Element {
 
           <div className={styles.editorWrap} style={{ fontSize }}>
             <CodeMirror
+              className={styles.editorVak}
               value={code}
               onChange={(nieuw) => sessie.zet({ code: nieuw })}
               extensions={editorExtensions}
-              theme={colorMode === 'dark' ? 'dark' : 'light'}
-              height="380px"
+              theme={editorThema(colorMode === 'dark')}
+              height="100%"
               basicSetup={{
                 lineNumbers: true,
                 highlightActiveLine: true,
@@ -1244,61 +1322,136 @@ export default function WebMicroEditor(): React.JSX.Element {
           </div>
         </div>
 
-        <div className={styles.workPane}>
+        {/* De shell en het voorbeeld van een bouwsteen delen deze kolom. Het
+            voorbeeld staat zo naast de code terwijl de leerling typt; de shell
+            blijft gemount, want uitvoer komt ook binnen als hij dicht is. */}
+        <div className={clsx(styles.workPane, toonVoorbeeld && styles.workPaneVoorbeeld)}>
           <div className={styles.replWrap}>
             <div className={styles.replHeader}>
-              <span className={styles.replLabel} title="ook wel REPL-output genoemd">
-                Shell
-              </span>
-              <button
-                type="button"
-                className={clsx(styles.btn, styles.btnKlein)}
-                onClick={clearRepl}
-              >
-                Wis
-              </button>
-              <button
-                type="button"
-                className={clsx(styles.btn, styles.btnKlein, plotterAan && styles.btnActief)}
-                onClick={() => setPlotterAan((v) => !v)}
-                title="Tekent getallen uit de uitvoer als grafiek — handig bij het kalibreren van je sensoren"
-              >
-                Plotter
-              </button>
+              {voorbeeld ? (
+                <fieldset className={styles.knopGroep} aria-label="Shell of voorbeeld">
+                  <button
+                    type="button"
+                    className={clsx(
+                      styles.btn,
+                      styles.btnKlein,
+                      !toonVoorbeeld && styles.btnActief,
+                    )}
+                    aria-pressed={!toonVoorbeeld}
+                    onClick={() => setToonVoorbeeld(false)}
+                  >
+                    Shell
+                    {toonVoorbeeld && replText !== gezieneUitvoer && (
+                      <span className={styles.dirtyMark} title="nieuwe uitvoer">
+                        {' '}
+                        •
+                      </span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className={clsx(styles.btn, styles.btnKlein, toonVoorbeeld && styles.btnActief)}
+                    aria-pressed={toonVoorbeeld}
+                    onClick={() => setToonVoorbeeld(true)}
+                  >
+                    Voorbeeld
+                  </button>
+                </fieldset>
+              ) : (
+                <span className={styles.replLabel} title="ook wel REPL-output genoemd">
+                  Shell
+                </span>
+              )}
+              {!toonVoorbeeld && (
+                <>
+                  <button
+                    type="button"
+                    className={clsx(styles.btn, styles.btnKlein)}
+                    onClick={clearRepl}
+                  >
+                    Wis
+                  </button>
+                  <button
+                    type="button"
+                    className={clsx(styles.btn, styles.btnKlein, plotterAan && styles.btnActief)}
+                    onClick={() => setPlotterAan((v) => !v)}
+                    title="Tekent getallen uit de uitvoer als grafiek — handig bij het kalibreren van je sensoren"
+                  >
+                    Plotter
+                  </button>
+                </>
+              )}
             </div>
-            {plotterAan && (
-              <canvas ref={canvasRef} className={styles.plot} width={600} height={160} />
+            {toonVoorbeeld && voorbeeld && (
+              <Voorbeeld
+                bouwsteen={voorbeeld}
+                donker={colorMode === 'dark'}
+                onSluit={() => {
+                  setVoorbeeld(null);
+                  setToonVoorbeeld(false);
+                }}
+              />
             )}
-            <div className={styles.repl} ref={replRef} style={{ fontSize }}>
-              {replText
-                ? (() => {
-                    let positie = 0;
-                    return splitsFoutSegmenten(replText).map((segment) => {
-                      const key = positie;
-                      positie += segment.tekst.length;
-                      return segment.fout ? (
-                        <span key={key} className={styles.replFout}>
-                          {segment.tekst}
-                        </span>
-                      ) : (
-                        <span key={key}>{segment.tekst}</span>
-                      );
-                    });
-                  })()
-                : '(geen output)'}
+            <div className={styles.shellDeel} hidden={toonVoorbeeld}>
+              {plotterAan && (
+                <canvas ref={canvasRef} className={styles.plot} width={600} height={160} />
+              )}
+              <div
+                className={styles.repl}
+                data-shell
+                ref={replRef}
+                style={{ fontSize }}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  // Dicht (het voorbeeld staat open) heeft hij geen maten.
+                  if (el.clientHeight === 0) return;
+                  const onder = el.scrollHeight - el.scrollTop - el.clientHeight;
+                  if (onder < 8) setTeruggekeken(null);
+                  else if (el.scrollTop < vorigeTopRef.current) setTeruggekeken(shellTekst);
+                  vorigeTopRef.current = el.scrollTop;
+                }}
+              >
+                {shellTekst
+                  ? (() => {
+                      let positie = 0;
+                      return splitsFoutSegmenten(shellTekst).map((segment) => {
+                        const key = positie;
+                        positie += segment.tekst.length;
+                        return segment.fout ? (
+                          <span key={key} className={styles.replFout}>
+                            {segment.tekst}
+                          </span>
+                        ) : (
+                          <span key={key}>{segment.tekst}</span>
+                        );
+                      });
+                    })()
+                  : '(geen output)'}
+              </div>
+              {teruggekeken !== null && teruggekeken !== replText && (
+                <button
+                  type="button"
+                  className={clsx(styles.btn, styles.btnKlein, styles.nieuweUitvoer)}
+                  onClick={() => setTeruggekeken(null)}
+                >
+                  <ArrowDown aria-hidden="true" size={14} />
+                  Nieuwe uitvoer
+                </button>
+              )}
+              <input
+                type="text"
+                className={styles.replInput}
+                style={{ fontSize }}
+                value={replInput}
+                onChange={(e) => setReplInput(e.target.value)}
+                onKeyDown={handleReplKeyDown}
+                disabled={status !== 'connected'}
+                placeholder=">>> voer een regel in"
+                aria-label="Regel voor de shell"
+                spellCheck={false}
+                autoComplete="off"
+              />
             </div>
-            <input
-              type="text"
-              className={styles.replInput}
-              style={{ fontSize }}
-              value={replInput}
-              onChange={(e) => setReplInput(e.target.value)}
-              onKeyDown={handleReplKeyDown}
-              disabled={status !== 'connected'}
-              placeholder=">>> voer een regel in"
-              spellCheck={false}
-              autoComplete="off"
-            />
           </div>
         </div>
       </div>

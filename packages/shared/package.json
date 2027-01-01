@@ -6,6 +6,18 @@
   "type": "commonjs",
   "exports": {
     "./config": "./config/index.js",
+    "./config/pyodide-runtime": {
+      "types": "./config/pyodide-runtime.d.ts",
+      "default": "./config/pyodide-runtime.js"
+    },
+    "./prism-thema": {
+      "types": "./prism-thema.d.ts",
+      "default": "./prism-thema.js"
+    },
+    "./projectlink": {
+      "types": "./projectlink.d.ts",
+      "default": "./projectlink.js"
+    },
     "./sites": {
       "types": "./sites.d.ts",
       "default": "./sites.js"
@@ -43,9 +55,28 @@
       "default": "./privacy-content.js"
     },
     "./dialoog": "./dialoog.ts",
+    "./programmas": "./programmas/programmas.ts",
+    "./components/MijnProgrammas": "./components/MijnProgrammas/index.tsx",
+    "./components/EditorHulp": "./components/EditorHulp/index.tsx",
+    "./components/EditorHulp/lettergrootte": "./components/EditorHulp/lettergrootte.ts",
+    "./oefenveld/opslag": "./oefenveld/opslag.ts",
+    "./oefenveld/useOpslag": "./oefenveld/useOpslag.ts",
+    "./leerdoelen": {
+      "types": "./leerdoelen/index.d.ts",
+      "default": "./leerdoelen/index.js"
+    },
+    "./leerdoelen/bloom.json": "./leerdoelen/bloom.json",
+    "./begrippen": {
+      "types": "./begrippen/index.d.ts",
+      "default": "./begrippen/index.js"
+    },
     "./klas": {
       "types": "./klas/index.d.ts",
       "default": "./klas/index.js"
+    },
+    "./werkvormen": {
+      "types": "./werkvormen/index.d.ts",
+      "default": "./werkvormen/index.js"
     },
     "./plugins/sidebar-manifest": "./plugins/sidebar-manifest.js",
     "./plugins/klas": "./plugins/klas.js",
@@ -53,16 +84,27 @@
     "./plugins/cursussen-route": "./plugins/cursussen-route.js",
     "./plugins/privacy-route": "./plugins/privacy-route.js",
     "./plugins/omleidingen": "./plugins/omleidingen.js",
+    "./plugins/leerdoelen": "./plugins/leerdoelen.js",
     "./plugins/matomo": "./plugins/matomo.js",
     "./css/custom.css": "./css/custom.css",
-    "./components/HomepageHero": "./components/HomepageHero/index.tsx",
     "./components/HomepageHero/styles.module.css": "./components/HomepageHero/styles.module.css",
-    "./components/HomepageFeatures": "./components/HomepageFeatures/index.tsx",
     "./components/HomepageFeatures/styles.module.css": "./components/HomepageFeatures/styles.module.css",
     "./components/Voorkennis": "./components/Voorkennis/index.tsx",
+    "./components/Puzzel": "./components/Puzzel/index.tsx",
+    "./components/FoutMelding": "./components/FoutMelding/index.tsx",
+    "./components/FoutMelding/uitleg": "./components/FoutMelding/uitleg.ts",
+    "./components/FoutMelding/web": "./components/FoutMelding/web.ts",
+    "./components/Begrip": "./components/Begrip/index.tsx",
+    "./components/Woordenlijst": "./components/Woordenlijst/index.tsx",
     "./components/Keuzelijst": "./components/Keuzelijst/index.tsx",
     "./components/CodeUitleg": "./components/CodeUitleg/index.tsx",
     "./components/Voorspel": "./components/Voorspel/index.tsx",
+    "./components/LesTabs": "./components/LesTabs/index.tsx",
+    "./components/LesTabs/Hulp": "./components/LesTabs/Hulp.tsx",
+    "./components/LesTabs/paneel": "./components/LesTabs/paneel.ts",
+    "./components/LesTabs/pasHoogte": "./components/LesTabs/pasHoogte.ts",
+    "./components/Werkvorm": "./components/Werkvorm/index.tsx",
+    "./components/NaslagZoeker": "./components/NaslagZoeker/index.tsx",
     "./components/Handout": "./components/Handout/index.tsx",
     "./components/Schrijflijnen": "./components/Schrijflijnen/index.tsx",
     "./components/Antwoordblad": "./components/Antwoordblad/index.tsx",
@@ -72,14 +114,17 @@
     "./components/Privacy/PrivacyPage": "./components/Privacy/PrivacyPage.tsx",
     "./components/Privacy/MatomoOptOut": "./components/Privacy/MatomoOptOut.tsx",
     "./components/OudeOpslag/OverzettenPagina": "./components/OudeOpslag/OverzettenPagina.tsx",
+    "./components/Leerdoelen/LeerdoelenPagina": "./components/Leerdoelen/LeerdoelenPagina.tsx",
+    "./components/Leerdoelen/NiveauPagina": "./components/Leerdoelen/NiveauPagina.tsx",
+    "./components/Leerdoelen/VergelijkPagina": "./components/Leerdoelen/VergelijkPagina.tsx",
     "./package.json": "./package.json",
     "./components/ManagedHomepage": "./components/ManagedHomepage/index.tsx",
     "./components/HomepageSections": "./components/HomepageSections/index.tsx"
   },
   "dependencies": {
-    "@fontsource-variable/atkinson-hyperlegible-mono": "5.3.0",
-    "@fontsource-variable/atkinson-hyperlegible-next": "5.3.0",
-    "@fontsource-variable/literata": "5.3.0",
+    "@fontsource-variable/atkinson-hyperlegible-mono": "6.0.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "6.0.0",
+    "@fontsource-variable/literata": "5.3.1",
     "prism-react-renderer": "catalog:"
   },
   "peerDependencies": {
@@ -93,8 +138,13 @@
     "typecheck": "tsc"
   },
   "devDependencies": {
-    "@fontsource/atkinson-hyperlegible-mono": "5.3.0",
-    "@fontsource/literata": "5.3.0",
-    "opentype.js": "2.0.0"
+    "@docusaurus/core": "catalog:",
+    "@docusaurus/preset-classic": "catalog:",
+    "@fontsource/atkinson-hyperlegible-mono": "5.3.1",
+    "@fontsource/literata": "5.3.1",
+    "opentype.js": "2.0.2",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:"
   }
 }

@@ -13,7 +13,10 @@ import type { SidebarsConfig } from '@docusaurus/plugin-content-docs';
 // ook niet; die is naslag en gelinkt vanuit de cheatsheet en de lessen. In de
 // navbar paste hij niet meer: op 1280 breed liepen de items dan over twee regels.
 // SqliteDict op een rij (FastAPI/sqlitedict/op-een-rij) is net zo naslag:
-// gelinkt vanuit de cheatsheet en de drie lessen over SqliteDict.
+// gelinkt vanuit de cheatsheet en de drie lessen over SqliteDict. En Endpoints
+// op een rij (FastAPI/eerste-server/endpoints-op-een-rij): wat een endpoint is,
+// welk soort verzoek en wat het kan teruggeven, gelinkt vanuit de cheatsheet en
+// elke les die een soort antwoord invoert.
 const sidebars: SidebarsConfig = {
   // Eerst de startpagina: wat je aan het eind hebt, wat je al moet kunnen, en
   // de route als kaart (<Routekaart>, die deze sidebar zelf leest). De navbar-
@@ -38,14 +41,6 @@ const sidebars: SidebarsConfig = {
         'FastAPI/paginas/html_bestanden',
         'FastAPI/paginas/links',
       ],
-    },
-    {
-      // Na de losse pagina's, elk met een eigen route, de oplossing voor veel
-      // pagina's die op elkaar lijken: één route met een path-parameter. Het
-      // opzoeken in een database en de 404 komen later, in Eén item tonen.
-      type: 'category',
-      label: "Eén route voor veel pagina's",
-      items: ['FastAPI/veel-paginas/path-parameters', 'FastAPI/veel-paginas/query-parameters'],
     },
     {
       type: 'category',
@@ -87,6 +82,17 @@ const sidebars: SidebarsConfig = {
         'FastAPI/berichten-opslaan/eigen-sleutel',
         'FastAPI/berichten-opslaan/redirect',
       ],
+    },
+    {
+      // Vlak voor Berichten tonen, en dus voor Eén item tonen, waar je hem
+      // nodig hebt: één route met een path-parameter voor veel pagina's die
+      // op elkaar lijken. Eerst stond hij direct na de losse pagina's, en dan
+      // zaten de dieren en /zoek acht lessen lang in main.py zonder dat
+      // iets ze gebruikte. Opzoeken in een database en de 404 komen in Eén
+      // item tonen.
+      type: 'category',
+      label: "Eén route voor veel pagina's",
+      items: ['FastAPI/veel-paginas/path-parameters', 'FastAPI/veel-paginas/query-parameters'],
     },
     {
       type: 'category',
@@ -170,6 +176,8 @@ const sidebars: SidebarsConfig = {
     'unplugged/template-invullen',
     'unplugged/postbode',
     'unplugged/vertrouw-de-bezoeker',
+    'unplugged/wat-blijft',
+    'unplugged/waar-langs',
   ],
   // Eerst de startpagina (het ene idee, de spelregel, de statuscodes) en het
   // gereedschap (httpx). Dan per zwakheid een categorie met kleine lessen, van
@@ -181,11 +189,13 @@ const sidebars: SidebarsConfig = {
   veiligheidSidebar: [
     'veiligheid/index',
     'veiligheid/gereedschap',
+    'veiligheid/client',
     {
       type: 'category',
       label: 'Wat je server laat zien',
       collapsed: true,
       items: [
+        'veiligheid/zichtbaar/startbestand',
         'veiligheid/zichtbaar/handleiding',
         'veiligheid/zichtbaar/vergeten',
         'veiligheid/zichtbaar/uitzetten',
@@ -199,11 +209,13 @@ const sidebars: SidebarsConfig = {
       label: 'Invoer controleren',
       collapsed: true,
       items: [
+        'veiligheid/invoer/startbestand',
         'veiligheid/invoer/maxlength',
         'veiligheid/invoer/grenzen',
         'veiligheid/invoer/fouten-lezen',
         'veiligheid/invoer/inhoud',
         'veiligheid/invoer/getallen',
+        'veiligheid/invoer/keuzes',
         'veiligheid/invoer/paden',
         'veiligheid/invoer/praktijk',
       ],
@@ -213,12 +225,14 @@ const sidebars: SidebarsConfig = {
       label: 'HTML van een bezoeker (XSS)',
       collapsed: true,
       items: [
+        'veiligheid/xss/gastenboek',
         'veiligheid/xss/zwakheid',
         'veiligheid/xss/escape',
         'veiligheid/xss/url',
         'veiligheid/xss/templates',
         'veiligheid/xss/safe',
         'veiligheid/xss/browser',
+        'veiligheid/xss/textcontent',
         'veiligheid/xss/eigen-project',
         'veiligheid/xss/praktijk',
       ],
@@ -228,9 +242,10 @@ const sidebars: SidebarsConfig = {
       label: 'Te veel verzoeken (DoS)',
       collapsed: true,
       items: [
+        'veiligheid/dos/server',
         'veiligheid/dos/verzoek',
-        'veiligheid/dos/dos-en-ddos',
         'veiligheid/dos/zelf-meten',
+        'veiligheid/dos/dos-en-ddos',
         'veiligheid/dos/limiet',
         'veiligheid/dos/te-veel',
         'veiligheid/dos/praktijk',
@@ -241,6 +256,7 @@ const sidebars: SidebarsConfig = {
       label: 'Wie mag wat',
       collapsed: true,
       items: [
+        'veiligheid/toegang/gastenboek',
         'veiligheid/toegang/zwakheid',
         'veiligheid/toegang/controle',
         'veiligheid/toegang/server-weet',
@@ -254,6 +270,7 @@ const sidebars: SidebarsConfig = {
       label: 'Cookies afschermen',
       collapsed: true,
       items: [
+        'veiligheid/cookies/formulier',
         'veiligheid/cookies/zwakheid',
         'veiligheid/cookies/httponly',
         'veiligheid/cookies/samesite',
@@ -268,8 +285,10 @@ const sidebars: SidebarsConfig = {
       label: 'Wachtwoorden veilig opslaan',
       collapsed: true,
       items: [
+        'veiligheid/wachtwoorden/startbestand',
         'veiligheid/wachtwoorden/gewone-tekst',
         'veiligheid/wachtwoorden/hash',
+        'veiligheid/wachtwoorden/hash-opslaan',
         'veiligheid/wachtwoorden/zout',
         'veiligheid/wachtwoorden/traag',
         'veiligheid/wachtwoorden/registreren',
@@ -281,6 +300,93 @@ const sidebars: SidebarsConfig = {
       ],
     },
     'veiligheid/eigen-project',
+  ],
+  // Online zetten in kleine stappen, elk met een Gelukt-blok: eerst op
+  // Windows met fastapi run, dan in Linux zonder Docker, dan Docker in WSL,
+  // dan dezelfde bestanden op een echte server, en beheren als extra.
+  // Linux zelf legt de route niet uit; dat staat in de Linux-cursus (site
+  // linux), en elke les linkt ernaar. Uitgeklapt: de route wordt van voor
+  // naar achter gedaan.
+  onlineSidebar: [
+    'online/index',
+    {
+      type: 'category',
+      label: 'Op Windows',
+      collapsed: false,
+      items: [
+        'online/project/run',
+        'online/project/herstarten',
+        'online/project/adres',
+        'online/project/requirements',
+        'online/project/repository',
+        'online/project/proef',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'In Linux',
+      collapsed: false,
+      items: [
+        'online/linux/git',
+        'online/linux/sleutel',
+        'online/linux/klonen',
+        'online/linux/venv',
+        'online/linux/run',
+        'online/linux/pushen',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'In een container',
+      collapsed: false,
+      items: [
+        'online/docker/installeren',
+        'online/docker/toegang',
+        'online/docker/image',
+        'online/docker/container',
+        'online/docker/achtergrond',
+        'online/docker/databases',
+        'online/docker/niet-als-root',
+        'online/docker/volume',
+        'online/docker/compose',
+        'online/docker/voordeur',
+        'online/docker/traefik',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Op een echte server',
+      collapsed: false,
+      items: [
+        'online/server/huren',
+        'online/server/gebruiker',
+        'online/server/sleutel',
+        'online/server/naam',
+        'online/server/dichtzetten',
+        'online/server/updates',
+        'online/server/docker',
+        'online/server/ophalen',
+        'online/server/voordeur',
+        'online/server/site',
+        'online/server/https',
+        'online/server/nieuwe-versie',
+        'online/server/healthcheck',
+        'online/server/backup',
+        'online/server/terugzetten',
+        'online/server/bijwerken',
+      ],
+    },
+    {
+      type: 'category',
+      label: 'Extra: beheren',
+      collapsed: false,
+      items: [
+        'online/extra/portainer',
+        'online/extra/script',
+        'online/extra/nachtelijke-backup',
+        'online/extra/ophalen',
+      ],
+    },
   ],
 };
 

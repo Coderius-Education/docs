@@ -11,19 +11,17 @@ sidebar_position: 5
   ]}
 />
 
-**Leerdoel:** je vertaalt de twee kolommen van je papieren tabel naar
-Python: een dict `afstanden` en een set `bezocht`.
+**Leerdoel:** je vertaalt de twee dingen die je papieren tabel per node
+bijhoudt naar Python: een dict `afstanden` en een set `bezocht`.
 
 ## Wat we willen
 
 Op papier zag je tabel er na ronde 1 van de kleine graph zo uit:
 
-| node | bekend? | afstand |
-|---|---|---|
-| A | ja | 0 |
-| B | nee | 4 |
-| C | nee | 2 |
-| D | nee | ? |
+| node | A | B | C | D |
+|---|:---:|:---:|:---:|:---:|
+| bekend? | ja | nee | nee | nee |
+| afstand | 0 | 4 | 2 | ? |
 
 In Python worden dat twee dingen: een dict `afstanden` van node naar
 zijn huidige beste afstand, en een set `bezocht` met de nodes die al
@@ -45,7 +43,7 @@ print(oneindig > 999999)
 en elke route die je vindt is er kleiner dan. Dat is precies wat
 "afstand nog onbekend" moet doen.
 
-## Stap 0: initialiseren
+## De tabel klaarzetten \{#stap-0-initialiseren}
 
 Dit is stap 0 van je tabel, in code. `?` op papier is `float('inf')`
 hier; de 0 bij de start is dezelfde 0:
@@ -76,9 +74,11 @@ gaat de start op 0.
 
 ## Voorspel
 
-Wat denk je dat dit print?
+De graph ken je van bouwsteen 1. De gemarkeerde regels zijn nieuw in
+deze bouwsteen: de `start`, de tabel `afstanden`, de set `bezocht` en de
+twee prints. Wat denk je dat dit print?
 
-```python
+```python {7,9-13,15-16}
 graph = {
     'A': [('B', 4), ('C', 2)],
     'B': [('A', 4), ('D', 1)],
@@ -142,9 +142,5 @@ print('B' in bezocht)   # False
 
 Daarmee is de boekhouding op orde.
 
-## Wat nu nog mist
-
 Alle afstanden staan op oneindig, op de start na. Ze bijwerken aan de
 hand van de buren is de relax-stap.
-
-Door naar [bouwsteen 3: relax een buur →](site:algorithms/docs/dijkstra/bouwen/06-relax).

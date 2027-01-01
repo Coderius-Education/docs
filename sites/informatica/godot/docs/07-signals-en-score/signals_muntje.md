@@ -7,10 +7,6 @@ slug: /signals_muntje
 
 Tijd om iets te kunnen verzamelen in je level. In deze les bouw je een muntje als losse scène en laat je het verdwijnen zodra je karakter het aanraakt. Daarvoor gebruik je **signals** — Godot's manier om nodes met elkaar te laten praten zonder dat ze elkaar hoeven op te zoeken.
 
-<GodotVersie />
-
-<GDQuestLes slug="signals_muntje" />
-
 ## Voorspel: zonder signals?
 
 Stel je hebt twee losse scripts: één voor je muntje, één voor je karakter. Het muntje moet verdwijnen als het karakter het raakt.
@@ -32,7 +28,7 @@ Maar dan moet het karakter weten dát het muntje bestaat, hoe het heet en waar h
 
 </details>
 
-## Wat zijn signals?
+## Signals: een bericht tussen nodes
 
 Een signal is een bericht dat een node verstuurt zodra er iets gebeurt. Andere nodes (of de node zelf) kunnen naar dat bericht **luisteren** en daarop reageren. Denk aan een deurbel:
 
@@ -41,26 +37,13 @@ Een signal is een bericht dat een node verstuurt zodra er iets gebeurt. Andere n
 
 In Godot is het precies zo: een node *stuurt* een signal, een andere node *vangt* het op en voert code uit. De `Area2D`-node die je zo gebruikt staat in de [Nodes cheatsheet](site:godot/cheatsheet#collectibles-vijanden); de signal-code vind je terug in de [GDScript-tips](site:godot/gdscript-tips#signals).
 
-## Stap 1: Maak een muntje-scène \{#area2d}
+## Stap 1: Muntje \{#area2d}
 
-1. Ga naar **Scene** → **New Scene**.
-2. Kies **Other Node** en zoek naar `Area2D`. `Area2D` is een node die botsingen kan detecteren zonder zelf physics te krijgen (geen zwaartekracht, niet wegrollen).
-3. Hernoem de `Area2D` naar `Muntje`.
-
-## Stap 2: Voeg een sprite toe
-
-1. Klik met rechts op `Muntje` → **Add Child Node**.
-2. Voeg een `Sprite2D` toe.
-3. Sleep je muntje-afbeelding naar **Texture** in de Inspector.
-
-## Stap 3: Voeg een collision shape toe
-
-Zonder collision shape kan Godot geen botsing detecteren.
-
-1. Klik met rechts op `Muntje` → **Add Child Node**.
-2. Voeg een `CollisionShape2D` toe.
-3. Kies in de Inspector bij **Shape** een vorm (bijvoorbeeld `CircleShape2D`).
-4. Pas de grootte aan zodat de cirkel netjes om het muntje past.
+1. Ga naar **Scene** → **New Scene**, kies **Other Node** en zoek naar `Area2D`. Een `Area2D` detecteert botsingen zonder zelf physics te krijgen (geen zwaartekracht, niet wegrollen).
+2. Hernoem de `Area2D` naar `Muntje`.
+3. Klik met rechts op `Muntje` → **Add Child Node** en voeg een `Sprite2D` toe. Sleep je muntje-afbeelding naar **Texture** in de Inspector.
+4. Klik weer met rechts op `Muntje` (niet op de `Sprite2D`) → **Add Child Node** en voeg een `CollisionShape2D` toe. Zonder collision shape kan Godot geen botsing detecteren.
+5. Kies in de Inspector bij **Shape** een vorm (bijvoorbeeld `CircleShape2D`) en pas de grootte aan zodat de cirkel netjes om het muntje past.
 
 Je Scene Tree ziet er nu zo uit:
 
@@ -72,7 +55,7 @@ Muntje (Area2D)
 
 Sla de scène op als `muntje.tscn` (`Ctrl + S`).
 
-## Stap 4: Koppel een script en het signal \{#signal-koppelen}
+## Stap 2: `body_entered` koppelen \{#signal-koppelen}
 
 1. Selecteer de `Muntje`-node.
 2. Klik op het script-icoontje of klik met rechts → **Attach Script**. Zet **Template** op **`Object: Empty`** en klik op **Create**.
@@ -93,9 +76,11 @@ Dit is een gewone functie, zoals je er zelf ook een schrijft. Het enige verschil
 
 De parameter `body` is de node die het muntje raakte. Die krijg je meegeleverd, net zoals `delta` bij `_physics_process`.
 
-## Stap 5: Laat het muntje verdwijnen \{#signal-functie}
+## Stap 3: Verdwijnen en testen \{#signal-functie}
 
-Vervang de `pass` door:
+### De functie invullen
+
+Vervang de `pass` in `_on_body_entered` door je eigen code:
 
 ```gdscript
 extends Area2D
@@ -111,20 +96,24 @@ func _on_body_entered(body: Node2D) -> void:
 | `body`                        | De node die het muntje raakt (jouw karakter)       |
 | `queue_free()`                | Verwijdert deze node (het muntje) uit het spel     |
 
-## Stap 6: Plaats het muntje in je level
+### In je level zetten
 
 1. Open je level/world-scène.
 2. Sleep `muntje.tscn` vanuit het FileSystem-paneel naar je level.
-3. Plaats het waar je wilt.
+3. Plaats het waar je wilt, een stukje boven de grond. Raakt het muntje de tegels, dan is het bij de start al weg (zie Er gaat iets mis).
 4. Sleep meerdere keren om meerdere muntjes neer te zetten.
 
 Start het spel met `F5`, loop tegen een muntje aan en kijk in **Uitvoer**: het muntje verdwijnt en je ziet "Muntje opgepakt".
+
+Een functie met een parameter, zoals `_on_body_entered(body)`, los oefenen kan bij GDQuest:
+
+<GDQuestLes slug="signals_muntje" />
 
 ## Opdracht 7.1.a: voeg een vijand toe
 
 Je weet nu hoe een muntje op een botsing reageert. Pas hetzelfde principe toe op een vijand.
 
-Maak een **vijand**-scène. Als de speler de vijand raakt, drukt de vijand een bericht af in **Uitvoer** en verdwijnt daarna.
+Maak een **vijand**-scène. Als de speler de vijand raakt, drukt de vijand een bericht af in **Uitvoer** en verdwijnt daarna. Zet de vijand zo neer dat hij de tegels net niet raakt, om dezelfde reden als bij het muntje.
 
 <details>
 <summary>Klik hier voor een tip.</summary>
@@ -166,10 +155,6 @@ func _on_body_entered(body: Node2D) -> void:
 
 </details>
 
-:::tip
-In de volgende les bouw je een **score-teller** in je karakter, zodat opgepakte muntjes ook echt geteld worden.
-:::
-
 ## Er gaat iets mis
 
 <details>
@@ -180,35 +165,22 @@ In de volgende les bouw je een **score-teller** in je karakter, zodat opgepakte 
 **Oplossing — loop deze checklist langs:**
 
 1. Selecteer het muntje en open het **Node**-tabblad. Staat er bij `body_entered` een groen pijltje (= verbonden)?
-2. Heeft het muntje een `CollisionShape2D` als child?
-3. Heeft die `CollisionShape2D` ook echt een **Shape** ingesteld (bijvoorbeeld `CircleShape2D`)?
+2. Is de root van je muntje een `Area2D`, en geen `Node2D`?
+3. Heeft het muntje een `CollisionShape2D` als child?
+4. Heeft die `CollisionShape2D` ook echt een **Shape** ingesteld (bijvoorbeeld `CircleShape2D`)?
 
 **Zelf vinden:** zet als eerste regel in `_on_body_entered` een `print("geraakt")`. Verschijnt die niet, dan is het een probleem van de scène (signal of collision). Verschijnt hij wél, dan ligt het aan de code eronder.
 
 </details>
 
 <details>
-<summary>Ik krijg een fout: <code>signal already connected</code></summary>
+<summary>Mijn muntje of vijand is al weg als het spel start</summary>
 
-**Oorzaak:** Je hebt het `body_entered`-signal twee keer gekoppeld aan dezelfde functie.
+**Oorzaak:** Het raakt de grond. Voor een `Area2D` is je `TileMapLayer` met collision ook een body, dus `_on_body_entered` gaat meteen af, en `queue_free()` haalt het muntje of de vijand weg. In **Uitvoer** staat je bericht dan al voordat je iets hebt gedaan.
 
-**Oplossing:**
+**Oplossing:** Zet het muntje of de vijand iets hoger, zodat zijn `CollisionShape2D` de tegels niet raakt. Bij een vijand die op de grond staat, kun je ook de shape iets kleiner maken dan het plaatje.
 
-1. Selecteer de `Muntje`-node.
-2. Open het **Node**-tabblad.
-3. Klik met rechts op de dubbele verbinding onder `body_entered` → **Disconnect**.
-
-</details>
-
-<details>
-<summary><code>_on_body_entered</code> wordt nooit aangeroepen</summary>
-
-**Oorzaak:** Het muntje is geen `Area2D`, of de `CollisionShape2D` heeft geen Shape.
-
-**Oplossing:**
-
-- Controleer in de Scene Tree dat de root van je muntje een **`Area2D`** is (niet `Node2D`).
-- Selecteer de `CollisionShape2D` en stel in de Inspector een **Shape** in als die nog leeg is.
+**Zelf vinden:** zet `print(body.name)` als eerste regel in `_on_body_entered`. Je ziet dan welke node het raakte, en of dat je karakter was.
 
 </details>
 

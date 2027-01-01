@@ -1,0 +1,41 @@
+---
+title: Docentenhandleiding
+hide_table_of_contents: false
+---
+
+# Docentenhandleiding
+
+Een introductie in Linux voor leerlingen zonder voorkennis. Ze werken in de terminal: eerst in een oefenterminal in de browser, daarna op een eigen Ubuntu in WSL, tot en met `apt`, `nano`, diensten en `ssh`. Hoe je ermee lesgeeft, bepaal je zelf.
+
+## Waar de lessen op steunen
+
+Een les heeft vaste onderdelen. In de les zijn het de tabbladen; het icoon op een tabblad zegt welk onderdeel het is. Hieronder staat bij elk onderdeel de literatuur waarop het steunt; een link opent de uitleg bij [vakdidactiek](site:didactiek/).
+
+<Werkvormen
+  doet={{
+    uitleg: 'Wat een commando doet, voorgedaan met wat de computer teruggeeft. Wat de les voordoet, typen ze mee: in de oefenterminal of op hun eigen Ubuntu.',
+    voorspellen: 'Je leerlingen zeggen wat er gebeurt bij een commando of een handeling, voordat ze het proberen of het antwoord openen.',
+    aanpassen: 'Een gerichte opdracht op wat de les net voordeed, met een tip en een antwoord. Typen ze in de browser, dan in een eigen oefenterminal met doelen die afvinken; in WSL op hun eigen Ubuntu.',
+    maken: 'De laatste opdracht van een les, met minder voorgedaan: ze combineren wat de les liet zien, of zoeken zelf uit hoe het moet. Met een tip en een antwoord.',
+    fouten: 'Wat er in deze les misgaat: de melding als die er is, de oorzaak en wat ze dan doen.',
+  }}
+/>
+
+## Wat je vooraf wilt weten
+
+- **Thema 1 tot en met 4 draaien in de browser**, zonder installatie en zonder account. De oefenterminal staat op een scherm vanaf 1200 pixels breed naast de les, en op een smaller scherm eronder. Les 1.3 vraagt een toetsenbord met Tab en pijltjes. Wat een leerling in de oefenterminal maakt, is weg als hij de pagina herlaadt.
+- **Thema 5 tot en met 7 vragen Windows 10 (versie 2004 of later) of 11 met WSL, en internet.** Je leerling moet WSL mogen installeren, en virtualisatie moet aanstaan in het BIOS; de installatie (5.1) kan om een herstart vragen. Op laptops van school mag dat soms niet. Les 7.3 vraagt een account op GitHub en een netwerk dat poort 22 doorlaat; de les geeft een uitweg via poort 443. Met een computer met Ubuntu slaat je leerling alleen de installatie over. Op een Mac werkt van thema 5 tot en met 7 een deel in de Terminal van macOS, maar `apt`, `systemctl`, `journalctl` en `ip` bestaan daar niet. Op een Chromebook stopt de cursus na thema 4.
+- **De lessen staan in volgorde in de lessenlijst**, met achter elke les of je hem in de browser doet of in WSL. Geen les gebruikt een commando dat nog niet is uitgelegd. De [Cheatsheet](site:linux/docs/cheatsheet) en de [Begrippen](site:linux/docs/begrippen) zijn de naslag.
+
+## Naast de lessen
+
+- [Unplugged](site:linux/docs/unplugged): twee hand-outs om te printen. [Het bestandssysteem als boom](site:linux/docs/unplugged/boom) hoort bij 1.2, [Mag dit?](site:linux/docs/unplugged/rechten) bij 4.1.
+- In [Online zetten](site:fullstack/docs/online) van de fullstack-cursus zetten je leerlingen hun site op een Linux-server.
+
+## Beoordelen
+
+- [Je Ubuntu controleren](site:linux/docs#je-ubuntu-controleren): na thema 5, 6 en 7 kijkt een script de Ubuntu van je leerling na. Het verandert niets en zegt per controle of die klopt, met de les erbij.
+
+## Feedback
+
+Een fout gevonden of een idee? Open een issue of pull request op [GitHub](https://github.com/Coderius-Education/docs).

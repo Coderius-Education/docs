@@ -8,10 +8,6 @@ sidebar_label: "Deel 2: Vallen"
 
 Je functie draait, maar je karakter staat stil. In deze les geef je hem snelheid, zodat hij valt.
 
-<GodotVersie />
-
-<GDQuestLes slug="movement-motor" />
-
 ## Wat je nu gaat toevoegen
 
 Eén regel, met twee nieuwe begrippen: **`velocity`** en **`+=`**. Na deze les valt je karakter naar beneden.
@@ -29,7 +25,7 @@ Zulke kant-en-klare eigenschappen van een node heten member variables.
 
 </details>
 
-## Stap 1: Snelheid opbouwen \{#velocity}
+## Stap 1: Valregel toevoegen \{#velocity}
 
 Zet deze regel **boven** `move_and_slide()`, binnen de functie:
 
@@ -44,9 +40,15 @@ func _physics_process(delta: float) -> void:
 
 Het stukje `* delta` laat je even voor wat het is — dat is Deel 3.
 
-## Stap 2: Wat `velocity` is
+Let op de volgorde: `move_and_slide()` blijft de **laatste** regel in de functie. Eerst reken je de snelheid uit, dan pas laat je Godot verplaatsen. Andersom loopt alles één frame achter.
 
-`velocity` is de snelheid van je karakter: een X en een Y in één waarde. Zet tijdelijk `print(velocity)` boven `move_and_slide()` en kijk in **Uitvoer** terwijl je speelt:
+#### Test het
+
+Zet je karakter in de editor een stuk boven de vloer en start met `F5`. Hij valt en blijft op de vloer liggen. Besturing komt vanaf Deel 5.
+
+## Stap 2: Velocity en +=
+
+`velocity` is de snelheid van je karakter: een X en een Y in één waarde. Zet tijdelijk `print(velocity)` boven `move_and_slide()`, start opnieuw en kijk in **Uitvoer** terwijl je karakter valt:
 
 ```
 (0, 16.33)
@@ -54,11 +56,11 @@ Het stukje `* delta` laat je even voor wat het is — dat is Deel 3.
 (0, 49)
 ```
 
-De X blijft `0`, want je beweegt niet zijwaarts. De Y wordt elke frame `16.33` groter: dat is die 980 verdeeld over zestig frames. Steeds hetzelfde stukje erbij, en juist daardoor val je steeds sneller.
+De X blijft `0`, want je beweegt niet zijwaarts. De Y wordt elke frame `16.33` groter: dat is de 980 van de zwaartekracht, verdeeld over zestig frames. Steeds hetzelfde stukje erbij, en juist daardoor val je steeds sneller.
 
-Je kunt `.x` en `.y` los aanspreken, bijvoorbeeld `velocity.y = 0`. Dat gebruik je vanaf Deel 5.
+Je kunt `.x` en `.y` los aanspreken, zoals `velocity.y = 0`; dat gebruik je vanaf Deel 5. Haal de `print` nu weer weg.
 
-## Stap 3: Waarom `+=` en niet `=`
+#### Waarom `+=` en niet `=`
 
 `velocity += iets` is de korte schrijfwijze van `velocity = velocity + iets`. De zwaartekracht wordt dus **opgeteld bij de snelheid die er al was**, frame na frame. Zo bouwt valsnelheid zich op: na één seconde val je hard, na twee seconden harder.
 
@@ -71,22 +73,11 @@ Je karakter zakt met een constante, hele lage snelheid naar beneden in plaats va
 
 </details>
 
-## Stap 4: Test het
-
-Start met `F5` en zet je karakter in de editor boven de grond, of loop van een platform af.
-
-Hij valt en blijft op de vloer liggen. Besturing komt vanaf Deel 5.
-
-:::caution
-Let op de volgorde: `move_and_slide()` blijft de **laatste** regel in de functie. Eerst reken je de snelheid uit, dan pas laat je Godot verplaatsen. Andersom loopt alles één frame achter.
-:::
-
 ## Je script tot nu toe
 
-<details>
-<summary>Klik hier om te vergelijken</summary>
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
 
-```gdscript
+```gdscript {4}
 extends CharacterBody2D
 
 func _physics_process(delta: float) -> void:
@@ -95,7 +86,9 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 ```
 
-</details>
+Los oefenen wat je hier gebruikte kan bij GDQuest:
+
+<GDQuestLes slug="movement-motor" />
 
 ## Er gaat iets mis
 
@@ -123,14 +116,20 @@ func _physics_process(delta: float) -> void:
 </details>
 
 <details>
-<summary>Foutmelding: <code>Identifier "velocity" not declared in the current scope</code></summary>
+<summary>Foutmelding: <code>Identifier "velocity" not declared in the current scope.</code></summary>
 
 **Oorzaak:** De eerste regel van je script klopt niet. `velocity` bestaat alleen als je script van een `CharacterBody2D` erft.
+
+{/* verwacht-fout: Identifier "velocity" not declared in the current scope. */}
+
+```gdscript
+# FOUT
+extends Node2D
+
+func _physics_process(delta: float) -> void:
+    velocity += get_gravity() * delta
+```
 
 **Oplossing:** Controleer dat er bovenaan `extends CharacterBody2D` staat.
 
 </details>
-
----
-
-← [Deel 1 — Een script dat draait](site:godot/docs/basis_movement_begrijpen) · **Volgende:** [Deel 3 — Delta](site:godot/docs/movement-delta) →

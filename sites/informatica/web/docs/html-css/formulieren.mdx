@@ -80,6 +80,17 @@ export const onderzoek = [
   },
 ];
 
+export const puzzel = `<form>
+  <label for="naam">Naam:</label>
+  <input type="text" id="naam">
+  <label for="klas">Klas:</label>
+  <select id="klas">
+    <option value="3a">3A</option>
+    <option value="3b">3B</option>
+  </select>
+  <button>Verstuur</button>
+</form>`;
+
 export const makeHtml = `<!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -100,6 +111,8 @@ export const makeCss = `/* Schrijf hier je stijl */
 Met `<form>`, `<input>` en `<label>` bouw je een formulier: de manier om tekst, getallen en keuzes van je bezoekers te vragen.
 
 ## Theorie
+
+### Form, label en input
 
 Een **formulier** is een blok HTML waarmee gebruikers iets invullen. De drie belangrijkste onderdelen:
 
@@ -149,11 +162,16 @@ Elke `<option>` heeft een zichtbare tekst (tussen de tags) en een `value` (de wa
 
 ### Waarom heb je `<label>` nodig?
 
-Een `<label>` is niet alleen mooi — hij is **toegankelijk**. Als je het label aanklikt, springt de cursor in het invoerveld. Screenreaders lezen het label voor zodra het veld actief wordt.
+Een `<label>` is niet alleen mooi — hij is **toegankelijk**. Screenreaders lezen het label voor zodra het veld actief wordt. En een klik op het label doet ook iets; wat, voorspel je bij Predict.
 
 ## Predict
 
-Wat denk je dat er gebeurt als je op het tekst-label "Naam:" klikt in het formulier hieronder?
+Wat denk je dat er gebeurt als je in dit formulier op het tekst-label "Naam:" klikt?
+
+```html
+<label for="naam">Naam:</label>
+<input type="text" id="naam">
+```
 
 <details>
 <summary>Klik hier voor het antwoord</summary>
@@ -170,6 +188,16 @@ De cursor springt naar het naam-veld en je kunt direct beginnen typen. Dat komt 
   height="640px"
   onderzoek={onderzoek}
 />
+
+## Puzzel
+
+Dit is een formulier, maar de regels staan door elkaar. Het vraagt eerst om je naam en dan om je klas, met 3A bovenaan in de keuzelijst. Elk label staat direct boven zijn veld, en de knop staat onderaan.
+
+<Puzzel code={puzzel} taal="html">
+
+Alles staat tussen `<form>` en `</form>`. Elk `<label>` staat direct boven het veld waar het bij hoort: de `for` van het label is de `id` van het veld. De keuzes van de lijst staan als `<option>` tussen `<select>` en `</select>`.
+
+</Puzzel>
 
 ## Modify
 

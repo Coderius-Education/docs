@@ -10,6 +10,13 @@
 
 /* Code en voorbeeld naast elkaar; de onderzoeksvragen staan erboven, over de
    volle breedte. */
+/* De melding bij een fout (FoutMelding), boven de code en het voorbeeld. Hij
+   krimpt niet mee met het veld: op Groter is het veld een kolom van vaste
+   hoogte. */
+.fout {
+  flex: none;
+}
+
 .werkvlak {
   display: flex;
   flex-direction: row;
@@ -31,6 +38,21 @@
   flex: none;
   max-height: 35vh;
   overflow-y: auto;
+}
+
+/* De opdracht uit de les, zolang het veld het scherm vult (opdracht.ts). */
+.opdrachtTekst {
+  margin-top: 0.3rem;
+}
+
+.opdrachtTekst p,
+.opdrachtTekst ul,
+.opdrachtTekst ol {
+  margin: 0 0 0.35rem;
+}
+
+.opdrachtTekst > :last-child {
+  margin-bottom: 0;
 }
 
 .onderzoekKop {
@@ -98,6 +120,29 @@
   flex-direction: column;
   min-width: 0;
   border-left: 1px solid var(--ifm-color-emphasis-300);
+}
+
+/* Het voorbeeld met de console. Een eigen element, zodat het dicht kan als
+   de tip of het antwoord open staat; voor de opmaak telt het niet mee. */
+.voorbeeldVak {
+  display: contents;
+}
+
+.voorbeeldVak[hidden] {
+  display: none;
+}
+
+/* De tip of het antwoord op de plek van het voorbeeld (Hulp.tsx): het vak
+   vult de kolom en schuift zelf als het antwoord langer is. */
+.hulpKolom {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--ifm-background-color);
+}
+
+.hulpKolom[hidden] {
+  display: none;
 }
 
 .previewSide {
@@ -294,6 +339,11 @@
   min-height: 0;
 }
 
+/* Elk tabblad een eigen editor; alleen die van het open tabblad staat er. */
+.paneTab {
+  height: 100%;
+}
+
 /* Let CodeMirror fill the pane */
 .codeMirrorWrapper {
   height: 100%;
@@ -384,6 +434,21 @@
   color: var(--ifm-color-emphasis-600);
   background: var(--ifm-color-emphasis-100);
   border-top: 1px solid var(--ifm-color-emphasis-300);
+}
+
+/* Een veld met een Run-knop, vóór de eerste klik. */
+.previewLeeg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+  color: #555;
+  background: white;
+  pointer-events: none;
 }
 
 .preview {
@@ -567,4 +632,11 @@
   .opslagMelding:not(.opslagFout) {
     display: none;
   }
+}
+
+/* De regel van een fout in de editor (EditorPane, foutregel.ts). De editor
+   is altijd donker (vscodeDark). */
+.foutRegel {
+  background: rgba(255, 120, 120, 0.18);
+  box-shadow: inset 3px 0 0 #f87171;
 }

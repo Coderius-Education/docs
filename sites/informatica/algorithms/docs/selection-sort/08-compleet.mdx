@@ -4,7 +4,66 @@ sidebar_position: 8
 
 # Het complete algoritme
 
-**Leerdoel:** je ziet alle bouwstenen samen en onderzoekt het algoritme.
+**Leerdoel:** je maakt de functie af met een bouwsteen die je al kent,
+ziet alle bouwstenen samen en onderzoekt het algoritme.
+
+## Maak het af
+
+In deze `selection_sort` staan de bouwstenen samen, op één na. De
+buitenste lus, de swap en een `print` na elke ronde staan er, maar het
+zoeken niet: `min_index` blijft `i`, dus de lijst verandert niet.
+Eén stap is nog open: bouwsteen 3, zoek vanaf een bepaalde positie. Doe die zelf.
+Gebruik daarbij niet de functie `sorted` van Python.
+
+Verwachte uitvoer:
+
+```
+ronde 0: [2, 9, 4, 7]
+ronde 1: [2, 4, 9, 7]
+ronde 2: [2, 4, 7, 9]
+ronde 3: [2, 4, 7, 9]
+gesorteerd: [2, 4, 7, 9]
+```
+
+<PyRunner initialCode={`def selection_sort(lijst):
+    n = len(lijst)
+    for i in range(n):
+        min_index = i
+        # hier komt het zoeken vanaf positie i
+        lijst[i], lijst[min_index] = lijst[min_index], lijst[i]
+        print(f"ronde {i}: {lijst}")
+    return lijst
+
+print("gesorteerd:", selection_sort([7, 9, 4, 2]))`} />
+
+<details>
+<summary>Tip</summary>
+
+In bouwsteen 3 heette de startpositie `start`; hier is dat `i`. Geef de
+binnenste lus een eigen teller, bijvoorbeeld `j`: `i` is al van de
+buitenste lus. Wanneer krijgt `min_index` een nieuwe waarde?
+
+</details>
+
+<details>
+<summary>Antwoord</summary>
+
+```python
+def selection_sort(lijst):
+    n = len(lijst)
+    for i in range(n):
+        min_index = i
+        for j in range(i, n):
+            if lijst[j] < lijst[min_index]:
+                min_index = j
+        lijst[i], lijst[min_index] = lijst[min_index], lijst[i]
+        print(f"ronde {i}: {lijst}")
+    return lijst
+
+print("gesorteerd:", selection_sort([7, 9, 4, 2]))
+```
+
+</details>
 
 ## Alles samen
 
@@ -27,7 +86,7 @@ def selection_sort(lijst):
 </Regel>
 
 <Regel n={4} tot={7}>
-**Bouwstenen 1 + 3** — zoek de index van de kleinste, maar alleen vanaf positie `i`: alles daarvóór staat al goed.
+**Bouwsteen 3** — zoek vanaf een bepaalde positie: de index van de kleinste, zoals in bouwsteen 1, maar alleen vanaf positie `i`. Alles daarvóór staat al goed.
 </Regel>
 
 <Regel n={8}>
@@ -37,6 +96,8 @@ def selection_sort(lijst):
 </CodeUitleg>
 
 ## Run
+
+### De code draaien
 
 <PyRunner editable={false} initialCode={`def selection_sort(lijst):
     n = len(lijst)
@@ -48,11 +109,16 @@ def selection_sort(lijst):
         lijst[i], lijst[min_index] = lijst[min_index], lijst[i]
     return lijst
 
-print(selection_sort([5, 2, 8, 1, 4]))          # [1, 2, 4, 5, 8]
-print(selection_sort([3, 1, 4, 1, 5, 9, 2, 6])) # [1, 1, 2, 3, 4, 5, 6, 9]
-print(selection_sort([1, 2, 3, 4, 5]))   # [1, 2, 3, 4, 5]  (al gesorteerd)
-print(selection_sort([5, 4, 3, 2, 1]))   # [1, 2, 3, 4, 5]  (omgekeerd)
-print(selection_sort([]))                # []`} />
+print(selection_sort([5, 2, 8, 1, 4]))
+print(selection_sort([3, 1, 4, 1, 5, 9, 2, 6]))
+print(selection_sort([1, 2, 3, 4, 5]))   # al gesorteerd
+print(selection_sort([5, 4, 3, 2, 1]))   # omgekeerd
+print(selection_sort([]))`} />
+
+### Het model
+
+Kies een lijst en volg het algoritme stap voor stap. Onder Code-oefening
+schrijf je de functie zelf, en draai je de tests erop.
 
 <AlgorithmModel algorithm="selection-sort" />
 
@@ -82,7 +148,7 @@ print(selection_sort(["banaan", "appel", "kers"]))
 # Duplicaten
 print(selection_sort([3, 1, 3, 2, 3, 1]))
 
-# Stabiliteit-test: sorteer op cijfer, vergelijk alleen lijst[...][0]
+# Sorteer alleen op het cijfer: lijst[j][0]
 def selection_sort_op_cijfer(lijst):
     n = len(lijst)
     for i in range(n):
@@ -120,13 +186,13 @@ print(selection_sort_op_cijfer(leerlingen))`} />
 | 10.000 | 50.005.000 | hoogstens 9.999 |
 
 Dit zijn de aantallen die de teller in de visualisatie ook laat zien.
-Vergelijkingen groeien **kwadratisch** (`n(n + 1)/2`, ongeveer `n²/2`).
+Vergelijkingen groeien **kwadratisch** (`n(n + 1)/2`, ongeveer `n²/2`): een
+lijst die tien keer zo lang is, kost honderd keer zoveel vergelijkingen.
 De swap-regel draait één keer per ronde, maar ruilt vaak een element met
-zichzelf; wat er echt verhuist groeit **lineair**. Voor grote lijsten is
-dat te traag: gebruik dan een beter sorteeralgoritme, zoals merge sort met
-`O(n log n)`.
+zichzelf; wat er echt verhuist groeit **lineair**, even hard als de lijst.
+Voor grote lijsten is dat te traag: gebruik dan een sneller
+sorteeralgoritme, zoals merge sort. Hoeveel dat scheelt, zie je in het
+hoofdstuk [Big O](site:algorithms/docs/big-o/01-concept).
 
 Maar voor educatieve doeleinden en kleine lijsten is selection sort
 prima.
-
-Door naar [aanpassen](site:algorithms/docs/selection-sort/09-aanpassen).

@@ -6,8 +6,14 @@ export const hoofdstukken = [
   { id: 'vragen', naam: 'Onderzoeksvragen', mappen: ['vragen'] },
   { id: 'spelregels', naam: 'De spelregels', mappen: ['spelregels'] },
   { id: 'kennisleer', naam: 'Kennisleer', mappen: ['kennisleer'] },
+  {
+    id: 'wetenschapsfilosofie',
+    naam: 'Wetenschapsfilosofie',
+    mappen: ['wetenschapsfilosofie'],
+  },
   { id: 'opzet', naam: 'Onderzoek opzetten', mappen: ['opzet', 'gegevens'] },
   { id: 'literatuurstudie', naam: 'Literatuurstudie', mappen: ['literatuurstudie'] },
+  { id: 'schrijven', naam: 'Wetenschappelijk schrijven', mappen: ['schrijven'] },
   { id: 'academie', naam: 'De academische wereld', mappen: ['academie'] },
 ];
 

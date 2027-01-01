@@ -17,6 +17,7 @@ export default function PrivacyPage(): ReactNode {
     >
       <main className="container margin-vert--lg">
         <div className={styles.content}>
+          <h1>Privacy</h1>
           {sections.map((section) => (
             <section key={section.id} className={styles.section}>
               <h2>{section.heading}</h2>

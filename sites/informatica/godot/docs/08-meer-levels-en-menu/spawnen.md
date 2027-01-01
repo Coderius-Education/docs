@@ -7,8 +7,6 @@ slug: /spawnen
 
 Tot nu toe heb je elke node met de hand in de editor gezet: muntjes gesleept, vijanden geplaatst, tegels getekend. Maar veel spellen maken dingen aan **terwijl het spel draait** — een nieuwe vijand elke paar seconden, een kogel bij elke druk op de knop. Dat aanmaken tijdens het spel heet **spawnen**. In deze les spawn je de muntjes uit [Signals & een muntje oppakken](site:godot/docs/signals_muntje) met code in plaats van met slepen.
 
-<GodotVersie />
-
 ## Voorspel: wat heeft je code nodig?
 
 In de editor sleep je `muntje.tscn` vanuit het FileSystem naar je level. **Welke twee dingen moet je code weten of doen om datzelfde voor elkaar te krijgen?**
@@ -25,7 +23,11 @@ In GDScript zijn dat drie functies: `preload()`, `instantiate()` en `add_child()
 
 </details>
 
-## De scène inladen met `preload()` \{#preload}
+## `preload` en `instantiate`
+
+Lees deze twee stukjes GDScript eerst. Typen doe je vanaf het tabblad Level-script.
+
+### De scène inladen met `preload()` \{#preload}
 
 ```gdscript
 const MUNTJE = preload("res://muntje.tscn")
@@ -35,7 +37,7 @@ const MUNTJE = preload("res://muntje.tscn")
 
 **Let op:** de bouwtekening zelf is nog geen muntje in je level. Vergelijk het met de scène in je FileSystem-paneel: die staat ook pas in je spel als je hem ergens neerzet.
 
-## Een exemplaar maken met `instantiate()` \{#instantiate}
+### Een exemplaar maken met `instantiate()` \{#instantiate}
 
 ```gdscript
 var nieuw_muntje = MUNTJE.instantiate()
@@ -51,16 +53,11 @@ add_child(nieuw_muntje)
 
 Zonder de laatste regel bestaat het muntje wel in het geheugen, maar hangt het nergens — en wat niet in de Scene Tree hangt, wordt niet getekend.
 
-## Stap 1: Een script op je level-root
+## Stap 1: Level-script
 
-1. Open `level1.tscn`.
-2. Selecteer de root-node en klik op het script-icoontje → **Attach Script** → **Create**. Sla op als `level1.gd`.
-
-Dit is het eerste script op een level-root. Muntjes, vlaggen en je karakter hebben elk hun eigen script; het level-script is de plek voor code die over het level als geheel gaat — zoals spawnen.
-
-## Stap 2: Spawn een muntje bij de start
-
-Zet dit in `level1.gd`:
+1. Open `level1.tscn` en selecteer de root-node.
+2. Klik op het script-icoontje → **Attach Script** → **Create** en sla op als `level1.gd`.
+3. Code over het level als geheel, zoals spawnen, hoort op de level-root. Vervang de inhoud van het nieuwe script door:
 
 ```gdscript
 extends Node2D
@@ -73,13 +70,13 @@ func _ready() -> void:
     add_child(nieuw_muntje)
 ```
 
-**`_ready()`** is, net als `_physics_process()`, een functie die Godot zelf aanroept — maar dan één keer, zodra de node in de Scene Tree verschijnt. Alles wat bij de start van een level moet gebeuren, hoort daar.
+**`_ready()`** roept Godot zelf aan, één keer: zodra het level in de Scene Tree verschijnt.
 
 Start met `F5`. Er hangt nu een muntje op `(200, 100)` dat je nooit in de editor hebt gesleept. Oppakken werkt meteen: het exemplaar heeft dezelfde children en hetzelfde script als de scène waaruit het gemaakt is.
 
-## Stap 3: Maak er een eigen functie van
+## Stap 2: Functie `spawn_muntje`
 
-Straks wil je vanaf meerdere plekken kunnen spawnen. Verplaats de drie regels daarom naar een eigen functie met de positie als parameters:
+Straks wil je vanaf meerdere plekken kunnen spawnen. Verplaats de drie regels uit `_ready()` daarom naar een eigen functie met de positie als parameters:
 
 ```gdscript
 extends Node2D
@@ -95,7 +92,7 @@ func spawn_muntje(x: float, y: float) -> void:
     add_child(nieuw_muntje)
 ```
 
-Het spel doet exact hetzelfde als in Stap 2, maar een extra muntje spawnen is nu één regel. In de [volgende les](site:godot/docs/spawn_timer) laat je een Timer deze functie aanroepen.
+Het spel doet exact hetzelfde als eerst, maar een extra muntje spawnen is nu één regel. In [Automatisch spawnen met een Timer](site:godot/docs/spawn_timer) laat je een Timer deze functie aanroepen.
 
 Deze drie functies staan ook kort bij elkaar in de [GDScript-tips](site:godot/gdscript-tips#nodes-scenes).
 
@@ -136,9 +133,18 @@ De y-waarde `100` past bij een vloer die lager ligt — vul hier coördinaten in
 ## Er gaat iets mis
 
 <details>
-<summary>Foutmelding: <code>Preload file "res://muntje.tscn" does not exist</code></summary>
+<summary>Foutmelding: <code>Preload file "res://Muntje.tscn" does not exist.</code></summary>
 
-**Oorzaak:** Het pad in `preload()` klopt niet met de werkelijke bestandsnaam of -locatie.
+**Oorzaak:** Het pad in `preload()` klopt niet met de werkelijke bestandsnaam of -locatie. Hier staat er een hoofdletter in die de bestandsnaam niet heeft.
+
+{/* verwacht-fout: Preload file "res://Muntje.tscn" does not exist. */}
+
+```gdscript
+# FOUT
+extends Node2D
+
+const MUNTJE = preload("res://Muntje.tscn")
+```
 
 **Oplossing:** Zoek `muntje.tscn` in het FileSystem-paneel, klik met rechts → **Copy Path** en plak dat pad in je script. Let op hoofdletters: `Muntje.tscn` is een ander bestand dan `muntje.tscn`.
 
@@ -162,19 +168,39 @@ De y-waarde `100` past bij een vloer die lager ligt — vul hier coördinaten in
 </details>
 
 <details>
-<summary>Foutmelding: <code>Invalid call. Nonexistent function 'instantiate' in base 'String'</code></summary>
+<summary>Foutmelding: <code>Cannot find member "instantiate" in base "String".</code></summary>
 
-**Oorzaak:** Je roept `instantiate()` aan op het pad zelf, bijvoorbeeld `"res://muntje.tscn".instantiate()`. Alleen het resultaat van `preload()` heeft die functie.
+```
+Cannot find member "instantiate" in base "String".
+```
+
+**Oorzaak:** Je hebt het pad zelf in je constante gezet, zonder `preload()` eromheen. Dan is `MUNTJE` alleen tekst, en tekst heeft geen `instantiate()`; alleen het resultaat van `preload()` heeft die functie. Godot ziet dat al terwijl je typt: de regel kleurt rood en je spel start niet.
+
+{/* verwacht-fout: Cannot find member "instantiate" in base "String". */}
+
+```gdscript
+# FOUT
+extends Node2D
+
+const MUNTJE = "res://muntje.tscn"
+
+func _ready() -> void:
+    var nieuw_muntje = MUNTJE.instantiate()
+    add_child(nieuw_muntje)
+```
 
 **Oplossing:** Eerst inladen, dan instantiëren:
 
 ```gdscript
-# FOUT
-var nieuw_muntje = "res://muntje.tscn".instantiate()
+extends Node2D
 
-# GOED
 const MUNTJE = preload("res://muntje.tscn")
-var nieuw_muntje = MUNTJE.instantiate()
+
+func _ready() -> void:
+    var nieuw_muntje = MUNTJE.instantiate()
+    add_child(nieuw_muntje)
 ```
 
 </details>
+
+Staat je fout er niet bij? In [Fouten zoeken](site:godot/docs/fouten-zoeken) staat hoe je hem zelf opspoort.

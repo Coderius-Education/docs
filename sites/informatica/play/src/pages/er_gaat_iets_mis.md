@@ -4,9 +4,13 @@ hide_pagination: true
 title: Ik krijg een foutmelding
 ---
 
+import OpenBijHash from '@site/src/components/OpenBijHash';
+
+<OpenBijHash />
+
 ## Op zoek naar het probleem
 
-<details>
+<details id="foutmelding-lezen">
   <summary>Er gaat iets mis, maar ik weet niet waar ik moet beginnen met oplossen.</summary>
 
 Als er iets misgaat, ga je op zoek naar twee zaken:
@@ -43,14 +47,14 @@ Zoek nu je fout op in een van de andere tips op deze pagina.
 
 ## Het soort probleem begrijpen
 
-<details>
+<details id="indentationerror">
   <summary>Een <code>IndentationError</code></summary>
 
 Je hebt een `IndentationError` gevonden. Goed gedaan.
 
 Ergens is er een regel code waar je `te veel` of `te weinig` spaties hebt gebruikt.
 
-Laten we naar een paar voorbeelden kijken.
+Hieronder staan een paar voorbeelden.
 
 {/* niet-compileren: bewuste IndentationError, het voorbeeld van deze foutmelding */}
 
@@ -99,7 +103,7 @@ def spatie_ingedrukt():
 ```
 </details>
 
-<details>
+<details id="nameerror">
   <summary>Een <code>NameError</code></summary>
 
 Je hebt een `NameError` gevonden. Goed gedaan.
@@ -128,7 +132,7 @@ box.start_physics()
 
 </details>
 
-<details>
+<details id="syntaxerror">
   <summary>Een <code>SyntaxError</code></summary>
 
 Een `SyntaxError` betekent dat Python je code niet begrijpt. Er zit een taalfout in je code. Dit zijn de meest voorkomende oorzaken:
@@ -193,7 +197,7 @@ play.new_circle(color='red')
 
 </details>
 
-<details>
+<details id="typeerror">
   <summary>Een <code>TypeError</code></summary>
 
 Een `TypeError` betekent dat je iets op een verkeerde manier gebruikt. Dit zijn de meest voorkomende oorzaken:
@@ -236,7 +240,7 @@ play.new_image("mijn_afbeelding.png")
 
 </details>
 
-<details>
+<details id="attributeerror">
   <summary>Een <code>AttributeError</code></summary>
 
 Een `AttributeError` betekent dat je een eigenschap of actie gebruikt die niet bestaat op dat object.
@@ -262,7 +266,7 @@ cirkel.color = 'red'
 
 </details>
 
-<details>
+<details id="modulenotfounderror">
   <summary>Een <code>ModuleNotFoundError</code></summary>
 
 Een `ModuleNotFoundError` betekent dat Python een pakket niet kan vinden.
@@ -288,7 +292,7 @@ Gebruik je VS Code? Open een terminal (`Terminal` → `New terminal`) en voer he
 
 </details>
 
-<details>
+<details id="unboundlocalerror">
   <summary>Een <code>UnboundLocalError</code></summary>
 
 Een `UnboundLocalError` komt vaak voor als je een variabele wilt veranderen *binnen* een functie.
@@ -307,7 +311,7 @@ def punt():
 
 De `console` toont:
 ```
-UnboundLocalError: local variable 'score' referenced before assignment
+UnboundLocalError: cannot access local variable 'score' where it is not associated with a value
 ```
 
 Python denkt dat `score` een nieuwe variabele is binnen de functie. Met `global` vertel je Python dat je de variabele van *buiten* de functie bedoelt:
@@ -322,7 +326,7 @@ def punt():
 
 </details>
 
-<details>
+<details id="filenotfounderror">
   <summary>Een <code>FileNotFoundError</code></summary>
 
 Een `FileNotFoundError` betekent dat Python een bestand niet kan vinden. Dit komt vaak voor bij `play.new_image()`.
@@ -433,13 +437,22 @@ Als je een variabele wilt veranderen binnen een functie, heb je `global` nodig. 
 <details>
   <summary>Mijn fysica gedraagt zich raar</summary>
 
-**1. Vormen vliegen door elkaar heen**
+**1. De bal stuitert tegen een tekst**
+Elke vorm is massief, ook een tekst en ook een vorm met `transparency=0`, en dat al zonder `start_physics()`. Moet de bal erdoorheen, maak de tekst dan een sensor:
+
+```python
+tekst.start_physics(can_move=False, sensor=True)
+```
+
+Zonder `can_move=False` krijgt de tekst zwaartekracht en valt hij van het scherm.
+
+**2. Vormen vliegen door elkaar heen**
 Dit kan gebeuren als vormen te snel bewegen. Probeer de snelheid te verlagen. Check ook of je per ongeluk `sensor=True` hebt meegegeven bij `start_physics()`. Een sensor laat vormen er doorheen bewegen.
 
-**2. Vormen trillen of schudden**
+**3. Vormen trillen of schudden**
 Dit kan gebeuren als twee vormen overlappen op het moment dat de fysica start. Zorg dat vormen niet op dezelfde positie staan bij het aanmaken.
 
-**3. De bal kaatst niet terug**
+**4. De bal kaatst niet terug**
 Check of je `bounciness` hebt ingesteld. Standaard staat deze op `1.0` (maximaal stuiteren). Wil je minder stuiteren? Verlaag de waarde:
 
 ```python

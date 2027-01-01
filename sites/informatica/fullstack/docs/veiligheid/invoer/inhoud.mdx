@@ -1,19 +1,24 @@
 ---
-sidebar_label: '4. De inhoud controleren'
+sidebar_label: '5. De inhoud controleren'
 description: Een naam van alleen spaties komt langs max_length. Controleer de inhoud zelf met strip() en stuur een eigen 400.
 ---
 
 # Invoer controleren: de inhoud controleren
 
-`max_length` uit [les 2](site:fullstack/docs/veiligheid/invoer/grenzen) bewaakt de lengte, en een leeg veld weigert
-FastAPI al, zoals je in [les 3](site:fullstack/docs/veiligheid/invoer/fouten-lezen) zag. Maar een naam van drie
+### Een naam van spaties
+
+`max_length` uit [les 3](site:fullstack/docs/veiligheid/invoer/grenzen) bewaakt de lengte, en een leeg veld weigert
+FastAPI al, zoals je in [les 4](site:fullstack/docs/veiligheid/invoer/fouten-lezen) zag. Maar een naam van drie
 spaties is niet leeg en niet te lang. Maak een script `spaties.py` dat zo'n
-naam stuurt:
+naam stuurt, en draai het met `python spaties.py`:
+
+{/* bestand: spaties.py */}
 
 ```python
 import httpx
 
-antwoord = httpx.post("http://127.0.0.1:8000/bericht", data={"naam": "   ", "bericht": "hoi"})
+adres = "http://127.0.0.1:8000/bericht"
+antwoord = httpx.post(adres, data={"naam": "   ", "bericht": "hoi"})
 print(antwoord.status_code, antwoord.json())
 ```
 
@@ -23,7 +28,7 @@ Uitvoer:
 200 {'lengte': 3}
 ```
 
-Draai `lees_database.py` uit [les 1](site:fullstack/docs/veiligheid/invoer/maxlength). Onderaan staat het nieuwe
+Draai `lees_database.py` uit [les 1](site:fullstack/docs/veiligheid/invoer/startbestand). Onderaan staat het nieuwe
 bericht:
 
 ```
@@ -76,26 +81,79 @@ Een lege tekst telt in een `if` als niet waar, dus `not naam.strip()` is waar al
 </Regel>
 
 <Regel n={7}>
-`raise HTTPException` stopt de functie en stuurt een foutmelding, zoals de 404 in [Een 404 sturen: als het item niet bestaat](site:fullstack/docs/FastAPI/berichten-tonen/niet-gevonden). Voeg `HTTPException` toe aan de import uit `fastapi`.
+`raise HTTPException` stopt de functie en stuurt een foutmelding, zoals de 404 in [Een 404 sturen: als het item niet bestaat](site:fullstack/docs/FastAPI/berichten-tonen/niet-gevonden).
 </Regel>
 
 </CodeUitleg>
 
-Draai `spaties.py` opnieuw:
+Vervang `bericht_plaatsen` in je `main.py` door deze. `HTTPException` komt uit
+`fastapi`, net als `Form`. Zet hem daarom bij de import bovenaan:
 
+```python
+from fastapi import FastAPI, Form, HTTPException
 ```
+
+### spaties.py opnieuw draaien
+
+Draai `spaties.py` opnieuw.
+
+<Gelukt>
+
+`spaties.py` print nu:
+
+{/* draai: spaties.py */}
+
+```text
 400 {'detail': 'Vul een naam in'}
 ```
-
-Het is een **400** en geen 422. Een 422 komt van FastAPI zelf, als een veld niet
-past bij wat er in `Form` staat. Een 400 stuur meestal jij, voor een regel die
-je zelf bedacht. De uitzondering zag je in [les 1](site:fullstack/docs/veiligheid/invoer/maxlength): bij een veld
-boven een megabyte stuurt Starlette zelf een 400.
 
 `lees_database.py` laat geen nieuwe regel met `[   ]` zien: het bericht kwam
 niet in de database.
 
+</Gelukt>
+
+Het is een **400** en geen 422. Een 422 komt van FastAPI zelf, als een veld niet
+past bij wat er in `Form` staat. Een 400 stuur meestal jij, voor een regel die
+je zelf bedacht. De uitzondering zag je in [les 2](site:fullstack/docs/veiligheid/invoer/maxlength): bij een veld
+boven een megabyte stuurt Starlette zelf een 400.
+
+<Voorspel soort="Controlevraag" vraag="Een script stuurt als naam een tab en een enter, en verder niets. Wat doet je endpoint nu?">
+  <Keuze uitleg="Probeer het in Python: een tekst met alleen een tab en een enter, met strip() erachter. Wat blijft er over?">Het bericht komt in de database: strip() haalt alleen spaties weg</Keuze>
+  <Keuze goed uitleg="strip() haalt alle witruimte aan de randen weg, niet alleen spaties. Er blijft niets over, dus je controle stuurt de 400.">Je endpoint stuurt een 400: voor strip() zijn een tab en een enter ook witruimte</Keuze>
+  <Keuze uitleg="Voor FastAPI zijn een tab en een enter twee tekens: niet leeg en niet te lang. Wie kijkt wat het voor tekens zijn?">Zover komt het niet: Form(...) weigert het veld met een 422</Keuze>
+  <Uitleg>
+
+  `max_length` en `Form(...)` gaan over de lengte. Wat erin staat, controleer
+  je zelf in je functie, zoals met `strip()`.
+
+  </Uitleg>
+</Voorspel>
+
 ## Er gaat iets mis
+
+### `JSONDecodeError` in `spaties.py`
+
+`spaties.py` stopt met:
+
+```
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+```
+
+In de terminal van je server staat:
+
+```
+NameError: name 'HTTPException' is not defined
+```
+
+**Oorzaak:** `HTTPException` staat niet bij de import. Je server loopt vast op
+de regel met `raise`, en stuurt een `500` met de tekst `Internal Server Error`.
+Dat is geen JSON, dus `antwoord.json()` in je script kan er niets mee.
+
+**Oplossing:** zet `HTTPException` bij de import uit `fastapi`, zoals bij De
+controle in het endpoint.
+Bij een `500` staat de echte fout altijd in de terminal van je server.
+
+### `400`, maar het bericht staat er toch in
 
 De server geeft `400`, maar `lees_database.py` laat toch een nieuwe regel met
 `[   ]` zien.
@@ -126,7 +184,7 @@ with SqliteDict("gastenboek.db") as db:
 
 ### Opdracht 1: Predict - Spaties eromheen
 
-Je stuurt de naam `" Sara "`, met een spatie ervoor en erachter.
+Je stuurt de naam `" Sara "`, met een spatie ervoor en erachter, en het bericht `hoi`.
 
 **Vraag:** geeft de server `200` of `400`? En wat komt er in de database?
 
@@ -178,7 +236,9 @@ Een bericht van drie spaties geeft nu `400 {'detail': 'Schrijf een bericht'}`.
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 
-```python
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
+```python {3,15-16}
 import time
 
 from fastapi import FastAPI, Form, HTTPException
@@ -204,5 +264,3 @@ async def bericht_plaatsen(
 De lengte bewaakt FastAPI, de inhoud jij.
 
 </details>
-
-Door naar [les 5: getallen en keuzes](site:fullstack/docs/veiligheid/invoer/getallen).

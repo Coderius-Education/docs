@@ -1,0 +1,1113 @@
+/* Les-tabbladen. Op de wortel en de panelen staat bewust geen
+   transform, filter, contain, overflow, z-index of animatie: elk daarvan
+   maakt een eigen laag, en dan valt een oefenveld dat op Groter staat
+   (position: fixed) onder de navbar of wordt het afgesneden.
+   les-tabs.test.ts bewaakt dat. */
+
+/* Wie verderop in een lang paneel een ander tabblad kiest, komt weer bovenaan
+   de tabbladen uit, onder de navbar. */
+.wortel {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 0.5rem);
+}
+
+.tablist {
+  position: sticky;
+  top: var(--ifm-navbar-height);
+  z-index: 5;
+  display: flex;
+  gap: 0.125rem;
+  margin: 0 0 1.25rem;
+  padding: 0.5rem 0 0;
+  overflow-x: auto;
+  background: var(--ifm-background-color);
+  border-bottom: 2px solid var(--ifm-color-emphasis-200);
+}
+
+/* De titel van de les en de rij tabbladen (titelBijTabs in plugins/les-tabs.js).
+   Op een smal scherm staan ze onder elkaar en plakt alleen de rij, zoals
+   eerst: het element eromheen telt dan niet mee. */
+.kopRij {
+  display: contents;
+}
+
+.tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 -2px;
+  /* Krap, met opzet: met het icoon erbij moeten acht of negen tabbladen op
+     één regel passen. Een tweede regel kost elk paneel veertig pixels. */
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--ifm-color-emphasis-700);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Het icoon van de werkvorm, links van het label. */
+.tabIcoon {
+  width: 1em;
+  height: 1em;
+  margin-right: 0.25rem;
+}
+
+.tab:hover {
+  color: var(--ifm-color-primary);
+  background: var(--ifm-color-emphasis-100);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--ifm-color-primary);
+  border-bottom-color: var(--ifm-color-primary);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: -2px;
+}
+
+.paneel[hidden] {
+  display: none;
+}
+
+/* Een les met tien tabbladen past niet op één rij. Op een breed scherm loopt
+   de rij door op een tweede regel, zodat geen tabblad buiten beeld valt; op
+   een telefoon zouden dat vier regels worden, en daar schuift de rij. */
+@media (min-width: 997px) {
+  .tablist {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+/* Het label staat voluit op het tabblad: de kop in het paneel is dan alleen
+   nog voor een schermlezer en als doel van een link. Een paneel heeft één
+   eigen `##`; hij staat niet altijd vooraan, want het leerdoel of een korte
+   inleiding kan ervoor staan.
+
+   `overflow: hidden` hoort erbij: `clip-path` verbergt de tekst, maar hij
+   telt dan nog mee voor de breedte van de pagina. Op een telefoon schoof een
+   scherm met een lange kop daardoor tot 236 pixels zijwaarts. De kop is geen
+   ouder van een oefenveld, dus hier mag het. */
+.kopOpTab > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Het leerdoel van de les, bovenaan het eerste tabblad: het icoon en de zin.
+   De kop "Wat ga je leren?" zit erin, verborgen zoals de kop op een tabblad. */
+.leerdoel {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  color: var(--ifm-color-emphasis-800);
+}
+
+.leerdoelIcoon {
+  color: var(--ifm-color-primary);
+}
+
+.leerdoelTekst > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.leerdoelTekst > p {
+  margin: 0;
+}
+
+/* De stappen binnen een tabblad: elke `###` van een lange sectie. Een rij
+   genummerde knoppen, die niet meeschuift: het tabblad erboven doet dat al. */
+.stappen {
+  margin-top: 1rem;
+}
+
+.staplist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0 0 1rem;
+}
+
+/* Op een telefoon stonden zes stappen onder elkaar: 240 pixels knoppen boven
+   de tekst. Daar schuift de rij, net als de rij tabbladen. */
+@media (max-width: 996px) {
+  .staplist {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+  }
+
+  .stap {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+.stap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.35rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ifm-color-emphasis-800);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.stap:hover {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-color-primary);
+}
+
+.stap[aria-selected="true"] {
+  border-color: var(--ifm-color-primary);
+  background: var(--ifm-color-primary);
+  color: var(--coderius-on-primary);
+}
+
+.stap:focus-visible {
+  outline: 2px solid var(--ifm-color-primary);
+  outline-offset: 2px;
+}
+
+.stapNummer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--ifm-color-emphasis-200);
+  color: var(--ifm-color-emphasis-800);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.stap[aria-selected="true"] .stapNummer {
+  background: var(--coderius-on-primary);
+  color: var(--ifm-color-primary);
+}
+
+/* Op een breed scherm staat de rij stappen zo lang mogelijk op één regel.
+   Een tweede regel kostte elk scherm van dat tabblad veertig pixels; in
+   fullstack stond hij er in 41 tabbladen, sinds de uitleg van elke les één
+   tabblad met stappen is. Past de rij niet, dan krimpen de knoppen van de
+   stappen die niet open staan, en eindigt hun naam op een beletselteken; de
+   stap die open staat, heet voluit. De hele naam staat in de titel van de
+   knop, en de knop Volgende noemt de volgende stap ook voluit. */
+@media (min-width: 997px) {
+  /* Elke knop krijgt een gelijk deel van de rij, maar nooit meer dan zijn
+     naam breed is: wat een korte naam overlaat, gaat naar de lange. Met
+     krimpen naar verhouding bleef van "Vooraf" alleen het nummer over. En
+     nooit minder dan het nummer met een stuk naam (5,5rem, een teken of
+     vijf): past de rij dan nog niet, bij negen stappen of meer, dan komt er
+     een tweede regel en staan de namen voluit. */
+  .stap {
+    flex: 1 1 0;
+    min-width: 5.5rem;
+    max-width: max-content;
+  }
+
+  .stap[aria-selected="true"] {
+    flex: 0 0 auto;
+    max-width: none;
+  }
+
+  .stapNummer {
+    flex: 0 0 auto;
+  }
+
+  .stapLabel {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* De kop van een stap staat voluit op zijn knop. Een stap in het tabblad
+   Uitleg is een hele `##`-sectie, en heeft dus een h2. */
+.kopOpStap > h2,
+.kopOpStap > h3 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Een paneel begint bovenaan: de kop van een sectie heeft daar niet de
+   witruimte nodig die hij midden in een lange pagina had. */
+.paneel > :first-child {
+  margin-top: 0;
+}
+
+/* In een tabblad telt elke pixel: het paneel moet op het scherm passen. De
+   kop van een sectie is daar zo groot als een tussenkop, een uitklapblok is
+   lager, en een tip en een antwoord die dicht zijn staan op een breed scherm
+   naast elkaar in plaats van onder elkaar. */
+.paneel > h2 {
+  --ifm-h2-font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Een tussenkop binnen één scherm (`####`): twee korte handelingen die samen
+   op het scherm passen, staan er samen op, elk onder zijn eigen kop. Een
+   `###` begint een nieuw scherm; deze niet. Infima geeft een kop anderhalve
+   regel lucht erboven en eronder: met drie tussenkoppen was dat honderd
+   pixels van het scherm. */
+.paneel h4 {
+  margin: 1rem 0 0.4rem;
+}
+
+.paneel > h4:first-child,
+.kopOpTab > h2 + h4,
+.kopOpStap > h3 + h4 {
+  margin-top: 0;
+}
+
+/* Een korte afsluiter die bij dit scherm is gezet (Wat je nu ziet, Aan de
+   slag; zie sluitAan in plugins/les-tabs.js): zijn kop is een tussenkop. */
+.paneel [data-les-afsluiter] > h2 {
+  --ifm-h2-font-size: 1.25rem;
+  margin: 1.25rem 0 0.5rem;
+}
+
+.paneel [data-les-afsluiter] > :last-child {
+  margin-bottom: 0;
+}
+
+.paneel > details,
+.paneel .stappen details {
+  --ifm-alert-padding-vertical: 0.55rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Een uitklapblok klapt in een paneel meteen open. Docusaurus animeert de
+   hoogte (een halve seconde bij een lange oplossing), en zolang dat loopt,
+   heeft het blok zijn vak nog niet (openBlokInVak): het klapte eerst open tot
+   ver onder de rand en sprong dan terug. 1 ms en niet 0: Docusaurus rondt het
+   openen af bij het einde van de transitie, en zonder transitie komt dat
+   einde niet (zo doet het thema het zelf bij minder beweging). */
+.paneel :global(details) > div {
+  transition-duration: 1ms !important;
+}
+
+/* Een blok als "Deze stap gebruikt …" of "Waar kom je dit later weer
+   tegen?" staat in een paneel naast een oefenveld en is daar lager. */
+.paneel :global(.theme-admonition) {
+  --ifm-alert-padding-vertical: 0.55rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Een tabel in een paneel heeft lagere rijen: een tabel van tien rijen (waar
+   hoort jouw code, in fullstack) was met de ruime cellen van Infima tachtig
+   pixels te lang. */
+.paneel table {
+  --ifm-table-cell-padding: 0.5rem;
+}
+
+/* Een regel code staat heel op één regel: past hij niet, dan maakt
+   pasCode.ts de letters van het blok kleiner. Past hij ook met de kleinste
+   letters niet (`data-code-breekt`), dan breekt een foutmelding of uitvoer
+   van de terminal af, zoals in een terminal: `docker: Error response from
+   daemon: …` is 203 tekens. Alleen een blok zonder taal: code houdt zijn
+   regels. */
+:global(pre.language-text[data-code-breekt]) code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Niet op Groter of volledig scherm (`data-groot` op het veld): daar vult het
+   veld het scherm, en met deze marge bleef er boven en onder een strook van
+   de les zichtbaar. */
+.paneel [data-zaad]:not([data-groot]) {
+  margin: 1rem 0;
+}
+
+@media (min-width: 997px) {
+  .paneel > details:not([open]):has(+ details),
+  .paneel > details + details:not([open]) {
+    display: inline-block;
+    width: calc(50% - 0.5rem);
+    vertical-align: top;
+  }
+
+  /* De ruimte tussen de twee; de spatie in de HTML telt ook mee. */
+  .paneel > details:not([open]):has(+ details) {
+    margin-right: 0.5rem;
+  }
+}
+
+/* Een scheidingslijn tussen twee secties (`---` in de bron) scheidde op de
+   lange pagina de opdrachten. In een tabblad staat hij onderaan het paneel,
+   boven de knop Volgende, en kost hij veertig pixels. */
+.paneel > hr {
+  display: none;
+}
+
+/* Een plaatje in een tabblad (het doelplaatje van een turtle-opdracht) is
+   niet hoger dan een derde van het scherm: op volle grootte stond het veld
+   eronder buiten beeld. */
+.paneel img {
+  width: auto;
+  max-height: 34vh;
+}
+
+/* Op een telefoon scrolt de leerling toch: een plaatje in de lestekst staat
+   daar op de breedte van het scherm. Een aansluitschema van robotica was er
+   145 pixels breed. Niet het doelplaatje in een oefenveld: dat staat daar
+   boven de code. */
+@media (max-width: 996px) {
+  .paneel > p > img,
+  .paneel [data-les-voorbeeld] > p > img,
+  .paneel [data-les-voorbeeld] > div > p > img {
+    max-height: none;
+  }
+}
+
+/* Een plaatje dat kleiner staat dan het is, toont een klik groot
+   (Vergroot.tsx). */
+.wortel img[data-vergroot] {
+  cursor: zoom-in;
+}
+
+/* Dat je kunt klikken, zie je aan de muis pas als je erop staat. Een klein
+   label op de hoek van het plaatje zegt het. Vergroot.tsx zet
+   `data-vergroot-vak` op het element om het plaatje, met de hoek van het
+   plaatje in --vergroot-x en --vergroot-y: een alinea, een <figure> of het
+   vak van een reeks. */
+.paneel [data-vergroot-vak] {
+  position: relative;
+}
+
+.paneel [data-vergroot-vak]::after {
+  position: absolute;
+  top: calc(var(--vergroot-y, 0px) + 0.4rem);
+  left: calc(var(--vergroot-x, 0px) + 0.4rem);
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  content: "Klik om te vergroten";
+  pointer-events: none;
+}
+
+/* Zonder muis klik je niet. */
+@media (hover: none) {
+  .paneel [data-vergroot-vak]::after {
+    content: "Tik om te vergroten";
+  }
+}
+
+.groot {
+  max-width: min(96vw, 1200px);
+  max-height: 94vh;
+  padding: 0.75rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  overflow: auto;
+}
+
+.groot::backdrop {
+  background: rgb(0 0 0 / 55%);
+}
+
+.groot img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* De knop blijft in beeld als het plaatje hoger is dan het venster. */
+.grootSluiten {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.5rem;
+}
+
+.grootSluiten button {
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: 6px;
+  background: var(--ifm-color-primary);
+  color: var(--coderius-on-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Een programma van meer dan zestien regels is hoger dan wat
+   er op 1280×720 onder de tabbladen past: het schuift dan in zijn eigen vak,
+   en de knop Volgende blijft in beeld. In de Python-cursus zijn dat vier
+   voorbeelden in het hoofdstuk Klassen. Niet in een uitklapblok: wie een
+   oplossing opent, leest hem in zijn geheel. */
+.paneel :global(.theme-code-block):not(details *) pre {
+  /* Een site met iets onder het codeblok (robotica: de link Open in de
+     editor) zet --les-codevak-af op de hoogte daarvan. */
+  max-height: calc(53vh - var(--les-codevak-af, 0px));
+  overflow-y: auto;
+  /* Een schaduw aan de rand waar nog code buiten beeld staat: zonder was er
+     in 15k niets aan te zien dat het nieuwe deel van het programma onder de
+     rand stond. De twee vlakken in de kleur van het blok schuiven met de code
+     mee en dekken de schaduw af aan het begin en het eind. */
+  background-image: linear-gradient(var(--prism-background-color) 40%, transparent),
+    linear-gradient(transparent, var(--prism-background-color) 60%),
+    linear-gradient(rgb(0 0 0 / 22%), transparent), linear-gradient(transparent, rgb(0 0 0 / 22%));
+  background-position: top, bottom, top, bottom;
+  background-size: 100% 2.5rem, 100% 2.5rem, 100% 0.9rem, 100% 0.9rem;
+  background-repeat: no-repeat;
+  background-attachment: local, local, scroll, scroll;
+}
+
+/* Een voorbeeld met zijn uitvoer naast elkaar (LesVoorbeeld): de code links,
+   rechts een <div> met het woord Uitvoer, het uitvoerblok en soms een
+   alinea toelichting. Met een voorspelvraag staat rechts de vraag. */
+@media (min-width: 997px) {
+  /* De code krijgt de breedte van zijn langste regel, tussen veertig en
+     zeventig procent, en de uitvoer de rest. Op een vaste zestig procent
+     stond het eind van een regel van zeventig tekens buiten beeld, en brak
+     naast een kort script een regel uitvoer van vijftig tekens af. */
+  .voorbeeld {
+    display: grid;
+    grid-template-columns: minmax(40%, max-content) minmax(30%, 1fr);
+    align-items: start;
+    column-gap: 1rem;
+    margin-bottom: var(--ifm-leading);
+  }
+
+  .voorbeeld > :first-child {
+    margin-bottom: 0;
+  }
+
+  /* Het woord Uitvoer, boven het blok. Naast een plaatje staat daar gewone
+     tekst. */
+  .voorbeeld:not(.metBeeld):not(.metBreedBeeld):not(.metToelichting) > div > p:first-child {
+    margin: 0 0 0.25rem;
+    color: var(--ifm-color-emphasis-700);
+    font-size: 0.875rem;
+  }
+
+  .voorbeeld > :last-child,
+  .voorbeeld > div > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Bestanden naast elkaar, elk met zijn naam erboven; een voorspelvraag
+     erachter is de laatste kolom. */
+  .bestanden {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    column-gap: 1rem;
+    margin-bottom: var(--ifm-leading);
+  }
+
+  /* Een regel die net niet in de halve breedte past: de code iets kleiner. */
+  .bestandenSmal {
+    --ifm-code-font-size: 74%;
+  }
+
+  .bestanden > div > p {
+    margin: 0 0 0.25rem;
+  }
+
+  .bestanden > div > :last-child,
+  .bestanden > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* Code met de voorspelvraag ernaast: de vraag heeft meer breedte nodig dan
+     een uitvoerblok. De code krijgt de breedte van zijn langste regel, tussen
+     veertig en zesenzestig procent: op een vaste helft was in fullstack bij
+     twaalf voorspelvragen het eind van een regel afgesneden, en dat was vaak
+     de regel waar de vraag over ging. */
+  .metVraag {
+    grid-template-columns: minmax(40%, max-content) minmax(34%, 1fr);
+  }
+
+  /* Een plaatje met zijn tekst ernaast (een aansluitschema met de pinnen).
+     Het plaatje mag hier hoger zijn dan een derde van het scherm: de tekst
+     staat er niet meer onder. */
+  .metBeeld {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+  }
+
+  /* Code met de lijst die hem uitlegt. De code krijgt de breedte van zijn
+     langste regel, tussen veertig en zeventig procent: op een vaste helft
+     was de importregel van leaphymicropython afgesneden (elf codeblokken
+     bij robotica, vier bij web). De toelichting houdt minstens dertig
+     procent; een regel die ook in zeventig procent niet past, zet de
+     remark-stap niet naast elkaar (pastNaast). */
+  .metToelichting {
+    grid-template-columns: minmax(40%, max-content) minmax(30%, 1fr);
+  }
+
+  /* Code met een vraag ernaast (Code beter begrijpen, robotica): de vraag
+     gaat over het hele programma, en er staat niets boven. Het vak is dan zo
+     hoog als het scherm toelaat: bij 53vh viel de laatste regel van een
+     programma van zeventien regels, print("Klaar!"), onder de rand, en daar
+     ging de vraag over. */
+  .paneel .metCodeVraag :global(.theme-code-block):not(details *) pre {
+    max-height: calc(100vh - 300px - var(--les-codevak-af, 0px));
+  }
+
+  /* Een onderdeel om mee te oefenen (de sensorsimulator) met zijn vragen. */
+  .metBreedBeeld {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .metBreedBeeld > :first-child {
+    margin-bottom: 0;
+  }
+
+  /* Het plaatje vult het vak naast de tekst, en bepaalt de hoogte dus niet:
+     naast veel tekst is het groot, naast één zin minstens vijftien regels
+     hoog. Met een vaste hoogte maakte een plaatje naast een korte tekst het
+     scherm langer dan nodig. */
+  .metBeeld > p:first-child {
+    position: relative;
+    min-height: 15rem;
+    margin: 0;
+  }
+
+  .paneel .metBeeld > p:first-child img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    object-position: left top;
+  }
+}
+
+/* Tussen 997 en 1200 pixels (een iPad liggend, een venster op een deel van
+   het scherm) staat de lessenlijst er nog, en is de les maar zo'n 690 pixels
+   breed. Code met iets ernaast staat daar alleen naast elkaar als zijn
+   langste regel past, en anders onder elkaar: op 1024 bij 768 was op 22
+   schermen van robotica de code afgesneden. Flex in plaats van een raster:
+   de code vraagt de breedte van zijn langste regel, en past dat met dertig
+   procent voor wat ernaast staat niet op de regel, dan breekt de rij.
+   Vanaf 1200 pixels verandert er niets. */
+@media (min-width: 997px) and (max-width: 1199px) {
+  .voorbeeld:not(.metBeeld):not(.metBreedBeeld) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem 1rem;
+  }
+
+  .voorbeeld:not(.metBeeld):not(.metBreedBeeld) > :first-child {
+    flex: 1 0 auto;
+    min-width: 40%;
+    max-width: 100%;
+  }
+
+  .voorbeeld:not(.metBeeld):not(.metBreedBeeld) > :last-child {
+    flex: 1000 1 30%;
+    min-width: 0;
+  }
+
+  /* Twee bestanden naast elkaar zijn elk 330 pixels breed: onder elkaar. */
+  .bestanden {
+    grid-auto-flow: row;
+    row-gap: 0.5rem;
+  }
+
+  /* Staat de toelichting onder de code, dan is er voor een vak van een half
+     scherm geen plaats meer: het begint laag, en wat er op het scherm over
+     is, krijgt het erbij (speling.ts). */
+  .paneel .metToelichting :global(.theme-code-block):not(details *) pre {
+    max-height: calc(30vh - var(--les-codevak-af, 0px));
+  }
+
+  .paneel .metCodeVraag :global(.theme-code-block):not(details *) pre {
+    max-height: calc(100vh - 470px - var(--les-codevak-af, 0px));
+  }
+}
+
+/* Een reeks bouwstappen (LesReeks): één plaatje tegelijk, met de knoppen
+   eronder. Het plaatje is zo hoog als er op het scherm overblijft. */
+.reeks {
+  margin-bottom: var(--ifm-leading);
+}
+
+.reeksItem > :global(figure) {
+  margin: 0;
+  text-align: center;
+}
+
+/* Zo hoog als er op het scherm overblijft na de titel, de tabbladen, een
+   paar regels tekst erboven, het onderschrift en de knoppen. */
+.paneel .reeksItem img {
+  width: auto;
+  max-width: 100%;
+  max-height: max(200px, calc(100vh - 450px));
+}
+
+.reeksKnoppen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 0.5rem;
+}
+
+.reeksKnop {
+  padding: 0.35rem 1rem;
+  border: 1px solid var(--ifm-color-primary);
+  border-radius: var(--ifm-global-radius);
+  background: var(--ifm-background-surface-color);
+  color: var(--ifm-color-primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reeksKnop:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.reeksTeller {
+  min-width: 5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Een link naar een kop in het paneel: de kop komt onder de navbar én de rij
+   tabbladen uit, niet erachter. */
+.paneel [id] {
+  scroll-margin-top: calc(var(--ifm-navbar-height) + 6.5rem);
+}
+
+/* Onderaan elk tabblad een rij met Vorige links en Volgende rechts: een
+   stap of tabblad terug of verder, op het eerste scherm naar de vorige les en
+   op het laatste naar de volgende. Dezelfde rij als op een pagina zonder
+   tabbladen, op dezelfde plek. */
+.verder {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0;
+}
+
+/* Boven de rij staat een halve regel, niet de ruimte onder een alinea
+   (20 pixels): de marges vallen samen, en de grootste won. Op het laatste
+   scherm van een les staat de rij sinds Vorige en Volgende er samen in, en
+   vier schermen van algoritmes waren daardoor 9 pixels te lang. */
+.paneel > :has(+ .verder) {
+  margin-bottom: 0.5rem;
+}
+
+/* Volgende staat rechts, ook als er geen Vorige is. */
+.vooruit {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* Op een les met tabbladen staan de links naar de vorige en de volgende les
+   in die rij, en de rij van Docusaurus onder de les vervalt. Eerst stond hij
+   eronder, met Vorige op een andere hoogte dan Volgende; en de link naar de
+   volgende les stond op 139 van de 226 schermen van fullstack naast de knop
+   Volgende, en wie erop klikte sloeg de rest van de les over. */
+:global(html:has([data-les-tabs]) .pagination-nav) {
+  display: none;
+}
+
+/* De knop Volgende breekt af. Infima houdt een knop op één regel, en met een
+   lange naam erin ("Volgende: network web declared as external, but could
+   not be found") was de pagina op een telefoon breder dan het scherm. */
+.verder :global(.button) {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* De rij blijft één regel: een tweede kostte het scherm 36 pixels. Past het
+   niet (de smalle tekstkolom naast de oefenterminal van linux, 431 pixels,
+   of een telefoon), dan levert Vorige in: zijn naam eindigt op een
+   beletselteken, en de titel van de knop geeft hem voluit. Volgende is wat
+   de leerling het vaakst nodig heeft, en blijft heel. */
+.verder .terug {
+  flex: 0 4 auto;
+  min-width: 5.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Op een telefoon scrolt de pagina toch: daar mag de rij over twee regels,
+   en schuift er niets zijwaarts. Met beide knoppen op één regel was een
+   scherm met een lange naam bij Volgende tot 71 pixels te breed. */
+@media (max-width: 996px) {
+  .verder {
+    flex-wrap: wrap;
+  }
+}
+
+/* Op een les zonder tabbladen (de korte stappen van de editor-cursus) zijn
+   de links naar de vorige en de volgende les net zo klein als de knoppen in
+   de rij van een tabblad: "« Vorige: Intro tot HTML" in een knop van één
+   regel. Infima maakte er kaarten van, 76 pixels hoog met 48 pixels erboven,
+   en dan was de footer op geen enkel scherm te zien. De link naar de vorige
+   les is een omlijnde knop, die naar de volgende een gevulde. Ook de ruimte
+   onder de links is kleiner. */
+:global(html:has([data-les-zonder-tabs]) .pagination-nav) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem !important;
+}
+
+:global(
+    html:has([data-les-tabs], [data-les-zonder-tabs])
+    main[class*="docMainContainer"]
+    > .container
+  ) {
+  padding-bottom: 0.75rem !important;
+}
+
+:global(html:has([data-les-zonder-tabs]) .pagination-nav__link) {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  max-width: 100%;
+  padding: calc(var(--ifm-button-padding-vertical) * 0.8)
+    calc(var(--ifm-button-padding-horizontal) * 0.8);
+  border: var(--ifm-button-border-width) solid var(--ifm-color-primary);
+  border-radius: var(--ifm-button-border-radius);
+  color: var(--ifm-color-primary);
+  font-size: calc(0.875rem * 0.8);
+  font-weight: var(--ifm-button-font-weight);
+  line-height: 1.5;
+}
+
+:global(html:has([data-les-zonder-tabs]) .pagination-nav__link--next) {
+  margin-left: auto;
+  background: var(--ifm-color-primary);
+  color: var(--coderius-on-primary);
+}
+
+:global(html:has([data-les-zonder-tabs]) .pagination-nav__link:hover) {
+  text-decoration: none;
+  border-color: var(--ifm-color-primary-dark);
+}
+
+:global(html:has([data-les-zonder-tabs]) .pagination-nav__sublabel),
+:global(html:has([data-les-zonder-tabs]) .pagination-nav__label) {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+
+/* De footer staat in beeld als het scherm er ruimte voor heeft. De lijst
+   met lessen links is in Docusaurus zo hoog als het venster (een lange lijst
+   schuift in zijn eigen vak), en duwde de footer daarmee altijd net onder de
+   rand, ook onder een kort scherm. Met `contain: size` telt de lijst niet
+   meer mee voor de hoogte van de pagina: de les bepaalt die, en de lijst
+   schuift binnen de hoogte van de les. De kolom is geen ouder van een
+   oefenveld, dus een eigen laag geeft hier niets. Zijn breedte zet
+   Docusaurus zelf. */
+:global(html:has([data-les-tabs], [data-les-zonder-tabs]) .theme-doc-sidebar-container) {
+  contain: size;
+}
+
+/* Een kort scherm schuift dan niet meer, een lang wel. Zonder vaste ruimte
+   voor de schuifbalk werd de les bij het wisselen van tabblad 15 pixels
+   breder of smaller (de schuifbalk van Windows), en verschoof alles. */
+:global(html:has([data-les-tabs], [data-les-zonder-tabs])) {
+  scrollbar-gutter: stable;
+}
+
+/* Het woord en de naam van de les op één regel: "« Vorige: Intro tot HTML". */
+:global(html:has([data-les-tabs], [data-les-zonder-tabs]) .pagination-nav__sublabel::after) {
+  content: ":\00a0";
+}
+
+:global(
+    html:has([data-les-tabs], [data-les-zonder-tabs])
+    .pagination-nav__link--prev
+    .pagination-nav__sublabel::before
+  ) {
+  content: "«\00a0";
+}
+
+:global(
+    html:has([data-les-tabs], [data-les-zonder-tabs])
+    .pagination-nav__link--prev
+    .pagination-nav__label::before
+  ) {
+  content: none;
+}
+
+:global(
+    html:has([data-les-tabs], [data-les-zonder-tabs])
+    .pagination-nav__link--next
+    .pagination-nav__label::after
+  ) {
+  content: "\00a0»";
+}
+
+/* De inhoudsopgave rechts vervalt op een pagina met tabbladen, en de les
+   krijgt die breedte erbij. Docusaurus zet de kolom op 75% met !important.
+   Een les zonder tabbladen in dezelfde cursus (één sectie, of alleen een
+   deel) heeft de marker data-les-zonder-tabs van de remark-stap en krijgt
+   dezelfde kop en breedte: anders versprong de pagina van les tot les, en
+   was zo'n korte les door het kruimelpad en de grote titel te lang. */
+:global(html:has([data-les-tabs], [data-les-zonder-tabs]) .col--3:has(> .theme-doc-toc-desktop)),
+:global(html:has([data-les-tabs], [data-les-zonder-tabs]) .theme-doc-toc-mobile) {
+  display: none;
+}
+
+/* Docusaurus zet zijn regel (75%, met !important) in de cascade layer
+   docusaurus.theme-classic. Bij !important wint de layer die het eerst is
+   aangemaakt, hoe specifiek een latere regel ook is; daarom staat deze regel
+   in de eerste layer, die van Infima. Of de kolom breed is, meet alleen een
+   browser (scripts/meet-les-tabs.mjs meldt de breedte). */
+@layer docusaurus.infima {
+  :global(html:has([data-les-tabs], [data-les-zonder-tabs]) [class*="docItemCol"]) {
+    max-width: 100% !important;
+  }
+}
+
+/* Elke pixel boven de tabbladen gaat van het tabblad af. Op een breed scherm
+   staat de lessenlijst links: het kruimelpad zegt daar niets nieuws en
+   vervalt, en de titel is zo groot als een kop, niet als een omslag. Op een
+   telefoon is de lessenlijst dicht en blijft het kruimelpad staan. */
+@media (min-width: 997px) {
+  :global(html:has([data-les-tabs], [data-les-zonder-tabs]) .theme-doc-breadcrumbs) {
+    display: none;
+  }
+
+  :global(html:has([data-les-tabs], [data-les-zonder-tabs]) .theme-doc-markdown > header > h1) {
+    --ifm-h1-font-size: 1.75rem;
+    margin-bottom: 0.25rem;
+  }
+
+  /* De titel staat klein vóór de rij tabbladen, in dezelfde balk: boven de
+     rij kostte hij elk scherm vijftig pixels. Past hij er niet naast, dan
+     staat hij op een eigen regel erboven (flex-wrap): de rij tabbladen gaat
+     voor, en een tabblad valt nooit weg voor de titel. De balk plakt onder
+     de navbar, met de titel erin; hij is geen ouder van een paneel. */
+  .kopRij {
+    position: sticky;
+    top: var(--ifm-navbar-height);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 1rem;
+    margin: 0 0 0.75rem;
+    background: var(--ifm-background-color);
+    border-bottom: 2px solid var(--ifm-color-emphasis-200);
+  }
+
+  .kopRij > .tablist {
+    position: static;
+    flex: 0 1 auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .titel {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .titel :global(h1) {
+    --ifm-h1-font-size: 1.125rem;
+    margin: 0;
+    line-height: 1.3;
+    color: var(--ifm-color-emphasis-800);
+  }
+}
+
+/* Een oefenveld naast de les (<LesNaast>, de oefenterminal van Linux). De
+   kolom `.naast` is het laatste kind van de wortel en leeg, tot een veld er
+   zijn element in zet. Op een breed scherm staat hij dan rechts van het
+   paneel, zodat het veld bij elk scherm van de les te gebruiken is; op een
+   smal scherm staat hij eronder. De les staat in twee kolommen zodra er in
+   de kolom een veld te zien is, of ergens in de les het anker van een veld
+   voor de hele les staat: dat anker staat al in de HTML van de build
+   (<LesNaastPlek>), zodat de tekst niet verspringt als het veld er komt.
+
+   Flex en geen raster: het blok waarin een flex-item staat, is de hele
+   wortel, en de rij tabbladen blijft dus plakken onder de navbar. In een
+   raster is dat blok de eigen rij. De kolom plakt zelf niet: `position:
+   sticky` maakt een eigen laag, en een veld op Groter viel dan onder de
+   navbar. Vanaf 1200 pixels (BREED in Naast.tsx): smaller is de les maar
+   690 pixels breed. */
+@media (min-width: 1200px) {
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    column-gap: 1rem;
+  }
+
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"]) > .kopRij {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+
+  /* De tekst krijgt de smalle kolom: een regel van zestig tekens leest goed,
+     en het veld heeft de breedte nodig. Op 1280 pixels past er met deze
+     verdeling in de terminal van Linux een regel van `ls -la` (59 tekens),
+     en in een codeblok met de kleinste letters 58 tekens: de meldingen van
+     de terminallessen zijn 51 tot 57 tekens. Daarvoor is ook de rand van
+     een codeblok hier smaller. */
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"]) > .paneel {
+    flex: 0 0 calc(47% - 0.5rem);
+    min-width: 0;
+    --ifm-pre-padding: 0.75rem;
+  }
+
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"]) > .naast {
+    flex: 0 0 calc(53% - 0.5rem);
+    min-width: 0;
+  }
+
+  /* In de smalle kolom is voor code met iets ernaast geen plaats: onder
+     elkaar, zoals op een smal scherm. */
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"])
+    .paneel
+    .voorbeeld:not(.metBeeld):not(.metBreedBeeld),
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"]) .paneel .bestanden {
+    display: block;
+  }
+
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"])
+    .paneel
+    .voorbeeld:not(.metBeeld):not(.metBreedBeeld)
+    > :first-child {
+    margin-bottom: 0.5rem;
+  }
+
+  /* In de smalle kolom schuift de rij stappen, zoals op een telefoon. Krimpen
+     liet van een dichte stap twee letters over ("Het vr…"), en met een
+     tweede regel versprong de tekst zo'n veertig pixels bij elke stap: de
+     open stap staat voluit, en dan paste de rij soms wel en soms niet. */
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"]) .staplist {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.25rem;
+    /* Een klassieke schuifbalk (Windows) is vijftien pixels: die kostte elk
+       scherm met een schuivende rij een regel. Dun is hij nog te zien. */
+    scrollbar-width: thin;
+  }
+
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"]) .stap {
+    flex: 0 0 auto;
+    max-width: none;
+    white-space: nowrap;
+  }
+}
+
+/* Het veld van de hele les wijkt voor het eigen veld van een scherm dat
+   open staat: een opdracht met een eigen terminal. Het anker van dat veld
+   blijft in het paneel staan, ook als het veld zelf in de kolom staat, en
+   zegt of zijn scherm open is. Het anker in een stap die dicht is, telt dus
+   niet: de kolom was dan leeg. */
+.wortel:has([data-les-naast-anker="veld"][data-les-naast-open])
+  > .naast
+  > [data-les-naast-gast="les"] {
+  display: none;
+}
+
+/* Op papier staan alle onderdelen onder elkaar. */
+@media print {
+  .tablist,
+  .staplist,
+  .verder {
+    display: none;
+  }
+
+  .kopRij {
+    position: static;
+    border: 0;
+  }
+
+  .wortel:has(> .naast > :not([hidden]), [data-les-naast-anker="les"]) {
+    display: block;
+  }
+
+  /* Een oefenveld doet op papier niets. */
+  .naast {
+    display: none;
+  }
+
+  /* Op papier valt er niets te klikken. */
+  .paneel [data-vergroot-vak]::after {
+    content: none;
+  }
+
+  .paneel[hidden] {
+    display: block;
+  }
+
+  .reeksItem[hidden] {
+    display: block;
+  }
+
+  .reeksKnoppen {
+    display: none;
+  }
+
+  .bovenStappen[hidden] {
+    display: block;
+  }
+
+  .kopOpTab > h2,
+  .kopOpStap > h2,
+  .kopOpStap > h3,
+  .leerdoelTekst > h2 {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: revert;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}

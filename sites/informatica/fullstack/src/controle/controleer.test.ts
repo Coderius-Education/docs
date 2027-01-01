@@ -41,7 +41,8 @@ const basis = api
   .filter((i): i is Exclude<Item, string> => typeof i !== 'string');
 
 const lesTekst = (id: string) => readFileSync(join(DOCS, `${id}.mdx`), 'utf8');
-const STAND = /<summary>Zo ziet je `main\.py` er nu uit<\/summary>[\s\S]*?```python\n([\s\S]*?)```/;
+const STAND =
+  /<summary>Zo ziet je `main\.py` er nu uit<\/summary>[\s\S]*?```python[^\n]*\n([\s\S]*?)```/;
 
 // Alle categorieën van de FastAPI-route: de basis, de uitbreidingen en Afronden.
 const categorieen = api.filter((i): i is Exclude<Item, string> => typeof i !== 'string');
@@ -127,6 +128,40 @@ describe('controleer.py en de cursus', () => {
     const pagina = readFileSync(join(SITE, 'src/pages/project-checken.mdx'), 'utf8');
     expect(pagina).toContain("useBaseUrl('/controleer.py')");
     for (const { map } of metServer) expect(pagina).toContain(`\`${map}\``);
+  });
+
+  // Het hoofdstuk accounts maakt bij elke controle een nieuw account met de
+  // marker als naam, en dat blijft in gebruikers.db staan. Met vier cijfers
+  // trok een latere controle soms een naam die er al stond, en keurde het
+  // script een goede server af met "Deze naam is al bezet" (issue 294, de
+  // nachtelijke run van 14 december 2026).
+  it('een nieuw controle-account botst niet met een eerder, en past in de lessen', () => {
+    const [, laag, hoog] =
+      /self\.marker = f"controle-\{random\.randint\(([\d_]+), ([\d_]+)\)\}"/.exec(SCRIPT) ?? [];
+    expect(laag, 'de marker in controleer.py').toBeDefined();
+    const [min, max] = [laag, hoog].map((g) => Number(g.replaceAll('_', '')));
+    expect(max - min + 1).toBeGreaterThanOrEqual(10_000_000);
+    const cijfers = String(max).length;
+    expect(String(min)).toHaveLength(cijfers);
+
+    const grenzen = readdirSync(DOCS, { recursive: true })
+      .filter((f) => /\.mdx?$/.test(String(f)))
+      .flatMap((f) => [
+        ...readFileSync(join(DOCS, String(f)), 'utf8').matchAll(
+          /naam: str = Form\([^)]*max_length=(\d+)/g,
+        ),
+      ])
+      .map((m) => Number(m[1]));
+    expect(grenzen.length).toBeGreaterThan(0);
+    expect(`controle-${max}`.length).toBeLessThanOrEqual(Math.min(...grenzen));
+
+    const woord = ['', '', '', '', 'vier', 'vijf', 'zes', 'zeven', 'acht', 'negen', 'tien'][
+      cijfers
+    ];
+    const pagina = readFileSync(join(SITE, 'src/pages/project-checken.mdx'), 'utf8');
+    const genoemd = [...pagina.matchAll(/`controle-` en (\w+) cijfers/g)].map((m) => m[1]);
+    expect(genoemd.length).toBeGreaterThan(0);
+    for (const g of genoemd) expect(g).toBe(woord);
   });
 });
 

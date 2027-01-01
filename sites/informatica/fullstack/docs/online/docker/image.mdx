@@ -1,0 +1,231 @@
+---
+sidebar_label: '15. Je site in een image'
+description: Een Dockerfile beschrijft je image stap voor stap, een .dockerignore houdt rommel buiten, en docker build maakt het image.
+---
+
+# Online zetten: je site in een image
+
+<Voorkennis items={[{site: 'linux', to: '/docs/terminal/mappen', label: 'Door mappen lopen met cd en ls'}]} />
+
+<WaarBenJe />
+
+Je site moet een image worden. Wat erin moet, schrijf je op in een bestand: de **Dockerfile**. Docker volgt dat recept stap voor stap, en bewaart het resultaat als image. Je werkt in je project in Ubuntu, dat je in [les 9](site:fullstack/docs/online/linux/klonen) kloonde, met VS Code vanuit Ubuntu.
+
+## De Dockerfile
+
+### Het bestand
+
+Maak naast `main.py` een bestand `Dockerfile`, zonder extensie, met hoofdletter D:
+
+```dockerfile
+FROM python:3.13-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN python -m pip install -r requirements.txt
+
+COPY . .
+
+CMD ["fastapi", "run", "main.py", "--port", "8000"]
+```
+
+### Regel voor regel
+
+Elke regel is een stap:
+
+| Regel | Wat Docker doet |
+|:---|:---|
+| `FROM python:3.13-slim` | begin met een image van Docker Hub: een kleine Linux met Python 3.13 erop |
+| `WORKDIR /app` | maak de map `/app` en ga erin staan |
+| `COPY requirements.txt .` | kopieer `requirements.txt` uit je project naar `/app` |
+| `RUN python -m pip install -r requirements.txt` | installeer de packages uit je lijst ([les 4](site:fullstack/docs/online/project/requirements)) |
+| `COPY . .` | kopieer de rest van je project naar `/app` |
+| `CMD [...]` | dit commando start een container: `fastapi run`, op poort 8000 |
+
+### RUN en CMD
+
+`RUN` gebeurt één keer, tijdens het bouwen. `CMD` gebeurt elke keer dat een container start. Een virtual environment is hier niet nodig: in het image draait alleen jouw site, en die mag Python voor zichzelf hebben.
+
+De `CMD` van je Dockerfile is `fastapi run`, net als in [les 11](site:fullstack/docs/online/linux/run). Maar er staat geen `--host` achter: in een container moet je site op `0.0.0.0` luisteren. In de volgende les zie je waarom.
+
+## Wat er niet in hoort
+
+`COPY . .` kopieert alles uit je map. Ook `.venv` uit [les 10](site:fullstack/docs/online/linux/venv), en de databases die ontstonden toen je site in Ubuntu draaide. Dat hoort niet in je image: `.venv` is van jouw Ubuntu, en een database met wachtwoorden zit dan in elk image dat je deelt.
+
+Maak daarom naast de Dockerfile een bestand `.dockerignore`, dat werkt als `.gitignore`:
+
+```text
+.venv
+__pycache__
+.git
+*.db
+```
+
+## Bouwen
+
+### Het commando
+
+```bash
+docker build -t gastenboek .
+```
+
+`-t gastenboek` geeft het image een naam (een *tag*). De punt aan het eind betekent: de Dockerfile en de bestanden staan in deze map. Docker laat elke stap zien:
+
+```text
+ => [1/5] FROM docker.io/library/python:3.13-slim
+ => [2/5] WORKDIR /app
+ => [3/5] COPY requirements.txt .
+ => [4/5] RUN python -m pip install -r requirements.txt
+ => [5/5] COPY . .
+ => naming to docker.io/library/gastenboek:latest
+```
+
+### Een minuut wachten
+
+De eerste keer duurt het een minuut: Docker haalt het Python-image op en installeert alle packages. De pip-stap toont kort een waarschuwing:
+
+```text
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead
+```
+
+<details>
+<summary>Waarom mag die waarschuwing blijven staan?</summary>
+
+Op je eigen computer is het een goed advies: daar delen Ubuntu en jij dezelfde Python, en daarom maakte je in [les 10](site:fullstack/docs/online/linux/venv) een virtual environment. In een image draait alleen jouw site, en het image gooi je weg en bouw je opnieuw zodra er iets mis is. Hier mag je de waarschuwing laten staan, net als de `[notice]` dat er een nieuwe pip is.
+
+Na het bouwen zie je hem niet meer: als een stap lukt, haalt Docker zijn regels weg. Met `docker build --progress=plain -t gastenboek .` blijven ze staan.
+
+</details>
+
+### Welke images zijn er?
+
+Kijk daarna welke images er zijn:
+
+```bash
+docker images
+```
+
+<Gelukt>
+
+Je image staat in de lijst:
+
+```text
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+gastenboek:latest    b5897b957b4d        361MB         94.9MB
+```
+
+</Gelukt>
+
+Ruim 300 MB, en dat is bijna allemaal Linux, Python en de packages uit je lijst. Je eigen code is een paar kilobyte.
+
+## De tweede keer
+
+### Nog een keer bouwen
+
+Bouw nog een keer, zonder iets te veranderen:
+
+```bash
+docker build -t gastenboek .
+```
+
+Binnen een seconde is het klaar, met `CACHED` bij elke stap:
+
+```text
+ => CACHED [2/5] WORKDIR /app
+ => CACHED [3/5] COPY requirements.txt .
+ => CACHED [4/5] RUN python -m pip install -r requirements.txt
+ => CACHED [5/5] COPY . .
+```
+
+Docker bewaart het resultaat van elke stap: de **cache**. Is een stap gelijk aan de vorige keer, en alles ervoor ook, dan pakt hij dat resultaat. Verandert er iets, dan doet hij die stap opnieuw, en alle stappen erna. Daarom staat `COPY requirements.txt .` apart, vóór `COPY . .`: de trage pip-stap hangt alleen af van je lijst met packages.
+
+### In git
+
+Zet de Dockerfile en `.dockerignore` in git:
+
+```bash
+git add Dockerfile .dockerignore
+git commit -m "Dockerfile toegevoegd"
+git push
+```
+
+<Voorspel soort="Controlevraag" vraag="Je zet een nieuw package in requirements.txt en bouwt opnieuw. Welke stappen doet Docker opnieuw?">
+  <Keuze uitleg="requirements.txt is veranderd, en die kopieert Docker al eerder. Wat gebeurt er met de stappen daarna?">Alleen de stap die je hele map kopieert</Keuze>
+  <Keuze goed uitleg="De stap die requirements.txt kopieert, ziet een ander bestand. Die stap en alles erna doet Docker opnieuw: pip installeert alles nog een keer, en daarna komt je map erin.">Vanaf het kopiëren van requirements.txt: ook pip, en daarna je map</Keuze>
+  <Keuze uitleg="FROM en WORKDIR zijn niet veranderd, en komen vóór requirements.txt. Moet Docker die opnieuw doen?">Alle vijf, want de lijst met packages is anders</Keuze>
+  <Uitleg>
+
+  Docker kijkt stap voor stap of er iets veranderd is. De eerste stap die anders is, doet hij opnieuw, en alles erna ook, want die bouwen erop voort. Een nieuw package kost dus een minuut, een verandering in je code een paar seconden.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### failed to read dockerfile
+
+```text
+ERROR: failed to build: failed to solve: failed to read dockerfile: open Dockerfile: no such file or directory
+```
+
+**Oorzaak:** in deze map staat geen bestand dat precies `Dockerfile` heet. Je staat in een andere map, of het bestand heet `dockerfile`, `Dockerfile.txt` of `DockerFile`.
+
+**Oplossing:** ga met `cd` naar je project, en kijk met `ls` hoe het bestand heet. Linux maakt verschil tussen hoofdletters en kleine letters.
+
+### No matching distribution found
+
+```text
+ERROR: No matching distribution found for pywin32==306
+```
+
+**Oorzaak:** in `requirements.txt` staat een package dat alleen op Windows bestaat. In het image draait Linux.
+
+**Oplossing:** haal die regel uit `requirements.txt`, zoals in [les 4](site:fullstack/docs/online/project/requirements), en bouw opnieuw.
+
+### The legacy builder is deprecated
+
+```text
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+```
+
+**Oorzaak:** `docker-buildx` is niet geïnstalleerd. Docker bouwt dan op de oude manier; dat werkt nog, maar je ziet de stappen anders.
+
+**Oplossing:** `sudo apt install docker-buildx`.
+
+## Opdrachten
+
+### Opdracht 1: Run - Een tekst in een template
+
+Verander een tekst in een template, en bouw opnieuw. Welke stappen staan er nu als `CACHED`, en welke niet?
+
+<details>
+<summary>Antwoord</summary>
+
+```bash
+docker build -t gastenboek .
+```
+
+```text
+ => CACHED [2/5] WORKDIR /app
+ => CACHED [3/5] COPY requirements.txt .
+ => CACHED [4/5] RUN python -m pip install -r requirements.txt
+ => [5/5] COPY . .
+```
+
+Tot en met de pip-stap is er niets veranderd, want `requirements.txt` is gelijk. Pas de stap die je hele map kopieert, ziet een ander bestand, en die doet Docker opnieuw. Daarom is het in een paar seconden klaar.
+
+</details>
+
+### Opdracht 2: Investigate - Wat zit erin?
+
+Start een container van je image, maar met `bash` in plaats van de server: `docker run --rm -it gastenboek bash`. Kijk met `ls` wat er in `/app` staat, en met `python --version` welke Python het is. Staat `.venv` erin? Typ `exit` als je klaar bent.
+
+<details>
+<summary>Antwoord</summary>
+
+In `/app` staan je bestanden: `Dockerfile`, `main.py`, `requirements.txt`, `README.md`, `static` en `templates`. Geen `.venv` en geen `.db`, want die hield `.dockerignore` buiten het image. `python --version` geeft `Python 3.13` met een nummer erachter, ook als je in Ubuntu of op Windows een andere versie hebt. Een woord achter de naam van het image vervangt de `CMD`, en `--rm` gooit de container weg zodra je `exit` typt.
+
+</details>

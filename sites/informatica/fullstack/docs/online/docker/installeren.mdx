@@ -1,0 +1,77 @@
+---
+sidebar_label: '13. Docker installeren'
+description: Docker Engine in Ubuntu in WSL, met apt, en controleren dat de dienst draait. Wat een image is en wat een container.
+---
+
+# Online zetten: Docker installeren
+
+### Waarom Docker
+
+<Voorkennis items={[{site: 'linux', to: '/docs/wsl/apt', label: 'Installeren met sudo apt'}, {site: 'linux', to: '/docs/wsl/diensten', label: 'Een dienst met systemctl'}]} />
+
+<WaarBenJe />
+
+Je site draait in Ubuntu ([les 11](site:fullstack/docs/online/linux/run)), met jouw Python en jouw virtual environment. Een server heeft een andere Python en geen virtual environment van jou. Elk verschil is een kans dat iets bij jou werkt en op de server niet.
+
+**Docker** haalt die verschillen weg. Je pakt je site in, samen met Linux, Python en alle packages, in één pakket: een **image**. Dat image draait overal hetzelfde, op je laptop en op de server. Een draaiend image heet een **container**. Van één image kun je meer containers starten, net zoals je één programma twee keer kunt openen.
+
+Je installeert Docker in Ubuntu in WSL, en kijkt of het draait.
+
+## Installeren
+
+:::note[Heb je Docker Desktop?]
+Staat Docker Desktop al op je laptop, open het dan en kijk bij **Settings**, **Resources**, **WSL integration**. Staat Ubuntu-24.04 daar aan, zet het uit en sluit Docker Desktop. Anders praat `docker` in Ubuntu met Docker Desktop, en heb je straks twee Dockers door elkaar.
+:::
+
+Open Ubuntu en installeer Docker:
+
+```bash
+sudo apt update
+sudo apt install docker.io docker-compose-v2 docker-buildx git
+```
+
+Dat zijn vier pakketten van Ubuntu zelf:
+
+- `docker.io`: Docker, met het commando `docker` en de dienst die de containers draait;
+- `docker-compose-v2`: `docker compose`, voor [les 21](site:fullstack/docs/online/docker/compose);
+- `docker-buildx`: het onderdeel dat images bouwt;
+- `git`: dat heb je al, maar op de server typ je straks precies deze regel.
+
+### Draait Docker?
+
+Docker draait als dienst, en die start meteen. Controleer het:
+
+```bash
+systemctl status docker
+```
+
+Sluit de status met `q`.
+
+<Gelukt>
+
+In de status staat bij `Active`:
+
+```text
+Active: active (running)
+```
+
+</Gelukt>
+
+<Voorspel soort="Controlevraag" vraag="Je sluit Ubuntu en opent het morgen weer. Moet je Docker dan opnieuw starten?">
+  <Keuze uitleg="Docker is geen programma dat je in een terminal start. Wat is het dan?">Ja, met docker run, net als fastapi run</Keuze>
+  <Keuze goed uitleg="Docker is een dienst. systemd start hem vanzelf als Ubuntu opstart.">Nee, want Docker is een dienst die vanzelf mee opstart</Keuze>
+  <Keuze uitleg="apt installeert alleen. Wie start daarna de dienst?">Ja, want apt start hem alleen de eerste keer</Keuze>
+  <Uitleg>
+
+  Een dienst draait op de achtergrond, ook als je geen terminal open hebt. Bij de installatie zette apt de dienst `docker` aan, net als nginx in de Linux-cursus. Draait hij een keer niet, dan zie je dat bij Er gaat iets mis.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### `inactive (dead)` bij systemctl status
+
+**Oorzaak:** de dienst staat uit, of Ubuntu is niet opgestart met systemd.
+
+**Oplossing:** start hem met `sudo systemctl enable --now docker`. Zegt `systemctl` dat het systeem niet met systemd is opgestart, kijk dan bij [Diensten](site:linux/docs/wsl/diensten) in de Linux-cursus.

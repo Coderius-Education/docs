@@ -1,0 +1,88 @@
+---
+sidebar_label: '9. Je project in Ubuntu'
+description: Kloon je repository met het ssh-adres in je Linux-thuismap, en open hem in VS Code vanuit Ubuntu.
+---
+
+# Online zetten: je project in Ubuntu
+
+<Voorkennis items={[{site: 'editor', to: '/git/pull-clone/stap-3-clone', label: 'Een project klonen'}, {site: 'linux', to: '/docs/terminal/mappen', label: 'Door mappen lopen met cd'}, {site: 'linux', to: '/docs/wsl/windows-en-linux', label: 'Je project in je Linux-thuismap, en code . vanuit Ubuntu'}]} />
+
+<WaarBenJe />
+
+Je project staat op GitHub. Nu haal je het naar Ubuntu, zoals de server het straks ook ophaalt: met alleen wat in je repository staat.
+
+## Klonen
+
+Je hebt het ssh-adres van je repository nodig. Je vindt het op GitHub onder de groene knop **Code**, bij **SSH**. Zet je eigen adres op de plek van dat van `sam`:
+
+```bash
+cd ~
+git clone git@github.com:sam/gastenboek.git
+cd gastenboek
+```
+
+`cd ~` brengt je naar je Linux-thuismap. Daar hoort je project, en niet onder `/mnt/c`: in Linux zelf is het sneller, en straks ziet Docker het goed.
+
+`git clone` maakt een map die heet zoals je repository, hier `gastenboek`. De lessen typen vanaf nu `~/gastenboek`. Heet jouw repository anders, typ dan die naam.
+
+## Openen in VS Code
+
+```bash
+code .
+```
+
+De eerste keer installeert VS Code een stukje in Ubuntu; dat duurt even.
+
+<Gelukt>
+
+VS Code opent je project, en linksonder staat **WSL: Ubuntu-24.04**. In de verkenner staan `main.py`, `requirements.txt`, `README.md`, `templates` en `static`. Alles wat je nu verandert, verandert in Ubuntu.
+
+</Gelukt>
+
+<Voorspel soort="Controlevraag" vraag="Kim noemde haar repository berichten. Ze staat in de map ~/school, en typt git clone git@github.com:kim/berichten.git. Waar staat daarna haar main.py?">
+  <Keuze uitleg="git clone werkt in de map waar je bent. Waar was Kim?">`~/berichten/main.py`</Keuze>
+  <Keuze goed uitleg="git clone maakt in de map waar je bent een nieuwe map, met de naam van de repository.">`~/school/berichten/main.py`</Keuze>
+  <Keuze uitleg="git clone zet de bestanden niet los in de map waar je bent. Wat maakt hij eerst?">`~/school/main.py`</Keuze>
+  <Uitleg>
+
+  De les begint daarom met `cd ~`: dan komt je project in je thuismap, waar de volgende lessen het zoeken. Kim kan beter in haar thuismap opnieuw klonen, en typt dan `cd ~/berichten` waar de lessen `cd ~/gastenboek` typen.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### Username for 'https://github.com'
+
+Bij `git clone` of later bij `git push` vraagt git om een gebruikersnaam en een wachtwoord, en daarna staat er `Support for password authentication was removed`.
+
+**Oorzaak:** je kloonde met het https-adres. Daarover laat GitHub je in de terminal niet met een wachtwoord inloggen.
+
+**Oplossing:** zet het adres om naar ssh, en probeer het opnieuw:
+
+```bash
+git remote set-url origin git@github.com:sam/gastenboek.git
+```
+
+### destination path 'gastenboek' already exists
+
+```text
+fatal: destination path 'gastenboek' already exists and is not an empty directory.
+```
+
+**Oorzaak:** er staat al een map `gastenboek` in je thuismap, van een eerdere poging.
+
+**Oplossing:** werk in die map verder met `cd gastenboek`. Wil je opnieuw klonen, kijk dan eerst met `ls gastenboek` of het echt die map is, en of er niets in staat wat je nog nodig hebt. Gooi hem daarna weg, en kloon opnieuw:
+
+```bash
+cd ~
+rm -rf gastenboek
+```
+
+`rm -rf` gooit de map met alles erin weg, zonder iets te vragen, en er is geen prullenbak. Met alleen `-r` vraagt `rm` bij elk bestand van git dat alleen-lezen is of je het weg wilt gooien.
+
+### Command 'code' not found
+
+**Oorzaak:** VS Code op Windows weet nog niet dat hij met WSL moet samenwerken.
+
+**Oplossing:** volg [Command 'code' not found](site:linux/docs/wsl/windows-en-linux#command-code-not-found) in de Linux-cursus.

@@ -6,7 +6,7 @@ title: "Stap 3: je eerste HTML-bestand"
 
 # Stap 3: je eerste HTML-bestand
 
-1. Klik met de rechtermuisknop in de Explorer (het linker paneel)
+1. Klik met de rechtermuisknop in de Explorer (het linker paneel). Op een Mac klik je met twee vingers op het trackpad, of houd je Control ingedrukt terwijl je klikt
 2. Kies **New File...**
 3. Noem het bestand `index.html`
 4. Typ het volgende:
@@ -26,6 +26,6 @@ title: "Stap 3: je eerste HTML-bestand"
 </html>
 ```
 
-5. Sla het bestand op via **File** → **Save**
+5. Sla het bestand op via **File** → **Save**, of met Ctrl+S (op een Mac Cmd+S)
 
 **Tip:** Typ `!` en druk op `Tab` in een leeg `.html` bestand. VS Code vult automatisch de basis HTML-structuur voor je in.

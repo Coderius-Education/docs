@@ -1,11 +1,11 @@
 ---
-sidebar_label: '6. In de praktijk'
+sidebar_label: '7. In de praktijk'
 description: Wat grote sites nog meer doen tegen DoS en DDoS, van een limiet vóór je server tot DDoS-bescherming bij je hostingpartij, en wat de wet erover zegt.
 ---
 
 # Te veel verzoeken: in de praktijk
 
-Je limiet uit [les 4](site:fullstack/docs/veiligheid/dos/limiet) houdt één script tegen. Een echte site doet
+Je limiet uit [les 5](site:fullstack/docs/veiligheid/dos/limiet) houdt één script tegen. Een echte site doet
 meer: een aanval is daar groter, en de site draait op meer dan één computer.
 Het meeste daarvan regelt de hostingpartij.
 
@@ -15,15 +15,26 @@ Het meeste daarvan regelt de hostingpartij.
 
 Met `@limiter.limit` direct onder `@app.get` of `@app.post` krijgt één computer
 hoogstens een paar verzoeken per minuut beantwoord, zoals in
-[les 4](site:fullstack/docs/veiligheid/dos/limiet). De rest weigert `slowapi` met een `429`, voordat je functie
-draait. Met `headers_enabled=True` uit [les 5](site:fullstack/docs/veiligheid/dos/te-veel) ziet een eerlijk
+[les 5](site:fullstack/docs/veiligheid/dos/limiet). De rest weigert `slowapi` met een `429`, voordat je functie
+draait. Met `headers_enabled=True` uit [les 6](site:fullstack/docs/veiligheid/dos/te-veel) ziet een eerlijk
 script hoeveel er nog over is.
 
-### Zware endpoints strenger
+#### Zware endpoints strenger
 
 Inloggen en zoeken krijgen een lagere limiet dan een gewone pagina, omdat ze
 meer kosten en vaker het doelwit zijn. Elk endpoint krijgt zijn eigen
 `@limiter.limit`, met zijn eigen grens.
+
+#### De wet
+
+Een DoS- of DDoS-aanval is in Nederland strafbaar. Het Wetboek van Strafrecht
+noemt het in artikel 138b: opzettelijk een computer of website onbereikbaar
+maken door er gegevens naartoe te sturen. Ook "even testen" hoe lang de
+schoolsite het volhoudt valt daaronder. Daarom deed je de tests in
+[les 3](site:fullstack/docs/veiligheid/dos/zelf-meten) alleen op `127.0.0.1`, je eigen computer.
+
+Wil je een site op zijn sterkte testen, dan heet dat een **belastingtest**.
+Die doe je alleen met schriftelijke toestemming van de eigenaar.
 
 ## Wat grote sites nog meer doen
 
@@ -132,18 +143,6 @@ wordt.
 
 </details>
 
-## De wet
-
-Een DoS- of DDoS-aanval is in Nederland strafbaar. Het Wetboek van Strafrecht
-noemt het in artikel 138b: opzettelijk een computer of website onbereikbaar
-maken door er gegevens naartoe te sturen. Ook "even testen" hoe lang de
-schoolsite het volhoudt valt daaronder. Daarom deed je de tests in
-[les 3](site:fullstack/docs/veiligheid/dos/zelf-meten) alleen op `127.0.0.1`, je eigen computer.
-
-Wil je een site op zijn sterkte testen, dan heet dat een **belastingtest** of
-pentest. Die doe je alleen met schriftelijke
-toestemming van de eigenaar.
-
 ## Opdracht: welke maatregel helpt waartegen?
 
 Hieronder staan vier situaties. Kies bij elke situatie de maatregel uit deze
@@ -167,7 +166,7 @@ servers, bij de hoeveelheid verkeer, of bij het werk per verzoek.
 <details>
 <summary>Antwoord</summary>
 
-1. **Een verzoeklimiet** per computer, zoals in [les 4](site:fullstack/docs/veiligheid/dos/limiet),
+1. **Een verzoeklimiet** per computer, zoals in [les 5](site:fullstack/docs/veiligheid/dos/limiet),
    eventueel strenger voor zoeken.
 2. **De tellingen op één plek**, bijvoorbeeld in Redis, zodat de drie servers
    samen tellen.
@@ -176,5 +175,3 @@ servers, bij de hoeveelheid verkeer, of bij het werk per verzoek.
 4. **Cachen**: maak de pagina één keer en geef daarna de bewaarde kopie.
 
 </details>
-
-Door naar de volgende reeks: [Wie mag wat](site:fullstack/docs/veiligheid/toegang/zwakheid).

@@ -1,0 +1,247 @@
+[
+  {
+    "id": "leerdoel",
+    "label": "Leerdoel",
+    "doet": "Je leerlingen lezen wat ze aan het eind van de les kunnen.",
+    "koppen": ["^Wat ga je leren\\?$", "^Wat je nu gaat toevoegen$"],
+    "tips": [
+      {
+        "slug": "constructive-alignment",
+        "term": "Leerdoel, les en beoordeling op één lijn",
+        "bron": "Biggs (1996)"
+      }
+    ],
+    "icoon": [
+      "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z",
+      "M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8z",
+      "M12 12v.01"
+    ]
+  },
+  {
+    "id": "uitleg",
+    "label": "Uitleg met een voorbeeld",
+    "doet": "Eén nieuw idee, met werkende code erbij.",
+    "koppen": [],
+    "standaard": true,
+    "tips": [
+      {
+        "slug": "uitgewerkte-voorbeelden",
+        "term": "Eerst een uitgewerkt voorbeeld",
+        "bron": "Sweller en Cooper (1985)"
+      },
+      {
+        "slug": "cognitieve-belasting",
+        "term": "Verlaag de cognitieve belasting",
+        "bron": "Sweller (1988)"
+      }
+    ],
+    "icoon": [
+      "M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5",
+      "M12 6c2-1.5 5-2 8-1.5v13c-3-.5-6 0-8 1.5",
+      "M12 6v13"
+    ]
+  },
+  {
+    "id": "stap",
+    "label": "Stap voor stap",
+    "doet": "De uitleg in kleine stappen, elk met één nieuw ding.",
+    "koppen": ["^Stap \\d+"],
+    "tips": [
+      {
+        "slug": "kleine-stappen",
+        "term": "Kleine stappen met een succesmoment"
+      }
+    ],
+    "icoon": ["M4 20h5v-5h5v-5h5V5"]
+  },
+  {
+    "id": "bouwen",
+    "label": "Bouwen en aansluiten",
+    "doet": "Ze leggen de onderdelen klaar en sluiten ze aan volgens het schema.",
+    "koppen": [
+      "^Materiaal$",
+      "^Onderdelen(lijst)?$",
+      "^Lego-onderdelen$",
+      "^Benodigde onderdelen\\b",
+      "^Aansluiten\\b",
+      "^Aan Lego bevestigen$",
+      "^Verbinden met Lego$"
+    ],
+    "tips": [
+      {
+        "slug": "kleine-stappen",
+        "term": "Kleine stappen met een succesmoment"
+      },
+      {
+        "slug": "cognitieve-belasting",
+        "term": "Verlaag de cognitieve belasting",
+        "bron": "Sweller (1988)"
+      }
+    ],
+    "icoon": ["M9 3v5", "M15 3v5", "M6 8h12v4a6 6 0 0 1-12 0z", "M12 18v3"]
+  },
+  {
+    "id": "voorspellen",
+    "label": "Voorspellen",
+    "doet": "Je leerlingen zeggen wat de code doet, vóórdat ze hem draaien.",
+    "koppen": ["^Predict$", "^Voorspel\\b"],
+    "tips": [
+      {
+        "slug": "primm",
+        "term": "Eerst lezen, dan schrijven met PRIMM",
+        "bron": "Sentance, Waite en Kallia (2019)"
+      },
+      {
+        "slug": "leren-van-fouten",
+        "term": "Laat fouten zien en leg ze uit",
+        "bron": "Metcalfe (2017)"
+      }
+    ],
+    "icoon": [
+      "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z",
+      "M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8",
+      "M12 16.8v.01"
+    ]
+  },
+  {
+    "id": "onderzoeken",
+    "label": "Draaien en onderzoeken",
+    "doet": "Ze draaien de code en veranderen er telkens één ding aan.",
+    "koppen": [
+      "^Probeer en onderzoek$",
+      "^Test het$",
+      "^Probeer het hier$",
+      "^Onderzoek\\b",
+      "^Experimenteer\\b"
+    ],
+    "tips": [
+      {
+        "slug": "primm",
+        "term": "Eerst lezen, dan schrijven met PRIMM",
+        "bron": "Sentance, Waite en Kallia (2019)"
+      }
+    ],
+    "icoon": ["M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13z", "M15.5 15.5L20 20"]
+  },
+  {
+    "id": "ordenen",
+    "label": "Puzzel",
+    "doet": "Ze zetten de regels van werkende code in de goede volgorde, zonder iets te typen.",
+    "koppen": ["^Puzzel\\b"],
+    "tips": [
+      {
+        "slug": "parsons-puzzels",
+        "term": "Eerst ordenen, dan schrijven met Parsons-puzzels",
+        "bron": "Parsons en Haden (2006)"
+      }
+    ],
+    "icoon": [
+      "M4 7h9",
+      "M4 12h9",
+      "M4 17h9",
+      "M18 6v12",
+      "M15.5 8.5L18 6l2.5 2.5",
+      "M15.5 15.5L18 18l2.5-2.5"
+    ]
+  },
+  {
+    "id": "aanpassen",
+    "label": "Aanpassen",
+    "doet": "Een gerichte opdracht op code die er al staat, met een tip en een antwoord.",
+    "koppen": ["^Modify$", "^Opdracht\\b", "^Opdrachten$", "^Probeer het zelf$"],
+    "tips": [
+      {
+        "slug": "primm",
+        "term": "Eerst lezen, dan schrijven met PRIMM",
+        "bron": "Sentance, Waite en Kallia (2019)"
+      },
+      {
+        "slug": "hulp-in-stappen",
+        "term": "Hulp in stappen, die je weer weghaalt",
+        "bron": "Wood, Bruner en Ross (1976)"
+      }
+    ],
+    "icoon": ["M4 20l1-4L16 5l3 3L8 19z", "M14 7l3 3"]
+  },
+  {
+    "id": "maken",
+    "label": "Zelf maken",
+    "doet": "Een vrijere opdracht vanaf een bijna lege pagina.",
+    "koppen": [
+      "^Make$",
+      "^Maak het je eigen$",
+      "^Verder (bouwen|tekenen)$",
+      "^De challenge$",
+      "^Bouw (zelf|en test)\\b",
+      "^Uitdaging\\b"
+    ],
+    "laatsteVan": "^Opdracht \\d+",
+    "tips": [
+      {
+        "slug": "primm",
+        "term": "Eerst lezen, dan schrijven met PRIMM",
+        "bron": "Sentance, Waite en Kallia (2019)"
+      },
+      {
+        "slug": "hulp-in-stappen",
+        "term": "Hulp in stappen, die je weer weghaalt",
+        "bron": "Wood, Bruner en Ross (1976)"
+      }
+    ],
+    "icoon": ["M4 13h7v7H4z", "M13 13h7v7h-7z", "M8.5 4h7v7h-7z"]
+  },
+  {
+    "id": "hints",
+    "label": "Hints",
+    "doet": "Ze openen een hint pas als ze vastlopen; elke hint zegt iets meer dan de vorige.",
+    "koppen": ["^Hints$"],
+    "tips": [
+      {
+        "slug": "hulp-in-stappen",
+        "term": "Hulp in stappen, die je weer weghaalt",
+        "bron": "Wood, Bruner en Ross (1976)"
+      }
+    ],
+    "icoon": [
+      "M9 18h6",
+      "M10 21h4",
+      "M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"
+    ]
+  },
+  {
+    "id": "controle",
+    "label": "Controleren",
+    "doet": "Ze gaan na of ze het doel van de les hebben gehaald.",
+    "koppen": [
+      "^Controlevraag$",
+      "^Wanneer heb je deze stap gehaald\\?$",
+      "^Zo ziet je .+ er nu uit$",
+      "^Je script tot nu toe$",
+      "^Je complete script$",
+      "^Je \\S+\\.gd$",
+      "^Wat je nu ziet$"
+    ],
+    "tips": [
+      {
+        "slug": "constructive-alignment",
+        "term": "Leerdoel, les en beoordeling op één lijn",
+        "bron": "Biggs (1996)"
+      }
+    ],
+    "icoon": ["M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z", "M8 12.5l3 3l5-6"]
+  },
+  {
+    "id": "fouten",
+    "label": "Fouten herkennen",
+    "doet": "De fouten die je leerlingen in deze les maken, met de melding en de reden.",
+    "koppen": ["^Er gaat iets mis$"],
+    "tips": [
+      {
+        "slug": "leren-van-fouten",
+        "term": "Laat fouten zien en leg ze uit",
+        "bron": "Metcalfe (2017)"
+      }
+    ],
+    "icoon": ["M12 4L2.5 20h19z", "M12 10v4.5", "M12 17.2v.01"]
+  }
+]

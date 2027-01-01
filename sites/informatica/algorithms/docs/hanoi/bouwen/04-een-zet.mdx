@@ -26,7 +26,7 @@ tuples.
 ("A", "C")   # verplaats de bovenste schijf van paal A naar paal C
 ```
 
-## De functie
+#### De functie
 
 Je bouwt toe naar deze functie:
 
@@ -54,8 +54,12 @@ van `bron` naar `doel`, in één zet.
 
 
 # === Tests ===
-assert hanoi(1, "A", "C", "B") == [("A", "C")], "van A naar C: verwacht [('A', 'C')]"
-assert hanoi(1, "A", "B", "C") == [("A", "B")], "van A naar B: verwacht [('A', 'B')]"
+assert hanoi(1, "A", "C", "B") == [("A", "C")], (
+    "van A naar C: verwacht [('A', 'C')]"
+)
+assert hanoi(1, "A", "B", "C") == [("A", "B")], (
+    "van A naar B: verwacht [('A', 'B')]"
+)
 
 print("Alle tests gehaald ✓")`} />
 
@@ -71,5 +75,3 @@ Eén zet, in een lijst. Je gebruikt `bron` en `doel`, zodat het ook klopt
 als de palen anders heten: `hanoi(1, "A", "B", "C")` geeft `[("A", "B")]`.
 
 </details>
-
-Door naar [het basisgeval →](site:algorithms/docs/hanoi/bouwen/05-basisgeval).

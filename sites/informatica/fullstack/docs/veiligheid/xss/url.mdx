@@ -1,11 +1,11 @@
 ---
-sidebar_label: '3. Tekst uit de URL'
+sidebar_label: '4. Tekst uit de URL'
 description: Ook tekst uit de URL komt van een bezoeker. Een zoekpagina die ?term= letterlijk terugzet, maakt HTML van een link. escape() helpt ook hier.
 ---
 
 # HTML van een bezoeker: tekst uit de URL
 
-In [les 1](site:fullstack/docs/veiligheid/xss/zwakheid) bleef de HTML van Sara in de database staan, en zag
+In [les 2](site:fullstack/docs/veiligheid/xss/zwakheid) bleef de HTML van Sara in de database staan, en zag
 iedereen die daarna kwam hem. Er is ook een kortere weg, zonder database: een
 link. Een zoekpagina zet vaak boven de resultaten waar je naar zocht, en dat
 woord staat in de URL.
@@ -27,7 +27,9 @@ async def zoek(term: str = ""):
     with SqliteDict("gastenboek.db") as db:
         for bericht in db.values():
             if term.lower() in bericht["bericht"].lower():
-                gevonden += f"<li>{escape(bericht['naam'])}: {escape(bericht['bericht'])}</li>"
+                naam = escape(bericht["naam"])
+                tekst = escape(bericht["bericht"])
+                gevonden += f"<li>{naam}: {tekst}</li>"
     return HTMLResponse(f"<p>Je zocht naar: {term}</p><ul>{gevonden}</ul>")
 ```
 
@@ -35,11 +37,11 @@ async def zoek(term: str = ""):
 Met `lower()` vindt `vet` ook een bericht met `Vet`. Een lege term staat in elk bericht, dus zonder `?term=` zie je ze allemaal.
 </Regel>
 
-<Regel n={7}>
-De berichten escapet hij, zoals je in [les 2](site:fullstack/docs/veiligheid/xss/escape) leerde.
+<Regel n={7} tot={9}>
+De berichten escapet hij, zoals je in [les 3](site:fullstack/docs/veiligheid/xss/escape) leerde.
 </Regel>
 
-<Regel n={8}>
+<Regel n={10}>
 De term niet. Die komt toch van jezelf, lijkt het: je typte hem net.
 </Regel>
 
@@ -53,16 +55,25 @@ naar een ander. Een link met HTML naar de site van een ander is een aanval op
 die site en op wie erop klikt.
 :::
 
-Zorg dat het bericht `<b>vet</b>` van Sara uit les 2 in je gastenboek staat.
-Open dan in je browser:
+{/* weg: gastenboek.db */}
+
+Gooi `gastenboek.db` weg, zodat alleen nieuwe berichten in de lijst staan, en
+vul als Sara weer `<b>vet</b>` in. Open dan in je browser:
+
+{/* verstuur-ook: /gastenboek naam=Sara&bericht=<b>vet</b> */}
 
 ```
 http://127.0.0.1:8000/zoek?term=<b>vet</b>
 ```
 
 Boven het bericht van Sara staat "Je zocht naar: **vet**", vetgedrukt. Het
-bericht zelf staat er als tekst, met de haakjes. Met een scriptje `zoek.py`
-zie je beide in één antwoord:
+bericht zelf staat er als tekst, met de haakjes.
+
+### De link als script
+
+Met een scriptje `zoek.py` zie je beide in één antwoord:
+
+{/* bestand: zoek.py */}
 
 ```python
 import httpx
@@ -72,23 +83,24 @@ print(antwoord.url)
 print(antwoord.text)
 ```
 
-Uitvoer, met alleen het bericht van Sara in de database:
+Uitvoer:
 
 ```
 http://127.0.0.1:8000/zoek?term=%3Cb%3Evet%3C%2Fb%3E
 <p>Je zocht naar: <b>vet</b></p><ul><li>Sara: &lt;b&gt;vet&lt;/b&gt;</li></ul>
 ```
 
-De eerste regel is de link zelf: `httpx` zet de haakjes om in codes als `%3C`,
-omdat ze in een URL niet los mogen staan. FastAPI maakt er weer `<b>vet</b>`
-van, en de f-string zet dat in de pagina.
+Met `params=` zet `httpx` de term in de link; `antwoord.url` is die link, de
+eerste regel. De haakjes zet hij om in codes als `%3C`, want in een URL mogen
+ze niet los staan. FastAPI maakt er weer `<b>vet</b>` van, en de f-string zet
+dat in de pagina.
 
 Hier is niets opgeslagen. De HTML zit in de link, en de server kaatst hem
 terug in de pagina. Dat heet **reflected XSS**. Stuurt iemand je zo'n link naar
 een site die je vertrouwt, dan draait zijn HTML in jouw browser, op die site,
 zodra je klikt.
 
-## Op deze plek ook `escape`
+#### Op deze plek ook `escape`
 
 Zet `escape` om de term, net als om de berichten:
 
@@ -98,18 +110,42 @@ Zet `escape` om de term, net als om de berichten:
     return HTMLResponse(f"<p>Je zocht naar: {escape(term)}</p><ul>{gevonden}</ul>")
 ```
 
-Draai `zoek.py` opnieuw:
+### Opnieuw proberen
 
-```
+Open de link opnieuw, en draai `zoek.py` nog een keer.
+
+<Gelukt>
+
+Boven het bericht staat nu "Je zocht naar: `<b>vet</b>`", met de haakjes erbij,
+en niets is vet. `zoek.py` geeft:
+
+{/* draai: zoek.py; vrij: 127\.0\.0\.1:\d+ */}
+
+```text
 http://127.0.0.1:8000/zoek?term=%3Cb%3Evet%3C%2Fb%3E
 <p>Je zocht naar: &lt;b&gt;vet&lt;/b&gt;</p><ul><li>Sara: &lt;b&gt;vet&lt;/b&gt;</li></ul>
 ```
+
+</Gelukt>
 
 Wat in de URL staat, typt de bezoeker, net als wat in een formulier staat. Het
 maakt niet uit of het in de database belandt: op de plek waar het de HTML in
 gaat, krijgt het `escape`.
 
+<Voorspel soort="Controlevraag" vraag="Een klasgenoot stuurt je een link naar /zoek met HTML in ?term=. Bij wie draait die HTML als je zoekpagina de term niet escapet?">
+  <Keuze goed uitleg="De HTML zit in de link. Wie erop klikt, laat zijn eigen browser het verzoek sturen en krijgt de HTML terug in zijn pagina.">Bij jou, en bij iedereen die op die link klikt</Keuze>
+  <Keuze uitleg="De zoekpagina slaat niets op. Een bezoeker die /zoek zonder die link opent, krijgt de HTML niet.">Iedereen die daarna je zoekpagina opent, ook zonder de link</Keuze>
+  <Keuze uitleg="Een link is ook een verzoek met tekst van een bezoeker, en FastAPI maakt van de codes in de URL weer gewone tekens.">Niemand, want een link is geen formulier en verstuurt niets</Keuze>
+  <Uitleg>
+
+  Reflected XSS bewaart niets op de server. Wie de link opent, stuurt de HTML zelf mee, en de server kaatst hem terug in de pagina van die ene bezoeker.
+
+  </Uitleg>
+</Voorspel>
+
 ## Er gaat iets mis
+
+### Field required zonder term
 
 Met een term werkt je zoekpagina, maar `http://127.0.0.1:8000/zoek` zonder
 vraagteken geeft:
@@ -170,7 +206,7 @@ dezelfde link nog een keer. Is de term nog vet? Zet `escape` daarna terug.
 <details>
 <summary>Tip</summary>
 
-In les 1 bleef het vet staan omdat het in de database stond. Waar staat het nu?
+In les 2 bleef het vet staan omdat het in de database stond. Waar staat het nu?
 
 </details>
 
@@ -216,7 +252,9 @@ zonder je zoekveld te gebruiken.
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 
-```python
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
+```python {30-39}
 import time
 from html import escape
 
@@ -233,14 +271,17 @@ async def gastenboek_opslaan(naam: str = Form(...), bericht: str = Form(...)):
     with SqliteDict("gastenboek.db") as db:
         db[f"bericht_{time.time_ns()}"] = {"naam": naam, "bericht": bericht}
         db.commit()
-    return HTMLResponse(f"Bedankt, {escape(naam)}. Je bericht staat in het gastenboek.")
+    tekst = f"Bedankt, {escape(naam)}. Je bericht staat in het gastenboek."
+    return HTMLResponse(tekst)
 
 @app.get("/berichten/lijst")
 async def berichten_lijst():
     regels = ""
     with SqliteDict("gastenboek.db") as db:
         for bericht in db.values():
-            regels += f"<li>{escape(bericht['naam'])}: {escape(bericht['bericht'])}</li>"
+            naam = escape(bericht["naam"])
+            tekst = escape(bericht["bericht"])
+            regels += f"<li>{naam}: {tekst}</li>"
     return HTMLResponse(f"<ul>{regels}</ul>")
 
 @app.get("/zoek")
@@ -249,7 +290,9 @@ async def zoek(term: str = ""):
     with SqliteDict("gastenboek.db") as db:
         for bericht in db.values():
             if term.lower() in bericht["bericht"].lower():
-                gevonden += f"<li>{escape(bericht['naam'])}: {escape(bericht['bericht'])}</li>"
+                naam = escape(bericht["naam"])
+                tekst = escape(bericht["bericht"])
+                gevonden += f"<li>{naam}: {tekst}</li>"
     return HTMLResponse(f"<p>Je zocht naar: {escape(term)}</p><ul>{gevonden}</ul>")
 ```
 
@@ -257,5 +300,3 @@ Alle drie de plekken met tekst van een bezoeker escapen nu: de naam na het
 versturen, de lijst, en de zoekterm.
 
 </details>
-
-Door naar [les 4: templates escapen vanzelf](site:fullstack/docs/veiligheid/xss/templates).

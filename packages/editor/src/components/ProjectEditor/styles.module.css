@@ -158,6 +158,14 @@
   color: var(--ifm-color-emphasis-600);
 }
 
+.nietOpgeslagen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 600;
+  color: var(--ifm-color-danger);
+}
+
 .draait {
   animation: draai 0.9s linear infinite;
 }
@@ -206,8 +214,19 @@
   cursor: pointer;
 }
 
-.templateCard:hover {
+.templateCard:hover:not(:disabled) {
   border-color: var(--ifm-color-primary);
+}
+
+.templateCard:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.templateOphalen {
+  display: block;
+  margin: 0 0 0.8rem;
+  color: var(--ifm-color-emphasis-700);
 }
 
 .templateName {
@@ -274,7 +293,9 @@
 }
 
 .previewPane {
-  flex: 1;
+  /* Een runner met een paneel dat meer ruimte vraagt (de API van FastAPI),
+     zet --preview-aandeel. */
+  flex: var(--preview-aandeel, 1) 1 0%;
   min-height: 0;
   display: flex;
   border-bottom: 1px solid var(--ifm-color-emphasis-300);
@@ -571,4 +592,10 @@ span.treeName {
 .voorbeeldNaam {
   font-weight: 600;
   color: var(--ifm-font-color-base);
+}
+
+/* De regel van een fout in Monaco (MonacoPane, FOUT_REGEL_KLASSE): Monaco
+   zet zelf de golflijn eronder. */
+:global(.coderius-foutregel) {
+  background: var(--ifm-color-danger-contrast-background);
 }

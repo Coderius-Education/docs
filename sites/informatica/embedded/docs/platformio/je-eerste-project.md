@@ -64,5 +64,3 @@ Klik op **Upload**. Na het compileren knippert de LED op je bord.
 :::info
 Geen bord bij de hand? PlatformIO is bedoeld voor echte hardware en heeft geen ingebouwde simulator. Wil je toch simuleren, gebruik dan de Wokwi-blokken uit de eerdere hoofdstukken, of de Wokwi-uitbreiding voor VS Code.
 :::
-
-In de volgende les pluizen we het `platformio.ini`-bestand uit: dat is de sleutel tot werken met andere borden zoals de STM32.

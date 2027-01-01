@@ -1,18 +1,15 @@
-import { getPyodide, runPythonStream } from '@coderius/python-runner/PyodideProvider';
-import { inhoudNaarBytes, isDataUrl } from '../../vfs/bestanden';
+import {
+  foutInProject,
+  getPyodide,
+  openVerseMain,
+  runPythonStream,
+  sluitVerseMain,
+} from '@coderius/python-runner/PyodideProvider';
+import { foutVanRun } from '../fout';
 import type { RunContext, Runner, RunnerState } from '../types';
-
-// Vóór elke run: eerder geïmporteerde gebruikersmodules vergeten, zodat een
-// gewijzigd hulpbestand bij de volgende run opnieuw geladen wordt.
-const RESET_USER_MODULES = `
-import importlib, sys
-importlib.invalidate_caches()
-for _name, _mod in list(sys.modules.items()):
-    _file = getattr(_mod, '__file__', None) or ''
-    if _file.startswith('/home/pyodide'):
-        del sys.modules[_name]
-del _name, _mod, _file
-`;
+import { UITLEG_PYTHON } from '../uitleg';
+import { laadPakketten, teLaden } from './pakketten';
+import { RESET_USER_MODULES, schrijfProject } from './project';
 
 export function createPythonRunner(): Runner {
   // biome-ignore lint/suspicious/noExplicitAny: Pyodide levert geen TypeScript-types.
@@ -21,6 +18,7 @@ export function createPythonRunner(): Runner {
   return {
     id: 'python',
     label: 'Python',
+    foutUitleg: UITLEG_PYTHON,
     languages: { py: 'python', txt: 'plaintext', json: 'json', csv: 'plaintext' },
     capabilities: {
       // Pyodide draait op de main thread; hard stoppen vergt een worker met
@@ -49,32 +47,17 @@ export function createPythonRunner(): Runner {
     async run(ctx: RunContext) {
       if (!pyodide) throw new Error('Runner is niet geïnitialiseerd');
 
-      // Schrijf alle projectbestanden naar het Pyodide-bestandssysteem zodat
-      // `import` en open() tussen bestanden werken.
-      for (const [path, content] of Object.entries(ctx.files)) {
-        if (path === ctx.entry) continue;
-        const parts = path.split('/');
-        let dir = '/home/pyodide';
-        for (const part of parts.slice(0, -1)) {
-          dir = `${dir}/${part}`;
-          try {
-            pyodide.FS.mkdir(dir);
-          } catch {
-            // map bestaat al
-          }
-        }
-        // Geüploade bestanden (afbeeldingen, data) staan als data:-URL in het
-        // project; open() in Python moet de echte bytes lezen.
-        pyodide.FS.writeFile(
-          `/home/pyodide/${path}`,
-          isDataUrl(content) ? inhoudNaarBytes(content) : content,
-        );
-      }
+      schrijfProject(pyodide, ctx.files, ctx.entry, ctx.mappen);
       pyodide.runPython(RESET_USER_MODULES);
 
+      // scikit-learn en wat het nodig heeft, alleen als het project ze importeert.
+      const melding = (text: string) => ctx.emit({ kind: 'system', text });
+      if (!(await laadPakketten(pyodide, teLaden(ctx.files), melding))) return;
+
       // Elke run start met schone globals, zodat variabelen van een vorige
-      // run niet stiekem blijven bestaan.
-      const namespace = pyodide.toPy({ __name__: '__main__' });
+      // run niet stiekem blijven bestaan: een verse module __main__, zodat
+      // ook pickle een klasse uit de code van de leerling vindt.
+      const namespace = openVerseMain(pyodide);
       const stream = {
         onStdout: (text: string) => ctx.emit({ kind: 'stdout', text }),
         onStderr: (text: string) => ctx.emit({ kind: 'stderr', text }),
@@ -96,10 +79,17 @@ export function createPythonRunner(): Runner {
         const entryCode = ctx.files[ctx.entry] ?? '';
         const result = await runPythonStream(pyodide, entryCode, stream);
         if (!result.ok && result.error) {
-          ctx.emit({ kind: 'stderr', text: `${result.error}\n` });
+          // Een fout in een bestand dat het startbestand importeert, noemt
+          // dat bestand: zonder stond er de regel van de import.
+          const waar = foutInProject(result.ruw ?? '');
+          const melding = waar?.bestand
+            ? `Fout op regel ${waar.regel} van ${waar.bestand}\n${waar.tekst}`
+            : result.error;
+          ctx.emit({ kind: 'stderr', text: `${melding}\n` });
+          ctx.meldFout?.(foutVanRun(result.ruw ?? '', ctx.entry));
         }
       } finally {
-        namespace.destroy();
+        sluitVerseMain(pyodide, namespace);
       }
     },
 

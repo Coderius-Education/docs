@@ -1,16 +1,46 @@
 import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from 'react';
 import { inhoudNaarBytes } from '../../vfs/bestanden';
+import { type Fout, TracebackLezer } from '../fout';
 import type { OutputEvent, RunContext, Runner, RunnerHostProps } from '../types';
+import { UITLEG_PYTHON } from '../uitleg';
 import { writeBoardFile } from './protocol';
 import { SerialClient } from './serial';
 import styles from './styles.module.css';
 
 type ConnState = 'disconnected' | 'connecting' | 'connected';
 
+/**
+ * Hoe de bestanden van het project op het board heten: het startbestand is
+ * daar /main.py (zie run), de rest staat op zijn pad onder /. Code uit de
+ * REPL heet <stdin> en hoort bij geen bestand: dan noemt de melding alleen
+ * de fout.
+ */
+export function bordNamen(ctx: Pick<RunContext, 'files' | 'entry'>): Record<string, string> {
+  const naam: Record<string, string> = {};
+  for (const pad of Object.keys(ctx.files)) {
+    naam[`/${pad}`] = pad;
+    naam[pad] = pad;
+  }
+  naam['/main.py'] = ctx.entry;
+  naam['main.py'] = ctx.entry;
+  return naam;
+}
+
+/**
+ * Alleen een fout in een bestand van het project geeft een melding: een fout
+ * die de leerling in de REPL typte (<stdin>), hoort niet boven zijn code.
+ */
+export const vanProject = (fouten: Fout[]): Fout[] => fouten.filter((f) => f.bestand);
+
 export function createMicroPythonRunner(): Runner {
   let client: SerialClient | null = null;
   let connState: ConnState = 'disconnected';
   let currentEmit: ((ev: OutputEvent) => void) | null = null;
+  // De melding boven de editor: het board stuurt een fout als traceback in
+  // de uitvoer, in stukken. Pas na de eerste run, want dan weet de lezer
+  // welke bestanden van het project zijn.
+  let currentMeld: RunContext['meldFout'] | null = null;
+  let lezer: TracebackLezer | null = null;
   const listeners = new Set<() => void>();
 
   const setConnState = (next: ConnState) => {
@@ -33,7 +63,10 @@ export function createMicroPythonRunner(): Runner {
     setConnState('connecting');
     try {
       client = new SerialClient();
-      client.onData = (text) => currentEmit?.({ kind: 'stdout', text });
+      client.onData = (text) => {
+        currentEmit?.({ kind: 'stdout', text });
+        for (const f of vanProject(lezer?.lees(text) ?? [])) currentMeld?.(f);
+      };
       client.onDisconnect = () => {
         client = null;
         setConnState('disconnected');
@@ -115,6 +148,7 @@ export function createMicroPythonRunner(): Runner {
     label: 'MicroPython',
     languages: { py: 'python', txt: 'plaintext', json: 'json' },
     capabilities: { stop: true, preview: false, connect: true, autoRun: false },
+    foutUitleg: UITLEG_PYTHON,
 
     async init(onState) {
       onState('ready');
@@ -122,6 +156,8 @@ export function createMicroPythonRunner(): Runner {
 
     async run(ctx: RunContext) {
       currentEmit = ctx.emit;
+      currentMeld = ctx.meldFout;
+      lezer = new TracebackLezer(() => Object.keys(ctx.files), bordNamen(ctx));
       if (!client || connState !== 'connected') {
         ctx.emit({
           kind: 'system',
@@ -159,6 +195,8 @@ export function createMicroPythonRunner(): Runner {
 
     dispose() {
       currentEmit = null;
+      currentMeld = null;
+      lezer = null;
       void client?.disconnect();
       client = null;
     },

@@ -30,6 +30,30 @@ elkaar tot één lijst zetten. Daar heb je twee verschillende dingen voor
 nodig: `zetten += andere_lijst` plakt alle zetten uit een lijst achter
 `zetten`, en `zetten.append(zet)` hangt er één losse zet aan.
 
+## Puzzel
+
+Deze functie geeft de zetten terug om `n` schijven van `bron` naar `doel` te
+verplaatsen, maar de regels staan door elkaar. Hij begint met het basisgeval.
+Voor twee schijven van A naar C print het programma
+`[('A', 'B'), ('A', 'C'), ('B', 'C')]`.
+
+<Puzzel taal="python" code={`def hanoi(n, bron, doel, hulp):
+    if n == 0:
+        return []
+    zetten = []
+    zetten += hanoi(n - 1, bron, hulp, doel)
+    zetten.append((bron, doel))
+    zetten += hanoi(n - 1, hulp, doel, bron)
+    return zetten
+print(hanoi(2, "A", "C", "B"))`}>
+
+Het basisgeval staat bovenaan: zonder die afslag roept de functie zichzelf
+eindeloos aan. Daarna volgt het recept. Eerst gaan de `n - 1` kleinere
+schijven naar de hulp-paal, dan kan de grootste naar het doel, en als laatste
+komen de kleinere er weer bovenop.
+
+</Puzzel>
+
 ## Bouw en test
 
 {/* niet-draaien: startcode; de leerling plakt de drie stukken aan elkaar en de eerste test faalt tot dan */}
@@ -38,27 +62,41 @@ nodig: `zetten += andere_lijst` plakt alle zetten uit een lijst achter
         return []
 
     zetten = []
-    # 1. verplaats n-1 schijven van bron naar hulp (doel is even de hulp)
+    # 1. verplaats n-1 schijven van bron naar hulp
+    #    (doel is even de hulp)
     #    zetten += hanoi(...)
     # 2. verplaats de grootste schijf van bron naar doel
     #    zetten.append(...)
-    # 3. verplaats die n-1 schijven van hulp naar doel (bron is even de hulp)
+    # 3. verplaats die n-1 schijven van hulp naar doel
+    #    (bron is even de hulp)
     #    zetten += hanoi(...)
     return zetten
 
 
 # === Tests ===
-assert hanoi(1, "A", "C", "B") == [("A", "C")], "1 schijf: verwacht [('A', 'C')]"
-assert hanoi(2, "A", "C", "B") == [("A", "B"), ("A", "C"), ("B", "C")], "2 schijven: verwacht A-B, A-C, B-C"
-assert len(hanoi(3, "A", "C", "B")) == 7, "3 schijven: verwacht 7 zetten"
-assert len(hanoi(6, "A", "C", "B")) == 63, "6 schijven: verwacht 63 zetten (2**6 - 1)"
+assert hanoi(1, "A", "C", "B") == [("A", "C")], (
+    "1 schijf: verwacht [('A', 'C')]"
+)
+twee = [("A", "B"), ("A", "C"), ("B", "C")]
+assert hanoi(2, "A", "C", "B") == twee, (
+    "2 schijven: verwacht A-B, A-C, B-C"
+)
+assert len(hanoi(3, "A", "C", "B")) == 7, (
+    "3 schijven: verwacht 7 zetten"
+)
+assert len(hanoi(6, "A", "C", "B")) == 63, (
+    "6 schijven: verwacht 63 zetten (2**6 - 1)"
+)
 
 print("Alle tests gehaald ✓")`} />
 
 <details>
 <summary>Antwoord</summary>
 
-```python
+De gemarkeerde regels zijn nieuw in deze bouwsteen: de lijst `zetten`, de
+drie stappen van het recept en de `return` van die lijst.
+
+```python {5-9}
 def hanoi(n, bron, doel, hulp):
     if n == 0:
         return []
@@ -76,5 +114,3 @@ het andersom. Verwissel je die twee, dan klopt de oplossing niet meer; zie
 de [fouten-pagina](site:algorithms/docs/hanoi/11-fouten).
 
 </details>
-
-Door naar [compleet →](site:algorithms/docs/hanoi/07-compleet).

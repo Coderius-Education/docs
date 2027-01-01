@@ -26,6 +26,12 @@ const kaarten = [
     to: '/kennisleer/hoe-weet-je-iets',
   },
   {
+    titel: 'Wetenschapsfilosofie',
+    tekst:
+      'Inductie, deductie en abductie, falsificatie, en de natuur verklaren tegenover de mens begrijpen.',
+    to: '/wetenschapsfilosofie/hoe-werkt-wetenschap',
+  },
+  {
     titel: 'Onderzoek opzetten',
     tekst: 'Kies per deelvraag een functie, soort en methode met de keuzedriehoek.',
     to: '/opzet/keuzedriehoek',
@@ -40,6 +46,12 @@ const kaarten = [
     tekst:
       'Zoeken met Google Scholar, beoordelen op citaties en peer review, en lezen op het juiste niveau.',
     to: '/literatuurstudie/van-zoeken-tot-lezen',
+  },
+  {
+    titel: 'Wetenschappelijk schrijven',
+    tekst:
+      'Wat hoort in de inleiding, de methodologie, de resultaten en de discussie van je profielwerkstuk?',
+    to: '/schrijven/opbouw',
   },
   {
     titel: 'De academische wereld',

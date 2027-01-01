@@ -6,25 +6,41 @@ sidebar_position: 3
 
 Naast de high score kun je ook instellingen van de speler opslaan. Denk aan de moeilijkheidsgraad, de kleur van de speler, of het geluid aan of uit staat.
 
-## Meerdere gegevens opslaan
+## Een instelling gebruiken
 
-Je kunt zoveel gegevens opslaan als je wilt. Elke waarde krijgt een eigen sleutel:
+Een instelling haal je op als het spel start, en daarna doet je spel er iets mee. Hier bepaalt de moeilijkheid hoe snel de bal gaat:
 
 ```python
 import play
 
 database = play.new_database()
 
-database.set_data('punten', 0)
-database.set_data('moeilijkheid', 'makkelijk')
+moeilijkheid = database.get_data('moeilijkheid', 'makkelijk')
+
+snelheid = 100
+if moeilijkheid == 'moeilijk':
+    snelheid = 300
+
+bal = play.new_circle(color='red', radius=20)
+bal.start_physics(obeys_gravity=False, x_speed=snelheid, y_speed=snelheid)
+play.new_text(words=f"Moeilijkheid: {moeilijkheid}", y=250)
 ```
 
 <PygbagRunner code={`import play
 
 database = play.new_database()
 
-database.set_data('punten', 0)
-database.set_data('moeilijkheid', 'makkelijk')`} height={300} />
+moeilijkheid = database.get_data('moeilijkheid', 'makkelijk')
+
+snelheid = 100
+if moeilijkheid == 'moeilijk':
+    snelheid = 300
+
+bal = play.new_circle(color='red', radius=20)
+bal.start_physics(obeys_gravity=False, x_speed=snelheid, y_speed=snelheid)
+play.new_text(words=f"Moeilijkheid: {moeilijkheid}", y=250)`} height={300} />
+
+Staat er nog niets in de database, dan krijg je de default `'makkelijk'` en een rustige bal. Zet eens `database.set_data('moeilijkheid', 'moeilijk')` boven de regel met `get_data` en speel opnieuw. Elke instelling krijgt zo een eigen sleutel, naast bijvoorbeeld `'punten'` voor je score.
 
 ## Opdracht 6.3.a: Kleur onthouden
 
@@ -33,6 +49,9 @@ Maak een programma waarbij:
 2. Met de toets `r` wordt de cirkel rood, met `b` blauw, met `g` groen
 3. De gekozen kleur wordt opgeslagen in de database
 4. Als je het programma opnieuw start, heeft de cirkel meteen de kleur die je de vorige keer had gekozen
+
+<PygbagRunner code={`import play
+`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
@@ -102,6 +121,9 @@ Maak een programma waarbij:
 3. Met de toets `1` kies je makkelijk, met `2` normaal, met `3` moeilijk
 4. De keuze wordt opgeslagen in de database
 
+<PygbagRunner code={`import play
+`} height={300} />
+
 <details>
 <summary>Klik hier voor een tip.</summary>
 
@@ -119,7 +141,7 @@ database = play.new_database()
 
 moeilijkheid = database.get_data('moeilijkheid', 'makkelijk')
 
-tekst = play.new_text(words="Moeilijkheid: " + moeilijkheid)
+tekst = play.new_text(words=f"Moeilijkheid: {moeilijkheid}")
 
 @play.when_key_pressed("1")
 def makkelijk():
@@ -143,7 +165,7 @@ database = play.new_database()
 
 moeilijkheid = database.get_data('moeilijkheid', 'makkelijk')
 
-tekst = play.new_text(words="Moeilijkheid: " + moeilijkheid)
+tekst = play.new_text(words=f"Moeilijkheid: {moeilijkheid}")
 
 @play.when_key_pressed("1")
 def makkelijk():

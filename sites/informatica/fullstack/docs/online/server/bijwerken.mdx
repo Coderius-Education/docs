@@ -1,0 +1,110 @@
+---
+sidebar_label: '39. Bijwerken en opruimen'
+description: De images van Python en Traefik bijwerken met --pull, want unattended-upgrades doet dat niet, en oude images opruimen voordat de schijf vol is.
+---
+
+# Online zetten: bijwerken en opruimen
+
+<WaarBenJe />
+
+Ubuntu installeert zijn eigen updates vanzelf ([les 29](site:fullstack/docs/online/server/updates)). Maar je site draait op `python:3.13-slim`, en de voordeur op `traefik:v3`, en die komen van Docker Hub, niet van Ubuntu. Ook daarin worden gaten gevonden en gedicht, en die updates haal jij op.
+
+## De images bijwerken
+
+Doe dit één keer per maand, op de server:
+
+```bash
+cd ~/gastenboek
+docker compose build --pull
+docker compose up -d
+cd ~/traefik
+docker compose pull
+docker compose up -d
+```
+
+- `build --pull` haalt eerst de nieuwste `python:3.13-slim`, en bouwt je image daarop opnieuw.
+- `pull` haalt de nieuwste `traefik:v3`. Traefik bouw je niet zelf, dus daar is geen `build`.
+- `up -d` vervangt een container alleen als zijn image veranderd is. Was er niets nieuws, dan zegt hij `Running` en blijft alles staan.
+
+Je blijft wel op Python 3.13 en op Traefik 3. Een nieuwe hoofdversie kies je zelf, in de Dockerfile en de `compose.yaml`, en die test je eerst op je laptop.
+
+## Oude images opruimen
+
+Bij elke `pull` blijft het vorige image van Traefik staan, zonder naam. Bij elke `--build` blijven de tussenstappen van je vorige build staan, de *build cache*. Na een paar maanden is dat samen gigabytes. Kijk hoeveel ruimte Docker gebruikt:
+
+```bash
+docker system df
+```
+
+### Opruimen
+
+Bij `Images` en bij `Build Cache` staat onder `RECLAIMABLE` wat er weg kan. Gooi eerst de images zonder naam weg:
+
+```bash
+docker image prune
+```
+
+Docker vraagt of je alle *dangling images* wilt weggooien: images zonder naam, waar geen container meer van draait. Typ `y`. Ruim daarna de oude build cache op, en typ weer `y`:
+
+```bash
+docker builder prune
+```
+
+Je site en Traefik blijven staan. De build cache van je huidige image is ook weg: de volgende `--build` installeert je packages opnieuw en duurt daardoor wat langer.
+
+<Gelukt>
+
+Na het bijwerken staat je site bij `docker compose ps` op `(healthy)` en Traefik op `Up`. `docker image prune` en `docker builder prune` eindigen allebei met een regel `Total` en een getal; `0B` betekent dat er niets weg kon.
+
+</Gelukt>
+
+<Voorspel soort="Controlevraag" vraag="Een maand lang zet je elke week een nieuwe versie op de server, met git pull en docker compose up -d --build. Draait je site daarna op de nieuwste python:3.13-slim?">
+  <Keuze uitleg="--build bouwt je image opnieuw. Maar waar haalt Docker de regel FROM python:3.13-slim vandaan als dat image al op de server staat?">Ja, want --build bouwt het hele image opnieuw</Keuze>
+  <Keuze goed uitleg="Zonder --pull gebruikt Docker het Python-image dat al op de server staat, van de allereerste keer.">Nee, want Docker bouwt op het Python-image dat al op de server staat</Keuze>
+  <Keuze uitleg="unattended-upgrades werkt Ubuntu bij, met apt. Het image van Python komt van Docker Hub, niet van apt.">Ja, want de server installeert updates vanzelf</Keuze>
+  <Uitleg>
+
+  Docker haalt een image alleen op als het er nog niet is. Je eerste `python:3.13-slim` blijft dus staan, ook als er al tien nieuwere zijn, tot je `--pull` zegt. Dat is handig, want zo verandert je site niet ongemerkt. Maar het betekent ook dat bijwerken een klus is die je zelf doet.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### no space left on device
+
+**Oorzaak:** de schijf van je server is vol, meestal door oude images en build cache.
+
+**Oplossing:** kijk met `docker system df` waar de ruimte zit, en ruim op met `docker image prune` en `docker builder prune`. Typ nooit `docker volume prune` of `docker system prune --volumes` op een server: die gooien ook volumes weg waar op dat moment geen container aan hangt.
+
+### De site start niet meer na het bijwerken
+
+`docker compose ps` toont `(unhealthy)` of `Restarting`, en je hebt alleen de images bijgewerkt.
+
+**Oorzaak:** in de nieuwe `python:3.13-slim` of in een package is iets veranderd waar je site niet tegen kan. Dat is zeldzaam, maar het kan.
+
+**Oplossing:** lees de fout in `docker compose logs --tail 50`. Terug naar het oude image gaat niet zomaar: `build` gaf de nieuwe zijn naam, en het oude heeft er geen meer. Los het daarom op je laptop op: bouw daar met `docker compose build --pull`, zoek de fout, en zet een fix op de server zoals in [les 35](site:fullstack/docs/online/server/nieuwe-versie).
+
+## Opdrachten
+
+### Opdracht 1: Investigate - Welke versie draait er?
+
+Kijk welke versie van Python en van Traefik er nu draait:
+
+```bash
+cd ~/gastenboek
+docker compose exec gastenboek python --version
+cd ~/traefik
+docker compose exec traefik traefik version
+```
+
+Schrijf ze op. Welk deel van elk versienummer kan omhoog gaan als je de volgende keer bijwerkt, en welk deel blijft gelijk?
+
+<details>
+<summary>Antwoord</summary>
+
+Python zegt bijvoorbeeld `Python 3.13.17`. Bij een volgende keer bijwerken kan dat `Python 3.13.18` worden: alleen het laatste getal gaat omhoog, met reparaties, want `python:3.13-slim` blijft 3.13. Bij Traefik staat de versie op de eerste regel, zoals `Version: 3.8.0`. `traefik:v3` is elke versie die met 3 begint, dus daar kan ook het middelste getal omhoog. Is er op Docker Hub niets nieuws, dan verandert er niets.
+
+</details>
+
+Hierna volgen extra stappen: je containers bekijken in de browser, en de back-up die elke nacht vanzelf gebeurt.

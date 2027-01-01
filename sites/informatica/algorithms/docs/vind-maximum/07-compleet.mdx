@@ -11,14 +11,70 @@ sidebar_position: 7
   ]}
 />
 
-**Leerdoel:** je ziet alle bouwstenen samen werken en onderzoekt het
-algoritme als geheel.
+**Leerdoel:** je maakt de functie af met een bouwsteen die je al kent,
+ziet alle bouwstenen samen werken en onderzoekt het algoritme als geheel.
+
+## Maak het af
+
+In deze `vind_maximum` staan de bouwstenen samen, op één na. De
+startwaarde en de vergelijking staan er, maar hij bekijkt alleen het
+tweede getal: je krijgt de grootste van de eerste twee. `max_tot_nu_toe`
+heet hier korter `maximum`.
+Eén stap is nog open: bouwsteen 2, door de lijst lopen en updaten. Doe die zelf.
+Gebruik daarbij niet de functie `max` van Python.
+
+Verwachte uitvoer:
+
+```
+scores: 41
+vorst: -2
+```
+
+<PyRunner initialCode={`def vind_maximum(lijst):
+    maximum = lijst[0]
+    waarde = lijst[1]   # nu alleen het tweede getal
+    if waarde > maximum:
+        maximum = waarde
+    return maximum
+
+print("scores:", vind_maximum([12, 30, 8, 41, 25]))
+print("vorst:", vind_maximum([-4, -9, -2, -6]))`} />
+
+<details>
+<summary>Tip</summary>
+
+De vergelijking moet voor elk getal van de lijst draaien, niet alleen
+voor `lijst[1]`. Welke regel geeft je elke ronde een nieuwe `waarde`?
+Kijk bij bouwsteen 2, door de lijst lopen en updaten, en let op wat er
+dan moet inspringen.
+
+</details>
+
+<details>
+<summary>Antwoord</summary>
+
+```python
+def vind_maximum(lijst):
+    maximum = lijst[0]
+    for waarde in lijst:
+        if waarde > maximum:
+            maximum = waarde
+    return maximum
+
+print("scores:", vind_maximum([12, 30, 8, 41, 25]))
+print("vorst:", vind_maximum([-4, -9, -2, -6]))
+```
+
+De `for` staat op de plek van `waarde = lijst[1]`, en de `if` springt
+in: hij draait nu voor elk getal.
+
+</details>
 
 ## Alles samen
 
-In de bouwstenen heette de variabele `max_tot_nu_toe`, want dat is precies
-wat hij is: het maximum tot nu toe. Nu de functie af is, is `maximum`
-korter en even duidelijk.
+Zo ziet de hele functie eruit, met bij elke regel zijn bouwsteen.
+`maximum` heette in de bouwstenen `max_tot_nu_toe`: het maximum tot nu
+toe. In een functie die af is, is `maximum` korter en even duidelijk.
 
 <CodeUitleg>
 
@@ -51,6 +107,8 @@ Het resultaat teruggeven — ná de lus, dus pas als alles bekeken is.
 
 ## Run
 
+### De code draaien
+
 <PyRunner editable={false} initialCode={`def vind_maximum(lijst):
     maximum = lijst[0]
     for waarde in lijst:
@@ -63,15 +121,19 @@ print(vind_maximum([-3, -1, -7]))             # verwacht: -1
 print(vind_maximum([42]))                     # verwacht: 42
 print(vind_maximum([5, 5, 5, 5]))             # verwacht: 5`} />
 
+### Het model
+
+Kies een lijst en volg het algoritme stap voor stap. Onder Code-oefening
+schrijf je de functie zelf, en draai je de tests erop.
+
 <AlgorithmModel algorithm="maximum" />
 
 ## Onderzoek
 
-Speel met de code. Probeer in elk geval:
-
-1. Wat gebeurt er op een lege lijst `[]`?
-2. En op een lijst met strings, `["banaan", "appel", "kers"]`?
-3. En op een gemengde lijst, `[1, "twee", 3]`?
+1. Druk op Voer uit: wat is het maximum van drie woorden?
+2. Haal het `#` weg voor de regel met `[]`. Wat gebeurt er?
+3. Zet het `#` terug, en haal het weg voor de regel met
+   `[1, "twee", 3]`. Wat gebeurt er nu?
 
 <PyRunner initialCode={`def vind_maximum(lijst):
     maximum = lijst[0]
@@ -80,9 +142,7 @@ Speel met de code. Probeer in elk geval:
             maximum = waarde
     return maximum
 
-# Experimenteer
 print(vind_maximum(["banaan", "appel", "kers"]))
-# Verwijder de # om de crash-cases te zien:
 # print(vind_maximum([]))
 # print(vind_maximum([1, "twee", 3]))`} />
 
@@ -108,12 +168,11 @@ Gemengd → `TypeError: '>' not supported between instances of 'str' and
 ## Hoeveel werk doet dit?
 
 Voor `n` elementen doet dit algoritme `n` vergelijkingen; `lijst[0]` wordt
-ook één keer met zichzelf vergeleken. Dat is `O(n)`: lineair in de
-lijstgrootte.
+ook één keer met zichzelf vergeleken. Het werk groeit even hard als de
+lijst: twee keer zo lang is twee keer zoveel werk.
 
 Wil je écht minimaal werk? Sla het eerste element over met `lijst[1:]`
-(zie [bouwsteen 3](site:algorithms/docs/vind-maximum/bouwen/06-initialisatie)). Dan zijn het `n − 1`
-vergelijkingen. Maar O(n) blijft
-O(n) — die ene vergelijking maakt geen verschil voor de groeisnelheid.
-
-Door naar [aanpassen](site:algorithms/docs/vind-maximum/08-aanpassen).
+(zie [bouwsteen 3](site:algorithms/docs/vind-maximum/bouwen/06-initialisatie)).
+Dan zijn het `n − 1` vergelijkingen. Aan hoe hard het werk groeit,
+verandert die ene vergelijking niets. In het hoofdstuk
+[Big O](site:algorithms/docs/big-o/01-concept) heet dat allebei `O(n)`.

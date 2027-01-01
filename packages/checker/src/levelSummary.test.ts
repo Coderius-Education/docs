@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { computeLevelSummary } from './levelSummary';
+import { alleenMetVinkje, computeLevelSummary, voorstelOnderdelen } from './levelSummary';
 import type { CheckReport, CheckerConfig, Concept } from './types';
 
-function concept(id: string, subject: string, level: 'basis' | 'gevorderd'): Concept {
+function concept(id: string, subject: string, level: Concept['level']): Concept {
   return {
     id,
     subject,
@@ -36,6 +36,22 @@ function report(used: Record<string, boolean>): CheckReport {
 }
 
 describe('computeLevelSummary', () => {
+  it('telt expert apart, en per leerroute', () => {
+    const cfg = config([
+      concept('a', 'html', 'basis'),
+      concept('b', 'html', { 1: 'expert', 4: 'gevorderd' }),
+      concept('c', 'css', 'expert'),
+    ]);
+    const rapport = report({ a: true, b: true, c: false });
+    const start = computeLevelSummary(rapport, cfg, '1');
+    expect(start.expert).toEqual({ used: 1, total: 2 });
+    expect(start.gevorderd).toEqual({ used: 0, total: 0 });
+    const vier = computeLevelSummary(rapport, cfg, '4');
+    expect(vier.expert).toEqual({ used: 0, total: 1 });
+    expect(vier.gevorderd).toEqual({ used: 1, total: 1 });
+    expect(vier.bySubject.find((s) => s.subject === 'css')?.expert).toEqual({ used: 0, total: 1 });
+  });
+
   it('telt per onderwerp en per niveau hoeveel concepten gebruikt zijn', () => {
     const cfg = config([
       concept('a', 'html', 'basis'),
@@ -145,8 +161,117 @@ describe('computeLevelSummary — tracks', () => {
     expect(s.gevorderd).toEqual({ used: 0, total: 0 });
   });
 
+  it('een onbekende route telt als de eerste, een oude als zijn opvolger', () => {
+    const metNull = {
+      ...config,
+      concepts: [
+        ...concepten,
+        { ...concepten[0], id: 'kleur', level: { start: null, verdieping: 'basis' } },
+      ],
+      oudeLeerroutes: { diep: 'verdieping' },
+    } as CheckerConfig;
+    const r = {
+      ...rapport,
+      concepts: [...rapport.concepts, { id: 'kleur', count: 1, used: true }],
+    };
+    expect(computeLevelSummary(r, metNull, 'bestaat-niet')).toEqual(
+      computeLevelSummary(r, metNull, 'start'),
+    );
+    expect(computeLevelSummary(r, metNull, 'diep')).toEqual(
+      computeLevelSummary(r, metNull, 'verdieping'),
+    );
+    expect(voorstelOnderdelen(r, metNull, 'bestaat-niet')).toEqual(
+      voorstelOnderdelen(r, metNull, 'start'),
+    );
+  });
+
   it('zonder track valt alles terug op het eerste niveau', () => {
     const s = computeLevelSummary(rapport, config);
     expect(s.basis.total + s.gevorderd.total).toBe(2);
+  });
+});
+
+describe('voorstelOnderdelen', () => {
+  const metGroep = (
+    id: string,
+    subject: string,
+    group: string,
+    level: Concept['level'],
+  ): Concept => ({
+    ...concept(id, subject, level),
+    group,
+  });
+
+  it('neemt de groepen als een leerroute maar één onderwerp heeft', () => {
+    // Fullstack niveau 1: alleen FastAPI. Eén path parameter gaf expert.
+    const cfg = config(
+      [
+        metGroep('route', 'fastapi', 'Routes', 'expert'),
+        metGroep('account', 'fastapi', 'Accounts', 'gevorderd'),
+        metGroep('linux', 'linux', 'Terminal', { '1': null, '3': 'basis' }),
+      ],
+      ['fastapi', 'linux'],
+    );
+    const delen = voorstelOnderdelen(report({ route: true, account: false }), cfg, '1');
+    expect(delen.map((d) => d.label)).toEqual(['Routes', 'Accounts']);
+    // Met twee onderwerpen blijven het de onderwerpen.
+    expect(voorstelOnderdelen(report({}), cfg, '3').map((d) => d.label)).toEqual([
+      'FASTAPI',
+      'LINUX',
+    ]);
+  });
+
+  it('zegt waar een moeilijkheid alleen met een vinkje te halen is', () => {
+    const cfg = config(
+      [
+        concept('code', 'python', 'gevorderd'),
+        { ...concept('robot', 'robotica', 'gevorderd'), detect: { type: 'handmatig' } },
+      ],
+      ['python', 'robotica'],
+    );
+    expect(alleenMetVinkje(report({ code: true }), cfg, null, 'gevorderd')).toEqual(['ROBOTICA']);
+    expect(alleenMetVinkje(report({ code: true, robot: true }), cfg, null, 'gevorderd')).toEqual(
+      [],
+    );
+  });
+});
+
+describe('voorstelOnderdelen met gevorderdInGroepen', () => {
+  it('telt in hoeveel groepen een gevorderd concept is toegepast', () => {
+    const metGroep = (id: string, group: string, level: Concept['level']): Concept => ({
+      ...concept(id, 'play', level),
+      group,
+    });
+    const cfg = {
+      ...config(
+        [
+          metGroep('basis', '1 Vormen', 'basis'),
+          { ...concept('lijst', 'python', 'gevorderd'), group: 'Lijsten' },
+          metGroep('knop', '7 UI', 'gevorderd'),
+          metGroep('slider', '7 UI', 'gevorderd'),
+          metGroep('level', '9 Levels', 'gevorderd'),
+        ],
+        ['play', 'python'],
+      ),
+      leerdoelen: {
+        niveaus: [],
+        onderwerpen: [],
+        concepten: [],
+        gevorderdInGroepen: { '2': { play: 2 } },
+      },
+    };
+    const play = (used: Record<string, boolean>, track: string | null) =>
+      voorstelOnderdelen(report(used), cfg, track).find((s) => s.subject === 'play');
+    // Twee elementen uit dezelfde groep zijn één groep.
+    expect(play({ knop: true, slider: true }, '2')?.gevorderdGroepen).toEqual({
+      nodig: 2,
+      gehaald: 1,
+    });
+    expect(play({ knop: true, level: true }, '2')?.gevorderdGroepen).toEqual({
+      nodig: 2,
+      gehaald: 2,
+    });
+    // Op een ander niveau geldt de regel niet.
+    expect(play({ knop: true }, '1')?.gevorderdGroepen).toBeUndefined();
   });
 });

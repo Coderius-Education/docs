@@ -57,7 +57,7 @@ while actief:
 
     scherm.fill((30, 30, 30))
 
-    tekst = font.render("Score: " + str(score), True, (255, 255, 255))
+    tekst = font.render(f"Score: {score}", True, (255, 255, 255))
     scherm.blit(tekst, (300, 280))
 
     pygame.display.flip()
@@ -72,8 +72,8 @@ Elke keer dat je op spatie drukt, gaat de score omhoog. De tekst wordt elk frame
 
 Maak een programma waarbij:
 1. Een score begint op 0
-2. Met `pijltje omhoog` gaat de score omhoog
-3. Met `pijltje omlaag` gaat de score omlaag
+2. Met het pijltje omhoog gaat de score omhoog
+3. Met het pijltje omlaag gaat de score omlaag
 4. De score wordt op het scherm getoond
 
 <details>
@@ -112,7 +112,7 @@ while actief:
 
     scherm.fill((30, 30, 30))
 
-    tekst = font.render("Score: " + str(score), True, (255, 255, 255))
+    tekst = font.render(f"Score: {score}", True, (255, 255, 255))
     scherm.blit(tekst, (300, 280))
 
     pygame.display.flip()

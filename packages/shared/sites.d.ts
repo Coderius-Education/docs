@@ -25,10 +25,30 @@ export interface Site {
   url: string;
   /** het oude subdomein (bv. 'https://python.coderius.nl'), als de cursus er een had */
   legacyUrl?: string;
+  /** paden op het oude subdomein die niet doorsturen, bv. ['oud/'] */
+  legacyPaths?: string[];
+  /** laatste dag (JJJJ-MM-DD) dat de site ook op het oude subdomein draait */
+  legacyLiveUntil?: string;
+  /** vroegere namen van deze site; het oude pad stuurt door naar de start */
+  renamedFrom?: { id: string; path: string }[];
   /** korte omschrijving (footer/overzicht) */
   description: string;
   /** leerlijn-voorkennis: cursussen waarop deze voortbouwt */
   requires: string[];
+  /** het deel van een andere cursus waarin je werkt, bv. VS Code voor Python */
+  werktIn?: WerktIn[];
+}
+
+/** Een deel van een cursus (een map in docs/) waarin een andere cursus werkt. */
+export interface WerktIn {
+  /** id van de cursus, bv. 'editor' */
+  site: string;
+  /** map in docs/ van die cursus, bv. 'python' */
+  pad: string;
+  /** naam zoals de docentenpagina's hem noemen, bv. 'VS Code voor Python' */
+  label: string;
+  /** alleen bij deze niveaus van de cursus (ids uit src/leerdoelen.json); zonder bij elk */
+  niveaus?: string[];
 }
 
 /** De apex-homepage. Geen cursus, dus niet opgenomen in SITES. */

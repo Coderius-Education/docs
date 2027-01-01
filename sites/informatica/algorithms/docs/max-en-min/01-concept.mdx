@@ -9,6 +9,8 @@ waarom dat niet dubbel zoveel werk kost als alleen het maximum.
 
 ## Het verhaal
 
+### Warmste en koudste dag
+
 Stel: je hebt een lijst met dagtemperaturen van een hele maand. Je wilt
 weten:
 
@@ -30,7 +32,7 @@ pass 2: doorloop alle dagen → vind het minimum
 Dat werkt, maar je leest elke temperatuur twee keer. Bij een miljoen
 metingen zijn dat twee miljoen leesacties.
 
-### Aanpak B — één pass, twee accumulators
+#### Aanpak B — één pass, twee accumulators
 
 ```
 één pass:
@@ -64,7 +66,7 @@ waarde 4:  4 < 1 nee, 4 > 8 nee  ->  niets verandert   (2 vergelijkingen)
 eind:   klein = 1, groot = 8    in 10 vergelijkingen
 ```
 
-De eerste waarde wordt met zichzelf vergeleken, want de lus begint gewoon
+De eerste waarde wordt met zichzelf vergeleken, want de lus start
 bij het begin van de lijst. Verder doe je er per waarde hoogstens twee, en
 soms maar één: is de waarde de nieuwe kleinste, dan hoeft er niet meer
 gekeken te worden of hij ook de grootste is. Dat kan namelijk niet
@@ -96,8 +98,8 @@ Hetzelfde idee als bij vind-maximum, alleen verdubbeld.
 - de som
 - het aantal elementen
 
-En dat allemaal in één pass. Voor `n` elementen blijft het `O(n)`: extra
-variabelen kosten geen extra rondes door de lijst.
+En dat allemaal in één pass. Extra variabelen kosten geen extra rondes
+door de lijst: het werk groeit nog steeds even hard als de lijst.
 
 </details>
 
@@ -110,5 +112,3 @@ De code bouw je in kleine stappen, elk op een eigen pagina in de map "Bouwen, st
 3. [Bouwsteen 3 — twee waardes tegelijk teruggeven](site:algorithms/docs/max-en-min/bouwen/06-tuple-return)
 
 Daarna zet je alles samen in [Het complete algoritme](site:algorithms/docs/max-en-min/07-compleet), en ga je het aanpassen en zelf bouwen.
-
-Door naar [bekijk het algoritme](site:algorithms/docs/max-en-min/02-bekijk).

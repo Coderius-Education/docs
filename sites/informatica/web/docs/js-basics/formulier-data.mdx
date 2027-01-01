@@ -64,14 +64,22 @@ export const onderzoek = [
     antwoord: "`Hoi . Over 10 jaar ben je 10 jaar.` Een leeg veld geeft een lege string, dus de naam ontbreekt. `Number('')` is `0`, en 0 plus 10 is 10.",
   },
   {
-    vraag: "Haal `Number(...)` rond de leeftijd weg, zodat er alleen `document.getElementById('leeftijd').value` staat. Typ `5` en klik. Welke leeftijd belooft de zin je nu, en waarom?",
-    antwoord: "`510` jaar. Zonder `Number()` is de leeftijd de string `'5'`, en `+` plakt `'5'` en `10` aan elkaar in plaats van ze op te tellen.",
+    vraag: "Zet ook om het uitlezen van de naam `Number(...)`, net als bij de leeftijd. Vul `Sam` en `15` in en klik. Wat staat er nu op de plek van de naam?",
+    antwoord: "`Hoi NaN. Over 10 jaar ben je 25 jaar.` `Sam` is geen getal, en dan geeft `Number()` de waarde `NaN`: not a number, geen getal. `Number()` hoort alleen om invoer waarmee je rekent.",
   },
   {
-    vraag: "Zet `Number(...)` terug en haal de haakjes om `(leeftijd + 10)` weg. Typ weer `5`. Wat verandert er aan de uitkomst?",
-    antwoord: "Er staat weer `510` jaar, ook al is `leeftijd` nu een getal. JavaScript werkt de `+`-tekens van links naar rechts af: eerst plakt hij de 5 achter de tekst, daarna de 10. De haakjes laten hem eerst rekenen.",
+    vraag: "Haal `Number(...)` om de naam weer weg, en haal de haakjes om `(leeftijd + 10)` weg. Vul bij de leeftijd `5` in. Wat belooft de zin je nu?",
+    antwoord: "`510` jaar, ook al is `leeftijd` een getal. JavaScript werkt de `+`-tekens van links naar rechts af: eerst plakt hij de 5 achter de tekst, daarna de 10. De haakjes laten hem eerst rekenen.",
   },
 ];
+
+export const puzzel = `function berekenPrijs() {
+  const veld = document.getElementById('aantal');
+  const aantal = Number(veld.value);
+  const prijs = aantal * 3;
+  const tekst = prijs + ' euro';
+  document.getElementById('uitvoer').textContent = tekst;
+}`;
 
 export const makeHtml = `<!DOCTYPE html>
 <html lang="nl">
@@ -99,13 +107,46 @@ export const makeHtml = `<!DOCTYPE html>
 export const makeJs = `// Schrijf hier je code
 `;
 
-In [Formulieren](site:web/docs/html-css/formulieren) bouwde je een formulier, maar typen leverde nog niets op. Met JavaScript lees je de ingevulde tekst uit via de eigenschap **`.value`**:
+In [Formulieren](site:web/docs/html-css/formulieren) bouwde je een formulier, maar typen leverde nog niets op. Met JavaScript lees je de ingevulde tekst uit via de eigenschap **`.value`**.
+
+### Lees het veld
+
+Voor een feest vraagt een formulier hoeveel gasten er komen, in een `<input type="number" id="gasten">`. Een klik op de knop roept de functie `telStoelen` aan:
 
 ```js
-const naam = document.getElementById('naam-veld').value;
+function telStoelen() {
+  const gasten = document.getElementById('gasten').value;
+  document.getElementById('uitvoer').textContent = gasten;
+}
 ```
 
-`naam` bevat nu wat de gebruiker typte — als **string**, altijd.
+`gasten` bevat wat de gebruiker typte. Typ je 6 en klik je op de knop, dan staat er `6` op de pagina. Maar je zit er zelf ook bij: er zijn zeven stoelen nodig.
+
+### Tel erbij op
+
+Wie het feest geeft, zit zelf ook aan tafel. De gemarkeerde regel is veranderd: de functie telt 1 bij het aantal gasten op, voor die ene stoel extra.
+
+```js {3}
+function telStoelen() {
+  const gasten = document.getElementById('gasten').value;
+  document.getElementById('uitvoer').textContent = gasten + 1;
+}
+```
+
+Bij 6 gasten staat er `61` op de pagina, geen 7. `.value` is altijd een **string**, ook bij een `<input type="number">`, en `+` plakt een string en een getal aan elkaar.
+
+### Zet om met Number
+
+Rekenen met invoer gaat via `Number()`, zoals bij `prompt()`. De gemarkeerde regel is veranderd: `Number()` staat om de hele uitdrukking die het veld uitleest.
+
+```js {2}
+function telStoelen() {
+  const gasten = Number(document.getElementById('gasten').value);
+  document.getElementById('uitvoer').textContent = gasten + 1;
+}
+```
+
+Bij 6 gasten staat er nu `7` op de pagina.
 
 ## Voor welke velden werkt dit?
 
@@ -116,28 +157,24 @@ const naam = document.getElementById('naam-veld').value;
 | `<textarea>` | De inhoud van het tekstvak |
 | `<select>` | De `value` van de gekozen `<option>` |
 
-## Rekenen met invoer: eerst omzetten
-
-Ook bij `<input type="number">` is `.value` een string. Rekenen gaat dus via `Number()`, precies zoals bij `prompt()`:
-
-```js
-const leeftijd = Number(document.getElementById('leeftijd').value);
-const overTienJaar = leeftijd + 10;
-```
-
 ## Predict
 
-Wat staat er in `bericht` als de gebruiker "Hallo" typt in het naam-veld?
+Dit is de functie uit de startcode van het oefenveld; hij draait als je op de knop klikt. Beantwoord de vraag **voordat** je de code draait.
 
 ```js
-const naam = document.getElementById('naam').value;
-const bericht = 'Welkom, ' + naam + '.';
+function begroet() {
+  const naam = document.getElementById('naam').value;
+  const leeftijd = Number(document.getElementById('leeftijd').value);
+
+  const bericht = 'Hoi ' + naam + '. Over 10 jaar ben je ' + (leeftijd + 10) + ' jaar.';
+  document.getElementById('uitvoer').textContent = bericht;
+}
 ```
 
 <details>
-<summary>Welke string wordt het?</summary>
+<summary>Je vult Sam en 15 in en klikt op de knop. Welke zin verschijnt er?</summary>
 
-`'Welkom, Hallo.'` — `.value` geeft letterlijk terug wat er in het veld staat, en dat wordt met `+` in de zin geplakt. Het veld heet "naam", maar JavaScript controleert niet wat voor tekst erin staat.
+`Hoi Sam. Over 10 jaar ben je 25 jaar.` De naam komt letterlijk uit het veld. De leeftijd gaat eerst door `Number()`, dus `15 + 10` telt op tot 25.
 
 </details>
 
@@ -153,9 +190,17 @@ const bericht = 'Welkom, ' + naam + '.';
   onderzoek={onderzoek}
 />
 
-:::tip[Waarom `type="button"` op de knop?]
-Een knop binnen een `<form>` verstuurt het formulier standaard (en herlaadt de pagina). Met `type="button"` voorkom je dat: de knop doet alleen wat de listener zegt.
-:::
+De knop heeft `type="button"`. Een knop binnen een `<form>` verstuurt anders het formulier en herlaadt de pagina; zo doet hij alleen wat de listener zegt.
+
+## Puzzel
+
+Deze functie rekent uit wat een aantal kaartjes van 3 euro kost en zet de prijs op de pagina, maar de regels staan door elkaar.
+
+<Puzzel code={puzzel} taal="js">
+
+Elke regel gebruikt wat de regel erboven heeft gemaakt. Eerst haal je het veld op, dan lees je de waarde en maak je er met `Number()` een getal van. Pas daarna kun je rekenen, en als laatste gaat de uitkomst naar de pagina.
+
+</Puzzel>
 
 ## Opdracht 1: Extra veld
 

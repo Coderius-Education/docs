@@ -35,7 +35,7 @@ rechts = AnalogIR("A1", 2500)
 while True:
     kleur_links = links.black_or_white()
     kleur_rechts = rechts.black_or_white()
-    print("Links:", kleur_links, "| Rechts:", kleur_rechts)
+    print(f"Links: {kleur_links} | Rechts: {kleur_rechts}")
     sleep(0.2)
 ```
 
@@ -72,7 +72,7 @@ Allebei prima — als code en werkelijkheid maar hetzelfde zeggen. Noteer je keu
 
 </details>
 
-## Je script tot nu toe
+## Je script
 
 <details>
 <summary>Klik hier om te vergelijken</summary>
@@ -87,7 +87,7 @@ rechts = AnalogIR("A1", 2500)
 while True:
     kleur_links = links.black_or_white()
     kleur_rechts = rechts.black_or_white()
-    print("Links:", kleur_links, "| Rechts:", kleur_rechts)
+    print(f"Links: {kleur_links} | Rechts: {kleur_rechts}")
     sleep(0.2)
 ```
 
@@ -113,12 +113,7 @@ while True:
 
 </details>
 
-<details>
-<summary>Controlevraag</summary>
-
-Waarom heeft elke sensor een eigen object nodig — waarom kun je niet één `AnalogIR` voor allebei gebruiken?
-
-</details>
+**Controlevraag:** Waarom heeft elke sensor een eigen object nodig — waarom kun je niet één `AnalogIR` voor allebei gebruiken?
 
 <details>
 <summary>Antwoord</summary>

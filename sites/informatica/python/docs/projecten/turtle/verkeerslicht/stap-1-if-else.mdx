@@ -8,6 +8,8 @@ import CodeExercise from '@site/src/components/CodeExercise';
 
 # Stap 1: Aan of uit (if en else)
 
+### De kast en de lampen
+
 :::info
 Deze stap gebruikt `if` en `else`, uit [If en else](site:python/docs/beslissen/05b-if-else).
 :::
@@ -50,14 +52,16 @@ if stand == "rood":
 else:
     turtle.dot(40, "gray")`}</CodeExercise>
 
+Verander `"rood"` eens in `"groen"` en druk op Uitvoeren.
+
+### Wat de regels doen
+
 - `turtle.hideturtle()` verbergt de schildpad, zodat hij niet over de lampen
   heen staat.
 - `turtle.pensize(70)` maakt de pen 70 breed. De lijn van `(0, 50)` naar
   `(0, 150)` wordt zo een zwarte kast met ronde hoeken.
 - Na de kast staat de schildpad bovenaan, op de plek van de rode lamp. Is
   `stand` gelijk aan `"rood"`, dan wordt die stip rood. Anders grijs.
-
-Verander `"rood"` eens in `"groen"` en druk op Uitvoeren.
 
 ## Opdracht: de groene lamp
 
@@ -133,5 +137,3 @@ SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?
 gebruik je er twee.
 
 **Oplossing:** schrijf `if stand == "rood":`. Python raadt het zelf al.
-
-Door naar [stap 2: drie standen](site:python/docs/projecten/turtle/verkeerslicht/stap-2-elif).

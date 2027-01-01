@@ -1,0 +1,501 @@
+{
+  "commit": "e9c4fe44b987b886855bbc74905fae0e0d95f983",
+  "modules": {
+    "leaphymicropython.actuators.buzzer": ["set_buzzer"],
+    "leaphymicropython.actuators.dcmotor": ["DCMotor", "DCMotors"],
+    "leaphymicropython.actuators.oled_screen": ["OLEDSH1106"],
+    "leaphymicropython.actuators.rgbled": ["RGBLed"],
+    "leaphymicropython.actuators.servo": ["set_servo_angle"],
+    "leaphymicropython.actuators.sh1106": ["SH1106", "SH1106_I2C", "SH1106_SPI"],
+    "leaphymicropython.actuators.ssd1306": ["SSD1306", "SSD1306I2C", "SSD1306SPI"],
+    "leaphymicropython.sensors.adps9960": ["Adps9960"],
+    "leaphymicropython.sensors.barometer": ["BarometricPressure"],
+    "leaphymicropython.sensors.bmp280": ["BMP280"],
+    "leaphymicropython.sensors.compass": ["QMC5883L"],
+    "leaphymicropython.sensors.dht22": ["DHT22"],
+    "leaphymicropython.sensors.linesensor": ["AnalogIR"],
+    "leaphymicropython.sensors.lsm6dsox": [],
+    "leaphymicropython.sensors.sonar": ["read_distance"],
+    "leaphymicropython.sensors.tof": ["TimeOfFlight"],
+    "leaphymicropython.sensors.vl53l0x": ["VL53L0X", "VL53L0XTimeoutError"],
+    "leaphymicropython.utils.ble_uart": ["BLEUart", "advertising_payload"],
+    "leaphymicropython.utils.i2c_address_finder": ["find_i2c_address", "is_device_address_visible"],
+    "leaphymicropython.utils.i2c_helper": [
+      "CBits",
+      "I2CDevice",
+      "RegisterStruct",
+      "handle_i2c_errors",
+      "select_channel"
+    ],
+    "leaphymicropython.utils.pins": [
+      "get_analog_pin",
+      "read_analog",
+      "read_pin",
+      "read_pwm",
+      "set_pin",
+      "set_pwm"
+    ],
+    "leaphymicropython.utils.timeschedule": ["sleep_minute"],
+    "leaphymicropython.utils.wifi": ["connect"]
+  },
+  "klassen": {
+    "leaphymicropython.actuators.dcmotor.DCMotors": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["dir_pin_motor_a", "dir_pin_motor_b", "pwm_pin_motor_a", "pwm_pin_motor_b"],
+        "steer": ["direction", "speed", "steering_intensity"],
+        "stop": [],
+        "test": []
+      },
+      "standaard": {
+        "dir_pin_motor_a": "D2",
+        "dir_pin_motor_b": "D4",
+        "pwm_pin_motor_a": "D3",
+        "pwm_pin_motor_b": "D11"
+      }
+    },
+    "leaphymicropython.actuators.dcmotor.DCMotor": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["direction_pin", "pwm_pin", "freq"],
+        "forward": ["speed"],
+        "backward": ["speed"],
+        "stop": [],
+        "test": [],
+        "validate_speed": ["speed"],
+        "convert_speed_to_duty_u16": ["speed"]
+      },
+      "standaard": {
+        "freq": 20000
+      }
+    },
+    "leaphymicropython.actuators.oled_screen.OLEDSH1106": {
+      "basis": ["I2CDevice"],
+      "methoden": {
+        "__init__": [
+          "height",
+          "width",
+          "channel",
+          "sda_gpio_pin",
+          "scl_gpio_pin",
+          "bus_id",
+          "freq",
+          "show_warnings"
+        ],
+        "initialize_device": [],
+        "fill": ["color"],
+        "text": ["text", "x", "y", "color", "scale"],
+        "show": []
+      },
+      "standaard": {
+        "height": 64,
+        "width": 128,
+        "channel": 255,
+        "sda_gpio_pin": 12,
+        "scl_gpio_pin": 13,
+        "bus_id": 0,
+        "freq": 400000,
+        "show_warnings": true
+      }
+    },
+    "leaphymicropython.actuators.rgbled.RGBLed": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["red_pin", "green_pin", "blue_pin"],
+        "set_pins": ["red_pin", "green_pin", "blue_pin"],
+        "set_color": ["r", "g", "b"],
+        "print_base_colors": []
+      }
+    },
+    "leaphymicropython.actuators.sh1106.SH1106": {
+      "basis": ["FrameBuffer"],
+      "methoden": {
+        "__init__": ["width", "height", "external_vcc", "rotate"],
+        "write_cmd": ["*", "**"],
+        "write_data": ["*", "**"],
+        "init_display": [],
+        "poweroff": [],
+        "poweron": [],
+        "flip": ["flag", "update"],
+        "sleep": ["value"],
+        "contrast": ["contrast"],
+        "invert": ["invert"],
+        "show": ["full_update"],
+        "pixel": ["x", "y", "color"],
+        "text": ["text", "x", "y", "color"],
+        "line": ["x0", "y0", "x1", "y1", "color"],
+        "hline": ["x", "y", "w", "color"],
+        "vline": ["x", "y", "h", "color"],
+        "fill": ["color"],
+        "blit": ["fbuf", "x", "y", "key", "palette"],
+        "scroll": ["x", "y"],
+        "fill_rect": ["x", "y", "w", "h", "color"],
+        "rect": ["x", "y", "w", "h", "color"],
+        "ellipse": ["x", "y", "xr", "yr", "color"],
+        "register_updates": ["y0", "y1"],
+        "reset": ["res"]
+      },
+      "standaard": {
+        "rotate": 0
+      }
+    },
+    "leaphymicropython.actuators.sh1106.SH1106_I2C": {
+      "basis": ["SH1106"],
+      "methoden": {
+        "__init__": ["width", "height", "i2c", "res", "addr", "rotate", "external_vcc", "delay"],
+        "write_cmd": ["cmd"],
+        "write_data": ["buf"],
+        "reset": ["res"]
+      },
+      "standaard": {
+        "res": null,
+        "addr": 60,
+        "rotate": 0,
+        "external_vcc": false,
+        "delay": 0
+      }
+    },
+    "leaphymicropython.actuators.sh1106.SH1106_SPI": {
+      "basis": ["SH1106"],
+      "methoden": {
+        "__init__": [
+          "width",
+          "height",
+          "spi",
+          "dc",
+          "res",
+          "cs",
+          "rotate",
+          "external_vcc",
+          "delay"
+        ],
+        "write_cmd": ["cmd"],
+        "write_data": ["buf"],
+        "reset": ["res"]
+      },
+      "standaard": {
+        "res": null,
+        "cs": null,
+        "rotate": 0,
+        "external_vcc": false,
+        "delay": 0
+      }
+    },
+    "leaphymicropython.actuators.ssd1306.SSD1306": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["width", "height", "external_vcc"],
+        "initialize_device": [],
+        "poweroff": [],
+        "contrast": ["contrast"],
+        "invert": ["invert"],
+        "show": [],
+        "fill": ["col"],
+        "pixel": ["x_coor", "y_coor", "col"],
+        "scroll": ["hor_delta", "ver_delta"],
+        "text": ["string", "x_coor", "y_coor", "col"]
+      }
+    },
+    "leaphymicropython.actuators.ssd1306.SSD1306I2C": {
+      "basis": ["SSD1306", "I2CDevice"],
+      "methoden": {
+        "__init__": [
+          "width",
+          "height",
+          "external_vcc",
+          "channel",
+          "sda_gpio_pin",
+          "scl_gpio_pin",
+          "bus_id",
+          "show_warnings"
+        ],
+        "initialize_device": [],
+        "write_cmd": ["cmd"],
+        "write_framebuf": [],
+        "poweron": []
+      },
+      "standaard": {
+        "external_vcc": false,
+        "channel": 255,
+        "sda_gpio_pin": 12,
+        "scl_gpio_pin": 13,
+        "bus_id": 0,
+        "show_warnings": true
+      }
+    },
+    "leaphymicropython.actuators.ssd1306.SSD1306SPI": {
+      "basis": ["SSD1306"],
+      "methoden": {
+        "__init__": ["width", "height", "spi", "dc", "res", "cs", "external_vcc"],
+        "write_cmd": ["cmd"],
+        "write_framebuf": [],
+        "poweron": []
+      },
+      "standaard": {
+        "external_vcc": false
+      }
+    },
+    "leaphymicropython.sensors.adps9960.Adps9960": {
+      "basis": ["I2CDevice"],
+      "methoden": {
+        "__init__": [
+          "gesture_sensitivity",
+          "channel",
+          "sda_gpio_pin",
+          "scl_gpio_pin",
+          "bus_id",
+          "freq",
+          "show_warnings"
+        ],
+        "begin": [],
+        "color_available": [],
+        "read_color": [],
+        "gesture_available": ["gesture_threshold"],
+        "read_gesture": []
+      },
+      "standaard": {
+        "gesture_sensitivity": 20,
+        "channel": 255,
+        "sda_gpio_pin": 12,
+        "scl_gpio_pin": 13,
+        "bus_id": 0,
+        "freq": 400000,
+        "show_warnings": true
+      }
+    },
+    "leaphymicropython.sensors.barometer.BarometricPressure": {
+      "basis": ["I2CDevice"],
+      "methoden": {
+        "__init__": ["channel", "sda_gpio_pin", "scl_gpio_pin", "bus_id", "freq", "show_warnings"],
+        "initialize_device": [],
+        "get_temperature": [],
+        "get_pressure": []
+      },
+      "standaard": {
+        "channel": 255,
+        "sda_gpio_pin": 12,
+        "scl_gpio_pin": 13,
+        "bus_id": 0,
+        "freq": 400000,
+        "show_warnings": true
+      }
+    },
+    "leaphymicropython.sensors.bmp280.BMP280": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["i2c_bus", "addr", "use_case"],
+        "reset": [],
+        "load_test_calibration": [],
+        "load_test_data": [],
+        "print_calibration": [],
+        "temperature": [],
+        "pressure": [],
+        "standby": ["v"],
+        "iir": ["v"],
+        "temp_os": ["v"],
+        "press_os": ["v"],
+        "power_mode": ["v"],
+        "is_measuring": [],
+        "is_updating": [],
+        "chip_id": [],
+        "in_normal_mode": [],
+        "force_measure": [],
+        "normal_measure": [],
+        "sleep": [],
+        "use_case": ["uc"],
+        "oversample": ["oss"]
+      },
+      "standaard": {
+        "addr": 118
+      }
+    },
+    "leaphymicropython.sensors.compass.QMC5883L": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["i2c", "address"],
+        "oversample": ["value"],
+        "field_range": ["value"],
+        "output_data_rate": ["value"],
+        "mode_control": ["value"],
+        "magnetic": []
+      },
+      "standaard": {
+        "address": 13
+      }
+    },
+    "leaphymicropython.sensors.dht22.DHT22": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["pin"],
+        "read_temperature": [],
+        "read_humidity": []
+      }
+    },
+    "leaphymicropython.sensors.linesensor.AnalogIR": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["pin_name", "above_black"],
+        "get_analog_value": [],
+        "black_or_white": []
+      },
+      "standaard": {
+        "above_black": 4000
+      }
+    },
+    "leaphymicropython.sensors.tof.TimeOfFlight": {
+      "basis": ["I2CDevice"],
+      "methoden": {
+        "__init__": [
+          "channel",
+          "sda_gpio_pin",
+          "scl_gpio_pin",
+          "bus_id",
+          "freq",
+          "show_warnings",
+          "timing_budget_us",
+          "debug"
+        ],
+        "last_status": [],
+        "on_i2c_error": ["ex"],
+        "initialize_device": [],
+        "get_distance": [],
+        "deinit": []
+      },
+      "standaard": {
+        "channel": 255,
+        "sda_gpio_pin": 12,
+        "scl_gpio_pin": 13,
+        "bus_id": 0,
+        "freq": 400000,
+        "show_warnings": true,
+        "timing_budget_us": 33000,
+        "debug": false
+      }
+    },
+    "leaphymicropython.sensors.vl53l0x.VL53L0XTimeoutError": {
+      "basis": ["OSError"],
+      "methoden": {
+        "__init__": ["message"]
+      },
+      "standaard": {
+        "message": "VL53L0X I2C operation timed out"
+      }
+    },
+    "leaphymicropython.sensors.vl53l0x.VL53L0X": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["i2c", "address", "debug", "timing_budget_us"],
+        "ping": [],
+        "init": ["power2v8"],
+        "start": ["period"],
+        "stop": [],
+        "read": [],
+        "decode_vcsel_period": ["reg_val"],
+        "get_sequence_step_enables": [],
+        "get_vcsel_pulse_period": ["period_type"],
+        "get_sequence_step_timeouts": [],
+        "timeout_mclks_to_microseconds": ["timeout_period_mclks", "vcsel_period_pclks"],
+        "timeout_microseconds_to_mclks": ["timeout_period_us", "vcsel_period_pclks"],
+        "calc_macro_period": ["vcsel_period_pclks"],
+        "decode_timeout": ["reg_val"],
+        "encode_timeout": ["timeout_mclks"],
+        "set_measurement_timing_budget": ["budget_us"]
+      },
+      "standaard": {
+        "address": 41,
+        "debug": false,
+        "timing_budget_us": 33000
+      }
+    },
+    "leaphymicropython.utils.ble_uart.BLEUart": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["name"],
+        "on_receive": ["callback"],
+        "is_connected": [],
+        "send": ["data"]
+      },
+      "standaard": {
+        "name": "Nano RP2040"
+      }
+    },
+    "leaphymicropython.utils.i2c_helper.I2CDevice": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["channel", "sda_gpio_pin", "scl_gpio_pin", "bus_id", "freq", "show_warnings"],
+        "initialize_i2c": [],
+        "initialize_device": [],
+        "on_i2c_error": ["ex"],
+        "find_device": ["show_warnings"],
+        "is_mux_used": [],
+        "select_channel": []
+      },
+      "standaard": {
+        "channel": 255,
+        "sda_gpio_pin": 12,
+        "scl_gpio_pin": 13,
+        "bus_id": 0,
+        "freq": 400000,
+        "show_warnings": true
+      }
+    },
+    "leaphymicropython.utils.i2c_helper.CBits": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["num_bits", "register_address", "start_bit", "register_width", "lsb_first"]
+      },
+      "standaard": {
+        "register_width": 1,
+        "lsb_first": true
+      }
+    },
+    "leaphymicropython.utils.i2c_helper.RegisterStruct": {
+      "basis": [],
+      "methoden": {
+        "__init__": ["register_address", "form"]
+      }
+    }
+  },
+  "pinnen": {
+    "TX": "GPIO0",
+    "RX": "GPIO1",
+    "D2": "GPIO25",
+    "D3": "GPIO15",
+    "D4": "GPIO16",
+    "D5": "GPIO17",
+    "D6": "GPIO18",
+    "D7": "GPIO19",
+    "D8": "GPIO20",
+    "D9": "GPIO21",
+    "D10": "GPIO5",
+    "D11": "GPIO7",
+    "D12": "GPIO4",
+    "D13": "GPIO6",
+    "D14": "GPIO26",
+    "D15": "GPIO27",
+    "D16": "GPIO28",
+    "D17": "GPIO29",
+    "LED": "GPIO6",
+    "LED_BUILTIN": "GPIO6",
+    "A0": "GPIO26",
+    "A1": "GPIO27",
+    "A2": "GPIO28",
+    "A3": "GPIO29",
+    "SDA": "GPIO12",
+    "SCL": "GPIO13",
+    "LEDR": "EXT_GPIO0",
+    "LEDG": "EXT_GPIO1",
+    "LEDB": "EXT_GPIO2",
+    "LED_RED": "EXT_GPIO0",
+    "LED_GREEN": "EXT_GPIO1",
+    "LED_BLUE": "EXT_GPIO2",
+    "D18": "EXT_GPIO3",
+    "D19": "EXT_GPIO4",
+    "D20": "EXT_GPIO5",
+    "D21": "EXT_GPIO6",
+    "A4": "EXT_GPIO3",
+    "A5": "EXT_GPIO4",
+    "A6": "EXT_GPIO5",
+    "A7": "EXT_GPIO6"
+  }
+}

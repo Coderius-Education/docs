@@ -37,6 +37,32 @@ describe('validateCheckerConfig', () => {
     expect(validateCheckerConfig(config([concept()]))).toEqual([]);
   });
 
+  it('meldt een soort in beeldKinds die niet ingelezen wordt', () => {
+    // Zonder data-URL toont de strip hem stil niet.
+    const problemen = validateCheckerConfig(
+      config([concept()], { imageKinds: ['image'], beeldKinds: ['schermafbeelding'] }),
+    );
+    expect(problemen).toEqual([
+      "Bestandssoort 'schermafbeelding' staat in beeldKinds maar niet in imageKinds.",
+    ]);
+  });
+
+  it('kent basis, gevorderd en expert, en meldt een ander niveau', () => {
+    expect(validateCheckerConfig(config([concept({ level: 'expert' })]))).toEqual([]);
+    expect(
+      validateCheckerConfig(config([concept({ level: 'moeilijk' as Concept['level'] })])),
+    ).toEqual(["Concept 'basis-concept' heeft niveau 'moeilijk' (wel: basis, gevorderd, expert)."]);
+  });
+
+  it('meldt een extra concept bij een onderwerp dat er niet is', () => {
+    const extra = [
+      { id: 'x', subject: 'project', group: 'G', label: 'x', detect: concept().detect },
+    ];
+    expect(validateCheckerConfig(config([concept()], { extra }))).toEqual([
+      "Extra concept 'x' hoort bij onderwerp 'project', dat niet in subjects staat.",
+    ]);
+  });
+
   it('meldt een docentsleutel die niet per site is', () => {
     // Uit die sleutel volgt de database met bewaarde beoordelingen.
     const problemen = validateCheckerConfig(
@@ -211,6 +237,34 @@ describe('validateCheckerConfig — tracks en minCount', () => {
   it('klaagt over een onbruikbare minCount', () => {
     const problemen = metConcept(concept('basis', { type: 'regex', pattern: /x/g, minCount: 0 }));
     expect(problemen).toContain("Concept 'c' heeft een minCount die geen geheel getal ≥ 1 is.");
+  });
+
+  it('klaagt over soorten zonder delen: true', () => {
+    // Soorten zijn de namen die het patroon vangt; een lijst vaste namen of
+    // geen onderdelen heeft er geen.
+    expect(metConcept(concept('basis', { type: 'regex', pattern: /x/g, soorten: true }))).toContain(
+      "Concept 'c' heeft soorten zonder delen: true.",
+    );
+    expect(
+      metConcept(
+        concept('basis', { type: 'regex', pattern: /(?<d0>x)/g, delen: ['x'], soorten: true }),
+      ),
+    ).toContain("Concept 'c' heeft soorten zonder delen: true.");
+    expect(
+      metConcept(concept('basis', { type: 'regex', pattern: /(x)/g, delen: true, soorten: true })),
+    ).toEqual([]);
+  });
+
+  it('klaagt over een minDelen zonder delen, of die geen geheel getal ≥ 1 is', () => {
+    expect(metConcept(concept('basis', { type: 'regex', pattern: /x/g, minDelen: 3 }))).toContain(
+      "Concept 'c' heeft minDelen zonder delen.",
+    );
+    expect(
+      metConcept(concept('basis', { type: 'regex', pattern: /(x)/g, delen: true, minDelen: 0 })),
+    ).toContain("Concept 'c' heeft een minDelen die geen geheel getal ≥ 1 is.");
+    expect(
+      metConcept(concept('basis', { type: 'regex', pattern: /(x)/g, delen: true, minDelen: 3 })),
+    ).toEqual([]);
   });
 
   it('laat handmatige concepten met rust', () => {

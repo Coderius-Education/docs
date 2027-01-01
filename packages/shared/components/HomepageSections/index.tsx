@@ -111,7 +111,7 @@ export function Card({
             type="button"
             className={featureStyles.infoButton}
             onClick={() => setShowInfo(!showInfo)}
-            aria-label="Meer informatie"
+            aria-label={title ? `Meer informatie over ${title}` : 'Meer informatie'}
             aria-expanded={showInfo}
           >
             i

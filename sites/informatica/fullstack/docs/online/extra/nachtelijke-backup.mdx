@@ -1,0 +1,143 @@
+---
+sidebar_label: '42. Elke nacht met cron (extra)'
+description: cron draait het back-upscript elke nacht, met hele paden en een log.txt. Je probeert het twee minuten vanaf nu, zonder tot morgen te wachten.
+---
+
+# Online zetten: elke nacht met cron
+
+<WaarBenJe />
+
+Het script uit [les 41](site:fullstack/docs/online/extra/script) werkt als jij het start. Nu laat je de server het zelf doen, elke nacht.
+
+## Een regel in de crontab
+
+**cron** is een dienst op elke Ubuntu-server die commando's op vaste tijden draait. Elke gebruiker heeft een eigen lijst, de *crontab*. Open de jouwe, als `sam` en zonder `sudo`:
+
+```bash
+crontab -e
+```
+
+De eerste keer heb je nog geen lijst, en vraagt hij welke editor je wilt:
+
+```text
+no crontab for sam - using an empty one
+
+Select an editor.  To change later, run 'select-editor'.
+  1. /bin/nano        <---- easiest
+  2. /usr/bin/vim.basic
+
+Choose 1-2 [1]:
+```
+
+Op jouw server kunnen er meer editors in de lijst staan. Typ het nummer dat voor `/bin/nano` staat, en druk op Enter.
+
+### De regel voor de back-up
+
+In nano staan regels met een `#` ervoor. Zet daaronder één regel:
+
+```text
+30 3 * * * bash /home/sam/backup.sh >> /home/sam/backups/log.txt 2>&1
+```
+
+### De vijf velden
+
+De eerste vijf velden zeggen wanneer:
+
+| Veld | Hier | Betekenis |
+|:---|:---|:---|
+| minuut | `30` | op minuut 30 |
+| uur | `3` | van 3 uur 's nachts |
+| dag van de maand | `*` | elke dag |
+| maand | `*` | elke maand |
+| dag van de week | `*` | elke dag van de week |
+
+#### Het commando
+
+Na de vijf velden komt het commando: `bash /home/sam/backup.sh`, met erachter waar de uitvoer heen gaat. Schrijf hele paden, met `/home/sam` en niet `~`. `>> …/log.txt` zet wat het script zegt achter wat er al in `log.txt` staat, en `2>&1` stuurt de foutmeldingen naar dezelfde plek; zonder `2>&1` kwamen die niet in `log.txt`. In `log.txt` lees je achteraf wat er gebeurde terwijl jij sliep.
+
+Sla op en sluit nano; cron zegt `crontab: installing new crontab`. `crontab -l` toont je lijst.
+
+## Nu al testen
+
+Kijk hoe laat de server het vindt:
+
+```bash
+date
+```
+
+```text
+Tue Nov  3 14:10:12 UTC 2026
+```
+
+Let op `UTC`: de server rekent in de tijd van Greenwich, een of twee uur achter op Nederland. Neem het uur dat `date` toont. Zet met `crontab -e` de tijd op twee minuten vanaf nu, hier 14:12:
+
+```text
+12 14 * * * bash /home/sam/backup.sh >> /home/sam/backups/log.txt 2>&1
+```
+
+### Is het gelukt?
+
+Wacht tot die minuut voorbij is, en kijk:
+
+```bash
+ls -l ~/backups
+tail ~/backups/log.txt
+```
+
+Zet de tijd daarna met `crontab -e` terug op `30 3`.
+
+<Gelukt>
+
+Het bestand van vandaag in `~/backups` heeft de tijd van die minuut, zoals `14:12`, en `log.txt` eindigt met wat `docker compose` zei:
+
+```text
+ gastenboek-gastenboek-1 Copied gastenboek-gastenboek-1:/app/data to /home/sam/backups/2026-11-03/data
+ Container gastenboek-gastenboek-1 Starting
+ Container gastenboek-gastenboek-1 Started
+```
+
+</Gelukt>
+
+<Voorspel soort="Controlevraag" vraag="Op een nacht is de schijf vol, en docker compose cp mislukt. Wat lees je 's ochtends onderaan log.txt?">
+  <Keuze uitleg="Het script heeft geen set -e. Wat doet bash na een regel die misgaat?">Alleen de fout van het kopiëren, want het script stopte daar</Keuze>
+  <Keuze goed uitleg="bash gaat door na de mislukte regel. docker compose start komt onder de fout, en inpakken slaat het script over.">De fout van het kopiëren, en daaronder dat je site weer startte</Keuze>
+  <Keuze uitleg="2>&1 stuurt ook de fouten naar log.txt. Daar is hij juist voor.">Niets: cron schrijft alleen op wat lukt</Keuze>
+  <Uitleg>
+
+  Onder `no space left on device` staan `Starting` en `Started`, en verder niets: het script maakte geen archief. Daarom kijk je af en toe in `log.txt`, want cron zegt het je niet als er iets misgaat. Een nacht zonder back-up zie je daar, en je site draaide intussen door.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### De back-up komt op een ander uur
+
+**Oorzaak:** je rekende met de tijd van Nederland, en de server rekent in UTC.
+
+**Oplossing:** reken de tijd om, of laat hem staan: 3:30 UTC is in Nederland ook midden in de nacht.
+
+### Ctrl+X werkt niet in crontab -e
+
+Na `crontab -e` staat onderaan niet de balk van nano met `^X Exit`, en Ctrl+X doet niets.
+
+**Oorzaak:** je koos de eerste keer een ander nummer dan dat van nano. Dit is vim.
+
+**Oplossing:** druk op Esc, typ `:q!` en druk op Enter: vim sluit zonder op te slaan. Kies daarna nano met `select-editor`, en typ opnieuw `crontab -e`.
+
+### No such file or directory in log.txt
+
+```text
+/home/sam/backup.sh: line 4: cd: /root/gastenboek: No such file or directory
+```
+
+**Oorzaak:** je zette de regel met `sudo crontab -e` in de lijst van `root`. Het script draait dan als `root`, en voor `root` is `~` de map `/root`. `root` maakte ook `log.txt`, en in een bestand van `root` mag `sam` niet schrijven.
+
+**Oplossing:** haal de regel weg uit de lijst van `root` met `sudo crontab -e`, en gooi weg wat `root` maakte:
+
+```bash
+sudo rm ~/backups/log.txt
+sudo rm -r /root/backups
+```
+
+Zet de regel daarna in je eigen lijst met `crontab -e`, zonder `sudo`, en probeer het opnieuw met de tijd op twee minuten vanaf nu. Laat je de `log.txt` van `root` staan, dan stopt cron al bij `>> /home/sam/backups/log.txt` met `Permission denied`, en start het script niet.

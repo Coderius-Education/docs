@@ -12,7 +12,7 @@ Je kunt nu LED's aansturen, knoppen lezen en analoge waarden meten. Tijd voor ee
 
 De sensor stuurt een korte geluidspuls en meet hoe lang het duurt voor de echo terugkomt. Hoe verder het object, hoe langer de echo onderweg is. Uit die tijd reken je de afstand uit.
 
-De sensor heeft vier pinnen: `VCC` (naar 5V), `GND`, `TRIG` (puls versturen) en `ECHO` (echo ontvangen).
+De sensor heeft vier pinnen: `VCC` (naar 5V), `GND`, `TRIG` (puls versturen) en `ECHO` (echo ontvangen). In de simulator sleep je een **HC-SR04** naar het bord en sluit je `TRIG` op pin 9 en `ECHO` op pin 10 aan. Met een schuifje stel je de afstand in; de gemeten waarde zie je in de monitor.
 
 ## De code
 
@@ -48,8 +48,6 @@ void loop() {
   title="Simuleer: afstand meten"
 />
 
-Sleep in de simulator een **HC-SR04** naar het bord en sluit `TRIG` op pin 9 en `ECHO` op pin 10 aan. In de simulator kun je de afstand met een schuifje instellen; je ziet de gemeten waarde in de monitor.
-
 ## Wat gebeurt hier?
 
 Twee regels zijn de kern:
@@ -63,7 +61,7 @@ long afstand = duur * 0.034 / 2;
 
 ## Opdracht 6.2.a: Parkeersensor
 
-Maak een parkeersensor: hoe dichterbij een object, hoe sneller een LED knippert. Vanaf heel dichtbij blijft de LED gewoon aan.
+Maak een parkeersensor: hoe dichterbij een object, hoe sneller een LED knippert. Vanaf heel dichtbij blijft de LED aan.
 
 <details>
 <summary>Klik hier voor een tip.</summary>

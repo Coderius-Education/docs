@@ -1,21 +1,23 @@
 ---
-sidebar_label: '2. Een vergeten endpoint'
+sidebar_label: '3. Een vergeten endpoint'
 description: Een endpoint dat je voor jezelf maakte, staat in de handleiding voor iedereen. Met GET /sessies krijgt een bezoeker elk sessie-id, en daarmee is hij een ander.
 ---
 
 # Wat je server laat zien: een vergeten endpoint
 
-In [les 1](site:fullstack/docs/veiligheid/zichtbaar/handleiding) zag je dat `/docs` elk endpoint noemt. Ook
-`GET /sessies`, dat je in [Onthouden op de server: sessies](site:fullstack/docs/FastAPI/onthouden/sessies)
-maakte om zelf in je sessies te kijken. Daar stond bij: haal het daarna weg.
-Wie dat vergat, heeft een endpoint dat niemand anders mag gebruiken, op een
-lijst die iedereen kan lezen.
+In [les 2](site:fullstack/docs/veiligheid/zichtbaar/handleiding) zag je dat `/docs` elk endpoint noemt, ook
+`GET /sessies`. Zo'n endpoint maak je tijdens het bouwen om in je sessies te
+kijken, zoals in opdracht 3 van [Onthouden op de server: sessies](site:fullstack/docs/FastAPI/onthouden/sessies),
+waar het een tijdelijk endpoint heette. Wie vergeet het weg te halen, heeft een
+endpoint dat niemand anders mag gebruiken, op een lijst die iedereen kan lezen.
 
 ## Twee bezoekers
 
-Start je server uit les 1. Maak een script `twee.py` met twee bezoekers die
+Start je server uit [les 1](site:fullstack/docs/veiligheid/zichtbaar/startbestand), als hij nog niet draait. Maak een script `twee.py` met twee bezoekers die
 elk een bericht plaatsen. Een `Client` onthoudt zijn cookie, zoals in
-[Een script als bezoeker](site:fullstack/docs/veiligheid/gereedschap):
+[Een bezoeker die onthoudt](site:fullstack/docs/veiligheid/client):
+
+{/* bestand: twee.py */}
 
 ```python
 import httpx
@@ -28,9 +30,13 @@ print(sara.get("/ik").json())
 print(alex.get("/ik").json())
 ```
 
-Uitvoer:
+### Wat het script print
 
-```
+Draai het in de tweede terminal met `python twee.py`. Het print:
+
+{/* draai: twee.py */}
+
+```text
 {'naam': 'Sara'}
 {'naam': 'Alex'}
 ```
@@ -38,10 +44,12 @@ Uitvoer:
 Elke bezoeker heeft zijn eigen sessie-id in een cookie, en `/ik` herkent hem
 daaraan.
 
-## Wat `/sessies` weggeeft
+#### Wat `/sessies` weggeeft
 
-Nu ben je een derde bezoeker, zonder cookie, die alleen de handleiding heeft
-gelezen. Maak `sessies.py`:
+Doe nu alsof je een derde bezoeker bent, zonder cookie, die alleen de
+handleiding heeft gelezen. Maak `sessies.py`:
+
+{/* bestand: sessies.py */}
 
 <CodeUitleg>
 
@@ -66,25 +74,39 @@ Met `cookies` stuur je zelf een cookie mee. Het script stuurt het sessie-id van 
 
 </CodeUitleg>
 
-Uitvoer, met andere sessie-id's bij jou:
+### De uitkomst
 
-```
+Draai het met `python sessies.py`.
+
+<Gelukt>
+
+`sessies.py` print elke bezoeker, met andere sessie-id's bij jou:
+
+{/* draai: sessies.py; vrij: ^[0-9a-f]{32} */}
+
+```text
 ed37173ad83bc8b8d2442ee65e107e22 {'naam': 'Sara'}
 87da570d5ae77ba22e8e11900e2061d2 {'naam': 'Alex'}
 ```
 
-Heb je opdracht 2 van [les 1](site:fullstack/docs/veiligheid/zichtbaar/handleiding) gedaan, dan staat jouw eigen sessie
-er ook bij, bovenaan: **Execute** op `/docs` maakte er een, met de naam die je
-daar invulde.
+Heb je opdracht 2 van [les 2](site:fullstack/docs/veiligheid/zichtbaar/handleiding) gedaan, dan staat er bovenaan
+nog een regel: jouw eigen sessie, die **Execute** op `/docs` maakte, met de naam
+die je daar invulde.
 
-Het script heeft nooit een bericht geplaatst, en toch is het voor je server
-om de beurt elke bezoeker op de lijst. Een sessie-id is zo lang en willekeurig dat niemand het
-kan raden. Dat helpt niets meer als je server ze zelf op een rij zet.
+Je script plaatste nooit een bericht, en toch is het voor je server om de beurt
+Sara en Alex.
+
+</Gelukt>
+
+### Waarom dat erg is
+
+Een sessie-id is zo lang en willekeurig dat niemand het kan raden. Dat helpt
+niets meer als je server ze zelf op een rij zet.
 
 In dit kleine gastenboek kan een sessie-id weinig kwaad: `/ik` zegt alleen een
 naam. In je eigen gastenboek is een sessie-id een inlog. Wie het sessie-id van
 Sara heeft, is voor je server ingelogd als Sara, zonder haar wachtwoord te
-kennen. In de reeks [Wie mag wat](site:fullstack/docs/veiligheid/toegang/zwakheid), die later
+kennen. In de reeks [Wie mag wat](site:fullstack/docs/veiligheid/toegang/gastenboek), die later
 komt, mag alleen de schrijver zijn bericht verwijderen, en dat controleert de
 server met precies dit sessie-id. Met `/sessies` erbij kan iedereen elk bericht
 verwijderen.
@@ -94,7 +116,20 @@ verwijderen.
 Je maakte `/sessies` voor jezelf, om te testen. De server weet dat niet: hij
 beantwoordt elk verzoek, van wie dan ook, en `/docs` zet het endpoint netjes op
 de lijst. Een endpoint dat alleen voor jou is, bestaat niet. In
-[les 3](site:fullstack/docs/veiligheid/zichtbaar/uitzetten) zet je de lijst uit en haal je het endpoint weg.
+[les 4](site:fullstack/docs/veiligheid/zichtbaar/uitzetten) zet je de lijst uit en haal je het endpoint weg.
+
+<Voorspel soort="Controlevraag" vraag="Je haalt GET /sessies weg en start je server opnieuw. Alex had de uitvoer van sessies.py al bewaard. Hij stuurt het id van Sara als cookie mee met GET /ik. Wat antwoordt je server?">
+  <Keuze uitleg="/ik zoekt het id op in sessies.db. Wat haalde je weg: een endpoint of de database?">onbekend: zonder /sessies kent de server dat id niet meer</Keuze>
+  <Keuze uitleg="Alex vraagt /ik op, niet /sessies. Staat /ik nog in je main.py?">Een 404, want het endpoint dat het id weggaf, bestaat niet meer</Keuze>
+  <Keuze goed uitleg="/ik zoekt het id op in sessies.db, en daar staat de sessie van Sara nog. Het endpoint weghalen maakt een gelekt id niet ongeldig.">Sara: haar sessie staat nog in sessies.db, ook zonder /sessies</Keuze>
+  <Uitleg>
+
+  Een gat dichten houdt nieuwe bezoekers tegen, maar een id dat al gelekt is,
+  blijft werken. Voor je server is de bezoeker zijn sessie-id, zolang die
+  sessie in `sessies.db` staat.
+
+  </Uitleg>
+</Voorspel>
 
 ## Er gaat iets mis
 
@@ -146,5 +181,3 @@ sessie-id is een sleutel. Wie het heeft, is voor de server die bezoeker. Een
 lijst met sessie-id's is dus een sleutelbos van al je bezoekers.
 
 </details>
-
-Door naar [les 3: de handleiding uitzetten](site:fullstack/docs/veiligheid/zichtbaar/uitzetten).

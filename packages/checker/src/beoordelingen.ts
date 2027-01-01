@@ -1,3 +1,4 @@
+import { BLOOM, type MoeilijkheidId } from '@coderius/shared/leerdoelen';
 import type { CheckerConfig, ProjectFiles } from './types';
 import type { Vraag } from './vragen';
 
@@ -25,12 +26,24 @@ export interface Beoordeling {
   track: string | null;
   /** Vragen voor het mondeling, in de volgorde van de docent. */
   vragen: Vraag[];
+  /** De denkvaardigheid van Bloom die de docent zag; null = nog niet gekozen. */
+  bloom: string | null;
+  /** De moeilijkheid die de docent koos; null = het voorstel van de nakijker. */
+  moeilijkheid: MoeilijkheidId | null;
+  /**
+   * De leerroute waarvoor die moeilijkheid gekozen is. Op een andere route
+   * geldt hij niet: eerst bleef "gevorderd" van niveau 1 staan na een wissel
+   * naar niveau 4, waar het voorstel basis was, en kwam hij zo in de PDF.
+   */
+  moeilijkheidRoute: string | null;
 }
 
 /** Het ingeleverde project; groot, en wordt één keer opgeslagen. */
 export interface Project {
   files: ProjectFiles;
   warnings: string[];
+  /** Zie ReadFilesResult; ontbreekt bij een project van vóór deze vlag. */
+  losseBestanden?: boolean;
 }
 
 /**
@@ -53,7 +66,17 @@ export interface Opslag {
 }
 
 export type Wijziging = Partial<
-  Pick<Beoordeling, 'naam' | 'handmatig' | 'notes' | 'track' | 'vragen'>
+  Pick<
+    Beoordeling,
+    | 'naam'
+    | 'handmatig'
+    | 'notes'
+    | 'track'
+    | 'vragen'
+    | 'bloom'
+    | 'moeilijkheid'
+    | 'moeilijkheidRoute'
+  >
 >;
 
 /**
@@ -97,7 +120,30 @@ export function pdfNaamMetLeerling(bestandsnaam: string, naam: string): string {
  * van de nakijker nog niet bewaarde.
  */
 export function aangevuld(b: Beoordeling): Beoordeling {
-  return { ...b, handmatig: b.handmatig ?? [], notes: b.notes ?? '', vragen: b.vragen ?? [] };
+  return {
+    ...b,
+    handmatig: b.handmatig ?? [],
+    notes: b.notes ?? '',
+    vragen: b.vragen ?? [],
+    // Een id die bloom.json niet (meer) kent, telt als niet gekozen.
+    bloom: BLOOM.denkvaardigheden.some((d) => d.id === b.bloom) ? b.bloom : null,
+    moeilijkheid: BLOOM.moeilijkheden.some((m) => m.id === b.moeilijkheid) ? b.moeilijkheid : null,
+    // Een oudere beoordeling had één route, en daar hoorde de keuze bij.
+    moeilijkheidRoute: b.moeilijkheidRoute === undefined ? b.track : b.moeilijkheidRoute,
+  };
+}
+
+/**
+ * De moeilijkheid die de docent voor deze leerroute koos, of null (het
+ * voorstel). `zelfde` zegt of twee routes dezelfde zijn, na omzetting van een
+ * oude route-id.
+ */
+export function gekozenMoeilijkheid(
+  b: Pick<Beoordeling, 'moeilijkheid' | 'moeilijkheidRoute'>,
+  route: string | null,
+  zelfde: (a: string | null, b: string | null) => boolean = (a, c) => a === c,
+): MoeilijkheidId | null {
+  return b.moeilijkheid !== null && zelfde(b.moeilijkheidRoute, route) ? b.moeilijkheid : null;
 }
 
 export function nieuwId(): string {
@@ -218,18 +264,34 @@ export class Bewaarder {
     return this.cache.get(id);
   }
 
+  /**
+   * Een naam die nog niet in de lijst staat. Drie uploads zonder naam in
+   * dezelfde minuut heetten eerst alle drie "Leerling 20-11 07:28", en dan
+   * was in de lijst niet te zien welke welke was.
+   */
+  private vrijeNaam(basis: string): string {
+    const bezet = new Set(Array.from(this.cache.values(), (b) => b.naam));
+    if (!bezet.has(basis)) return basis;
+    let n = 2;
+    while (bezet.has(`${basis} (${n})`)) n++;
+    return `${basis} (${n})`;
+  }
+
   /** Een net geüpload project als nieuwe, lege beoordeling; bestaat meteen. */
   nieuw(naam: string, project: Project, track: string | null): Beoordeling {
     const nu = this.nu();
     const b: Beoordeling = {
       id: nieuwId(),
-      naam: naam.trim() || standaardNaam(nu),
+      naam: naam.trim() || this.vrijeNaam(standaardNaam(nu)),
       aangemaakt: nu.getTime(),
       bijgewerkt: nu.getTime(),
       handmatig: [],
       notes: '',
       track,
       vragen: [],
+      bloom: null,
+      moeilijkheid: null,
+      moeilijkheidRoute: track,
     };
     this.cache.set(b.id, b);
     this.zonderProject.add(b.id);
@@ -445,4 +507,34 @@ export function geheugenOpslag(): Opslag {
       projecten.delete(id);
     },
   };
+}
+
+/**
+ * Deelt de bestanden van een bewaarde beoordeling opnieuw in met de regels van
+ * nu. De soort staat in de opslag, en een regel kan intussen veranderd zijn:
+ * een schermafbeelding van vóór issue 239 heette `image`, en verdween dan uit
+ * de strip, met "Geen schermafbeeldingen" in de PDF. Een bestand krijgt alleen
+ * een nieuwe soort als het de inhoud heeft die die soort nodig heeft (een
+ * data-URL voor een plaatje, een Blob voor een video, tekst voor code);
+ * anders houdt het de oude.
+ */
+export function herindeel(files: ProjectFiles, config: CheckerConfig): ProjectFiles {
+  const plaatje = new Set(config.imageKinds ?? []);
+  const video = new Set(config.videoKinds ?? []);
+  const tekst = new Set(config.textKinds);
+  const uit: ProjectFiles = {};
+  for (const [pad, f] of Object.entries(files)) {
+    const soort = config.classify(pad);
+    const past =
+      soort === f.kind ||
+      (plaatje.has(soort)
+        ? typeof f.content === 'string' && f.content.startsWith('data:')
+        : video.has(soort)
+          ? f.blob !== undefined
+          : tekst.has(soort)
+            ? typeof f.content === 'string' && !f.content.startsWith('data:')
+            : f.content === null && f.blob === undefined);
+    uit[pad] = past && soort !== f.kind ? { ...f, kind: soort } : f;
+  }
+  return uit;
 }

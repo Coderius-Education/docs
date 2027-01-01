@@ -45,7 +45,8 @@ def begroet(naam):
     return f"Hallo {naam}!"
 
 def begroet_drie_keer(naam):
-    return begroet(naam) + " " + begroet(naam) + " " + begroet(naam)
+    return (begroet(naam) + " " + begroet(naam)
+            + " " + begroet(naam))
 
 print(begroet_drie_keer("Lotte"))
 ```
@@ -68,7 +69,8 @@ aan elkaar met spaties ertussen.
     return f"Hallo {naam}!"
 
 def begroet_drie_keer(naam):
-    return begroet(naam) + " " + begroet(naam) + " " + begroet(naam)
+    return (begroet(naam) + " " + begroet(naam)
+            + " " + begroet(naam))
 
 print(begroet_drie_keer("Lotte"))
 print(begroet_drie_keer("Yusuf"))`} />
@@ -84,7 +86,7 @@ en de details zitten in `begroet`. Zo bouw je in lagen. Een groot
 programma is niets anders dan lagen van functies die elkaar gebruiken,
 en je tic-tac-toe-AI straks ook.
 
-## Wat we hierna gaan doen
+#### Wat we hierna gaan doen
 
 In de volgende bouwsteen, `result(bord, zet)`, moet je weten wie de zet
 doet, X of O. Dat heb je al: `player(bord)` uit
@@ -100,5 +102,3 @@ def result(bord, zet):
 
 Geen nieuwe telling en geen kopie van de logica: je roept `player(bord)`
 aan en gebruikt het antwoord. Zo gaat het de rest van dit hoofdstuk.
-
-Door naar [bouwsteen 4: result →](site:algorithms/docs/minimax/bouwen/10-result).

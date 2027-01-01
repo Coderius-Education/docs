@@ -225,10 +225,65 @@ describe('de hardware-uitleg klopt', () => {
     // meteen; daarna zet je de servo terug op 90° en kies je je arm.
     const inhoud = tekst('arm.md');
     const tussen = inhoud.slice(inhoud.indexOf('stap-11.jpg'), inhoud.indexOf('stap-12.jpg'));
-    expect(tussen).toMatch(/^## Eerst testen: alleen het tandwiel$/m);
+    expect(tussen).toMatch(
+      /^## Testen: alleen het tandwiel \\\{#eerst-testen-alleen-het-tandwiel\}$/m,
+    );
     expect(tussen).toMatch(/<Blokken programma=\{heenEnWeer\}/);
     expect(tussen).toMatch(/\*\*Servo 9 op 90\*\*/);
-    expect(tussen).toMatch(/^## Kies je arm$/m);
+    // Een stap in het tabblad Testen: als eigen tabblad stond de rij
+    // van negen op 1280 pixels op twee regels.
+    expect(tussen).toMatch(/^### Kies je arm$/m);
+  });
+
+  it('de armles beschrijft de overbrenging zoals hij gebouwd is', () => {
+    // Het grijze tandwiel van stap 11 zit niet op de servo, maar op de lange
+    // as van stap 10, en grijpt in het oranje tandwiel van de servo (in
+    // golfer.io liggen de as en de uitgang van de servo 2 noppen uit elkaar).
+    // De les zei "het tandwiel komt op de as van de servo", en een kaart zei
+    // "draait de as niet mee, dan zit hij niet goed in de servo". Wie zo
+    // denkt, zoekt bij een slippend tandwiel op de verkeerde plek.
+    const arm = tekst('arm.md');
+    expect(arm).not.toMatch(/as van de servo/);
+    const uitleg = arm.slice(
+      arm.indexOf('## Overbrenging \\{#hoe-de-servo-de-arm-laat-draaien}'),
+      arm.indexOf('## Testen: alleen het tandwiel'),
+    );
+    expect(arm.indexOf('stap-11.jpg')).toBeLessThan(
+      arm.indexOf('## Overbrenging \\{#hoe-de-servo-de-arm-laat-draaien}'),
+    );
+    expect(uitleg).toMatch(/oranje tandwiel/);
+    expect(uitleg).toMatch(/\*\*overbrenging\*\*/);
+    // Eerst voorspellen welke kant het grijze tandwiel op draait, dan pas
+    // het plaatje met de pijlen.
+    expect(uitleg.indexOf('<Voorspel')).toBeGreaterThan(-1);
+    expect(uitleg.indexOf('<Voorspel')).toBeLessThan(uitleg.indexOf('overbrenging.svg'));
+    expect(existsSync(join(STATIC, 'golfbot', 'overbrenging.svg'))).toBe(true);
+    // Eén tand verkeerd is 360° / 16 tanden: zo herkent een leerling hem.
+    expect(uitleg).toMatch(/22,5°/);
+  });
+
+  it('de test met alleen het tandwiel kijkt met plakband of de tanden overslaan', () => {
+    const arm = tekst('arm.md');
+    const test = arm.slice(
+      arm.indexOf('## Testen: alleen het tandwiel'),
+      arm.indexOf('## Kies je arm'),
+    );
+    // Op de platte kant: plakband op een tand maakt hem dikker, en dan lopen
+    // de tanden vast of slaan ze over, precies wat het merkteken moet laten zien.
+    expect(test).toMatch(/plakband op de platte kant/);
+    expect(test).toMatch(/Plak niet op de tanden/);
+    // Het plakband gaat erop vóór de upload, en de vraag komt na Servo 9 op 90.
+    expect(test.indexOf('plakband')).toBeLessThan(test.indexOf('<Blokken'));
+    expect(test).toMatch(/\*\*Servo 9 op 90\*\*[\s\S]*plakband[^.?]*naast elkaar/);
+  });
+
+  it('wie een tandwiel ziet overslaan of één tand verkeerd, heeft een kaart', () => {
+    const kaarten = problemen(tekst('arm.md'));
+    const overslaan = kaarten.find((k) => /ratelt|klikt/.test(k.titel));
+    expect(overslaan?.inhoud).toMatch(/\*\*Zelf vinden:\*\*[^\n]*plakband/);
+    const scheef = kaarten.find((k) => /scheef/.test(k.titel) && !/ratelt/.test(k.titel));
+    expect(scheef?.inhoud).toMatch(/verkeerde tand/);
+    expect(scheef?.inhoud).toMatch(/22,5°/);
   });
 
   it('de bouwpagina houdt op bij stap 10, de rest staat bij de arm', () => {
@@ -280,13 +335,16 @@ describe('de volgorde van de route', () => {
     expect(volgorde).toEqual(VOLGORDE);
   });
 
-  it('elke pagina wijst aan het eind naar de volgende', () => {
-    const zonder = VOLGORDE.slice(1, -1).filter((naam, i) => {
-      const volgende = VOLGORDE[i + 2];
+  it('geen pagina eindigt met een link naar de volgende les', () => {
+    // Elke les eindigde met "Werkt het? Dan … [de volgende les](…)". Dat zei
+    // hetzelfde als de knop Volgende eronder, en stond in het laatste
+    // tabblad naast een vraag die nog beantwoord moest worden (root-CLAUDE.md,
+    // Les-tabbladen; keuze van de opdrachtgever, november 2026).
+    const met = VOLGORDE.filter((naam) => {
       const slot = tekst(`${naam}.md`).trimEnd().split('\n').at(-1) ?? '';
-      return !slot.includes(`](${LINK}${volgende})`);
+      return slot.includes(`](${LINK}`);
     });
-    expect(zonder).toEqual([]);
+    expect(met).toEqual([]);
   });
 
   it('de pagina waar een blok voor het eerst voorkomt, zegt in welke groep het staat', () => {

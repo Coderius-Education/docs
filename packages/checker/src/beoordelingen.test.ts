@@ -9,11 +9,13 @@ import {
   aangevuld,
   databaseNaam,
   geheugenOpslag,
+  gekozenMoeilijkheid,
+  herindeel,
   opslagMelding,
   pdfNaamMetLeerling,
   verlopen,
 } from './beoordelingen';
-import type { ProjectFiles } from './types';
+import type { CheckerConfig, ProjectFiles } from './types';
 
 // Een docent neemt achter elkaar mondelingen af en maakt de PDF's later. Deze
 // tests leggen vast dat een beoordeling blijft staan als er een volgende
@@ -134,6 +136,30 @@ describe('Bewaarder: beoordelingen bewaren', () => {
     expect(terug?.project.files['index.html'].content).toBe('<h1>Sam</h1>');
   });
 
+  it('bewaart een video als Blob en geeft hem na herladen terug (issue 239)', async () => {
+    const opslag = geheugenOpslag();
+    const { b } = bewaarder(opslag);
+    const video = new Blob([new Uint8Array([1, 2, 3])], { type: 'video/mp4' });
+    const p = project('Sam');
+    p.files['opname.mp4'] = {
+      path: 'opname.mp4',
+      kind: 'video',
+      content: null,
+      blob: video,
+      sizeBytes: 3,
+      tooLarge: false,
+    };
+    const sam = b.nieuw('Sam', p, null);
+    await stil(b);
+    const { b: na } = bewaarder(opslag);
+    await na.klaar;
+    const terug = (await na.open(sam.id))?.project.files['opname.mp4'].blob;
+    expect(terug?.type).toBe('video/mp4');
+    expect(Array.from(new Uint8Array((await terug?.arrayBuffer()) ?? new ArrayBuffer(0)))).toEqual([
+      1, 2, 3,
+    ]);
+  });
+
   it('begint elke nieuwe leerling leeg, zonder vinkjes of opmerkingen van de vorige', () => {
     const { b } = bewaarder();
     const sam = b.nieuw('Sam', project('Sam'), null);
@@ -161,6 +187,18 @@ describe('Bewaarder: beoordelingen bewaren', () => {
     const x = b.nieuw('  ', project('x'), null);
     expect(x.naam).toBe('Leerling 19-10 09:00');
     expect(b.wijzig(x.id, { naam: '' })?.naam).toBe('Leerling 19-10 09:00');
+  });
+
+  it('geeft drie uploads zonder naam in dezelfde minuut elk een eigen naam', () => {
+    // Eerst heetten ze alle drie "Leerling 19-10 09:00". De klok staat stil.
+    const { b } = bewaarder(geheugenOpslag(), () => new Date(2026, 9, 19, 9, 0));
+    for (let i = 0; i < 3; i++) b.nieuw('', project(String(i)), null);
+    expect(
+      b
+        .lijst()
+        .map((x) => x.naam)
+        .sort(),
+    ).toEqual(['Leerling 19-10 09:00', 'Leerling 19-10 09:00 (2)', 'Leerling 19-10 09:00 (3)']);
   });
 
   it('bewaart een vinkje dat de docent zet terwijl het project nog wordt weggeschreven', async () => {
@@ -502,6 +540,42 @@ describe('Bewaarder: beoordelingen bewaren', () => {
     expect((await opslag.alleBeoordelingen())[0].vragen).toEqual([vraag]);
     expect(aangevuld(oud).vragen).toEqual([]);
   });
+
+  it('bewaart de denkvaardigheid en de moeilijkheid, en vult ze aan bij een oudere beoordeling', async () => {
+    const opslag = geheugenOpslag();
+    // Een beoordeling van vóór het cijfer: zonder bloom en moeilijkheid.
+    const oud = {
+      ...aangevuld({} as Beoordeling),
+      id: 'oud',
+      naam: 'Oud',
+      aangemaakt: Date.now(),
+      bijgewerkt: Date.now(),
+      track: null,
+    } as Partial<Beoordeling>;
+    // biome-ignore lint/performance/noDelete: het veld moet echt ontbreken, zoals in een oud record
+    delete oud.bloom;
+    // biome-ignore lint/performance/noDelete: idem
+    delete oud.moeilijkheid;
+    await opslag.bewaarNieuw(oud as Beoordeling, project('Oud'));
+    const { b } = bewaarder(opslag, () => new Date());
+    await b.klaar;
+    expect(b.get('oud')).toMatchObject({ bloom: null, moeilijkheid: null });
+
+    b.wijzig('oud', { bloom: 'toepassen', moeilijkheid: 'gevorderd' });
+    await stil(b);
+    expect((await opslag.alleBeoordelingen())[0]).toMatchObject({
+      bloom: 'toepassen',
+      moeilijkheid: 'gevorderd',
+    });
+    expect(b.nieuw('Noor', project('Noor'), null)).toMatchObject({
+      bloom: null,
+      moeilijkheid: null,
+    });
+    // Een id die bloom.json niet meer kent (hernoemd of weg) telt als niet gekozen.
+    expect(
+      aangevuld({ ...oud, bloom: 'weten', moeilijkheid: 'super' } as unknown as Beoordeling),
+    ).toMatchObject({ bloom: null, moeilijkheid: null });
+  });
 });
 
 describe('databaseNaam', () => {
@@ -532,5 +606,79 @@ describe('pdfNaamMetLeerling', () => {
 
   it('laat de naam staan zonder leerling', () => {
     expect(pdfNaamMetLeerling('a.pdf', '  ')).toBe('a.pdf');
+  });
+});
+
+describe('gekozenMoeilijkheid', () => {
+  it('geldt alleen op de leerroute waarvoor de docent hem koos', () => {
+    // Eerst bleef "gevorderd" van niveau 1 staan op niveau 4, en kwam hij zo
+    // in de PDF naast een samenvatting waarin gevorderd ontbrak.
+    const b = { moeilijkheid: 'gevorderd' as const, moeilijkheidRoute: '1' };
+    expect(gekozenMoeilijkheid(b, '1')).toBe('gevorderd');
+    expect(gekozenMoeilijkheid(b, '4')).toBeNull();
+    // Een oude route-id telt als de route die ervoor kwam.
+    const oud = { moeilijkheid: 'basis' as const, moeilijkheidRoute: 'start' };
+    expect(gekozenMoeilijkheid(oud, '1', (a, c) => (a === 'start' ? '1' : a) === c)).toBe('basis');
+  });
+
+  it('geeft een oude beoordeling de route die hij had', () => {
+    const oud = { track: '3', moeilijkheid: 'expert' } as unknown as Beoordeling;
+    expect(aangevuld(oud).moeilijkheidRoute).toBe('3');
+  });
+});
+
+describe('herindeel', () => {
+  // Een beoordeling van vóór issue 239: screenshots/menu.png heette toen
+  // image. Zonder opnieuw indelen verdween hij uit de strip, en stond er
+  // "Geen schermafbeeldingen" in de PDF. Een video uit de preview heette video.
+  const config = {
+    classify: (pad: string) =>
+      pad.startsWith('screenshots/')
+        ? pad.endsWith('.mp4')
+          ? 'opname'
+          : 'schermafbeelding'
+        : pad.endsWith('.png')
+          ? 'image'
+          : pad.endsWith('.html')
+            ? 'html'
+            : 'other',
+    textKinds: ['html'],
+    imageKinds: ['image', 'schermafbeelding'],
+    videoKinds: ['opname'],
+  } as unknown as CheckerConfig;
+  const bestand = (path: string, kind: string, content: string | null, blob?: Blob) => ({
+    path,
+    kind,
+    content,
+    ...(blob ? { blob } : {}),
+    sizeBytes: 1,
+    tooLarge: false,
+  });
+
+  it('geeft een bewaard bestand de soort van nu, als het de inhoud daarvoor heeft', () => {
+    const blob = new Blob(['x']);
+    const oud: ProjectFiles = {
+      'screenshots/menu.png': bestand(
+        'screenshots/menu.png',
+        'image',
+        'data:image/png;base64,eA==',
+      ),
+      'screenshots/spel.mp4': bestand('screenshots/spel.mp4', 'video', null, blob),
+      'index.html': bestand('index.html', 'html', '<h1>Hoi</h1>'),
+    };
+    const nu = herindeel(oud, config);
+    expect(nu['screenshots/menu.png'].kind).toBe('schermafbeelding');
+    expect(nu['screenshots/spel.mp4'].kind).toBe('opname');
+    expect(nu['screenshots/spel.mp4'].blob).toBe(blob);
+    expect(nu['index.html']).toBe(oud['index.html']);
+  });
+
+  it('houdt de oude soort als de inhoud ontbreekt', () => {
+    // Te groot, dus nooit ingelezen: als schermafbeelding stond hij anders als
+    // "niet bekeken" in de strip, met een melding die er toen niet was.
+    const oud: ProjectFiles = {
+      'screenshots/groot.png': bestand('screenshots/groot.png', 'image', null),
+    };
+    expect(herindeel(oud, config)['screenshots/groot.png'].kind).toBe('image');
   });
 });

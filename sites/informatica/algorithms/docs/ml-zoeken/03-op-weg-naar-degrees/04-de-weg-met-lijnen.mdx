@@ -1,0 +1,165 @@
+---
+sidebar_position: 4
+sidebar_label: "4. De weg met lijnen"
+---
+
+# De weg met lijnen
+
+Je hebt nu alle onderdelen: het netwerk met `buren`, een `Knoop` die onthoudt
+waar hij vandaan kwam, en een `Wachtrij`. In deze stap zet je ze samen in een
+functie `reis(van, naar)`. Die geeft de weg als een lijst paren: bij elke
+halte de lijn waarmee je er komt.
+
+## Voorspel
+
+```python
+weg = []
+weg.insert(0, ("rood", "Strand"))
+weg.insert(0, ("rood", "Haven"))
+weg.insert(0, ("blauw", "Markt"))
+for lijn, station in weg:
+    print("Neem", lijn, "naar", station)
+```
+
+Wat print dit programma?
+
+<details>
+<summary>Antwoord</summary>
+
+```
+Neem blauw naar Markt
+Neem rood naar Haven
+Neem rood naar Strand
+```
+
+Elk paar komt vooraan, dus het laatst toegevoegde paar staat voorop. Zo
+bouw je de weg op als je van het eind terugloopt.
+
+</details>
+
+## Zo werkt het
+
+Het zoeken is hetzelfde als in het doolhof, maar in de wachtrij staan nu
+knopen. Bij elke nieuwe buur maak je een knoop met de buur als toestand, de
+huidige knoop als ouder en de lijn als actie. De lijst `gezien` onthoudt welke
+stations al een knoop hebben, zoals `afstand` dat in het doolhof deed.
+
+Haal je de knoop van `naar` uit de wachtrij, dan loop je via `ouder` terug.
+Bij elke knoop zet je het paar `(knoop.actie, knoop.toestand)` vooraan in de
+weg. De start komt er niet in: daar nam je geen lijn.
+
+## Onderzoek
+
+1. Draai de code. In welke volgorde komen de stations uit de wachtrij?
+2. Waarom komen Centraal, Haven en Park allemaal vóór Strand?
+3. Zet `van = "Strand"`. Welk station komt als laatste?
+
+<PyRunner verborgen="metro-zoeken" initialCode={`van = "Zuid"
+wachtrij = Wachtrij()
+wachtrij.voeg_toe(Knoop(van, None, None))
+gezien = [van]
+while not wachtrij.is_leeg():
+    knoop = wachtrij.haal_eruit()
+    print(knoop.toestand)
+    for lijn, buur in buren(knoop.toestand):
+        if buur not in gezien:
+            gezien.append(buur)
+            wachtrij.voeg_toe(Knoop(buur, knoop, lijn))`} />
+
+<details>
+<summary>Antwoorden</summary>
+
+1. Zuid, Markt, Centraal, Haven, Park, Strand, Museum, Noord, Stadion.
+2. Die liggen twee haltes van Zuid, Strand drie. Een wachtrij geeft eerst
+   alles op twee haltes, dan alles op drie.
+3. Noord: dat is vier haltes van Strand, verder dan elk ander station.
+
+</details>
+
+## Opdracht
+
+### De opdracht
+
+Je plant een reis: je zet het zoeken en de weg terug samen in één functie
+`reis(van, naar)`. Die geeft de weg als lijst paren `(lijn, station)`: welke
+lijn je neemt, en waar je uitstapt. Is er geen weg, dan geeft hij `None`. Zo'n
+functie schrijf je straks ook voor Degrees.
+
+### Aan de slag
+
+**Pas op:** zonder `knoop = knoop.ouder` loopt het tabblad van de browser vast. Kopieer je code eerst. Begin klein:
+
+1. Draai de code: `reis` zoekt met knopen, maar geeft nog `"?"`.
+2. Is `knoop.toestand == naar`, loop dan terug langs `knoop.ouder` en zet elk paar vooraan in een lijst `weg`.
+3. Vraag ook `reis("Noord", "Museum")` en `reis("Zuid", "Eiland")`, en zet onderaan `return None`.
+
+Verwachte uitvoer:
+
+```
+[('blauw', 'Markt'), ('rood', 'Haven'), ('rood', 'Strand')]
+[('blauw', 'Park'), ('groen', 'Stadion'), ('geel', 'Museum')]
+None
+```
+
+<PyRunner verborgen="metro-zoeken" initialCode={`def reis(van, naar):
+    wachtrij = Wachtrij()
+    wachtrij.voeg_toe(Knoop(van, None, None))
+    gezien = [van]
+    while not wachtrij.is_leeg():
+        knoop = wachtrij.haal_eruit()
+        for lijn, buur in buren(knoop.toestand):
+            if buur not in gezien:
+                gezien.append(buur)
+                wachtrij.voeg_toe(Knoop(buur, knoop, lijn))
+    return "?"
+
+print(reis("Zuid", "Strand"))`} />
+
+<details>
+<summary>Tip</summary>
+
+Mist het laatste station in de weg, of staat Zuid erin? Kijk in welke
+volgorde je in de loop het paar toevoegt en `knoop = knoop.ouder` doet.
+
+</details>
+
+<details>
+<summary>Antwoord</summary>
+
+Dit vervangt alles in de editor:
+
+{/* draaien-met: blok-erboven */}
+```python
+def reis(van, naar):
+    wachtrij = Wachtrij()
+    wachtrij.voeg_toe(Knoop(van, None, None))
+    gezien = [van]
+    while not wachtrij.is_leeg():
+        knoop = wachtrij.haal_eruit()
+        if knoop.toestand == naar:
+            weg = []
+            while knoop.ouder is not None:
+                weg.insert(0, (knoop.actie, knoop.toestand))
+                knoop = knoop.ouder
+            return weg
+        for lijn, buur in buren(knoop.toestand):
+            if buur not in gezien:
+                gezien.append(buur)
+                wachtrij.voeg_toe(Knoop(buur, knoop, lijn))
+    return None
+
+print(reis("Zuid", "Strand"))
+print(reis("Noord", "Museum"))
+print(reis("Zuid", "Eiland"))
+```
+
+```
+[('blauw', 'Markt'), ('rood', 'Haven'), ('rood', 'Strand')]
+[('blauw', 'Park'), ('groen', 'Stadion'), ('geel', 'Museum')]
+None
+```
+
+Eiland staat niet in het netwerk. De wachtrij raakt leeg zonder dat de knoop
+van Eiland langskwam, en dan komt de functie bij `return None`.
+
+</details>

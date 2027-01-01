@@ -1,5 +1,5 @@
 ---
-sidebar_label: '2. httponly'
+sidebar_label: '3. httponly'
 description: Met httponly kan een script de sessie-cookie niet meer lezen. Zet de instelling in set_cookie en zie document.cookie leeg worden.
 ---
 
@@ -69,16 +69,38 @@ staat nu een vinkje:
 
 </DevtoolsPaneel>
 
+### De cookie gaat nog mee
+
 De browser stuurt de cookie nog steeds mee. Verstuur nog een bericht en klik in
 het tabblad **Netwerk** op het verzoek `bericht`: onder **Verzoekheaders** staat
 de regel `Cookie` met je sessie-id. Alleen een script komt niet meer bij de
 cookie.
+
+<Gelukt>
+
+{/* gelukt-met-de-hand: document.cookie in de Console en het vinkje HttpOnly in App bestaan alleen in de browser */}
+
+Na opnieuw inloggen antwoordt de Console op `document.cookie` met `''`, en in
+het tabblad **App** staat bij `sessie_id` een vinkje in de kolom **HttpOnly**.
+
+</Gelukt>
 
 ## Waar de controle zit
 
 Hier zit de controle niet in een endpoint, maar in de instelling waarmee de server de cookie zet. De browser houdt zich eraan.
 
 <VerzoekCyclus variant="cookies" />
+
+<Voorspel soort="Controlevraag" vraag="In je eigen gastenboek sturen de htmx-knoppen hun verzoek vanuit JavaScript. Je zet httponly op de sessie-cookie. Weet je server bij een klik op zo'n knop nog wie je bent?">
+  <Keuze uitleg="httponly sluit scripts uit van het lezen van de cookie. Wie zet de cookie bij een verzoek in de kop Cookie: het script of de browser?">Nee, want htmx is JavaScript</Keuze>
+  <Keuze goed uitleg="htmx vraagt de browser een verzoek te sturen, en de browser zet de cookie er zelf bij. Lezen kan htmx hem niet, en dat hoeft ook niet.">Ja, de browser stuurt hem mee</Keuze>
+  <Keuze uitleg="htmx leest geen cookies. Het hoeft de cookie niet te kennen om hem mee te laten gaan.">Alleen als htmx hem eerst leest</Keuze>
+  <Uitleg>
+
+  Met `httponly` mag een script de cookie niet lezen, maar wel een verzoek laten sturen. Elk verzoek naar je site krijgt de cookie mee, ook een verzoek dat een script start. Daarom blijven je htmx-knoppen werken.
+
+  </Uitleg>
+</Voorspel>
 
 ## Er gaat iets mis
 
@@ -144,25 +166,41 @@ een vinkje bij **HttpOnly** en `thema` zonder.
 
 </details>
 
-### Opdracht 2: Investigate - Waarom stuurt de browser hem nog mee?
+### Opdracht 2: Investigate - Een script buiten de browser
 
-Met `httponly` kan een script de cookie niet lezen. Toch weet je server na een
-bericht nog wie je bent. Hoe kan dat?
+`httponly` houdt scripts op een pagina weg bij de cookie. Maak in je map
+`veiligheid-cookies` een script `eigen_cookie.py`, dat een account maakt,
+inlogt en dan zijn eigen cookie print:
+
+```python
+import httpx
+
+bezoeker = httpx.Client(base_url="http://127.0.0.1:8000")
+bezoeker.post("/registreer", data={"naam": "Test", "wachtwoord": "test123"})
+bezoeker.post("/inloggen", data={"naam": "Test", "wachtwoord": "test123"})
+print(bezoeker.cookies.get("sessie_id"))
+```
+
+Draai het. Print het een sessie-id, of `None`? Is dat een gat?
 
 <details>
 <summary>Antwoord</summary>
 
-`httponly` schermt de cookie alleen af voor scripts. De browser zelf stuurt hem
-bij elk verzoek naar `127.0.0.1:8000` mee, in de kop `Cookie`. Je server leest
-hem daaruit met `sessie_id: str = Cookie(default="")`, net als eerst. Alleen
-JavaScript is buitengesloten.
+Het print een sessie-id van 32 tekens, ook al heeft de cookie `httponly`. Die
+instelling is een afspraak met de browser: die laat scripts op een pagina niet
+bij de cookie. `httpx` is geen pagina in een browser, maar zelf de bezoeker, en
+kreeg de cookie bij het inloggen. Een gat is het niet: het script ziet alleen
+zijn eigen sessie-id. Het gevaar uit [les 2](site:fullstack/docs/veiligheid/cookies/zwakheid) was een script van een ander
+op jouw pagina, dat jouw cookie leest.
 
 </details>
 
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 
-```python
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
+```python {34-39}
 import secrets
 import time
 
@@ -205,7 +243,10 @@ async def inloggen(naam: str = Form(...), wachtwoord: str = Form(...)):
     return antwoord
 
 @app.post("/bericht")
-async def bericht_plaatsen(bericht: str = Form(...), sessie_id: str = Cookie(default="")):
+async def bericht_plaatsen(
+    bericht: str = Form(...),
+    sessie_id: str = Cookie(default=""),
+):
     with SqliteDict("sessies.db") as sessies:
         mijn = sessies.get(sessie_id, {})
     if not mijn:
@@ -253,5 +294,3 @@ async def alles_wissen(sessie_id: str = Cookie(default="")):
 De sessie-cookie staat nu buiten bereik van scripts.
 
 </details>
-
-Door naar [les 3: `samesite`](site:fullstack/docs/veiligheid/cookies/samesite).

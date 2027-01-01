@@ -1,9 +1,11 @@
 ---
-sidebar_label: '4. Traag is goed'
+sidebar_label: '6. Traag is goed'
 description: Een hash voor wachtwoorden is expres traag. Meet zelf het verschil tussen sha256 en Argon2.
 ---
 
 # Wachtwoorden: traag is goed
+
+### Raden gaat snel
 
 Met een hash en een zout kan niemand het wachtwoord meer terugrekenen. Maar een
 aanvaller met de database kan nog wel proberen: een veelgebruikt wachtwoord
@@ -17,8 +19,10 @@ expres traag zijn, zoals **Argon2**. Installeer hem met
 
 ## Meet het zelf
 
-Dit script rekent eerst honderdduizend `sha256`-hashes uit, en daarna twintig
-Argon2-hashes, en zegt hoeveel er per seconde lukken:
+Dit script, `meten.py`, rekent eerst honderdduizend `sha256`-hashes uit, en
+daarna twintig Argon2-hashes, en zegt hoeveel er per seconde lukken:
+
+{/* bestand: meten.py */}
 
 <CodeUitleg>
 
@@ -44,7 +48,7 @@ print(f"argon2: {20 / duur:.0f} per seconde")
 ```
 
 <Regel n={6}>
-Een `PasswordHasher` rekent Argon2-hashes uit. In les 5 gebruik je hem in je server.
+Een `PasswordHasher` rekent Argon2-hashes uit. In les 7 gebruik je hem in je server.
 </Regel>
 
 <Regel n={8}>
@@ -57,9 +61,16 @@ Een `PasswordHasher` rekent Argon2-hashes uit. In les 5 gebruik je hem in je ser
 
 </CodeUitleg>
 
-Op de computer waarop deze les is getest, gaf dat:
+### De uitkomst
 
-```
+<Gelukt>
+
+`python meten.py` print na een paar seconden twee regels. Op de computer
+waarop deze les is getest, was dat:
+
+{/* draai: meten.py; vrij: \d+(?= per seconde) */}
+
+```text
 sha256: 2194629 per seconde
 argon2: 19 per seconde
 ```
@@ -67,20 +78,38 @@ argon2: 19 per seconde
 Jouw getallen zijn anders, want elke computer is anders snel. Maar het verschil
 is steeds enorm: tienduizenden tot honderdduizenden keren.
 
+</Gelukt>
+
 ## Waarom dat jou niet hindert
 
 Je server rekent één hash uit als iemand inlogt. Of dat een miljoenste of een
 twintigste seconde duurt, merkt de gebruiker niet. Wie de database heeft
 gestolen en per gebruiker 5000 veelgebruikte wachtwoorden wil proberen,
-merkt het wel. Met de getallen hierboven kost dat met `sha256` een paar
+merkt het wel. Met de getallen uit Meet het zelf kost dat met `sha256` een paar
 duizendste seconde, en met Argon2 ruim vier minuten, voor elke gebruiker
 opnieuw. Bij duizend gebruikers is dat ruim drie dagen.
 
 Een trage hash beschermt niet tegen alles. Een wachtwoord als `welkom123` staat
 in elke lijst met veelgebruikte wachtwoorden en blijft zwak, hoe traag de hash
-ook is. Hoe sites daarmee omgaan, zie je in [les 10](site:fullstack/docs/veiligheid/wachtwoorden/praktijk).
+ook is. Hoe sites daarmee omgaan, zie je in [les 12](site:fullstack/docs/veiligheid/wachtwoorden/praktijk).
+
+<Voorspel soort="Controlevraag" vraag="Iemand heeft je database met Argon2-hashes gestolen, en probeert bij Sara alleen de tien meestgebruikte wachtwoorden. Hoe lang kost dat met de getallen van de testcomputer?">
+  <Keuze uitleg="Vier minuten is de tijd voor 5000 wachtwoorden. Hoeveel probeert hij er hier?">Ruim vier minuten, net als bij elke gebruiker</Keuze>
+  <Keuze uitleg="Zo snel gaat het met sha256. Hoeveel Argon2-hashes lukten er per seconde?">Een paar duizendste seconde, want het zijn er maar tien</Keuze>
+  <Keuze uitleg="Argon2 maakt elke poging trager, niet onmogelijk. Hij rekent tien hashes uit, net als je server.">Het lukt niet, want Argon2 kun je niet proberen</Keuze>
+  <Keuze goed uitleg="Tien gedeeld door 19 per seconde is ongeveer een halve seconde. Tegen een heel korte lijst helpt traag weinig.">Ongeveer een halve seconde</Keuze>
+  <Uitleg>
+
+  Een trage hash maakt elke poging duur, maar staat het wachtwoord van Sara
+  bovenaan zo'n lijst, dan is het binnen een seconde gevonden. Traag helpt tegen
+  miljoenen pogingen, niet tegen een zwak wachtwoord.
+
+  </Uitleg>
+</Voorspel>
 
 ## Er gaat iets mis
+
+### No module named 'argon2'
 
 ```
 ModuleNotFoundError: No module named 'argon2'
@@ -97,8 +126,8 @@ maar je importeert `argon2`.
 
 ### Opdracht 1: Run - Hoeveel keer trager?
 
-Draai het script. Deel het getal van `sha256` door dat van Argon2. Hoeveel
-keer trager is Argon2 op jouw computer?
+Neem de twee getallen die `meten.py` bij jou printte. Deel het getal van
+`sha256` door dat van Argon2. Hoeveel keer trager is Argon2 op jouw computer?
 
 <details>
 <summary>Antwoord</summary>
@@ -133,5 +162,3 @@ tegenover uren. En dat is voor één gebruiker, want
 door het zout begint het rekenen bij elke gebruiker opnieuw.
 
 </details>
-
-Door naar [les 5: registreren met Argon2](site:fullstack/docs/veiligheid/wachtwoorden/registreren).

@@ -1,0 +1,143 @@
+---
+sidebar_label: '35. Een nieuwe versie uitrollen'
+description: Een nieuwe versie gaat met git pull en docker compose up --build naar de server. Je code verandert nooit op de server zelf, en het volume blijft staan.
+---
+
+# Online zetten: een nieuwe versie uitrollen
+
+<Voorkennis items={[{site: 'editor', to: '/git/pull-clone/stap-2-pull', label: 'Nieuwe commits ophalen met git pull'}]} />
+
+<WaarBenJe />
+
+Je site staat online. Nu verander je iets. Je werkt zoals altijd in Ubuntu op je laptop: veranderen, testen met `docker compose up -d --build`, en een commit naar GitHub. Daarna haalt de server de nieuwe versie op.
+
+## Een wijziging: de cookie alleen over https
+
+Je site heeft `https`, dus de sessie-cookie kan de vlag `secure` krijgen: dan stuurt de browser hem nooit meer over een onversleutelde verbinding. Wat `secure` doet, staat in [Cookies afschermen: in de praktijk](site:fullstack/docs/veiligheid/cookies/praktijk). Zet het bij `set_cookie` in je `/inloggen`, en laat de rest staan zoals het was:
+
+{/* niet-compileren: alleen de set_cookie uit /inloggen, het endpoint eromheen staat in Cookies afschermen */}
+
+```python
+    antwoord.set_cookie(
+        key="sessie_id",
+        value=sessie_id,
+        max_age=GELDIG,
+        httponly=True,
+        samesite="lax",
+        secure=True,
+    )
+```
+
+Op je eigen computer blijft het werken: Chrome en Firefox laten een `secure`-cookie op `127.0.0.1`, `localhost` en `gastenboek.localhost` toch door. Had je `secure=True` al uit Cookies afschermen, dan hoef je hier niets te veranderen; kies dan een andere wijziging, zoals een tekst op je homepage. Commit en push het, en zet het daarna op de server.
+
+## Werk nooit op de server zelf
+
+Pas je code nooit aan op de server, ook niet "even snel" met nano. De volgende `git pull` weigert dan, of jouw wijziging staat nergens anders en is bij een nieuwe server weg. De server krijgt alleen code die eerst op GitHub stond.
+
+Een paar bestanden horen niet bij je project maar bij de server zelf: `.env` met je domeinnaam, en de map `~/traefik` met de voordeur. Die maak en verander je wel op de server, en ze staan nergens anders. Daarom gaan ze mee in de back-up van [les 37](site:fullstack/docs/online/server/backup).
+
+## Twee stappen op de server
+
+Op de server zet je de nieuwe versie neer:
+
+```bash
+cd ~/gastenboek
+git pull
+docker compose up -d --build
+```
+
+- `git pull` haalt de nieuwe commits op.
+- `docker compose up -d --build` bouwt een nieuw image en vervangt de container. Kwam er niets bij in `requirements.txt`, dan staat de pip-stap er als `CACHED` ([les 15](site:fullstack/docs/online/docker/image)), en is het in een paar seconden klaar.
+
+### Kijk of het gelukt is
+
+Kijk of de nieuwe container draait, en of er een fout in het logboek staat:
+
+```bash
+docker compose ps
+docker compose logs --tail 20
+```
+
+Staat er `Up` bij de status en geen traceback in het logboek, open dan je site. Of hij ook echt antwoordt, laat Docker je in de volgende stap zelf nakijken.
+
+<Gelukt>
+
+Bij `docker compose ps` staat `Up`, en op je telefoon log je in met het account dat je in [les 33](site:fullstack/docs/online/server/site) maakte. Je eerste bericht staat er nog, en je site werkt met de nieuwe versie.
+
+</Gelukt>
+
+<Voorspel soort="Controlevraag" vraag="Na git pull en docker compose up --build opent een klasgenoot je gastenboek. Zijn de berichten van gisteren er nog?">
+  <Keuze uitleg="git pull verandert alleen bestanden die in git staan. Staan de databases in git, of in de container?">Nee, git pull zet alle bestanden terug zoals ze op GitHub staan</Keuze>
+  <Keuze goed uitleg="De databases staan in het volume. De nieuwe container krijgt een nieuw image, en koppelt hetzelfde volume.">Ja, want de databases staan in het volume, en dat blijft staan</Keuze>
+  <Keuze uitleg="Compose gooit de oude container weg. Maar stonden de databases in de container?">Nee, want de oude container is weggegooid</Keuze>
+  <Uitleg>
+
+  Je code komt uit git en zit in het image, je gegevens staan in het volume ([les 20](site:fullstack/docs/online/docker/volume)). Een nieuwe versie vervangt het image en de container, en komt niet aan het volume. Het betekent ook dat de berichten maar op één plek staan. Daarom maak je in [les 37](site:fullstack/docs/online/server/backup) een back-up.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### Your local changes would be overwritten
+
+```text
+error: Your local changes to the following files would be overwritten by merge:
+        main.py
+```
+
+**Oorzaak:** iemand heeft `main.py` op de server veranderd.
+
+**Oplossing:** zet de wijziging, als je hem wilt houden, eerst op je laptop en in git. Gooi hem daarna op de server weg, en haal opnieuw op:
+
+```bash
+git checkout -- main.py
+git pull
+```
+
+### De site start niet meer na de nieuwe versie
+
+`docker compose ps` toont `Restarting`, of de container staat er niet bij.
+
+**Oorzaak:** er zit een fout in de nieuwe code, of een package ontbreekt in `requirements.txt` (`ModuleNotFoundError` in het logboek).
+
+**Oplossing:** lees de fout in `docker compose logs --tail 50`. Moet je site snel weer werken, ga dan terug naar de vorige versie en los het daarna op je laptop op:
+
+```bash
+git checkout HEAD~1
+docker compose up -d --build
+```
+
+`HEAD~1` is de commit vóór de laatste. git zegt daarbij dat je in `detached HEAD` bent: je kijkt naar een oude commit, niet naar de nieuwste van een branch. Dat hoort zo als je terugkijkt. Als je fix op GitHub staat, ga je terug naar de nieuwste versie, en doe je daarna weer de twee stappen:
+
+```bash
+git checkout main
+```
+
+## Opdrachten
+
+### Opdracht 1: Make - Een script voor het uitrollen
+
+Zet de stappen in een script `~/uitrollen.sh` op de server, zodat `bash ~/uitrollen.sh` alles doet. Laat het script stoppen zodra een stap misgaat, en laat het aan het eind zien wat er draait.
+
+<details>
+<summary>Tip</summary>
+
+Een script is een tekstbestand met op elke regel een commando, dat je met nano maakt. Met de regel `set -e` bovenaan stopt bash bij het eerste commando dat misgaat.
+
+</details>
+
+<details>
+<summary>Antwoord</summary>
+
+```bash
+set -e
+cd ~/gastenboek
+git pull
+docker compose up -d --build
+docker compose ps
+```
+
+Zonder `set -e` bouwt het script ook als `git pull` faalde. Dat gaat meestal goed, maar dan denk je dat er een nieuwe versie staat terwijl het de oude is. Je kunt er `docker image prune -f` onder zetten: `-f` slaat de vraag over. De build cache ruim je niet bij elke nieuwe versie op, want dan installeert elke `--build` al je packages opnieuw. Dat doe je bij het [bijwerken](site:fullstack/docs/online/server/bijwerken).
+
+</details>

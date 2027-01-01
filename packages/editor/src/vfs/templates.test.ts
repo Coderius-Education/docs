@@ -30,7 +30,8 @@ describe('BUILTIN_TEMPLATES', () => {
     expect(doc).not.toContain('<link');
     expect(doc).not.toContain('src="script.js"');
     expect(doc).toContain('<style>');
-    expect(doc).toContain('try {');
+    // Het script staat in een blok in het document (buildDoc).
+    expect(doc).toContain(`<script>\n{\n${web.files['script.js']}`);
   });
 
   it('het web-startproject heeft een tweede pagina waar de link heen en terug werkt', () => {
@@ -42,5 +43,23 @@ describe('BUILTIN_TEMPLATES', () => {
     expect(linkDoel(web.entry, 'over.html', web.files)).toEqual({ pad: 'over.html' });
     expect(linkDoel('over.html', 'index.html', web.files)).toEqual({ pad: web.entry });
     expect(web.files['over.html']).toContain('href="style.css"');
+  });
+});
+
+describe('het startproject Python met play', () => {
+  const play = BUILTIN_TEMPLATES.find((t) => t.runnerId === 'play');
+
+  it('start met main.py en importeert uit een tweede bestand', () => {
+    // Zo ziet een leerling meteen dat een project meer bestanden kan hebben.
+    expect(play?.entry).toBe('main.py');
+    const imports = [...(play?.files['main.py'] ?? '').matchAll(/^from (\w+) import/gm)].map(
+      (m) => `${m[1]}.py`,
+    );
+    expect(imports.length).toBeGreaterThan(0);
+    for (const bestand of imports) expect(play?.files).toHaveProperty(bestand);
+  });
+
+  it('roept start_program aan, zoals in de lessen van play', () => {
+    expect(play?.files['main.py']).toContain('play.start_program()');
   });
 });

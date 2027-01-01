@@ -2,12 +2,13 @@
 	import { page } from "$app/state";
 	import { cn } from "$lib/utils";
 
-	// Twee docentenpagina's met elk één vraag: "wanneer geef ik wat" en
-	// "welke cursus dekt welk examendomein". De tabbalk maakt de tweede
-	// zichtbaar vanaf de eerste.
+	// Drie docentenpagina's met elk één vraag: "wanneer geef ik wat",
+	// "welke cursus dekt welk examendomein" en "welke niveaus heeft een
+	// cursus". De tabbalk maakt de andere zichtbaar vanaf de eerste.
 	const tabs = [
 		{ href: "/docent", label: "Curriculum" },
 		{ href: "/docent/examenprogramma", label: "Examenprogramma" },
+		{ href: "/docent/niveaus", label: "Niveaus" },
 	];
 
 	function actief(href: string): boolean {

@@ -15,6 +15,8 @@ Code wordt uitgevoerd door een **runner** (zie `src/runners/types.ts`):
 |---|---|---|
 | `python` | Pyodide (in de browser) | gestreamde output, NL-foutmeldingen, multi-file `import`, `input()` via prompt |
 | `web` | sandboxed iframe | live preview tijdens het typen, `console.*` naar de editor-console, links tussen de eigen HTML-bestanden werken in het voorbeeld (met een Terug-knop); in de `ProjectEditor` knoppen Desktop, Tablet (768 × 1024) en Telefoon (375 × 667), zodat `@media` aanslaat zoals op dat apparaat |
+| `play` | de spelerpagina van play (`/play/speler`) in een iframe | een spel met play of pygame naast de code, met meer bestanden en plaatjes; loopt tot Stop |
+| `fastapi` | Pyodide (in de browser) | de FastAPI-app van de leerling zonder server: het paneel API stuurt verzoeken (ASGI) en toont het antwoord; een HTML-antwoord als pagina; `Form` en sqlitedict werken |
 | `micropython` | WebSerial (Chrome/Edge) | upload naar board + soft reboot, REPL-invoer, Stop = Ctrl-C |
 
 Runners laden lazy: een pagina met alleen een Python-editor krijgt geen serial- of webcode in de bundle. Een nieuwe runtime (bijv. PHP-wasm) implementeert het `Runner`-contract en wordt aan `src/runners/registry.ts` toegevoegd — de UI hoeft er niets voor te weten.
@@ -44,8 +46,9 @@ Handige props: `readOnly`, `hiddenSetup` (onzichtbare opzetcode vóór de leerli
    "@coderius/python-runner": "workspace:*"
    ```
 
-   en `pyodide: "catalog:"` als devDependency, plus het script
-   `"copy:pyodide": "node ../../packages/python-runner/scripts/copy-pyodide.mjs"`.
+   en `pyodide: "catalog:"` als devDependency. Daarmee zet `createConfig` de
+   Pyodide-runtime bij start en build klaar onder `<baseUrl>pyodide/`, uit
+   `node_modules` (`packages/shared/config/pyodide-runtime.js`).
 
 2. In `docusaurus.config.ts`:
 
@@ -62,11 +65,14 @@ Handige props: `readOnly`, `hiddenSetup` (onzichtbare opzetcode vóór de leerli
    import {setMonacoBaseUrl} from '@coderius/editor/monaco';
    import {setPyodideBaseUrl} from '@coderius/python-runner/PyodideProvider';
 
-   setPyodideBaseUrl('/pyodide/');
-   setMonacoBaseUrl('/monaco/vs');
+   import siteConfig from '@generated/docusaurus.config';
+
+   setPyodideBaseUrl(`${siteConfig.baseUrl}pyodide/`);
+   setMonacoBaseUrl(`${siteConfig.baseUrl}monaco/vs`);
    ```
 
-4. Eén keer `pnpm --filter <site> copy:pyodide` draaien en `static/pyodide/` committen.
+   `packages/python-runner/src/pyodide-adres.test.ts` eist deze regel voor
+   elke site die de editor of de speeltuin gebruikt.
 
 ## Waarom self-hosted AMD-Monaco?
 

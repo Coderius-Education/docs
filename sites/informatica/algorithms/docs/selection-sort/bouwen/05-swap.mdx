@@ -15,15 +15,9 @@ zonder een waarde te verliezen.
 
 ## Wat we willen
 
-Twee elementen in een lijst van plaats laten ruilen. Bijvoorbeeld:
-
-```
-[5, 2, 8, 1, 4]  →  swap index 0 en 3  →  [1, 2, 8, 5, 4]
-```
-
-## Een veelgemaakte beginnersfout
-
-Probeer dit te volgen. Wat denk je dat eruit komt?
+Je wilt twee elementen in een lijst van plaats laten ruilen, bijvoorbeeld
+index 0 en 3: van `[5, 2, 8, 1, 4]` naar `[1, 2, 8, 5, 4]`. Dit is een
+veelgemaakte beginnersfout. Wat denk je dat eruit komt?
 
 ```python
 lijst = [5, 2, 8, 1, 4]
@@ -64,7 +58,7 @@ lijst[3] = tijdelijk
 
 Drie regels. Werkt op alle programmeertalen.
 
-## Oplossing 2 — Pythonisch: tuple-swap
+#### Oplossing 2 — Pythonisch: tuple-swap
 
 Python heeft een veel kortere notatie:
 
@@ -107,7 +101,9 @@ print("na swap:  ", lijst)`} />
 
 ## Experimenteer
 
-Probeer ook met de tijdelijke-variabele versie. Zelfde resultaat?
+Deze code ruilt met de tijdelijke variabele uit de uitleg. Geeft hij
+hetzelfde als de tuple-swap bij Run? Verander daarna de 0 en de 3 in twee
+andere indexen.
 
 <PyRunner initialCode={`lijst = [5, 2, 8, 1, 4]
 print("voor:", lijst)
@@ -119,10 +115,6 @@ lijst[3] = tijdelijk
 
 print("na:  ", lijst)`} />
 
-## Wat nu nog mist
-
 Je hebt nu twee bouwstenen: de kleinste-index vinden, en swappen. In de
 volgende stap wordt de eerste flexibeler, zodat hij vanaf een bepaalde
 positie kan zoeken in plaats van vanaf het begin.
-
-Door naar [bouwsteen 3: in een deel-lijst](site:algorithms/docs/selection-sort/bouwen/06-vind-in-subreeks).

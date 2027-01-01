@@ -1,0 +1,180 @@
+.terminal {
+  border: 2px solid var(--ifm-color-emphasis-400);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 1.5rem 0;
+}
+
+/* Naast de les (in de kolom van <LesNaast>): bovenaan gelijk met de tekst. */
+.inKolom {
+  margin: 0;
+}
+
+/* De terminal blijft in beeld als de tekst langer is dan het scherm: met een
+   antwoord open schoof hij anders weg terwijl je het antwoord las. Hij plakt
+   onder de rij tabbladen. Dat mag hier: deze terminal heeft geen knop Groter
+   (een veld dat beeldvullend kan, valt in een eigen laag onder de navbar). */
+@media (min-width: 1200px) {
+  :global([data-les-naast]):has(.inKolom) {
+    align-self: stretch;
+  }
+
+  :global([data-les-naast-gast]):has(> .inKolom) {
+    position: sticky;
+    top: calc(var(--ifm-navbar-height) + 3.75rem);
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: #2d2d2d;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dotRed,
+.dotYellow,
+.dotGreen {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.dotRed {
+  background: #ff5f56;
+}
+.dotYellow {
+  background: #ffbd2e;
+}
+.dotGreen {
+  background: #27c93f;
+}
+
+.title {
+  color: #ccc;
+  font-size: 0.85rem;
+  font-family: var(--ifm-font-family-monospace);
+}
+
+.body {
+  background: #1e1e1e;
+  min-height: 300px;
+  padding: 4px;
+}
+
+.body :global(.xterm) {
+  padding: 8px;
+}
+
+/* xterm 6 schuift met een eigen schuifbalk, over de regels heen (die van VS
+   Code). Het oude vak eromheen, .xterm-viewport, is er nog: over de hele
+   terminal, ook de 8 pixels ruimte hierboven, met `overflow-y: scroll` en een
+   zwarte achtergrond uit xterm.css. De kleur van het thema staat sinds xterm
+   6 op het vak met de regels, niet meer op dit. Zo stond er een zwarte rand
+   om de terminal, en met klassieke schuifbalken (een schoolcomputer met
+   Windows) rechts een lege witte schuifbalk die niets deed, naast de echte.
+   Dit vak schuift dus niet en heeft geen eigen kleur. `.terminal` staat erbij
+   om boven xterm.css uit te komen, in welke volgorde de twee ook laden.
+   rooktest-linux.mjs meet het in Chromium. */
+.body :global(.xterm.terminal .xterm-viewport) {
+  overflow-y: hidden;
+  background-color: transparent;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0.75rem;
+  background: #2d2d2d;
+  border-top: 1px solid #444;
+}
+
+.opnieuw {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid #666;
+  border-radius: 4px;
+  background: transparent;
+  color: #ddd;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.opnieuw:hover:not(:disabled) {
+  background: #3a3a3a;
+}
+
+.opnieuw:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Een terminal per opdracht: minder hoog, want er staan er een paar op een pagina. */
+.bodyOpdracht {
+  min-height: 200px;
+}
+
+.doelen {
+  padding: 0.6rem 0.9rem;
+  background: var(--ifm-color-emphasis-100);
+  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+  font-size: 0.9rem;
+}
+
+.doelen ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doelen li {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.15rem 0;
+}
+
+.vinkje {
+  flex: 0 0 1.1rem;
+  text-align: center;
+  color: var(--ifm-color-emphasis-600);
+}
+
+.gehaald .vinkje {
+  color: var(--ifm-color-success-dark);
+  font-weight: bold;
+}
+
+.status {
+  margin: 0.4rem 0 0;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.8rem;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.hint {
+  color: #999;
+  font-size: 0.75rem;
+}
+
+.fallback {
+  padding: 2rem;
+  text-align: center;
+  color: var(--ifm-color-emphasis-600);
+  background: #1e1e1e;
+  border-radius: 8px;
+  margin: 1.5rem 0;
+}

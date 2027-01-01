@@ -1,8 +1,10 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import sidebars from '../../sidebars';
+import { schermenZonderBegin, scriptsZonderDraai } from './veiligheid-helpers';
 
 // Een endpoint dat een bezoeker met ?naam= een bestand laat kiezen, stuurt met
 // FileResponse(f"static/pages/{naam}") ook ../../main.py terug: nagedraaid
@@ -93,7 +95,7 @@ describe('een bestandsnaam van een bezoeker', () => {
     expect(onveilig.every((b) => b.gemarkeerd)).toBe(true);
     // Nagedraaide uitvoer: de query-parameter geeft main.py, de path-parameter
     // een 404, de lijst een 404.
-    expect(tekst).toContain('httpx.get("http://127.0.0.1:8000/pagina?naam=../../main.py")');
+    expect(tekst).toContain('httpx.get(adres + "?naam=../../main.py")');
     expect(tekst).toContain('../../main.py -> 404');
     expect(tekst).toMatch(/```\n200\n404\n```/);
   });
@@ -155,14 +157,14 @@ describe('de lessen van Invoer controleren lopen zonder raadsel', () => {
   });
 
   it('de eerste les zegt waar main.py en static komen voordat de code komt', () => {
-    const tekst = lees('maxlength');
+    const tekst = lees('startbestand');
     const voorCode = tekst.slice(0, blokMetIndex(tekst)[0].index);
     expect(voorCode).toContain('`main.py`');
     expect(voorCode).toContain('`static`');
   });
 
-  it('het diagram in les 2 verklapt niet wat les 4 laat ontdekken', () => {
-    // Les 4 laat de leerling zelf zien dat een naam van spaties langs
+  it('het diagram in les 3 verklapt niet wat les 5 laat ontdekken', () => {
+    // Les 5 laat de leerling zelf zien dat een naam van spaties langs
     // max_length komt; de stap in het diagram linkt er alleen naartoe.
     const bron = readFileSync(
       fileURLToPath(new URL('../components/VerzoekCyclus/index.tsx', import.meta.url)),
@@ -177,12 +179,12 @@ describe('de lessen van Invoer controleren lopen zonder raadsel', () => {
     expect(stap).not.toMatch(/spatie/i);
   });
 
-  it('een nieuwe bericht_plaatsen zegt wat er van opdracht 2 van les 4 blijft', () => {
-    // De stand van les 4 heeft de controle op het bericht niet; wie de opdracht
+  it('een nieuwe bericht_plaatsen zegt wat er van opdracht 2 van les 5 blijft', () => {
+    // De stand van les 5 heeft de controle op het bericht niet; wie de opdracht
     // deed, gooide hem anders zonder één woord weg.
     const tekst = lees('getallen');
     expect(tekst).toMatch(
-      /opdracht 2 van\s+\[les 4\]\(site:fullstack\/docs\/veiligheid\/invoer\/inhoud\)/,
+      /opdracht 2 van\s+\[les 5\]\(site:fullstack\/docs\/veiligheid\/invoer\/inhoud\)/,
     );
   });
 
@@ -210,5 +212,133 @@ describe('de lessen van Invoer controleren lopen zonder raadsel', () => {
 
   it('een 422 lezen belooft geen pagina die de cursus niet bouwt', () => {
     expect(lees('fouten-lezen')).not.toContain('nette pagina');
+  });
+});
+
+describe('een nieuwe import in Invoer controleren', () => {
+  // In De inhoud controleren stond "voeg HTTPException toe aan de import"
+  // alleen in de uitleg bij één regel. Wie hem miste, kreeg een 500 en in
+  // spaties.py een JSONDecodeError die nergens stond (nagedraaid met fastapi
+  // 0.162). Een les die een naam importeert die de stand ervoor niet had, zegt
+  // dat in de lopende tekst, en noemt de NameError bij Er gaat iets mis.
+  const MAP = join(DOCS, 'veiligheid/invoer');
+  const categorie = (
+    sidebars.veiligheidSidebar as unknown as (string | { label: string; items: string[] })[]
+  ).find((i) => typeof i !== 'string' && i.items[0] === 'veiligheid/invoer/startbestand') as {
+    items: string[];
+  };
+  const stand = (tekst: string) => {
+    const i = tekst.indexOf('<summary>Zo ziet je `main.py` er nu uit</summary>');
+    return i === -1 ? '' : (tekst.slice(i).match(/```python[^\n]*\n([\s\S]*?)```/)?.[1] ?? '');
+  };
+  const namen = (code: string) =>
+    new Set(
+      [...code.matchAll(/^from \S+ import (.+)$/gm)].flatMap((m) =>
+        m[1].split(',').map((n) => n.trim()),
+      ),
+    );
+
+  it('elke nieuwe naam staat in de lopende tekst en zijn NameError bij Er gaat iets mis', () => {
+    const fout: string[] = [];
+    let vorige = new Set<string>();
+    for (const id of categorie.items) {
+      const tekst = readFileSync(join(MAP, `${id.split('/').pop()}.mdx`), 'utf8');
+      const nu = stand(tekst);
+      if (!nu) continue;
+      const mis = tekst.split(/^## Er gaat iets mis\s*$/m)[1]?.split(/^## /m)[0] ?? '';
+      const lopend = tekst
+        .split(/^## Er gaat iets mis\s*$/m)[0]
+        .replace(/<CodeUitleg>[\s\S]*?<\/CodeUitleg>/g, '')
+        .replace(/<details>[\s\S]*?<\/details>/g, '');
+      if (vorige.size) {
+        for (const naam of namen(nu)) {
+          if (vorige.has(naam)) continue;
+          if (!new RegExp(`import [^\\n]*\\b${naam}\\b`).test(lopend))
+            fout.push(`${id}: de import van ${naam} staat niet in de lopende tekst`);
+          if (!mis.includes(`NameError: name '${naam}' is not defined`))
+            fout.push(`${id}: geen NameError voor ${naam} bij Er gaat iets mis`);
+        }
+      }
+      vorige = namen(nu);
+    }
+    expect(fout).toEqual([]);
+  });
+});
+
+describe('Invoer controleren, na de doorloop van december 2026', () => {
+  // Een leerling-doorloop draaide elk script van de reeks na. Wat hij vond,
+  // staat hieronder vast. De regels voor scripts en schermen zijn dezelfde als
+  // in veiligheid-zichtbaar.test.ts.
+  const MAP = join(DOCS, 'veiligheid/invoer');
+  const lees = (stap: string) => readFileSync(join(MAP, `${stap}.mdx`), 'utf8');
+  const STAPPEN = readdirSync(MAP).map((n) => n.slice(0, -4));
+  const sectie = (tekst: string, kop: string) =>
+    tekst.split(new RegExp(`^${kop}\\s*$`, 'm'))[1]?.split(/^## /m)[0] ?? '';
+  const require = createRequire(import.meta.url);
+  const GEDEELD = '../../../../../packages/shared/plugins';
+  const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
+
+  it.each(STAPPEN)('%s: elk script krijgt een zin met python <script>', (stap) => {
+    expect(scriptsZonderDraai(lees(stap))).toEqual([]);
+  });
+
+  it.each(STAPPEN)('%s: geen scherm begint met Uitvoer of met het Gelukt-blok', async (stap) => {
+    expect(schermenZonderBegin(lees(stap), await mdxParser())).toEqual([]);
+  });
+
+  it('de eerste les zegt wat te doen als een oude server poort 8000 nog bezet', () => {
+    // De server van Wat je server laat zien draait in het oude venster door;
+    // de nieuwe start niet, en het formulier geeft {"detail":"Not Found"}.
+    const mis = sectie(lees('startbestand'), '## Er gaat iets mis');
+    expect(mis).toContain('### Address already in use');
+    expect(mis).toContain('[WinError 10048]');
+    expect(mis).toContain('{"detail":"Not Found"}');
+    expect(mis).toContain('Ctrl+C');
+  });
+
+  it('de controlevraag van maxlength vraagt iets anders dan opdracht 1', () => {
+    // Beide gingen over 300 tekens zonder de grens uit de HTML.
+    const tekst = lees('maxlength');
+    const vraag = tekst.match(/<Voorspel soort="Controlevraag" vraag="([^"]+)"/)?.[1] ?? '';
+    expect(tekst).toContain('### Opdracht 1: Predict - 300 tekens');
+    expect(vraag).not.toMatch(/\b300\b/);
+  });
+
+  it('les 3 zegt niet dat de controle uit les 5 er al is', () => {
+    expect(lees('grenzen')).not.toMatch(/komt nu langs twee controles/);
+  });
+
+  it('de praktijk heeft Wat grote sites nog meer doen als eigen tabblad', () => {
+    // Als #### stond het in de stap Een 422 zegt genoeg, en vond een test met
+    // toContain de kop toch.
+    const tekst = lees('praktijk');
+    expect(tekst).toMatch(/^## Wat jij zelf doet$/m);
+    expect(tekst).toMatch(/^## Wat grote sites nog meer doen$/m);
+  });
+
+  it('een vraag van de praktijk mag het antwoord van deze pagina halen, en zegt dat', () => {
+    // De upload van 2 GB staat alleen in een uitklapblok op deze pagina.
+    const opdracht = sectie(lees('praktijk'), '## Opdracht: welke aanpak past\\?');
+    expect(opdracht.split('<details>')[0]).toMatch(/van deze pagina/);
+  });
+
+  it('alleen letters en cijfers is ook in Python alleen a tot en met z en 0 tot en met 9', () => {
+    // isalnum() laat ook José, ² en een Cyrillische Ѕаrа door.
+    const tekst = lees('praktijk');
+    expect(tekst).toContain('naam.isascii() and naam.isalnum()');
+    expect(tekst).not.toContain('laat precies dat door');
+  });
+});
+
+describe('Invoer controleren, na de review van december 2026', () => {
+  it('de praktijk zegt dat isascii en isalnum ook hoofdletters doorlaten', () => {
+    // "samen blijven a tot en met z en de cijfers over": 'Sara'.isascii() and
+    // 'Sara'.isalnum() is True, en een leerling dacht dat Sara geweigerd werd.
+    const tekst = readFileSync(join(DOCS, 'veiligheid/invoer/praktijk.mdx'), 'utf8').replace(
+      /\s+/g,
+      ' ',
+    );
+    const zin = tekst.split(/(?<=\.) /).find((z) => z.includes('`isascii()` laat')) ?? '';
+    expect(zin).toMatch(/hoofdletter/);
   });
 });

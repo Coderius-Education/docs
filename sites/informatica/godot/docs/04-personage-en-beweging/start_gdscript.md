@@ -7,8 +7,6 @@ slug: /start_gdscript
 
 Je karakter staat op het scherm en er hangt een script aan met één regel erin. Voordat je aan het bewegingsscript begint, gebruik je dat script één keer om te zien dat je code echt draait.
 
-<GodotVersie />
-
 <Voorkennis
   items={[
     {site: 'python', to: '/docs/basis/jij-als-variabele', label: 'Variabelen'},
@@ -17,7 +15,7 @@ Je karakter staat op het scherm en er hangt een script aan met één regel erin.
   ]}
 />
 
-## Stap 1: Een functie die bij de start draait \{#var}
+## Stap 1: De functie `_ready` \{#var}
 
 Open in Godot het script van je `CharacterBody2D`. Er staat één regel in: `extends CharacterBody2D`. Typ daaronder, met een lege regel ertussen:
 
@@ -32,7 +30,7 @@ func _ready() -> void:
 
 De rest ken je uit Python: `var levens = 3` maakt een variabele, en `print()` zet iets op het scherm. In GDScript schrijf je `var` ervoor; verder werkt het hetzelfde.
 
-## Stap 2: Kijk waar je output landt
+## Stap 2: Uitvoer bekijken
 
 1. Druk op `F5` om je spel te starten.
 2. Kijk onderin je Godot-scherm op het tabblad **Uitvoer** (Engels: **Output**).
@@ -44,9 +42,20 @@ Het spel is gestart.
 Ik heb 3 levens.
 ```
 
-Dit tabblad wordt je belangrijkste gereedschap. Telkens als je niet zeker weet of een stuk code draait, zet je er een `print()` in en kijk je hier. In [Fouten zoeken](site:godot/docs/fouten-zoeken) staat hoe je daar systematisch mee werkt.
+Uitvoer wordt je belangrijkste gereedschap. Telkens als je niet zeker weet of een stuk code draait, zet je er een `print()` in en kijk je in Uitvoer. In [Fouten zoeken](site:godot/docs/fouten-zoeken) staat hoe je daar systematisch mee werkt.
 
-Haal deze `_ready()`-functie daarna weer weg. In het volgende hoofdstuk begin je met een schone lei aan het bewegingsscript.
+#### Check je begrip: `_ready()` of `_process()`? \{#func-ready}
+
+**Wat denk je dat er gebeurt als je `_ready()` vervangt door `_process(delta)`?**
+
+<details>
+<summary>Antwoord</summary>
+
+`_ready()` draait één keer bij start. `_process(delta)` draait **elke frame** (~60 keer per seconde). Je Uitvoer-tabblad raakt dan in een paar seconden vol met dezelfde regels. Handig om bewegende waardes te volgen, niet handig voor een eenmalige startmelding.
+
+</details>
+
+Heb je het uitgeprobeerd? Zet `func _ready() -> void:` terug voordat je naar Opdracht 4.3.a gaat.
 
 ## Opdracht 4.3.a: laat Godot rekenen
 
@@ -81,29 +90,22 @@ In Uitvoer staat `Punten per level: 30`. Dat getal staat nergens in je script: G
 
 </details>
 
-## Check je begrip: `_ready()` versus `_process()` \{#func-ready}
-
-**Wat denk je dat er gebeurt als je `_ready()` vervangt door `_process(delta)`?**
-
-<details>
-<summary>Antwoord</summary>
-
-`_ready()` draait één keer bij start. `_process(delta)` draait **elke frame** (~60 keer per seconde). Je Uitvoer-tabblad raakt dan in een paar seconden vol met dezelfde twee regels. Handig om bewegende waardes te volgen, niet handig voor een eenmalige startmelding.
-
-</details>
+Klaar met de opdracht? Haal de functie dan weer weg, ook als je er `_process` van hebt gemaakt, zodat alleen `extends CharacterBody2D` overblijft. In [Het bewegingsscript bouwen](site:godot/docs/basis_movement_begrijpen) begin je met een schone lei: in zeven korte lessen schrijf je daar het script waarmee je karakter valt, loopt en springt.
 
 ## Er gaat iets mis
 
 <details>
-<summary>Ik krijg een SyntaxError bij `_ready()`</summary>
+<summary>Godot meldt een Parse Error bij `_ready()`</summary>
 
-**Oorzaak:** Verkeerde indentatie of de `:` aan het einde van de functie-regel is vergeten.
+Onderin het scriptvenster staat dan een rode regel. De twee die je hier het vaakst ziet:
+
+- `Unexpected "Indent" in class body.` De `:` aan het einde van de functie-regel ontbreekt. Zonder dubbele punt begint er geen functie, en hoort de ingesprongen regel eronder nergens bij.
+- `Expected indented block after function declaration.` De regels die bij de functie horen, springen niet in.
 
 **Oplossing:**
 
 1. Zorg dat `func _ready() -> void:` op een dubbele punt eindigt.
-2. Alle regels die *bij* de functie horen, moeten ingesprongen zijn met een tab of vier spaties — niet mengen.
-3. Lege regels in de functie zijn prima; mengen van tabs en spaties is dat niet.
+2. Alle regels die *bij* de functie horen, springen in met een tab of vier spaties. Kies één van de twee en houd die vast: tabs en spaties door elkaar geeft ook een melding.
 
 </details>
 
@@ -116,12 +118,8 @@ In Uitvoer staat `Punten per level: 30`. Dat getal staat nergens in je script: G
 
 1. Druk op `F5` om het spel te starten.
 2. Klik onderin op het tabblad **Uitvoer** (Engels: **Output**) — soms staat het verstopt naast **Debugger** of **Audio**.
-3. Geen `F5`-knop? Stel eerst een Main Scene in via **Project → Project Settings → Run → Main Scene** ([zie Je eerste 2D-scène](site:godot/docs/scene)).
+3. Start er niets en vraagt Godot om een Main Scene? Stel die eerst in via **Project → Project Settings → Run → Main Scene** (zie [Er gaat iets mis in Je eerste 2D-scène](site:godot/docs/scene#er-gaat-iets-mis)).
 
 **Zelf vinden:** zet `print("hier")` als allereerste regel in de functie. Blijft Uitvoer ook dan leeg, dan draait je script niet en ligt het aan de scène, niet aan je code.
 
 </details>
-
-## Wat daarna?
-
-In [Het bewegingsscript bouwen](site:godot/docs/basis_movement_begrijpen) schrijf je in zeven korte lessen het script waarmee je karakter valt, loopt en springt.

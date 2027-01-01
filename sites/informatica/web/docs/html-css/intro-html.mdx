@@ -33,6 +33,17 @@ export const onderzoek = [
   },
 ];
 
+export const puzzel = `<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <title>De kantine</title>
+</head>
+<body>
+  <h1>De schoolkantine</h1>
+  <p>Op vrijdag is er soep.</p>
+</body>
+</html>`;
+
 export const makeHtml = `<!DOCTYPE html>
 <html lang="nl">
 <head>
@@ -44,13 +55,14 @@ export const makeHtml = `<!DOCTYPE html>
 </body>
 </html>`;
 
-<CodeOrg slug="intro-html" />
 
 ## Wat ga je leren?
 
 HTML is de taal waarin een webpagina is opgeschreven. Na deze les ken je de basisstructuur en zet je zelf tekst op een pagina.
 
 ## Theorie
+
+### Tags schrijven
 
 HTML staat voor **HyperText Markup Language**. Het is de taal die browsers begrijpen om een webpagina te bouwen. Je schrijft HTML met **tags** — woorden tussen punthaken:
 
@@ -61,7 +73,7 @@ HTML staat voor **HyperText Markup Language**. Het is de taal die browsers begri
 
 Elke tag heeft een **openingstag** (`<p>`) en een **sluitingstag** (`</p>`). De inhoud staat er tussenin.
 
-### Klein extra: `<strong>`, `<em>`, `<br>`, `<hr>`
+### Nog vier tags: `<strong>`, `<em>`, `<br>`, `<hr>`
 
 Een paar veelgebruikte mini-tags:
 
@@ -88,6 +100,8 @@ Met `<!-- ... -->` schrijf je een **comment** — tekst die wel in je code staat
 <p>Deze tekst zie je wel.</p>
 ```
 
+### Het skelet van een pagina
+
 Een complete HTML-pagina heeft altijd deze structuur:
 
 ```html
@@ -104,24 +118,22 @@ Een complete HTML-pagina heeft altijd deze structuur:
 
 ## Predict
 
-Hieronder zie je een stukje code. Wat denk je dat er in de browser te zien is?
+Dit is een regel uit het oefenveld. Hoe ziet de zin eruit in de browser?
 
 ```html
-<b>Hallo!</b>
+<p>HTML is <b>niet</b> zo moeilijk.</p>
 ```
 
 <details>
 <summary>Klik hier voor het antwoord</summary>
 
-{/* stijl-uitzondering: uitroepteken citaat uit het codevoorbeeld erboven */}
-
-De tekst "Hallo!" wordt **vetgedrukt** weergegeven. De tag `<b>` staat voor *bold* (vet).
+Alleen het woord niet is **vetgedrukt**; de rest van de zin is gewone tekst. De tag `<b>` staat voor *bold* (vet) en werkt van `<b>` tot `</b>`.
 
 </details>
 
 ## Probeer en onderzoek
 
-De editor hieronder bevat een complete HTML-pagina. Bekijk de code en de preview aan de rechterkant.
+In het oefenveld staat een complete HTML-pagina: de code, en het voorbeeld dat de browser ervan maakt.
 
 <CodeEditor
   initialHtml={startHtml}
@@ -129,9 +141,19 @@ De editor hieronder bevat een complete HTML-pagina. Bekijk de code en de preview
   onderzoek={onderzoek}
 />
 
+## Puzzel
+
+Dit is een hele pagina over de schoolkantine, maar de regels staan door elkaar. Zet ze in de volgorde van het skelet van een pagina: de titel hoort in de `<head>`, en in de `<body>` staat de kop boven de alinea.
+
+<Puzzel code={puzzel} taal="html">
+
+De pagina begint met `<!DOCTYPE html>`, en daarna staat alles tussen `<html>` en `</html>`. Daarbinnen komt eerst de `<head>` en dan de `<body>`. De titel is informatie over de pagina en staat in de `<head>`. De kop en de alinea zie je op de pagina, dus die staan in de `<body>`.
+
+</Puzzel>
+
 ## Modify
 
-**Opdracht:** Voeg een tweede paragraaf toe aan de pagina met jouw naam erin.
+**Opdracht:** Voeg een derde paragraaf toe aan de pagina, met jouw naam erin.
 
 <CodeEditor
   initialHtml={startHtml}

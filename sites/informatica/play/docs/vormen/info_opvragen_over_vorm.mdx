@@ -4,6 +4,8 @@ sidebar_position: 7
 
 # 1.7 Informatie opvragen over een vorm
 
+## Een attribuut opvragen
+
 <Voorkennis
   items={[
     {site: 'python', to: '/docs/basis/jouw-naam-op-het-scherm', label: 'Jouw naam op het scherm'},
@@ -19,7 +21,18 @@ In het onderstaande voorbeeld is `mijn_cirkel` de variabele en `color` het attri
 mijn_cirkel = play.new_circle()
 
 print(mijn_cirkel.color)`} height={300} />
-Als het goed is, zie je in je **shell** of **console** nu het volgende staan: 
+
+## De uitvoer
+
+Hieronder staat het voorbeeld uit de stap Een attribuut opvragen. Voer het uit.
+
+<PygbagRunner code={`import play 
+
+mijn_cirkel = play.new_circle()
+
+print(mijn_cirkel.color)`} height={300} />
+
+Als het goed is, zie je in de console (of in de shell van Thonny) nu het volgende staan:
 
 ```
 black
@@ -28,12 +41,12 @@ black
 Misschien staat daarboven nog een regel die met `pygame-ce` begint, met een
 paar versienummers. Die print de bibliotheek zelf bij het starten, en de
 nummers verschillen per computer.
-We hebben dus opgevraagd dat **mijn_cirkel.color** de waarde **black** heeft.
-Naast **color** kun je alle attributen opvragen van een vorm, bijvoorbeeld **x**, **y**, etc.
+We hebben dus opgevraagd dat `mijn_cirkel.color` de waarde `black` heeft.
+Naast `color` kun je alle attributen van een vorm opvragen, bijvoorbeeld `x` en `y`.
 
-## Alle informatie in één keer opvragen
+## Overzicht met info()
 
-Soms wil je snel alles weten over een vorm. Met **.info()** print je in één keer alle informatie:
+Soms wil je snel veel weten over een vorm. Met **.info()** print je de belangrijkste informatie in één keer:
 
 <PygbagRunner code={`import play
 
@@ -41,7 +54,7 @@ mijn_cirkel = play.new_circle(color='red', x=50, radius=30)
 
 mijn_cirkel.info()`} height={300} />
 
-Dit is erg handig bij het debuggen: je ziet direct de kleur, positie, grootte en alle andere attributen van je vorm.
+Je ziet direct de soort vorm, de kleur, de positie, de grootte en de hoek. Andere attributen, zoals **border_color** of **transparency**, vraag je op met **print**.
 
 ## Opdracht 1.7.a: De positie uitlezen
 
@@ -55,12 +68,12 @@ mijn_cirkel = play.new_circle()
 
 mijn_cirkel.color = 'blue'
 
-print('print hieronder de x- en y-positie')`} height={300} />
+# zet de cirkel op zijn plek en print de x- en y-positie`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-De x- en y-positie geef je mee bij het maken van de cirkel. Uitlezen doe je met `mijn_cirkel.x` en `mijn_cirkel.y`, allebei in een `print`.
+Een positie geef je een waarde op dezelfde manier als de kleur in de startcode. Uitlezen doe je met de variabele, een punt en het attribuut, binnen `print( )`: net als `print(mijn_cirkel.color)` uit de uitleg.
 
 </details>
 

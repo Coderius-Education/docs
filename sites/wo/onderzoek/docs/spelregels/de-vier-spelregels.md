@@ -20,7 +20,7 @@ sidebar_position: 7
 
 ## Hoe de spelregels op elkaar inhaken
 
-- **Betrouwbaar zonder valide is zinloos**: je kunt perfect herhaalbaar het verkeerde meten (downloads tellen terwijl je "handig vinden" wilt weten).
+- **Betrouwbaar zonder valide is zinloos**: je kunt keer op keer hetzelfde verkeerde meten (downloads tellen terwijl je "handig vinden" wilt weten).
 - **Valide zonder betrouwbaar ook**: de juiste vraag één keer meten zegt nog niets — toeval kan je uitkomst bepalen.
 - **Transparant maakt de andere drie controleerbaar**: pas als je methode, gegevens en bronnen zichtbaar zijn, kan een ander beoordelen óf je onderzoek betrouwbaar, valide en aanvaardbaar was.
 - **Aanvaardbaar gaat vóór alles**: een onaanvaardbare methode maak je niet goed met mooie metingen — dan begin je opnieuw met een andere aanpak.

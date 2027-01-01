@@ -10,7 +10,7 @@ sidebar_position: 3
   ]}
 />
 
-Moet de speler één ding kiezen uit meerdere mogelijkheden, dan heb je twee opties: een uitklapmenu of een rijtje keuzerondjes.
+Moet de speler één ding kiezen uit meerdere mogelijkheden? Dat kan met een uitklapmenu of met keuzerondjes.
 
 ## Het uitklapmenu
 
@@ -24,6 +24,8 @@ menu = play.new_dropdown(options=["red", "green", "blue"], y=-100)
 @menu.when_changed
 def kleur_gekozen(waarde, plek):
     cirkel.color = waarde`} height={340} />
+
+## De keuzes in het menu
 
 <CodeUitleg>
 
@@ -50,19 +52,24 @@ Bij keuzerondjes ziet de speler alle opties tegelijk, en er kan er maar één aa
 
 tekst = play.new_text(words="Kies een niveau", y=100)
 groep = play.new_radio_group()
-play.new_radio_button(label="Makkelijk", value="makkelijk", group=groep, y=20, selected=True)
+play.new_radio_button(
+    label="Makkelijk", value="makkelijk", group=groep, y=20, selected=True
+)
 play.new_radio_button(label="Normaal", value="normaal", group=groep, y=-30)
 play.new_radio_button(label="Moeilijk", value="moeilijk", group=groep, y=-80)
 
 @groep.when_changed
 def niveau_gekozen(waarde):
-    tekst.words = "Niveau: " + waarde`} height={360} />
+    tekst.words = f"Niveau: {waarde}"`} height={360} />
 
 Let op: `when_changed` zet je op de **groep**, niet op een los rondje. De waarde die je meekrijgt is de `value` van het rondje dat aan ging, en `groep.selected_value` geeft die waarde op elk moment.
 
 ## Opdracht 7.3.a: Vormenkiezer
 
 Maak drie keuzerondjes: **Klein**, **Normaal** en **Groot**. De keuze bepaalt de straal van een cirkel (bijvoorbeeld 20, 50 en 90).
+
+<PygbagRunner code={`import play
+`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
@@ -80,7 +87,9 @@ import play
 cirkel = play.new_circle(color='teal', radius=50, x=120)
 groep = play.new_radio_group()
 play.new_radio_button(label="Klein", value="20", group=groep, x=-150, y=60)
-play.new_radio_button(label="Normaal", value="50", group=groep, x=-150, y=10, selected=True)
+play.new_radio_button(
+    label="Normaal", value="50", group=groep, x=-150, y=10, selected=True
+)
 play.new_radio_button(label="Groot", value="90", group=groep, x=-150, y=-40)
 
 @groep.when_changed
@@ -93,7 +102,9 @@ def maat_gekozen(waarde):
 cirkel = play.new_circle(color='teal', radius=50, x=120)
 groep = play.new_radio_group()
 play.new_radio_button(label="Klein", value="20", group=groep, x=-150, y=60)
-play.new_radio_button(label="Normaal", value="50", group=groep, x=-150, y=10, selected=True)
+play.new_radio_button(
+    label="Normaal", value="50", group=groep, x=-150, y=10, selected=True
+)
 play.new_radio_button(label="Groot", value="90", group=groep, x=-150, y=-40)
 
 @groep.when_changed
@@ -101,3 +112,28 @@ def maat_gekozen(waarde):
     cirkel.radius = int(waarde)`} height={340} />
 
 </details>
+
+## Er gaat iets mis
+
+### when_changed op een rondje
+
+Je zet `when_changed` op één keuzerondje in plaats van op de groep:
+
+```python
+# FOUT
+makkelijk = play.new_radio_button(label="Makkelijk", value="makkelijk", group=groep)
+
+@makkelijk.when_changed
+def gekozen(waarde):
+    tekst.words = f"Niveau: {waarde}"
+```
+
+Het programma stopt meteen:
+
+```
+AttributeError: 'RadioButton' object has no attribute 'when_changed'. Did you mean: 'when_clicked'?
+```
+
+**Oorzaak:** een los rondje weet niet wanneer de keuze verandert. Gaat er een ander rondje aan, dan gaat dit rondje uit zonder dat er op geklikt is. Alleen de groep ziet elke wissel.
+
+**Oplossing:** zet `when_changed` op de groep, met `@groep.when_changed` boven de functie. De functie krijgt de `value` van het rondje dat aan ging.

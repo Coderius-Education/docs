@@ -1,13 +1,15 @@
+import {
+  BEELDEN_ACCEPT,
+  BEELD_SOORTEN,
+  beeldSoort,
+  beeldenConfig,
+} from '@coderius/checker/beelden';
 import { lijktBibliotheek } from '@coderius/checker/bibliotheek';
-import type {
-  CheckerConfig,
-  Concept,
-  ConceptDetect,
-  ExtraConcept,
-  Level,
-} from '@coderius/checker/types';
+import { leerdoelenNaarConfig } from '@coderius/checker/leerdoelen';
+import type { CheckerConfig, ConceptDetect, ExtraConcept } from '@coderius/checker/types';
 import { storageKey } from '@coderius/shared/opslag';
 import { SITES_BY_ID } from '@coderius/shared/sites';
+import leerdoelenJson from '../leerdoelen.json';
 import {
   alleenCss,
   alleenJavaScript,
@@ -16,12 +18,11 @@ import {
   alleenTagsZonderWaarden,
 } from './code';
 import { CSS_TECHNIQUES, HTML_ELEMENTS, JS_TECHNIQUES } from './curriculum';
-import niveaus from './niveaus.json';
 
 // De nakijker voor webprojecten. Wélke concepten tellen en op welk niveau
-// staat in `niveaus.json`: dat bestand is de tabel van de docent, in dezelfde
-// volgorde en met dezelfde woorden. Hier staat alleen hóé je elke rij in de
-// bestanden terugvindt.
+// staat in `src/leerdoelen.json`: dat bestand is de tabel van de docent, in
+// dezelfde volgorde en met dezelfde woorden, en ook de bron van de pagina
+// /leerdoelen. Hier staat alleen hóé je elke rij in de bestanden terugvindt.
 //
 // Eerder telde de nakijker elk concept uit curriculum.ts, zo'n tachtig, met
 // een eigen niveau per concept. Dat sprak de tabel tegen: `<p>`, `color` en
@@ -39,6 +40,11 @@ function classify(path: string): string {
   if (ext === '.html' || ext === '.htm') return 'html';
   if (ext === '.css') return 'css';
   if (ext === '.js' || ext === '.mjs') return 'js';
+  // Een schermafbeelding of opname van de site (issue 239). Een video kan ook
+  // op de site staan (<video>): die telt alleen in de map screenshots of met
+  // de naam van een schermopname.
+  const beeld = beeldSoort(path, { isPlaatje: IMAGE_EXT.has(ext) });
+  if (beeld) return beeld;
   if (IMAGE_EXT.has(ext)) return 'image';
   return 'other';
 }
@@ -244,7 +250,6 @@ const HERKENNING: Record<string, Herkenning> = {
     'css-grid-template-rows',
     'css-grid-column',
   ),
-  'css-media-query': uitLessen('css-media-query'),
 
   // --- HTML ---
   'html-koppen': {
@@ -345,42 +350,32 @@ const HERKENNING: Record<string, Herkenning> = {
   },
 };
 
-const NIVEAUS: Record<string, Level> = { basis: 'basis', gevorderd: 'gevorderd' };
-const GROEP: Record<Level, string> = { basis: 'Basis', gevorderd: 'Gevorderd' };
-
-const concepts: Concept[] = niveaus.concepten.map((c) => {
-  const herkenning = HERKENNING[c.id];
-  if (!herkenning) throw new Error(`niveaus.json: geen herkenning voor concept '${c.id}'`);
-  const level = NIVEAUS[c.niveau];
-  if (!level) throw new Error(`niveaus.json: onbekend niveau '${c.niveau}' bij ${c.id}`);
-  return {
-    id: c.id,
-    subject: c.onderwerp,
-    group: GROEP[level],
-    label: c.concept,
-    level,
-    detect: herkenning.detect,
-  };
-});
-
-const TABEL = new Set(niveaus.concepten.map((c) => c.id));
-for (const id of Object.keys(HERKENNING)) {
-  if (!TABEL.has(id))
-    throw new Error(`config.ts: herkenning voor '${id}', dat niet in niveaus.json staat`);
-}
+// Elke rij uit de leerdoelen met zijn herkenning; leerdoelenNaarConfig gooit
+// een fout bij een rij zonder herkenning en bij een herkenning zonder rij.
+const uitLeerdoelen = leerdoelenNaarConfig(
+  leerdoelenJson,
+  Object.fromEntries(Object.entries(HERKENNING).map(([id, h]) => [id, h.detect])),
+);
 
 const gedekt = new Set(Object.values(HERKENNING).flatMap((h) => h.dekt));
 for (const id of gedekt) les(id);
 const extra = LESCONCEPTEN.filter((c) => !gedekt.has(c.id));
 
 export const webConfig: CheckerConfig = {
-  subjects: niveaus.onderwerpen,
+  subjects: uitLeerdoelen.subjects,
+  // De docent kiest bij Leerroute: niveau 1 is HTML en CSS, niveau 2 ook
+  // JavaScript.
+  tracks: uitLeerdoelen.tracks,
+  // Tot november 2026 had web één niveau, met JavaScript: dat is niveau 2.
+  // Een beoordeling van toen heeft geen leerroute en opent daar.
+  zonderLeerroute: '2',
 
   fileKinds: [
     { id: 'html', label: 'HTML' },
     { id: 'css', label: 'CSS' },
     { id: 'js', label: 'JavaScript' },
     { id: 'image', label: 'Afbeeldingen' },
+    ...BEELD_SOORTEN,
     { id: 'other', label: 'Overig' },
   ],
 
@@ -401,8 +396,13 @@ export const webConfig: CheckerConfig = {
     { kind: HTML_TAGS, van: ['html', 'js'], maak: alleenTags },
     { kind: CSS_CODE, van: ['css', 'html'], maak: alleenCss },
   ],
-  imageKinds: ['image'],
-  accept: '.zip,.html,.htm,.css,.js,.png,.jpg,.jpeg,.gif,.svg,.webp,.ico',
+  // De plaatjes van de site gaan mee naar de online editor; in de strip staan
+  // alleen de schermafbeeldingen (eerst stond elk plaatje van de site er als
+  // "Foto's").
+  imageKinds: ['image', 'schermafbeelding'],
+  beeldKinds: ['schermafbeelding'],
+  ...beeldenConfig({ titel: 'Beelden van de website', kop: 'Beelden van je website' }),
+  accept: `.zip,.html,.htm,.css,.js,.png,.jpg,.jpeg,.gif,.svg,.webp,.ico,${BEELDEN_ACCEPT}`,
 
   ide: { url: SITES_BY_ID.ide.url },
   teacher: {
@@ -410,10 +410,9 @@ export const webConfig: CheckerConfig = {
     storageKey: storageKey('web', 'webChecker.docentUnlocked'),
   },
   pdfFilename: (d) => `Beoordeling Web Project - ${todayStamp(d)}.pdf`,
-  privacyNote:
-    'Let op: je bestanden gaan nooit naar een server. Alles gebeurt in je eigen browser.',
 
-  concepts,
+  concepts: uitLeerdoelen.concepts,
+  leerdoelen: uitLeerdoelen.leerdoelen,
   extra,
   // buitenLesstof zet de docentpagina erbij, met de lesstof die
   // lesstof-plugin.ts bij het bouwen berekent; de leerling ziet het niet.

@@ -4,13 +4,17 @@ Je gastenboek werkt, maar na het versturen van een bericht sta je op een doodlop
 
 ## RedirectResponse
 
-Met `RedirectResponse` stuur je de browser door naar een andere URL. Zet hem bij je imports:
+Met `RedirectResponse` stuur je de browser door naar een andere URL. Hij komt
+uit `fastapi.responses`, net als `FileResponse` en `HTMLResponse`. Zet hem
+daarom in die regel bovenaan je `main.py`:
 
 <Bestand pad="main.py" />
 
 ```python
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 ```
+
+### Het endpoint vervangen
 
 Vervang dan je POST-endpoint `/gastenboek` uit [Elk bericht bewaren: een eigen sleutel](site:fullstack/docs/FastAPI/berichten-opslaan/eigen-sleutel). Alleen de laatste regel verandert:
 
@@ -34,7 +38,7 @@ Het opslaan is hetzelfde als in [Elk bericht bewaren: een eigen sleutel](site:fu
 </Regel>
 
 <Regel n={7}>
-Het endpoint geeft nu geen pagina terug, maar een opdracht aan de browser: ga naar `/berichten`. De browser doet dat meteen, en de bezoeker ziet zijn eigen bericht achteraan staan. Nu nog als JSON; in de volgende les wordt `/berichten` een echte pagina.
+Het endpoint geeft nu geen pagina terug, maar een opdracht aan de browser: ga naar `/berichten`. De browser doet dat meteen, en de bezoeker ziet zijn eigen bericht achteraan staan. Nu nog als JSON; in [Alles tonen: een for-lus in je template](site:fullstack/docs/FastAPI/berichten-tonen/lijst_tonen) wordt `/berichten` een echte pagina.
 </Regel>
 
 </CodeUitleg>
@@ -47,24 +51,34 @@ Een 303 zegt wél wat je bedoelt: ga naar die URL met een GET.
 
 Eerst een POST en dan doorsturen naar een GET: dat heet het **post/redirect/get**-patroon. Bijna elke website die je gebruikt doet dit na een formulier.
 
-## Testen
+#### Testen
 
 1. Vul het gastenboek in en klik Verstuur
 2. Je belandt op `/berichten` en ziet je eigen bericht staan, nog als JSON
 3. Druk op F5. De pagina herlaadt, zonder vraag over opnieuw versturen
 
 :::danger[Gaat er iets mis?]
-Krijg je **405 Method Not Allowed** meteen na het versturen? Dan mist `status_code=303`. Meer oplossingen staan op [Er gaat iets mis](site:fullstack/docs/troubleshooting).
+Krijg je **405 Method Not Allowed** meteen na het versturen? Dan mist `status_code=303`. Meer oplossingen staan op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting).
 :::
+
+## Soorten antwoord
+
+Doorsturen is de vijfde soort antwoord. Bij deze soort ziet de bezoeker niets van het endpoint zelf: de pagina komt van het adres waar je hem heen stuurt.
+
+<Antwoorden tot="omleiding" />
+
+Het hele overzicht staat op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij#wat-kan-een-endpoint-teruggeven).
 
 <details>
 <summary>Zo ziet je `main.py` er nu uit</summary>
 
 Dit is je hele `main.py` na deze les, zonder wat je in de opdrachten maakte.
 
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
 <Bestand pad="main.py" />
 
-```python
+```python {5,122}
 import random
 import time
 
@@ -123,30 +137,6 @@ async def styled():
 @app.get("/about")
 async def about():
     return FileResponse("static/pages/about.html")
-
-DIEREN = {
-    "kat": "Een kat spint als hij tevreden is.",
-    "hond": "Een hond kwispelt als hij blij is.",
-    "vis": "Een vis ademt met kieuwen.",
-}
-
-@app.get("/dier/{naam}", response_class=HTMLResponse)
-async def dier(naam: str):
-    tekst = DIEREN.get(naam, "Dit dier staat nog niet op de site.")
-    return f"""
-    <!DOCTYPE html>
-    <html>
-        <body>
-            <h1>Over dieren</h1>
-            <p>{tekst}</p>
-            <a href="/">Terug naar Home</a>
-        </body>
-    </html>
-    """
-
-@app.get("/zoek")
-async def zoek(term: str):
-    return {"je_zocht": term}
 
 @app.get("/foto")
 async def foto():
@@ -233,6 +223,24 @@ async def berichten():
   </Uitleg>
 </Voorspel>
 
+## Puzzel
+
+Dit endpoint hoort bij een verlanglijst. Het bewaart een wens en stuurt de bezoeker daarna door naar de lijst. De regels staan door elkaar. Zet ze in de goede volgorde: eerst opslaan, dan pas doorsturen.
+
+<Puzzel taal="python" code={`@app.post("/wensen")
+async def wens_opslaan(wens: str = Form(...)):
+    with SqliteDict("wensen.db") as db:
+        sleutel = f"wens_{time.time_ns()}"
+        db[sleutel] = wens
+        db.commit()
+    return RedirectResponse(url="/wensen", status_code=303)`}>
+
+Na `return` doet een endpoint niets meer. Alles wat bewaard moet worden, staat er dus vóór, en de `return` staat buiten het `with`-blok: de database is dan al dicht. `db.commit()` komt na de regel die de wens in `db` zet, want een commit schrijft weg wat er op dat moment in staat. Wissel je die twee om, dan stuurt het endpoint netjes door en is de wens toch weg.
+
+</Puzzel>
+
+## Opdrachten
+
 :::tip[Controleer je server]
 Laat je server draaien en typ in een tweede terminal `python controleer.py berichten-opslaan`. Het script kijkt of alles uit dit hoofdstuk werkt; je downloadt het op [Project checken](site:fullstack/project-checken#je-server-controleren).
 :::
@@ -240,8 +248,6 @@ Laat je server draaien en typ in een tweede terminal `python controleer.py beric
 :::tip[Eerst op papier]
 Speel na wat er bij één klik heen en weer gaat, met briefjes en zonder computer: [Het verzoek-rollenspel](site:fullstack/docs/unplugged/verzoek-rollenspel). Je docent kan de hand-out printen.
 :::
-
-## Opdrachten
 
 ### Opdracht 1: Predict - Waar kom je uit?
 
@@ -318,5 +324,3 @@ Zet onder het formulier:
 Hier mag de standaard 307 blijven staan: het oorspronkelijke verzoek was al een GET, dus het herhalen daarvan levert precies op wat je wilt.
 
 </details>
-
-Door naar [Alles tonen: een for-lus in je template](site:fullstack/docs/FastAPI/berichten-tonen/lijst_tonen).

@@ -18,3 +18,11 @@
   color: var(--ifm-color-emphasis-600);
   font-style: italic;
 }
+
+/* De regel van een fout uit de laatste run (FoutMelding), tot de code
+   verandert: dezelfde tint als in de Python-editor. */
+.foutRegel {
+  /* Ook als de cursor op die regel staat: de tint van de actieve regel komt
+     uit het thema van CodeMirror en wint anders. */
+  background: var(--ifm-color-danger-contrast-background) !important;
+}

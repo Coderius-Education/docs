@@ -1,13 +1,30 @@
-import NaslagZoeker from '@site/src/components/NaslagZoeker';
+---
+les_tabs: false
+---
+
+import NaslagZoeker from '@coderius/shared/components/NaslagZoeker';
 
 # Cheatsheet
 
-Hier zoek je op hoe iets uit de lessen ook alweer ging. De onderwerpen staan in de volgorde van de lessen. Zoek met het veld hieronder, of klik een onderwerp aan om het te openen. Welk bestand in welke map hoort, staat bij [Projectstructuur](site:fullstack/docs/FastAPI/projectstructuur); alles over de database bij [SqliteDict op een rij](site:fullstack/docs/FastAPI/sqlitedict/op-een-rij).
+Hier zoek je op hoe iets uit de lessen ook alweer ging. De onderwerpen staan in de volgorde van de lessen. Zoek met het veld hieronder, of klik een onderwerp aan om het te openen. Welk bestand in welke map hoort, staat bij [Projectstructuur](site:fullstack/docs/FastAPI/projectstructuur); wat een endpoint is en wat het kan teruggeven bij [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij); alles over de database bij [SqliteDict op een rij](site:fullstack/docs/FastAPI/sqlitedict/op-een-rij).
 
 
 <NaslagZoeker soort="cheatsheet" />
 
 ## FastAPI
+
+<details>
+<summary>Hoe installeer ik FastAPI? (python -m pip install)</summary>
+
+Typ dit in de terminal van VS Code, met je virtual environment aan:
+
+```bash
+python -m pip install "fastapi[standard]"
+```
+
+Hoe je de virtual environment maakt, staat bij [Installatie](site:fullstack/docs/FastAPI/eerste-server/installatie).
+
+</details>
 
 <details>
 <summary>Hoe maak ik een FastAPI-app? (FastAPI)</summary>
@@ -19,6 +36,34 @@ app = FastAPI()
 ```
 
 Dit staat één keer in je bestand, direct na de imports, en alle endpoints komen eronder.
+
+</details>
+
+<details>
+<summary>Waar haal ik een naam vandaan? (import)</summary>
+
+Elke naam die je niet zelf maakt, zet je bovenaan je bestand met een import.
+Meer namen van dezelfde plek komen in één regel, met komma's ertussen:
+
+| Naam | Regel bovenaan je bestand |
+|---|---|
+| `FastAPI`, `Form`, `Request`, `Response`, `HTTPException`, `Cookie` | `from fastapi import …` |
+| `HTMLResponse`, `FileResponse`, `RedirectResponse`, `JSONResponse` | `from fastapi.responses import …` |
+| `StaticFiles` | `from fastapi.staticfiles import StaticFiles` |
+| `Jinja2Templates` | `from fastapi.templating import Jinja2Templates` |
+| `SqliteDict` | `from sqlitedict import SqliteDict` |
+| `escape` | `from html import escape` |
+
+`Response` zelf staat in `fastapi`; de soorten antwoorden met een woord ervoor,
+zoals `HTMLResponse`, staan in `fastapi.responses`.
+
+```python
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+```
+
+Staat er in VS Code een kronkel onder een naam, zet je cursor erop en druk op
+`Ctrl+.`: vaak stelt VS Code de import-regel dan voor.
 
 </details>
 
@@ -41,6 +86,17 @@ Open `http://127.0.0.1:8000`. Stoppen doe je met Ctrl+C in de terminal.
 async def root():
     return {"bericht": "Hallo wereld!"}
 ```
+
+</details>
+
+<details>
+<summary>Wat kan een endpoint teruggeven? (return en raise)</summary>
+
+Wat je teruggeeft, bepaalt wat de bezoeker ziet. Elke soort kan bij een `@app.get` en bij een `@app.post`.
+
+<Antwoorden />
+
+Wat een endpoint is en welk soort verzoek erbij hoort, staat op [Endpoints op een rij](site:fullstack/docs/FastAPI/eerste-server/endpoints-op-een-rij).
 
 </details>
 
@@ -107,19 +163,6 @@ async def dobbelsteen(request: Request):
 </details>
 
 <details>
-<summary>Hoe lees ik iets na het vraagteken in de URL? (query-parameter)</summary>
-
-```python
-@app.get("/zoek")
-async def zoek(term: str = ""):
-    return {"je_zocht": term}
-```
-
-`/zoek?term=python` geeft `term` de waarde `python`. Met de standaardwaarde `""` werkt `/zoek` ook zonder vraagteken; zonder standaardwaarde krijg je dan een 422.
-
-</details>
-
-<details>
 <summary>Hoe ontvang ik een formulier? (@app.post en Form)</summary>
 
 ```python
@@ -159,6 +202,19 @@ async def bericht_detail(sleutel: str):
 ```
 
 De naam tussen de accolades moet gelijk zijn aan de parameternaam.
+
+</details>
+
+<details>
+<summary>Hoe lees ik iets na het vraagteken in de URL? (query-parameter)</summary>
+
+```python
+@app.get("/zoek")
+async def zoek(term: str = ""):
+    return {"je_zocht": term}
+```
+
+`/zoek?term=python` geeft `term` de waarde `python`. Met de standaardwaarde `""` werkt `/zoek` ook zonder vraagteken; zonder standaardwaarde krijg je dan een 422.
 
 </details>
 
@@ -920,7 +976,7 @@ async def bericht_plaatsen(bericht: str = Form(..., max_length=280)):
     ...
 ```
 
-`maxlength` in de HTML helpt alleen wie zich vergist; de echte grens staat in `Form`. Zie [Invoer controleren](site:fullstack/docs/veiligheid/invoer/grenzen).
+`maxlength` in de HTML helpt alleen wie zich vergist; de echte grens staat in `Form`. Zie [Invoer controleren: grenzen in Form](site:fullstack/docs/veiligheid/invoer/grenzen).
 
 </details>
 
@@ -963,14 +1019,14 @@ Een `{{ }}`-template escapet vanzelf; een f-string niet. Ook een query-parameter
 voorbeeld.textContent = veld.value;
 ```
 
-`textContent` houdt het tekst; `innerHTML` leest het als HTML. Gebruik `innerHTML` alleen voor HTML die je zelf schreef. Zie [HTML van een bezoeker: in de browser met innerHTML](site:fullstack/docs/veiligheid/xss/browser).
+`textContent` houdt het tekst; `innerHTML` leest het als HTML. Gebruik `innerHTML` alleen voor HTML die je zelf schreef. Zie [HTML van een bezoeker: tekst blijft tekst met `textContent`](site:fullstack/docs/veiligheid/xss/textcontent).
 
 </details>
 
 <details>
 <summary>Hoe beperk ik het aantal verzoeken? (slowapi)</summary>
 
-Dit is de hele `main.py` uit de map `veiligheid-dos` van de reeks [Te veel verzoeken](site:fullstack/docs/veiligheid/dos/limiet), met een eigen `app = FastAPI()`. Zet je een limiet in je gastenboek, neem dan de imports en de regels met `limiter` en `app.state` en `app.add_exception_handler` over, en zet `@limiter.limit` onder de `@app.`-regel van je eigen endpoint. Geen tweede `app = FastAPI()`: die maakt je andere endpoints onbereikbaar.
+Dit is de hele `main.py` uit de map `veiligheid-dos` van de reeks [Te veel verzoeken: een limiet met slowapi](site:fullstack/docs/veiligheid/dos/limiet), met een eigen `app = FastAPI()`. Zet je een limiet in je gastenboek, neem dan de imports en de regels met `limiter` en `app.state` en `app.add_exception_handler` over, en zet `@limiter.limit` onder de `@app.`-regel van je eigen endpoint. Geen tweede `app = FastAPI()`: die maakt je andere endpoints onbereikbaar.
 
 ```python
 from fastapi import FastAPI, Request, Response
@@ -990,7 +1046,7 @@ async def root(request: Request, response: Response):
     return {"bericht": "Hallo wereld!"}
 ```
 
-Het endpoint heeft `request: Request` nodig, en `@limiter.limit` staat direct onder `@app.get` of `@app.post`, niet erboven. Met `headers_enabled=True` vertelt elk antwoord hoeveel verzoeken er nog over zijn; een endpoint dat een dictionary teruggeeft, heeft dan ook `response: Response` nodig. Installeer met `python -m pip install slowapi`. Een limiet op `/inloggen` en `/wijzig` staat in [Wachtwoorden: inlogpogingen beperken](site:fullstack/docs/veiligheid/wachtwoorden/pogingen).
+Het endpoint heeft `request: Request` nodig, en `@limiter.limit` staat direct onder `@app.get` of `@app.post`, niet erboven. Met `headers_enabled=True` vertelt elk antwoord hoeveel verzoeken er nog over zijn; een endpoint dat een dictionary teruggeeft, heeft dan ook `response: Response` nodig. Installeer met `python -m pip install slowapi`. Een limiet op `/registreer`, `/inloggen` en `/wijzig` staat in [Wachtwoorden: inlogpogingen beperken](site:fullstack/docs/veiligheid/wachtwoorden/pogingen).
 
 </details>
 
@@ -1046,5 +1102,103 @@ except VerifyMismatchError:
 ```
 
 Bewaar de hash, nooit het wachtwoord. Vergelijk met `ph.verify` en niet zelf met `==`: elke hash heeft een eigen zout. Bestaat de naam niet, doe dan toch een `verify` tegen een nep-hash, zodat het antwoord even lang duurt. Zie [Wachtwoorden: registreren met Argon2](site:fullstack/docs/veiligheid/wachtwoorden/registreren) en [inloggen met verify](site:fullstack/docs/veiligheid/wachtwoorden/inloggen).
+
+</details>
+
+## Online zetten
+
+<details>
+<summary>Hoe maak ik een image van mijn site? (Dockerfile)</summary>
+
+```dockerfile
+FROM python:3.13-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN python -m pip install -r requirements.txt
+
+COPY . .
+
+RUN useradd --system app && mkdir data && chown app data
+USER app
+
+CMD ["fastapi", "run", "main.py", "--port", "8000"]
+```
+
+Bouwen doe je met `docker build -t gastenboek .`. Zet `.venv`, `__pycache__`, `.git` en `*.db` in `.dockerignore`, en elke database in `data/`. Zie [Online zetten: je site in een image](site:fullstack/docs/online/docker/image) en [niet als root](site:fullstack/docs/online/docker/niet-als-root).
+
+</details>
+
+<details>
+<summary>Hoe start en stop ik mijn site? (docker compose)</summary>
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs --tail 20
+docker compose stop
+```
+
+`up -d --build` bouwt het image en start de container op de achtergrond. `ps` laat zien wat draait, `logs` wat je site printte. Zie [Online zetten: alles in één bestand](site:fullstack/docs/online/docker/compose).
+
+</details>
+
+<details>
+<summary>Wat blijft er bewaard? (rm, down en een volume)</summary>
+
+| Commando | Container | Wat erin staat | Volume |
+|:---:|:---:|:---:|:---:|
+| `docker compose stop` | blijft | blijft | blijft |
+| `docker rm -f gastenboek` | weg | weg | blijft |
+| `docker compose down` | weg | weg | blijft |
+| een nieuwe versie met `--build` | nieuw | weg | blijft |
+| `docker compose down -v` | weg | weg | weg |
+
+Wat je site in een volume schrijft, overleeft een nieuwe container; de rest niet. Typ `down -v` nooit op een server. Zie [Online zetten: je berichten bewaren](site:fullstack/docs/online/docker/volume).
+
+</details>
+
+<details>
+<summary>Hoe zet ik een nieuwe versie op de server? (git pull en --build)</summary>
+
+```bash
+cd ~/gastenboek
+git pull
+docker compose up -d --build
+```
+
+Verander je code op je laptop, push hem, en haal hem op de server op. Met `docker compose ps` zie je daarna of je site `(healthy)` is. Zie [Online zetten: een nieuwe versie uitrollen](site:fullstack/docs/online/server/nieuwe-versie).
+
+</details>
+
+<details>
+<summary>Hoe maak ik een back-up? (docker compose cp)</summary>
+
+```bash
+mkdir ~/backup
+cd ~/gastenboek
+docker compose stop
+docker compose cp gastenboek:/app/data ~/backup/data
+docker compose start
+```
+
+Zet `.env` en `~/traefik` erbij, en haal de map met `scp -r` naar je laptop. Terugzetten eindigt met `docker compose exec -u root gastenboek chown -R app /app/data`. Zie [Online zetten: een back-up](site:fullstack/docs/online/server/backup) en [een back-up terugzetten](site:fullstack/docs/online/server/terugzetten).
+
+</details>
+
+<details>
+<summary>Hoe werk ik Python en Traefik bij? (--pull)</summary>
+
+```bash
+cd ~/gastenboek
+docker compose build --pull
+docker compose up -d
+cd ~/traefik
+docker compose pull
+docker compose up -d
+```
+
+Zonder `--pull` bouwt Docker op het Python-image dat al op de server staat. Ruim daarna op met `docker image prune` en `docker builder prune`. Zie [Online zetten: bijwerken en opruimen](site:fullstack/docs/online/server/bijwerken).
 
 </details>

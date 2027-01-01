@@ -24,7 +24,8 @@ const categorieen = sidebars.apiSidebar as unknown as { label: string; items: It
 const lessen = plat(sidebars.apiSidebar as unknown as Item[]);
 const tekst = (id: string) => readFileSync(`${DOCS}/${id}.mdx`, 'utf8');
 
-const STAND = /<summary>Zo ziet je `main\.py` er nu uit<\/summary>[\s\S]*?```python\n([\s\S]*?)```/;
+const STAND =
+  /<summary>Zo ziet je `main\.py` er nu uit<\/summary>[\s\S]*?```python[^\n]*\n([\s\S]*?)```/;
 const imports = (code: string) => {
   const per = new Map<string, Set<string>>();
   for (const m of code.matchAll(/^from ([\w.]+) import ([\w, ]+)$/gm))
@@ -55,9 +56,10 @@ describe('de bovenkant van main.py', () => {
   });
 });
 
-describe('Run-opdrachten in de eerste hoofdstukken', () => {
-  // Je eerste server en wat eerst HTML-pagina's heette: de losse pagina's, de
-  // path-parameters en CSS en afbeeldingen.
+describe("Run-opdrachten in de hoofdstukken over pagina's en routes", () => {
+  // Je eerste server en wat eerst HTML-pagina's heette: de losse pagina's en
+  // CSS en afbeeldingen, en de path-parameters, die sinds november 2026 vlak
+  // voor Berichten tonen staan maar dezelfde soort Run-opdracht hebben.
   const VROEG = [
     'Je eerste server',
     "Losse pagina's en routes",

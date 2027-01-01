@@ -12,4 +12,4 @@ Twee knoppen die op elkaar lijken maar iets heel anders doen:
 | **File** → **Open Folder...** | Opent een map die al op je computer staat. Doet niets met git. |
 | **Command Palette** → **Git: Clone** | Downloadt een complete repository van GitHub (of een andere git-server) inclusief alle commits, en opent die. |
 
-Als je **Open Folder** doet op een map die je eerder gekloond hebt, werkt git ook gewoon — git was er al, je opent hem alleen opnieuw.
+Als je **Open Folder** doet op een map die je eerder gekloond hebt, werkt git ook. Git was er al, je opent de map alleen opnieuw.

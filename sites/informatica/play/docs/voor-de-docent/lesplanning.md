@@ -1,8 +1,11 @@
 ---
 sidebar_position: 3
+les_tabs: false
 ---
 
 # Leerdoelen per hoofdstuk
+
+Waarop je beoordeelt, per niveau en met basis, gevorderd en expert, staat op [Leerdoelen](site:play/leerdoelen). Hieronder staat per hoofdstuk wat een leerling na afloop kan.
 
 ### Hoofdstuk 1 — Vormen
 Na afloop kan de leerling:

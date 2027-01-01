@@ -41,12 +41,31 @@ const MAPPINGS: ErrorMapping[] = [
     friendly:
       'Kon niet goed communiceren met het board. Koppel de kabel los en opnieuw aan, en probeer opnieuw te verbinden.',
   },
+  // Chrome zegt bij een bezette poort niet waarom hij niet opengaat. Het is
+  // bijna altijd Thonny of een tweede tabblad: één programma tegelijk.
+  {
+    test: /Failed to open serial port/,
+    friendly:
+      'Een ander programma gebruikt het board al. Sluit Thonny en elk ander tabblad met deze editor, en verbind opnieuw. Lukt het dan nog niet, trek de kabel los en steek hem er weer in.',
+  },
+  {
+    test: /port is already open/,
+    friendly:
+      'De vorige verbinding met het board staat nog open. Herlaad de pagina en verbind opnieuw; je code blijft bewaard.',
+  },
   {
     test: /Kon library-lijst niet ophalen|Kon .+ niet ophalen \(HTTP/,
     friendly:
       'Kon de Leaphy-library niet ophalen van GitHub. Controleer je internetverbinding en probeer het opnieuw.',
   },
 ];
+
+/** De leerling sloot de poortkiezer zonder een board te kiezen: geen fout. */
+export function isGeannuleerd(err: unknown): boolean {
+  return (
+    err instanceof Error && err.name === 'NotFoundError' && /No port selected/.test(err.message)
+  );
+}
 
 export function friendlyError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);

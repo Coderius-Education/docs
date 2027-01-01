@@ -45,7 +45,7 @@ eind:   maximum = 9    in 5 vergelijkingen
 
 Je bekijkt elk element precies één keer. De eerste vergelijking is er een
 die een mens niet zou maken: het eerste element wordt met zichzelf
-vergeleken. Dat komt doordat de lus straks gewoon bij het begin van de
+vergeleken. Dat komt doordat de lus straks bij het begin van de
 lijst start, en het kost niets.
 
 ## Het accumulator-patroon
@@ -65,7 +65,8 @@ naam.
 
 Dan is er geen maximum, want er is niets om te vergelijken. Veel
 algoritmes geven dan een speciale waarde terug (`None`), of crashen met een
-foutmelding. We bespreken dit later expliciet.
+foutmelding. Hoe je dat afvangt, zie je op de pagina
+[Er gaat iets mis](site:algorithms/docs/vind-maximum/10-fouten#geen-eerste-element-een-lege-lijst).
 
 </details>
 
@@ -73,7 +74,7 @@ foutmelding. We bespreken dit later expliciet.
 <summary>Hoe snel is dit?</summary>
 
 Voor `n` elementen doet dit algoritme `n` vergelijkingen, één per
-element. Dat heet **O(n)**: lineair in de lengte. Minder dan `n − 1` kan
+element: het werk groeit even hard als de lijst. Minder dan `n − 1` kan
 sowieso niet, want je moet elk element minstens één keer hebben gezien om
 zeker te weten dat het niet het maximum is.
 
@@ -88,5 +89,3 @@ De code bouw je in kleine stappen, elk op een eigen pagina in de map "Bouwen, st
 3. [Bouwsteen 3 — een veilige startwaarde](site:algorithms/docs/vind-maximum/bouwen/06-initialisatie)
 
 Daarna zet je alles samen in [Het complete algoritme](site:algorithms/docs/vind-maximum/07-compleet), en ga je het aanpassen en zelf bouwen.
-
-Door naar [bekijk het algoritme](site:algorithms/docs/vind-maximum/02-bekijk).

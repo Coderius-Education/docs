@@ -43,6 +43,8 @@ async def bericht_detail(request: Request, sleutel: str):
 
 `db.get(sleutel)` geeft `None` als de sleutel niet bestaat, in plaats van te crashen met een `KeyError`.
 
+### De template voor één bericht
+
 De template `templates/bericht.html` toont één bericht, met een link terug naar de lijst:
 
 <Bestand pad="templates/bericht.html" />
@@ -84,6 +86,8 @@ async def berichten(request: Request):
 </Regel>
 
 </CodeUitleg>
+
+### De lijst met links
 
 In `templates/berichten.html` loop je nu over twee dingen tegelijk, en wordt de naam een link met de sleutel erin. Vervang de for-lus binnen de `<ul>` door deze:
 
@@ -145,9 +149,11 @@ Wat er gebeurt bij een sleutel die niet bestaat, probeer je uit in opdracht 3. E
 
 Dit is je hele `main.py` na deze les, zonder wat je in de opdrachten maakte.
 
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
+
 <Bestand pad="main.py" />
 
-```python
+```python {127,153-161}
 import random
 import time
 
@@ -206,30 +212,6 @@ async def styled():
 @app.get("/about")
 async def about():
     return FileResponse("static/pages/about.html")
-
-DIEREN = {
-    "kat": "Een kat spint als hij tevreden is.",
-    "hond": "Een hond kwispelt als hij blij is.",
-    "vis": "Een vis ademt met kieuwen.",
-}
-
-@app.get("/dier/{naam}", response_class=HTMLResponse)
-async def dier(naam: str):
-    tekst = DIEREN.get(naam, "Dit dier staat nog niet op de site.")
-    return f"""
-    <!DOCTYPE html>
-    <html>
-        <body>
-            <h1>Over dieren</h1>
-            <p>{tekst}</p>
-            <a href="/">Terug naar Home</a>
-        </body>
-    </html>
-    """
-
-@app.get("/zoek")
-async def zoek(term: str):
-    return {"je_zocht": term}
 
 @app.get("/foto")
 async def foto():
@@ -304,6 +286,25 @@ async def berichten(request: Request):
         "berichten.html",
         {"berichten": alle_berichten}
     )
+
+DIEREN = {
+    "kat": "Een kat spint als hij tevreden is.",
+    "hond": "Een hond kwispelt als hij blij is.",
+    "vis": "Een vis ademt met kieuwen.",
+}
+
+@app.get("/dier/{naam}")
+async def dier(request: Request, naam: str):
+    tekst = DIEREN.get(naam, "Dit dier staat nog niet op de site.")
+    return templates.TemplateResponse(
+        request,
+        "dier.html",
+        {"tekst": tekst}
+    )
+
+@app.get("/zoek")
+async def zoek(term: str):
+    return {"je_zocht": term}
 
 @app.get("/bericht/{sleutel}")
 async def bericht_detail(request: Request, sleutel: str):
@@ -414,5 +415,3 @@ async def van(request: Request, naam: str):
 Een naam die niemand gebruikte, geeft een pagina met alleen de kop. De `for`-lus over `db.values()` staat binnen het `with`-blok; daarbuiten is de database dicht.
 
 </details>
-
-Door naar [Een 404 sturen: als het item niet bestaat](site:fullstack/docs/FastAPI/berichten-tonen/niet-gevonden).

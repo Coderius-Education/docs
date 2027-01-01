@@ -61,7 +61,8 @@ def nieuwe_rank(web, rank, p, d=0.85):
 # === Tests ===
 assert round(nieuwe_rank(WEB, huidige, "C"), 5) == 0.56875
 assert round(nieuwe_rank(WEB, huidige, "A"), 5) == 0.25
-assert round(nieuwe_rank(WEB, huidige, "D"), 4) == 0.0375   # niemand linkt naar D
+# niemand linkt naar D:
+assert round(nieuwe_rank(WEB, huidige, "D"), 4) == 0.0375
 
 print("Update van één pagina werkt ✓")`} />
 
@@ -78,5 +79,3 @@ Naar `D` linkt niemand, dus `som` blijft 0 en `D` houdt alleen het
 basisdeel: `(1 − 0.85)/4 = 0.0375`.
 
 </details>
-
-Door naar [itereren tot het stabiel is →](site:algorithms/docs/pagerank/bouwen/06-itereren).

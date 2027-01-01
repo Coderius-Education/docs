@@ -6,7 +6,7 @@ title: "Deel 8: Nu jij"
 
 # Het robotscript bouwen — Deel 8: Nu jij
 
-Je robot rijdt rechtdoor zolang beide sensoren wit zien. Zodra hij afdwaalt, ziet één sensor de lijn — en dan gebeurt er nog niets. Dit laatste deel is aan jou: zoals in Deel 7 aangekondigd, staat hier geen uitwerking. Alles wat je nodig hebt, heb je in de vorige delen zelf gebouwd.
+Je robot rijdt rechtdoor zolang beide sensoren wit zien. Zodra hij afdwaalt, ziet één sensor de lijn — en dan gebeurt er nog niets. Dit deel is aan jou: zoals in Deel 7 aangekondigd, staat hier geen uitwerking. Alles wat je nodig hebt, heb je in de vorige delen zelf gebouwd.
 
 <Voorkennis
   items={[
@@ -16,10 +16,20 @@ Je robot rijdt rechtdoor zolang beide sensoren wit zien. Zodra hij afdwaalt, zie
 
 ## Opdracht 10.4.a: maak de lijnvolger af
 
+### De opdracht
+
 Breid het `if`-blok uit Deel 7 uit met **twee extra gevallen**, met `elif`:
 
 1. **Links ziet zwart, rechts wit** → de lijn ligt links. Stuur bij.
 2. **Links ziet wit, rechts zwart** → de lijn ligt rechts. Stuur bij.
+
+Drie vragen om je op weg te helpen — beantwoord ze voor jezelf voordat je typt:
+
+1. De lijn ligt **links**. Welke kant moet de robot dan op draaien, en welke motor moet daarvoor zachter?
+2. Hoe véél zachter? Wat verwacht je bij een klein verschil (255 tegenover 200), en wat bij een groot verschil (255 tegenover 0)?
+3. In [Hoe werkt lijnvolgen?](site:robotica/lego_auto/lijnvolgen/hoe-werkt-het) heb je dit al eens beredeneerd. Klopt je antwoord daar nog mee?
+
+### Aan de slag
 
 ```python
     if kleur_links == "white" and kleur_rechts == "white":
@@ -34,14 +44,6 @@ Breid het `if`-blok uit Deel 7 uit met **twee extra gevallen**, met `elif`:
 ```
 
 Vervang elke `# TODO` en de `pass` door de juiste `motor_a.forward(...)` en `motor_b.forward(...)`. Het scherm draait mee — daaraan zie je of je robot het goede geval te pakken heeft.
-
-## Denk na
-
-Drie vragen om je op weg te helpen — beantwoord ze voor jezelf voordat je typt:
-
-1. De lijn ligt **links**. Welke kant moet de robot dan op draaien, en welke motor moet daarvoor zachter?
-2. Hoe véél zachter? Wat verwacht je bij een klein verschil (255 tegenover 200), en wat bij een groot verschil (255 tegenover 0)?
-3. In [Hoe werkt lijnvolgen?](site:robotica/lego_auto/lijnvolgen/hoe-werkt-het) heb je dit al eens beredeneerd. Klopt je antwoord daar nog mee?
 
 <details>
 <summary>Tip — ik kom er niet uit</summary>
@@ -69,7 +71,7 @@ Zet je robot aan het begin van de baan en laat los. Volgt hij de lijn, ook door 
 
 Dit is het moment waarop het hele traject samenkomt: elk deel van je script heb je zelf getypt, en je weet van elke regel waarom hij er staat.
 
-Klaar? Op [Robot checken](site:robotica/robot-checken) zie je wat er in je `main.py` zit. Doe er een paar foto's van je robot bij — aan je code is niet te zien of het frame er staat en of hij op batterijen rijdt.
+Klaar? Op [Robot checken](site:robotica/robot-checken) zie je of je `main.py` en je foto's binnenkomen zoals je docent ze nodig heeft. Doe er een paar foto's van je robot bij: aan je code is niet te zien of het frame er staat en of hij op batterijen rijdt.
 
 ## Opdracht 10.4.b: de kruising
 
@@ -104,4 +106,4 @@ Stoppen is het makkelijkst om te zien: allebei de motoren `forward(0)`. Kijk op 
 
 ---
 
-← [Deel 7 — Rechtdoor rijden](site:robotica/lego_auto/lijnvolgen/rechtdoor) · **Volgende:** [de afstandssensor](site:robotica/lego_auto/afstand) →
+← [Deel 7 — Rechtdoor rijden](site:robotica/lego_auto/lijnvolgen/rechtdoor) · **Volgende:** [Deel 9 — Vier sensoren](site:robotica/lego_auto/lijnvolgen/vier-sensoren) →

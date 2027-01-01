@@ -8,7 +8,7 @@ title: "Stap 6: een Python-bestand maken en uitvoeren"
 
 Je omgeving staat klaar. Tijd om te controleren of er ook echt Python in draait.
 
-1. Klik met de rechtermuisknop in de Explorer, het linker paneel van VS Code
+1. Klik met de rechtermuisknop in de Explorer, het linker paneel van VS Code (op een Mac met twee vingers, of met Control ingedrukt)
 2. Kies **New File...**
 3. Noem het bestand `main.py`
 4. Typ deze regel in het bestand:
@@ -17,7 +17,7 @@ Je omgeving staat klaar. Tijd om te controleren of er ook echt Python in draait.
 print("Hallo wereld")
 ```
 
-5. Sla het bestand op via **File** → **Save**
+5. Sla het bestand op via **File** → **Save**, of met Ctrl+S (op een Mac Cmd+S)
 6. Klik op de **▶ Play-knop** rechtsboven in de editor
 
 ## Wat je nu ziet

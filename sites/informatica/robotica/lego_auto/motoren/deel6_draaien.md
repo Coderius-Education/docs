@@ -12,7 +12,7 @@ Je robot kan kijken en laten zien wat hij ziet. Nu komt het onderdeel waarmee hi
 
 Eerst twee losse testjes om te ontdekken welke motor welke is. Daarna zet je de motor-setup in je robotscript, klaar voor Deel 7.
 
-## Stap 1: Welke motor is motor A?
+## Stap 1: Motor A vinden \{#stap-1-welke-motor-is-motor-a}
 
 Op het shield staan de letters **A** en **B** bij de twee motoruitgangen. Draai dit als los testje:
 
@@ -21,15 +21,20 @@ Op het shield staan de letters **A** en **B** bij de twee motoruitgangen. Draai 
 ```python showLineNumbers
 from leaphymicropython.actuators.dcmotor import DCMotors
 
-motoren = DCMotors()
+motoren = DCMotors(
+    dir_pin_motor_a="D2",
+    pwm_pin_motor_a="D3",
+    dir_pin_motor_b="D4",
+    pwm_pin_motor_b="D11",
+)
 motoren.motor_a.test()
 ```
 
-<Regel n={3}>
-Maakt één object voor het motorshield. `motoren.motor_a` en `motoren.motor_b` zijn de twee uitgangen.
+<Regel n={3} tot={8}>
+Maakt één object voor het motor shield, met de vier pinnen waar de motormodule aan vastzit: per motor een richtingspin (`dir`) en een snelheidspin (`pwm`). Wat die doen, lees je in [Let op: bezette pinnen](site:robotica/lego_auto/motoren/let-op). `motoren.motor_a` en `motoren.motor_b` zijn de twee uitgangen.
 </Regel>
 
-<Regel n={4}>
+<Regel n={9}>
 `.test()` laat een motor kort vooruit en achteruit draaien — zo zie je meteen wélke van de twee `motor_a` is.
 </Regel>
 
@@ -48,11 +53,13 @@ Waarschijnlijk minder dan je denkt: een losse motor draait er traag mee, en zodr
 
 </details>
 
-## Stap 2: De motoren in je robotscript
+## Stap 2: Motoren erbij \{#stap-2-de-motoren-in-je-robotscript}
 
 De testjes waren losse scripts. In je robotscript komt nu alleen de **setup** erbij, boven de loop:
 
-```python
+<CodeUitleg>
+
+```python showLineNumbers
 from time import sleep
 from leaphymicropython.sensors.linesensor import AnalogIR
 from leaphymicropython.actuators.dcmotor import DCMotors
@@ -60,9 +67,17 @@ from leaphymicropython.actuators.oled_screen import OLEDSH1106
 
 links = AnalogIR("A0", 2500)
 rechts = AnalogIR("A1", 2500)
-oled = OLEDSH1106(width=128, height=64, channel=7)
+oled = OLEDSH1106(
+    width=128, height=64, channel=7,
+    sda_gpio_pin="SDA", scl_gpio_pin="SCL",
+)
 
-motoren = DCMotors()
+motoren = DCMotors(
+    dir_pin_motor_a="D2",
+    pwm_pin_motor_a="D3",
+    dir_pin_motor_b="D4",
+    pwm_pin_motor_b="D11",
+)
 motor_a = motoren.motor_a
 motor_b = motoren.motor_b
 
@@ -71,13 +86,25 @@ while True:
     kleur_rechts = rechts.black_or_white()
 
     oled.fill('white')
-    oled.text('Links: ' + kleur_links, 0, 0)
-    oled.text('Rechts: ' + kleur_rechts, 0, 10)
+    oled.text(f'Links: {kleur_links}', 0, 0)
+    oled.text(f'Rechts: {kleur_rechts}', 0, 10)
     oled.show()
     sleep(0.2)
 ```
 
-De loop doet nog niets met de motoren — dat is bewust. In Deel 7 laat je hem op de sensoren reageren, en dan staat alles al klaar.
+<Regel n={3}>
+De import van de motoren staat bij de andere imports.
+</Regel>
+
+<Regel n={13} tot={20}>
+De setup van de motoren, boven de loop: dezelfde regels als in je testjes.
+</Regel>
+
+<Regel n={22} tot={30}>
+De loop doet nog niets met de motoren, en dat is bewust. In Deel 7 laat je hem op de sensoren reageren, en dan staat alles al klaar.
+</Regel>
+
+</CodeUitleg>
 
 ## Test het
 
@@ -101,7 +128,12 @@ Een los script, niet in je robotscript: laat beide motoren twee seconden vooruit
 from time import sleep
 from leaphymicropython.actuators.dcmotor import DCMotors
 
-motoren = DCMotors()
+motoren = DCMotors(
+    dir_pin_motor_a="D2",
+    pwm_pin_motor_a="D3",
+    dir_pin_motor_b="D4",
+    pwm_pin_motor_b="D11",
+)
 motor_a = motoren.motor_a
 motor_b = motoren.motor_b
 
@@ -116,7 +148,7 @@ Geen `while True` dit keer: dit script moet juist één keer iets doen en dan kl
 
 </details>
 
-## Je script tot nu toe
+## Je script
 
 <details>
 <summary>Klik hier om te vergelijken</summary>
@@ -129,9 +161,17 @@ from leaphymicropython.actuators.oled_screen import OLEDSH1106
 
 links = AnalogIR("A0", 2500)
 rechts = AnalogIR("A1", 2500)
-oled = OLEDSH1106(width=128, height=64, channel=7)
+oled = OLEDSH1106(
+    width=128, height=64, channel=7,
+    sda_gpio_pin="SDA", scl_gpio_pin="SCL",
+)
 
-motoren = DCMotors()
+motoren = DCMotors(
+    dir_pin_motor_a="D2",
+    pwm_pin_motor_a="D3",
+    dir_pin_motor_b="D4",
+    pwm_pin_motor_b="D11",
+)
 motor_a = motoren.motor_a
 motor_b = motoren.motor_b
 
@@ -140,8 +180,8 @@ while True:
     kleur_rechts = rechts.black_or_white()
 
     oled.fill('white')
-    oled.text('Links: ' + kleur_links, 0, 0)
-    oled.text('Rechts: ' + kleur_rechts, 0, 10)
+    oled.text(f'Links: {kleur_links}', 0, 0)
+    oled.text(f'Rechts: {kleur_rechts}', 0, 10)
     oled.show()
     sleep(0.2)
 ```
@@ -173,12 +213,7 @@ while True:
 
 </details>
 
-<details>
-<summary>Controlevraag</summary>
-
-Waarom staat de motor-setup wél in je robotscript, maar de rij-opdracht niet?
-
-</details>
+**Controlevraag:** Waarom staat de motor-setup wél in je robotscript, maar de rij-opdracht niet?
 
 <details>
 <summary>Antwoord</summary>

@@ -1,0 +1,108 @@
+/* Het venster gebruikt de opmaak van de dialogen van de sites
+   (.coderius-dialoog in css/custom.css); hier alleen de indeling. */
+.venster {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: min(40rem, calc(100vh - 2rem));
+  padding: 1.25rem;
+}
+
+.venster[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.kop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.letters {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.letters > span {
+  flex: 1 1 auto;
+  font-weight: 600;
+}
+
+.maat {
+  min-width: 3.5rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.uitleg {
+  margin: 0;
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.85rem;
+}
+
+/* Lange lijst: de tabel schuift, de kop en de letters blijven staan. */
+.tabel {
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+
+.tabel th,
+.tabel td {
+  padding: 0.3rem 0.5rem;
+  vertical-align: top;
+  border: none;
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+}
+
+.tabel tr {
+  background: none;
+}
+
+.tabel th {
+  text-align: left;
+  font-weight: normal;
+}
+
+.tabel kbd {
+  font-size: 0.8rem;
+}
+
+/* Een combinatie breekt niet af; tussen twee combinaties ("of") wel. */
+.combinatie {
+  display: inline;
+  white-space: nowrap;
+}
+
+/* Op een telefoon staan de toetsen boven wat ze doen: naast elkaar bleef er
+   voor de uitleg een woord per regel over, en viel de rest buiten het venster. */
+@media (max-width: 600px) {
+  .tabel tr,
+  .tabel th,
+  .tabel td {
+    display: block;
+  }
+
+  .tabel td {
+    padding-top: 0;
+    border-top: none;
+  }
+}
+
+.tussen {
+  color: var(--ifm-color-emphasis-700);
+}
+
+.onzichtbaar {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

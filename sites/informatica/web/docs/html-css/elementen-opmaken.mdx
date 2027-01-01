@@ -64,13 +64,14 @@ export const makeHtml = `<!DOCTYPE html>
 export const makeCss = `/* Schrijf hier je stijl */
 `;
 
-<CodeOrg slug="elementen-opmaken" />
 
 ## Wat ga je leren?
 
-Ruimte rond een element regel je met **padding** en **margin**. Je groepeert hier ook elementen in een `<div>` en geeft die een achtergrondkleur.
+Ruimte rond een element regel je met **padding** en **margin**, en met een `<div>` groepeer je elementen.
 
 ## Theorie
+
+### Padding en margin
 
 Elk HTML-element heeft een onzichtbare "doos" om zich heen. Je kunt op twee plekken ruimte toevoegen:
 
@@ -89,7 +90,7 @@ Elk HTML-element heeft een onzichtbare "doos" om zich heen. Je kunt op twee plek
 └─────────────────────────────┘
 ```
 
-Met `background-color` geef je het element een achtergrondkleur — zo zie je goed waar het element begint en eindigt.
+Met `background-color` krijgt het element een achtergrondkleur; zo zie je waar het begint en eindigt.
 
 ### De `<div>` tag
 
@@ -104,7 +105,15 @@ Een `<div>` is een onzichtbaar **blok** waarmee je andere elementen groepeert. O
 
 ## Predict
 
-Wat denk je dat er verandert als je `padding: 20px` verwijdert uit de CSS hieronder?
+Wat denk je dat er verandert als je `padding: 20px` verwijdert uit deze CSS?
+
+```css
+div {
+  background-color: #f0f4ff;
+  padding: 20px;
+  margin: 20px;
+}
+```
 
 <details>
 <summary>Klik hier voor het antwoord</summary>

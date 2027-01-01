@@ -1,0 +1,70 @@
+{
+  "editor": {
+    "svg": "f8e8d29227a5fe4da81343d5cc66228e4ece2cff00ccfa77174a25d3515c951b",
+    "png": "7f83924f5a78c215584b59ebad7c6abc522656699e03e17142665c6385f8f087"
+  },
+  "python": {
+    "svg": "f0d80e2f145851e7735889aecc19567e428450cebe39aaf8aee90da9006fabc4",
+    "png": "274fe90ede73ad7ce3ada8290d784f9ef439c7a31ab5a85167d2ad380f94cb44"
+  },
+  "web": {
+    "svg": "5d15ba2fead6455ec1eccef0ef4de6b324ae2c80209fc35e00d1f008c6319aed",
+    "png": "c012527d3f05601ee50800e90e734067514fcdcf12c431a24e2a1d2f7ebeb964"
+  },
+  "play": {
+    "svg": "ad216ea22492791b4462f2aac351ee2d7060ecf9b1da738210e95513aee66183",
+    "png": "5d53eee79cc354b04da5acbc835e372e2409218ae5c740bb8e85d5609e119f5a"
+  },
+  "algorithms": {
+    "svg": "ea2186138ff5e98bd9b4ea231ea4fb6d293c8c86ffc6f31aac397cce4a0cf303",
+    "png": "2615646a47c972bb9eacbaa3744ec955654e6af2fab8f85fcecb423ff1a1a6a3"
+  },
+  "fullstack": {
+    "svg": "0adc8a712d2421e31752f44e4c28f55093ce6a6e06c770064854ca924fc4ca65",
+    "png": "23e86ef6945aab05f7a95684f2dc1268a9ee834692bdaf08a09d126411fd2694"
+  },
+  "robotica": {
+    "svg": "07c7dc2410bd3fb10511236ae285697de16c8d46d174449f6c422cc44adc537e",
+    "png": "a1d6e5daca662be91e35c53ffeb393ee0538420e66cc9188feca2cf087ebb3e6"
+  },
+  "embedded": {
+    "svg": "a64eb9b3aec635702e8b5d3156bbcff95a69e85861b984df64286578fb7be08b",
+    "png": "247c6e27d84ed0da9ea8ca193f34ba503d0bee470c7187c9e6ab9a192992654c"
+  },
+  "godot": {
+    "svg": "647a47653ca63b85c4fac7d72ffb61c240beccecc9c803591d069e3ce51f6200",
+    "png": "0a43109fb6cca6e2d47820c98a0e2b6a5b0fc4287fb63c7138d2e4585fbd04b0"
+  },
+  "ctf": {
+    "svg": "415568bf21a8f4c0684a547f7a4eac521a0738a893d985187983e5b130b7be88",
+    "png": "6fb7905f0dab27912d84ff85b07c951bf478a5ed07157f8aaa0f150f35e84074"
+  },
+  "linux": {
+    "svg": "3a2601d715909e76fbcc920586c5b91533547fbfadc1974c0abd1a9ef8d01aeb",
+    "png": "61eee466127b91d3e21c66279d862c3e31a313338fcce930ad7dcb4854e2b351"
+  },
+  "ide": {
+    "svg": "07bbab092d4395ae9c5d84776a5503dec0aa3cabf1f14f240080b3493d7dcd2b",
+    "png": "d1e8dd24a05d4698bd569c6bb0ceaf19b36d84833af7c605a9d0d45684b60b52"
+  },
+  "onderzoek": {
+    "svg": "d8553dd86d7d95b45567366078c8be742e386c13d8c65e9b640be5636ce0c872",
+    "png": "c42ce237ea004579446ffb33e9757349cb65dde764336227d928ab5855d648f1"
+  },
+  "hartjespuzzel": {
+    "svg": "d6a225009adcad8c3e0b1113df7b0e4eb9a5de45a3ffa3fbb4939c167cb73750",
+    "png": "cef24af8c6a1715d25d66169d4670bb8c1bd65490973f218f1a395b612dc2892"
+  },
+  "meesterproef": {
+    "svg": "936d8c066c5f334d82053d6c7afb1a2ffeb8bf6ba780c278917e9fdc3ece41a1",
+    "png": "d7b275120d21eeae56ef463459334547cc9ba9aea690aa674ab9f7bf05f7caf6"
+  },
+  "didactiek": {
+    "svg": "587edc3064d19b2039ac81aa271c4b9e5256538913ec712eb75fe2bfec8eca7a",
+    "png": "40c75208603f54f5623513b87e310892c2a30c800c9cbea9c4e4264dcaf3aa19"
+  },
+  "home": {
+    "svg": "874cfa7c78763693d688ed0a5ca378b9a67a3205222e9caee813754b91cc8f6c",
+    "png": "bef07b127d6181547a24d3035b550193eef014fc39db4ff337462b82e746c75b"
+  }
+}

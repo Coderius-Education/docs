@@ -49,7 +49,6 @@ export default createConfig({
   ],
 
   themeConfig: {
-    image: 'img/social-card.png',
     // Mermaid meet de tekstbreedte met zijn eigen lettertype (Trebuchet);
     // wijkt dat af van wat de browser toont, dan worden labels afgekapt.
     // Zelfde letter als de site plus extra ruimte in de vakjes voorkomt dat.

@@ -1,0 +1,187 @@
+---
+sidebar_label: '19. Niet als root'
+description: In een container draait je site standaard als root. Met USER draait hij als een gewone gebruiker, die alleen in de map data mag schrijven.
+---
+
+# Online zetten: niet als root
+
+### Wie draait je site
+
+<Voorkennis items={[{site: 'linux', to: '/docs/terminal/rechten', label: 'Rechten op bestanden en mappen'}]} />
+
+<WaarBenJe />
+
+Je container uit les 18 draait nog. Vraag wie je site draait:
+
+```bash
+docker exec gastenboek whoami
+```
+
+```text
+root
+```
+
+Het antwoord is `root`: je site mag alles in de container. Dat is een risico. Zit er een gat in je code, zoals een bestandsnaam van een bezoeker uit [Invoer controleren: een bestandsnaam van een bezoeker](site:fullstack/docs/veiligheid/invoer/paden), dan kan wie dat gat vindt ook alles. Hij kan je code veranderen, programma's installeren, en zoeken naar een weg uit de container.
+
+Een webserver hoort daarom te draaien als een gewone gebruiker, die zo weinig mag als kan.
+
+## Een eigen gebruiker in het image
+
+`RUN useradd --system app` maakt een gebruiker `app` zonder wachtwoord en zonder thuismap: niemand logt als hem in. `USER app` zegt dat alles hierna als `app` draait, ook de `CMD`.
+
+<Voorspel vraag="Je zet alleen RUN useradd --system app en USER app na COPY . . in je Dockerfile, bouwt, en start een container. Wat gebeurt er?">
+  <Keuze uitleg="Kijk naar de eerste regel van main.py die iets schrijft: os.makedirs. In welke map maakt hij data, en van wie is die map?">Het werkt zoals eerst, maar nu als app</Keuze>
+  <Keuze goed uitleg="os.makedirs wil de map data maken in /app, en die map is van root. app mag daar niets maken, dus je site start niet eens.">De container stopt meteen, want app mag de map data niet maken</Keuze>
+  <Keuze uitleg="app mag main.py lezen: iedereen mag de bestanden in /app lezen. Het gaat mis bij het eerste wat je site schrijft.">De container start niet, want app mag main.py niet lezen</Keuze>
+  <Uitleg>
+
+  `docker logs gastenboek` eindigt met:
+
+  ```text
+  PermissionError: [Errno 13] Permission denied: 'data'
+  ```
+
+  `/app` maakte Docker als `root`, en `app` heeft er geen `w`. Je site mag zijn code lezen, en dat is goed. Maar zijn databases moeten op een plek waar hij wel mag schrijven.
+
+  </Uitleg>
+</Voorspel>
+
+### De map data aan app geven
+
+De databases komen in een map `data`, die de Dockerfile zelf maakt en aan `app` geeft. Zet na `COPY . .` deze twee regels:
+
+```dockerfile
+RUN useradd --system app && mkdir data && chown app data
+USER app
+```
+
+`chown app data` (*change owner*) maakt `app` de eigenaar van de map `data`. Net als bij `/etc` in de Linux-cursus heeft alleen de eigenaar een `w`: zo mag `app` in `data` iets maken, en niet naast je code. `&&` voert de volgende stap alleen uit als de vorige lukte.
+
+Je hele Dockerfile is nu:
+
+```dockerfile
+FROM python:3.13-slim
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN python -m pip install -r requirements.txt
+
+COPY . .
+
+RUN useradd --system app && mkdir data && chown app data
+USER app
+
+CMD ["fastapi", "run", "main.py", "--port", "8000"]
+```
+
+### Bouwen en kijken
+
+Bouw en start opnieuw, en kijk:
+
+```bash
+docker rm -f gastenboek
+docker build -t gastenboek .
+docker run -d --name gastenboek -p 8000:8000 gastenboek
+docker exec gastenboek whoami
+```
+
+<Gelukt>
+
+`docker exec gastenboek whoami` zegt nu:
+
+```text
+app
+```
+
+En in je gastenboek op `http://127.0.0.1:8000` kun je een account maken en een bericht schrijven, zonder 500.
+
+</Gelukt>
+
+### In git
+
+Met `docker exec gastenboek ls -l data` zie je je databases, met `app` als eigenaar. Zet de Dockerfile in git:
+
+```bash
+git add Dockerfile
+git commit -m "Niet als root"
+git push
+```
+
+<Voorspel soort="Controlevraag" vraag="Je zet de regels in een andere volgorde: eerst RUN useradd --system app, dan USER app, en daarna RUN mkdir data && chown app data. Wat gebeurt er bij docker build?">
+  <Keuze uitleg="USER app geldt voor alles wat erna komt, ook voor RUN. Wie maakt de map dan?">Het image wordt hetzelfde, want de regels doen hetzelfde</Keuze>
+  <Keuze goed uitleg="Na USER app draait ook RUN als app. mkdir data wil de map maken in /app, en dat mag app niet.">De build stopt bij mkdir, want die draait nu als app</Keuze>
+  <Keuze uitleg="De build gaat juist mis, nog voordat er een container is. Bij welke regel?">De build lukt, maar de container geeft bij het eerste account een 500</Keuze>
+  <Uitleg>
+
+  De build stopt met:
+
+  ```text
+  mkdir: cannot create directory ‘data’: Permission denied
+  ```
+
+  Alles vóór `USER` draait als `root`, alles erna als `app`. Een map maken en weggeven moet dus vóór `USER`, en de `CMD` erna, zodat alleen je site als `app` draait.
+
+  </Uitleg>
+</Voorspel>
+
+## Er gaat iets mis
+
+### unable to open database file
+
+Je site start, maar geeft bij sommige pagina's een 500, en in `docker logs gastenboek` staat:
+
+```text
+sqlite3.OperationalError: unable to open database file
+```
+
+**Oorzaak:** een database staat nog niet in `data/`, en `app` mag in `/app` niets maken. Als `root` zag je die fout nog niet.
+
+**Oplossing:** zoek in `main.py` naar `SqliteDict("` zonder `data/` erachter, verbeter het, en bouw opnieuw.
+
+### Permission denied: 'data'
+
+De container stopt meteen, en `docker logs gastenboek` eindigt met:
+
+```text
+PermissionError: [Errno 13] Permission denied: 'data'
+```
+
+**Oorzaak:** de Dockerfile maakt de map `data` niet. Dan probeert `os.makedirs("data", exist_ok=True)` uit les 18 hem te maken, als `app`, in de map van `root`.
+
+**Oplossing:** zet `&& mkdir data && chown app data` achter `useradd` in je Dockerfile, en bouw opnieuw.
+
+### cannot create directory ‘data’: File exists
+
+```text
+mkdir: cannot create directory ‘data’: File exists
+```
+
+**Oorzaak:** de map `data` uit je project kwam met `COPY . .` mee in het image, met je testdatabases erin.
+
+**Oplossing:** zet `data/` in `.dockerignore`, zoals in les 18, en bouw opnieuw. Je `.dockerignore` is dan:
+
+```text
+.venv
+__pycache__
+.git
+*.db
+data/
+```
+
+## Opdrachten
+
+### Opdracht 1: Investigate - Wat mag app niet?
+
+Probeer als `app` je code te veranderen: `docker exec gastenboek touch main.py`. Wat zegt de container? Wat betekent dat voor iemand die een gat in je site vindt?
+
+<details>
+<summary>Antwoord</summary>
+
+```text
+touch: cannot touch 'main.py': Permission denied
+```
+
+`main.py` is van `root`, en `app` mag hem lezen maar niet veranderen. Vindt iemand een gat in je site, dan kan hij je databases lezen en veranderen, want die zijn van `app`. Maar je code aanpassen, of iets installeren, lukt hem niet. Dat is minder erg, en het is precies wat je met een eigen gebruiker wilde.
+
+</details>

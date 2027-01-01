@@ -11,41 +11,41 @@ sidebar_position: 2
   ]}
 />
 
-Nu we weten hoe `set_data()` en `get_data()` werken, kunnen we een high score systeem maken.
+Met `set_data()` en `get_data()` onthoud je punten, ook na het afsluiten.
 
-## Een simpele high score
+## Punten bewaren
 
 ```python
 import play
 
 database = play.new_database()
 
-huidige_highscore = database.get_data('punten', 0)
+punten = database.get_data('punten', 0)
 
-tekst = play.new_text(words="High score: " + str(huidige_highscore))
+tekst = play.new_text(words=f"Punten: {punten}")
 
 @play.when_key_pressed("space")
-def update_high_score():
+def punt_erbij():
     punten = database.get_data('punten', 0)
     database.set_data('punten', punten + 1)
-    tekst.words = "High score: " + str(database.get_data('punten'))
+    tekst.words = f"Punten: {database.get_data('punten')}"
 ```
 
 <PygbagRunner code={`import play
 
 database = play.new_database()
 
-huidige_highscore = database.get_data('punten', 0)
+punten = database.get_data('punten', 0)
 
-tekst = play.new_text(words="High score: " + str(huidige_highscore))
+tekst = play.new_text(words=f"Punten: {punten}")
 
 @play.when_key_pressed("space")
-def update_high_score():
+def punt_erbij():
     punten = database.get_data('punten', 0)
     database.set_data('punten', punten + 1)
-    tekst.words = "High score: " + str(database.get_data('punten'))`} height={300} />
+    tekst.words = f"Punten: {database.get_data('punten')}"`} height={300} />
 
-Elke keer dat je op spatie drukt, wordt de high score met 1 verhoogd en opgeslagen. Sluit het programma af en start het opnieuw. Je high score is bewaard.
+Elke spatie geeft een punt, en de database bewaart het. Sluit het programma af en start het opnieuw: je punten zijn er nog. Alleen je beste score bewaren doe je in 6.2.b.
 
 ## Opdracht 6.2.a: Klik-teller
 
@@ -54,6 +54,9 @@ Maak een programma waarbij:
 2. Elke keer als je op de cirkel klikt, gaat een teller omhoog
 3. De teller wordt opgeslagen in de database
 4. Als je het programma opnieuw start, begint de teller waar je was gebleven
+
+<PygbagRunner code={`import play
+`} height={300} />
 
 <details>
 <summary>Klik hier voor een tip.</summary>
@@ -109,10 +112,13 @@ Bij een echte high score sla je alleen de score op als die **hoger** is dan de v
 3. Bij de toets `r` wordt de score gereset naar 0
 4. Alleen als de score hoger is dan de high score, wordt de high score bijgewerkt
 
+<PygbagRunner code={`import play
+`} height={300} />
+
 <details>
 <summary>Klik hier voor een tip.</summary>
 
-Je hebt twee variabelen nodig: `score` (de huidige score) en `highscore` (de opgeslagen best score). Vergelijk ze met een `if`-statement.
+Je hebt twee variabelen nodig: `score` (de huidige score) en `highscore` (de opgeslagen beste score). Vergelijk ze met een `if`-statement.
 
 </details>
 
@@ -127,25 +133,25 @@ database = play.new_database()
 score = 0
 highscore = database.get_data('highscore', 0)
 
-score_tekst = play.new_text(words="Score: " + str(score), y=100)
-highscore_tekst = play.new_text(words="High score: " + str(highscore), y=-100)
+score_tekst = play.new_text(words=f"Score: {score}", y=100)
+highscore_tekst = play.new_text(words=f"High score: {highscore}", y=-100)
 
 @play.when_key_pressed("space")
 def punt():
     global score, highscore
     score = score + 1
-    score_tekst.words = "Score: " + str(score)
+    score_tekst.words = f"Score: {score}"
 
     if score > highscore:
         highscore = score
         database.set_data('highscore', highscore)
-        highscore_tekst.words = "High score: " + str(highscore)
+        highscore_tekst.words = f"High score: {highscore}"
 
 @play.when_key_pressed("r")
 def reset():
     global score
     score = 0
-    score_tekst.words = "Score: " + str(score)
+    score_tekst.words = f"Score: {score}"
 ```
 
 <PygbagRunner code={`import play
@@ -155,24 +161,24 @@ database = play.new_database()
 score = 0
 highscore = database.get_data('highscore', 0)
 
-score_tekst = play.new_text(words="Score: " + str(score), y=100)
-highscore_tekst = play.new_text(words="High score: " + str(highscore), y=-100)
+score_tekst = play.new_text(words=f"Score: {score}", y=100)
+highscore_tekst = play.new_text(words=f"High score: {highscore}", y=-100)
 
 @play.when_key_pressed("space")
 def punt():
     global score, highscore
     score = score + 1
-    score_tekst.words = "Score: " + str(score)
+    score_tekst.words = f"Score: {score}"
 
     if score > highscore:
         highscore = score
         database.set_data('highscore', highscore)
-        highscore_tekst.words = "High score: " + str(highscore)
+        highscore_tekst.words = f"High score: {highscore}"
 
 @play.when_key_pressed("r")
 def reset():
     global score
     score = 0
-    score_tekst.words = "Score: " + str(score)`} height={300} />
+    score_tekst.words = f"Score: {score}"`} height={300} />
 
 </details>

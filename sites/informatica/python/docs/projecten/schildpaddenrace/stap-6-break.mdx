@@ -8,17 +8,23 @@ import CodeExercise from '@site/src/components/CodeExercise';
 
 # Stap 6: De winnaar (break)
 
+### Wie heeft er gewonnen?
+
 :::info
 Deze stap gebruikt `break` uit [Stoppen met break](site:python/docs/herhalen/06d-break) en `dot` uit [Een dobbelsteen](site:python/docs/projecten/turtle/dobbelsteen/stap-2-stippen).
 :::
 
-Op het plaatje van stap 4 gingen rood en oranje in dezelfde ronde over de
-streep. Wie heeft er dan gewonnen? Rood was eerder aan de beurt, maar
+![Vier gekleurde lijnen naar de finishlijn; de rode en de oranje zijn er allebei net overheen](./img/stap-4-vier-schildpadden.svg)
+
+Zo eindigde de race in stap 4: rood en oranje gingen in dezelfde ronde over
+de streep. Wie heeft er dan gewonnen? Rood was eerder aan de beurt, maar
 oranje zette daarna toch nog zijn stap. In een echte race is het
 afgelopen zodra de eerste over de finish is.
 
-Daar is `break` voor. In een loop in een loop stopt `break` alleen de
-binnenste loop:
+### Break in een loop in een loop
+
+Met `break` stop je de race op dat moment. In een loop in een loop stopt
+`break` alleen de binnenste loop:
 
 ```python
 ronde = 1
@@ -47,8 +53,7 @@ ging, staat daar niet meer, dus het antwoord is nee. Zo stopt ook de race.
 
 ## Opdracht: wie is er het eerst?
 
-Plak je programma uit stap 5 in het veld. Ben je het kwijt, neem dan de
-oplossing van [stap 5](site:python/docs/projecten/schildpaddenrace/stap-5-loop-in-loop).
+### De opdracht
 
 Pas de race zo aan dat:
 
@@ -57,6 +62,11 @@ Pas de race zo aan dat:
 2. je in een variabele `winnaar` onthoudt welke schildpad dat was;
 3. de winnaar na de race een stip van 20 groot zet op de plek waar hij
    staat.
+
+### Aan de slag
+
+Plak je programma uit stap 5 in het veld. Ben je het kwijt, neem dan de
+oplossing van [stap 5](site:python/docs/projecten/schildpaddenrace/stap-5-loop-in-loop).
 
 ![Vier gekleurde lijnen naar de finishlijn; de oranje is er net overheen en heeft een dikke oranje stip op de streep](./img/stap-6-winnaar.svg)
 
@@ -123,6 +133,8 @@ over de streep ging.
 
 </details>
 
+Kopieer je programma voordat je verdergaat: de volgende stap begint met een leeg veld.
+
 ## Er gaat iets mis
 
 {/* foutmelding-van: for schildpad in ["rood", "blauw"]:\n    if schildpad == "rood":\n        break\n        winnaar = schildpad\nprint(winnaar) */}
@@ -137,7 +149,3 @@ Dan krijgt `winnaar` nooit een waarde, en kent Python die naam na de race
 niet.
 
 **Oplossing:** zet `winnaar = schildpad` vóór de `break`.
-
-Kopieer je programma voordat je verdergaat: de editor bewaart het niet.
-
-Door naar [stap 7: ik heb gewonnen](site:python/docs/projecten/schildpaddenrace/stap-7-write).

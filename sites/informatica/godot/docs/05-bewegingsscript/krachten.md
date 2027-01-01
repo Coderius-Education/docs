@@ -8,10 +8,6 @@ sidebar_label: "Deel 5: Lopen"
 
 Je karakter valt, maar je kunt hem nog niet besturen. In deze les leest je script de pijltjestoetsen uit.
 
-<GodotVersie />
-
-<GDQuestLes slug="movement-krachten" />
-
 ## Wat je nu gaat toevoegen
 
 Twee begrippen: een **`const`** voor je loopsnelheid, en **`Input.get_axis()`** om de toetsen uit te lezen.
@@ -27,7 +23,9 @@ Drie: links, rechts, en niets. Je zou dat met losse checks kunnen doen, maar God
 
 </details>
 
-## Stap 1: Je loopsnelheid als constante \{#const}
+## Stap 1: Code voor lopen
+
+#### Je loopsnelheid als constante \{#const}
 
 Zet deze regel bovenaan je script, ónder `extends` en bóven de functie:
 
@@ -37,7 +35,7 @@ const SPEED = 300.0
 
 Een **constante** is een waarde met een naam die nooit verandert terwijl je spel draait. Schrijf ze in hoofdletters, zodat je in één oogopslag ziet dat er niet aan gesleuteld wordt.
 
-**Wat verwacht je dat er gebeurt als je `SPEED` binnen de functie probeert te veranderen, bijvoorbeeld met `SPEED = 500.0`?**
+**Wat verwacht je dat er gebeurt als je binnen de functie `SPEED = 500.0` schrijft?**
 
 <details>
 <summary>Antwoord</summary>
@@ -46,43 +44,38 @@ Godot weigert het met een foutmelding. Een `const` staat vast. Waarden die tijde
 
 </details>
 
-## Stap 2: De toets uitlezen
+#### De toets uitlezen \{#get-axis}
 
-Zet deze twee regels binnen de functie, ónder het valblok en bóven `move_and_slide()`:
+Zet deze twee regels binnen de functie, ónder het valblok en bóven `move_and_slide()`. Wat ze doen, lees je bij Test en get_axis.
 
 ```gdscript
     var direction := Input.get_axis("ui_left", "ui_right")
     velocity.x = direction * SPEED
 ```
 
-## Stap 3: Wat `Input.get_axis()` teruggeeft \{#get-axis}
+## Stap 2: Test en get_axis
 
-In plaats van twee losse checks doet `get_axis` het in één regel:
+Start met `F5`. Je karakter loopt naar links en rechts met de pijltjestoetsen, en valt nog steeds van platforms af.
+
+#### Wat `get_axis` teruggeeft
+
+In `Input.get_axis("ui_left", "ui_right")` zijn `"ui_left"` en `"ui_right"` **acties**: namen die Godot standaard aan de pijltjestoetsen links en rechts heeft gekoppeld. `get_axis` kijkt naar allebei en geeft één getal terug:
 
 - niets ingedrukt → `direction` is `0`
 - links ingedrukt → `direction` is `-1`
 - rechts ingedrukt → `direction` is `1`
 
-Probeer het: zet `print(direction)` eronder en kijk in **Uitvoer** terwijl je de pijltjes indrukt.
+In `velocity.x = direction * SPEED` vermenigvuldig je dat getal met je snelheid: `-1 * 300` is 300 naar links, `1 * 300` is 300 naar rechts, en `0 * 300` is stilstaan. Laat je de toets los, dan staat je karakter dus meteen stil. In Deel 6 maak je dat stoppen wat netter.
 
-Dat getal vermenigvuldig je met je snelheid: `-1 * 300` is 300 naar links, `1 * 300` is 300 naar rechts, en `0 * 300` is stilstaan. Eén regel, drie gevallen.
+Wil je het getal zelf zien? Zet tijdelijk `print(direction)` onder de regel met `get_axis` en kijk in **Uitvoer** terwijl je de pijltjes indrukt: er staat `-1`, `0` of `1`. Haal de `print` daarna weer weg.
 
-:::tip
-Bij `var direction :=` staat een dubbele punt vóór het isgelijkteken. Daarmee bepaalt Godot zelf het type van je variabele. Je mag ook gewoon `=` schrijven; zie de [GDScript-tips](site:godot/gdscript-tips#variabelen) voor het verschil.
-:::
-
-## Stap 4: Test het
-
-Start met `F5`. Je karakter loopt naar links en rechts met de pijltjestoetsen, en valt nog steeds van platforms af.
-
-Laat je de toets los, dan staat hij meteen stil. Dat komt doordat `direction` dan `0` is. In Deel 6 maak je dat stoppen wat netter.
+De dubbele punt in `var direction :=` laat Godot zelf het type van je variabele bepalen. Je mag ook `=` schrijven; het verschil staat in de [GDScript-tips](site:godot/gdscript-tips#variabelen).
 
 ## Je script tot nu toe
 
-<details>
-<summary>Klik hier om te vergelijken</summary>
+De gemarkeerde regels zijn nieuw of veranderd in deze les.
 
-```gdscript
+```gdscript {3,9-10}
 extends CharacterBody2D
 
 const SPEED = 300.0
@@ -97,7 +90,9 @@ func _physics_process(delta: float) -> void:
     move_and_slide()
 ```
 
-</details>
+Los oefenen wat je hier gebruikte kan bij GDQuest:
+
+<GDQuestLes slug="movement-krachten" />
 
 ## Opdracht 5.5.a: kies je eigen loopsnelheid
 
@@ -142,12 +137,8 @@ Ergens tussen `250.0` en `400.0` speelt een platformer meestal prettig. Noteer w
 <details>
 <summary>Mijn karakter beweegt alleen omhoog of omlaag</summary>
 
-**Oorzaak:** Je past `velocity` aan in plaats van `velocity.x`, waardoor je ook de valsnelheid overschrijft.
+**Oorzaak:** In de regel staat `velocity.y` waar `velocity.x` hoort. Dan sturen de pijltjes de snelheid omhoog en omlaag in plaats van opzij.
 
 **Oplossing:** De regel hoort te zijn: `velocity.x = direction * SPEED`. Met `.x` raak je alleen de horizontale snelheid aan.
 
 </details>
-
----
-
-← [Deel 4 — Je eerste if](site:godot/docs/movement-grond) · **Volgende:** [Deel 6 — Stoppen](site:godot/docs/movement-remmen) →

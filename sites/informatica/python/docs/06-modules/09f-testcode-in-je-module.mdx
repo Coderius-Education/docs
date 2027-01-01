@@ -7,6 +7,8 @@ import CodeExercise from '@site/src/components/CodeExercise';
 
 # 9f Testcode in je module
 
+### Testen met print
+
 :::info
 Deze les bouwt voort op [Je eigen module](site:python/docs/modules/09e-eigen-module).
 :::
@@ -30,7 +32,21 @@ Uitvoer:
 8
 ```
 
-Werkt. Nu importeer je de module in je programma:
+Werkt.
+
+### Voorspel
+
+Een programma `main.py` importeert de module `rekenen.py`:
+
+**`rekenen.py`**
+
+```python
+def verdubbel(getal):
+    return getal * 2
+
+
+print(verdubbel(4))
+```
 
 **`main.py`**
 
@@ -42,7 +58,7 @@ print(rekenen.verdubbel(10))
 ```
 
 <Voorspel vraag="Wat zie je als je main.py draait?">
-  <Keuze uitleg="main.py print alleen 20, maar bij import draait rekenen.py ook helemaal mee, print en al.">`20`</Keuze>
+  <Keuze uitleg="main.py print zelf alleen 20. Maar draait er bij de import ook iets?">`20`</Keuze>
   <Keuze goed uitleg="Eerst draait rekenen.py bij de import, met zijn print. Daarna print main.py.">`8` en `20`</Keuze>
   <Keuze uitleg="De import staat bovenaan, dus wat rekenen.py doet, gebeurt eerst.">`20` en `8`</Keuze>
   <Uitleg>
@@ -71,8 +87,9 @@ if __name__ == "__main__":
 Start je `rekenen.py`, dan zie je `8`. Start je `main.py`, dan zie je alleen
 `20`.
 
-Dat komt door `__name__`, een variabele die Python in elk bestand klaarzet.
-Probeer het:
+### Wat is `__name__`?
+
+`__name__` is een variabele die Python in elk bestand klaarzet. Probeer het:
 
 <CodeExercise>{`print(__name__)`}</CodeExercise>
 

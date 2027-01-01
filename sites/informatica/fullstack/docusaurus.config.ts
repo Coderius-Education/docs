@@ -1,7 +1,10 @@
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { createConfig } from '@coderius/shared/config';
-import { REPO_URL, repoEditUrl } from '@coderius/shared/sites';
+import { REPO_URL } from '@coderius/shared/sites';
+import sidebars from './sidebars';
 import { omleidingen } from './src/data/omleidingen';
+import { remarkEditorLinks } from './src/editorlink/remark';
 
 // <Routekaart> leest de sidebar met useDocsSidebar() uit
 // '@docusaurus/plugin-content-docs/client'. pnpm heeft meerdere kopieën van dat
@@ -33,6 +36,11 @@ export default createConfig({
     'Leer een back-end bouwen met FastAPI (Python). Van frontend naar database, direct in je browser.',
   keywords: 'fastapi leren, fullstack python, backend leren beginners, sqlite database python',
 
+  // Elke ##-sectie van een les is een tabblad, elke ### in een sectie een stap
+  // (root-CLAUDE.md, Les-tabbladen). Met `stapNaam` heet `## Stap 1: Open VS
+  // Code` in de rij "Open VS Code".
+  lesTabs: { volScherm: true, stapNaam: true },
+
   // Oude adressen van verhuisde lessen sturen door; de lijst en de reden staan
   // in src/data/omleidingen.ts.
   omleidingen,
@@ -48,7 +56,13 @@ export default createConfig({
       {
         docs: {
           sidebarPath: './sidebars.ts',
-          editUrl: repoEditUrl('fullstack'),
+          // "Open in de editor" onder elke hele FastAPI-app (src/editorlink).
+          beforeDefaultRemarkPlugins: [
+            [
+              remarkEditorLinks,
+              { docsDir: fileURLToPath(new URL('./docs', import.meta.url)), sidebars },
+            ],
+          ],
         },
         blog: false,
         theme: { customCss: './src/css/custom.css' },
@@ -57,7 +71,6 @@ export default createConfig({
   ],
 
   themeConfig: {
-    image: 'img/docusaurus-social-card.jpg',
     navbar: {
       items: [
         { type: 'docSidebar', sidebarId: 'apiSidebar', position: 'left', label: 'FastAPI' },
@@ -66,6 +79,12 @@ export default createConfig({
           sidebarId: 'veiligheidSidebar',
           position: 'left',
           label: 'Veiligheid',
+        },
+        {
+          type: 'docSidebar',
+          sidebarId: 'onlineSidebar',
+          position: 'left',
+          label: 'Online zetten',
         },
         { type: 'doc', docId: 'starten', position: 'left', label: 'Hoe start ik?' },
         { type: 'docSidebar', sidebarId: 'unpluggedSidebar', position: 'left', label: 'Unplugged' },

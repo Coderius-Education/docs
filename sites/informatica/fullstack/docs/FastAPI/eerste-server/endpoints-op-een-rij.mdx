@@ -1,0 +1,69 @@
+---
+description: Wat een endpoint is, op welk soort verzoek het reageert en wat het kan teruggeven, op één pagina.
+les_tabs: false
+---
+
+# Endpoints op een rij
+
+Elk endpoint in je `main.py` is een afspraak met de browser: komt dit verzoek binnen, draai dan deze functie en stuur terug wat hij teruggeeft. Hier staan de keuzes die je daarbij hebt, kort bij elkaar. De uitleg staat in de lessen; bij elke keuze staat in welke.
+
+## Een endpoint in vier delen
+
+```python
+@app.get("/info")
+async def info():
+    return {"naam": "Sam"}
+```
+
+| Deel | Hier | Wat het zegt |
+|---|---|---|
+| Soort verzoek | `@app.get` | De browser vraagt iets op. In het tabblad Netwerk heet dit de methode. |
+| Pad | `("/info")` | Het stuk van het adres na `127.0.0.1:8000`. |
+| Functie | `async def info():` | Wat je server doet als zo'n verzoek binnenkomt. |
+| Antwoord | `return {…}` | Wat de browser terugkrijgt. |
+
+De eerste twee delen zeggen bij welk verzoek je functie draait, de laatste twee wat er dan gebeurt. De uitleg staat in [Je eerste endpoint](site:fullstack/docs/FastAPI/eerste-server/eerste_endpoint#een-endpoint-in-vier-delen).
+
+## Welk soort verzoek?
+
+Welk soort verzoek er komt, hangt af van wat de bezoeker doet. Jouw `@app`-regel moet erbij passen. In het tabblad Netwerk en in een melding als 405 Method Not Allowed heet het soort verzoek de methode.
+
+| Wat de bezoeker doet | De browser stuurt | Jouw regel |
+|---|---|---|
+| Een adres intypen of op een link klikken | een GET | `@app.get("/pad")` |
+| Een formulier met `method="post"` versturen | een POST | `@app.post("/pad")` |
+
+Herladen herhaalt het laatste verzoek: na een formulier is dat de POST. Een GET en een POST op hetzelfde pad zijn twee endpoints. Zo toont `@app.get("/groet")` een formulier en ontvangt `@app.post("/groet")` wat de bezoeker invulde. De uitleg staat in [Een formulier versturen (POST)](site:fullstack/docs/FastAPI/formulieren/forms#get-of-post). In de uitbreiding met htmx komt er een derde soort bij, `@app.delete`: zie [htmx-recepten](site:fullstack/docs/FastAPI/zonder-herladen/htmx-overzicht).
+
+Soms antwoordt FastAPI zelf, en draait jouw functie niet:
+
+| Wat er binnenkomt | Wat de browser krijgt |
+|---|---|
+| Een pad dat in geen enkele `@app`-regel staat | **404** Not Found |
+| Een pad dat wel bestaat, maar niet met dit soort verzoek | **405** Method Not Allowed |
+| Het goede endpoint, maar een waarde die het nodig heeft, ontbreekt of past niet | **422**, bijvoorbeeld met `"msg":"Field required"` |
+
+## Wat kan een endpoint teruggeven? \{#wat-kan-een-endpoint-teruggeven}
+
+Wat je teruggeeft, bepaalt wat de bezoeker ziet. Zoek in de middelste kolom wat hij moet krijgen; vooraan in die rij staat wat je schrijft.
+
+<Antwoorden />
+
+Elke soort kan bij een `@app.get` en bij een `@app.post`. Een endpoint dat een formulier ontvangt, kan dus JSON teruggeven, een pagina, of de bezoeker doorsturen.
+
+De namen komen niet allemaal van dezelfde plek: `HTTPException` staat in `fastapi`, en `HTMLResponse`, `FileResponse` en `RedirectResponse` in `fastapi.responses`. De hele lijst staat op de [cheatsheet](site:fullstack/docs/cheatsheet#fastapi), bij Waar haal ik een naam vandaan?
+
+## Als de browser iets anders krijgt
+
+Hierbij staat er geen foutmelding van Python in je terminal. Je ziet het alleen in de browser.
+
+| Wat je ziet | Wat er aan de hand is |
+|---|---|
+| `null` | Je functie heeft geen `return`, of de `return` staat in een `if` die niet waar was. |
+| Je HTML als tekst, tussen aanhalingstekens | Je geeft een string met HTML terug zonder `response_class=HTMLResponse` in de `@app`-regel. FastAPI maakt er dan JSON van. |
+| Accolades en aanhalingstekens waar je een pagina verwachtte | Je geeft een dictionary terug. Voor een pagina met die waarden erin heb je een template nodig. |
+| `{{ naam }}` letterlijk op de pagina | Je stuurt een template terug met `FileResponse`. Die stuurt het bestand zoals het is; `templates.TemplateResponse` vult de open plekken in. |
+| Een 405 nadat je endpoint de bezoeker doorstuurde | Bij je `RedirectResponse` ontbreekt `status_code=303`. Een 405 zonder doorsturen heeft een andere oorzaak. |
+| `{"status_code":404,"detail":…}`, en in het tabblad Netwerk staat 200 | Er staat `return HTTPException(…)` in plaats van `raise HTTPException(…)`. |
+
+Elk van deze staat uitgebreider op de pagina [Er gaat iets mis](site:fullstack/docs/troubleshooting), net als de andere oorzaken van een 405.

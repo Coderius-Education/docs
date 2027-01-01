@@ -1,0 +1,50 @@
+---
+sidebar_label: 'Zo werkt deze route'
+description: Waar de route Online zetten over gaat, wat je al moet kunnen, waar je werkt, en de volgorde van de lessen.
+les_tabs: false
+---
+
+import Routekaart from '@site/src/components/Routekaart';
+
+# Online zetten: zo werkt deze route
+
+Je gastenboek draait op je eigen laptop, met `fastapi dev`. Alleen jij kunt erbij, en als je laptop dichtgaat, is hij weg. In deze route zet je hem op een server op internet, waar een klasgenoot hem vanaf zijn telefoon kan openen. Op een veilige manier: in een container die niet als `root` draait, achter een voordeur met HTTPS, en met alleen de deuren open die nodig zijn.
+
+## Wat je al moet kunnen
+
+- **De FastAPI-route**, minstens de basis. Je hebt een project in git, met een `.gitignore` die je databases en `.venv` buiten git houdt (uit [Een .gitignore en een nette zip](site:fullstack/docs/veiligheid/zichtbaar/gitignore)).
+- **De route Veiligheid.** Een site op internet krijgt binnen een paar minuten bezoek van programma's die naar zwakke plekken zoeken. Wachtwoorden in gewone tekst, of een handleiding op `/docs` die iedereen alles laat proberen: los dat op voordat je online gaat.
+- **Git en GitHub.** Je project reist als repository: je maakt commits, pusht ze naar GitHub, en haalt het op een andere computer op met `git clone` en `git pull`. Dat staat in de [git-lessen van de editor-cursus](site:editor/git). Elke les die een git-commando voor het eerst gebruikt, linkt naar de les waar het staat.
+- **Linux.** Deze route legt geen Linux uit. Alles over de terminal, rechten, `sudo apt`, `nano`, diensten en `ssh` staat in de [Linux-cursus](site:linux/docs). Elke les zegt welke Linux-les je nodig hebt.
+
+## Waar je werkt
+
+| Deel | Waar | Wat je doet |
+|:---|:---|:---|
+| Op Windows | je laptop, in VS Code | `fastapi run`, `requirements.txt`, een README, en je project in een verse map |
+| In Linux | Ubuntu in WSL op je laptop, en vanaf hier alleen nog daar | git en je project in Ubuntu, en je site met `fastapi run` in Linux |
+| In een container | Ubuntu in WSL | Docker: een image, een container, een volume, Compose, en Traefik als voordeur |
+| Op een echte server | een server op internet | inloggen, de deuren dicht, je site erop, HTTPS, een nieuwe versie uitrollen, een back-up, bijwerken |
+| Extra | de server, en via een tunnel | je containers bekijken met Portainer, en elke nacht een back-up |
+
+Vanaf het tweede deel heb je Ubuntu in WSL nodig ([WSL installeren](site:linux/docs/wsl/installeren)). Daar kan niets stuk en kost het niets. In les 9 haal je je project naar Ubuntu, en daarna werk je alleen nog daar: in VS Code vanuit Ubuntu, met git en Docker in Ubuntu. Wat in WSL werkt, werkt op de server ook: daar draait dezelfde Linux en dezelfde Docker, met dezelfde bestanden.
+
+Je werkt dus op vier plekken. Windows en Ubuntu staan allebei op je laptop, maar het zijn twee systemen, elk met een eigen git en eigen bestanden. GitHub en je server staan op internet. Je code gaat nooit rechtstreeks naar je server: hij reist met git via GitHub. Alleen wat niet in je repository hoort, zoals de map van je voordeur of een back-up, kopieer je met `scp` tussen Ubuntu en je server. Op je server typ je altijd via `ssh` vanuit Ubuntu.
+
+Welke plek je voor je hebt, zie je aan de prompt vóór wat je typt. In PowerShell begint hij met `PS C:\`. In Ubuntu en op je server staat er je naam, een `@` en de naam van de computer: in Ubuntu die van je laptop, op je server de naam die je hostingbedrijf koos. Hieronder heten ze `sam@laptop` en `sam@server`. Zolang je op je server nog als `root` werkt, begint de prompt met `root@` en eindigt hij op `#`.
+
+<WaarBenJe overzicht />
+
+Bovenaan elke les staat dezelfde rij plekken. Een gekleurd vak is een plek waar je in die les typt; typ je op twee plekken, dan zijn er twee gekleurd. Bij de andere vakken staat of je project daar staat. Niet meer gebruiken betekent: daar staat een oude kopie, en je werkt verder in Ubuntu. Een pijl eronder laat zien wat de les van de ene plek naar de andere brengt.
+
+Elke les is één stap, en eindigt met een groen blok: **Gelukt als je dit ziet**. Zie je dat, vink dan **Het werkt** aan. Op de kaart hieronder staat dan een vinkje achter die stap, zodat je ziet hoe ver je bent. Lukt het niet, dan staat onder het blok wat er meestal misgaat.
+
+Boven de plekken staat bij elke les **Hier bouw je op**: de eerdere stappen die je nodig hebt, met ✓ als je ze hebt afgevinkt en ○ als je dat nog niet deed. Werkt zo'n stap wel, klik dan op de les erachter en vink hem daar alsnog aan. Daaronder staat **Nu erbij**: wat je in deze les toevoegt.
+
+Voor het vierde deel heb je een server nodig. Vraag je docent of de school er een heeft. Anders huur je er een voor een paar euro per maand bij een hostingbedrijf; dat mag alleen met toestemming van een ouder of verzorger, en zeg hem op als je klaar bent.
+
+## De route
+
+<Routekaart kop="De route Online zetten" />
+
+Begin bij [les 1: je site met fastapi run](site:fullstack/docs/online/project/run).

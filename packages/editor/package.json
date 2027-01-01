@@ -2,13 +2,16 @@
   "name": "@coderius/editor",
   "version": "0.0.0",
   "private": true,
-  "description": "Monaco-gebaseerde code-editors voor Coderius-sites: InlineEditor (voor MDX-lespagina's) en ProjectEditor (volledige browser-IDE), met pluggable runners voor Python, web en MicroPython.",
+  "description": "Monaco-gebaseerde code-editors voor Coderius-sites: InlineEditor (voor MDX-lespagina's) en ProjectEditor (volledige browser-IDE), met pluggable runners voor Python, web, play, FastAPI en MicroPython.",
   "type": "commonjs",
   "exports": {
     "./InlineEditor": "./src/components/InlineEditor/index.tsx",
     "./ProjectEditor": "./src/components/ProjectEditor/index.tsx",
     "./runners": "./src/runners/registry.ts",
     "./runners/types": "./src/runners/types.ts",
+    "./runners/play": "./src/runners/play/verbinding.ts",
+    "./runners/python/pakketten": "./src/runners/python/pakketten.ts",
+    "./runners/python/project": "./src/runners/python/project.ts",
     "./monaco": "./src/monaco/loader.ts",
     "./monaco-pane": "./src/monaco/MonacoPane.tsx",
     "./vfs/store": "./src/vfs/store.ts",
@@ -24,14 +27,17 @@
     "@coderius/python-runner": "workspace:*",
     "@coderius/shared": "workspace:*",
     "@monaco-editor/react": "catalog:",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "idb-keyval": "catalog:",
-    "lucide-react": "^1.48.0"
+    "lucide-react": "^1.96.0"
   },
   "devDependencies": {
+    "@docusaurus/core": "catalog:",
     "@docusaurus/module-type-aliases": "catalog:",
     "@types/react": "catalog:",
     "monaco-editor": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
