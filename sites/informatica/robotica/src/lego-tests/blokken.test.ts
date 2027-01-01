@@ -146,6 +146,20 @@ describe('de voorbeelden in de lessen', () => {
     expect(laad(programma)).toEqual(programma.blocks.blocks.map(kern));
   });
 
+  it('een als-blok met een anders-tak zegt ook "anders"', () => {
+    // Met Blockly 13 naast de 12 van leaphy-blocks laadde dit programma
+    // precies zoals het er stond, maar zonder dit woord op het blok.
+    const programma = JSON.parse(readFileSync(join(MAP, 'hole-in-one.json'), 'utf8'));
+    const ws = new B.Workspace();
+    B.serialization.workspaces.load(programma, ws);
+    const teksten = ws
+      .getBlocksByType('controls_if')
+      .map((blok) => blok.inputList.flatMap((i) => i.fieldRow.map((v) => v.getText())));
+    ws.dispose();
+    expect(teksten.length).toBeGreaterThan(0);
+    expect(teksten.flat()).toContain('anders');
+  });
+
   it('elk voorbeeld staat op een pagina', () => {
     const alles = paginas().join('\n');
     const ongebruikt = voorbeelden().filter((f) => !alles.includes(`./blokken/${f}'`));

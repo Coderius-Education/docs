@@ -131,6 +131,16 @@ describe('dependabot.yml', () => {
     }
   });
 
+  it('laat Blockly op de versie van de Leaphy-blokken', () => {
+    // De PR naar Blockly 13 (januari 2027) hield Blockly 12 in de lockfile
+    // voor leaphy-blocks. De blokken laadden, en alle tests waren groen, maar
+    // in Kies een uitbreiding stond er geen "anders" meer op het blok.
+    const regels = lijst(npm, 'ignore');
+    const i = regels.indexOf('- dependency-name: blockly');
+    expect(i, 'blockly onder ignore').toBeGreaterThan(-1);
+    expect(regels[i + 1]).toBe("update-types: ['version-update:semver-major']");
+  });
+
   it('laat Monaco staan: de kopie in packages/editor gaat niet vanzelf mee', () => {
     // De eerste PR van Dependabot zette 0.52 op 0.58: een andere opbouw van
     // de distributie, en monaco-kopie.test.ts vond zijn bestanden niet meer.
