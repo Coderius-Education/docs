@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type Plugin, transformWithEsbuild } from 'vite';
+import { type Plugin, transformWithOxc } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 // Een site schrijft JSX ook in een `.js` (24 bestanden: de editor van play, de
@@ -22,7 +22,10 @@ export function jsMetJsx(): Plugin {
     async transform(code, id) {
       const pad = id.split('?')[0];
       if (!JS_VAN_EEN_SITE.test(pad) || pad.includes('/node_modules/')) return null;
-      const uit = await transformWithEsbuild(code, pad, { loader: 'jsx', jsx: 'automatic' });
+      const uit = await transformWithOxc(code, pad, {
+        lang: 'jsx',
+        jsx: { runtime: 'automatic' },
+      });
       return { code: uit.code, map: uit.map };
     },
   };

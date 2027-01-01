@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { type ViteDevServer, createServer, transformWithEsbuild } from 'vite';
+import { type ViteDevServer, createServer, transformWithOxc } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config, { JS_VAN_EEN_SITE, jsMetJsx } from '../../vitest.config';
 
@@ -44,7 +44,7 @@ function jsBestanden(map: string, uit: string[] = []): string[] {
 
 async function isGewoneJs(code: string, pad: string): Promise<boolean> {
   try {
-    await transformWithEsbuild(code, pad, { loader: 'js' });
+    await transformWithOxc(code, pad, { lang: 'js' });
     return true;
   } catch {
     return false;
