@@ -3,8 +3,8 @@ import { onMount } from "svelte";
 import { Button } from "$lib/components/ui/button";
 import {
 	matomoForgetOptOut,
-	matomoIsOptedOut,
 	matomoOptOut,
+	matomoVolgStatus,
 	type MatomoOptOutStatus,
 } from "@coderius/shared/matomo";
 
@@ -13,11 +13,11 @@ import {
 // equivalent van packages/shared/components/Privacy/MatomoOptOut.tsx.
 let status = $state<MatomoOptOutStatus | "loading">("loading");
 
-onMount(() => {
-	matomoIsOptedOut((s) => {
+onMount(() =>
+	matomoVolgStatus((s) => {
 		status = s;
-	});
-});
+	}),
+);
 
 function toggle() {
 	if (status === "opted-out") {
@@ -30,7 +30,11 @@ function toggle() {
 }
 </script>
 
-{#if status !== "loading"}
+{#if status === "loading"}
+	<p class="text-muted-foreground text-sm">
+		Kijken of de statistieken actief zijn…
+	</p>
+{:else}
 	<div class="rounded-md border p-4">
 		{#if status === "unavailable"}
 			<p class="text-muted-foreground text-sm">

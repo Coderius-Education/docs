@@ -4,95 +4,33 @@ import { type ChangeEvent, type ReactNode, useEffect, useState } from 'react';
 import {
   BRON_NIEUW,
   type OudeOpslagRegels,
-  type Schrijfplan,
   leesBericht,
   oudeOrigin,
   schrijfplan,
 } from '../../oude-opslag';
+import { tekstVan } from '../../programmas/programmas';
+import { type Telling, bewaar } from './bewaar';
 import styles from './styles.module.css';
 
 // Ontvangt het werk van het oude subdomein (oude-opslag/pagina/) en bewaart
 // het onder de sleutels die de site nu gebruikt. Wat hier al staat, blijft:
 // een leerling die op het nieuwe adres verder werkte, raakt niets kwijt.
 
+const NIET_BEWAARD =
+  'Opslaan in deze browser lukte niet. Sluit andere tabbladen van deze cursus en probeer het opnieuw. Je werk staat nog op het oude adres.';
+
 type Stand =
   | { soort: 'wachten' }
   | { soort: 'bezig' }
-  | { soort: 'klaar'; nieuw: number; bestond: number }
+  | ({ soort: 'klaar' } & Telling)
   | { soort: 'fout'; tekst: string };
 
-/** Open een database en zorg dat de store bestaat, zonder bestaande stores te raken. */
-function openMetStore(naam: string, store: string): Promise<IDBDatabase> {
-  return new Promise((klaar, mis) => {
-    const eerste = indexedDB.open(naam);
-    eerste.onupgradeneeded = () => eerste.result.createObjectStore(store);
-    eerste.onerror = () => mis(eerste.error);
-    eerste.onsuccess = () => {
-      const db = eerste.result;
-      if (db.objectStoreNames.contains(store)) return klaar(db);
-      const versie = db.version + 1;
-      db.close();
-      const tweede = indexedDB.open(naam, versie);
-      tweede.onupgradeneeded = () => tweede.result.createObjectStore(store);
-      tweede.onerror = () => mis(tweede.error);
-      tweede.onsuccess = () => klaar(tweede.result);
-    };
-  });
-}
-
-/** Voegt items toe die er nog niet zijn; geeft [nieuw, bestond]. */
-async function voegToe(
-  database: string,
-  store: string,
-  items: [IDBValidKey, unknown][],
-): Promise<[number, number]> {
-  const db = await openMetStore(database, store);
-  return new Promise((klaar, mis) => {
-    let nieuw = 0;
-    let bestond = 0;
-    const tx = db.transaction(store, 'readwrite');
-    const os = tx.objectStore(store);
-    for (const [sleutel, waarde] of items) {
-      const verzoek = os.add(waarde, sleutel);
-      verzoek.onsuccess = () => {
-        nieuw += 1;
-      };
-      verzoek.onerror = (event) => {
-        // Bestaat al: dat van het nieuwe adres wint. De transactie loopt door.
-        if (verzoek.error?.name === 'ConstraintError') {
-          event.preventDefault();
-          bestond += 1;
-        }
-      };
-    }
-    tx.oncomplete = () => {
-      db.close();
-      klaar([nieuw, bestond]);
-    };
-    tx.onerror = () => {
-      db.close();
-      mis(tx.error);
-    };
-  });
-}
-
-async function bewaar(plan: Schrijfplan): Promise<Stand> {
-  let nieuw = 0;
-  let bestond = 0;
-  for (const [sleutel, waarde] of plan.localStorage) {
-    if (window.localStorage.getItem(sleutel) === null) {
-      window.localStorage.setItem(sleutel, waarde);
-      nieuw += 1;
-    } else {
-      bestond += 1;
-    }
-  }
-  for (const { database, store, items } of plan.indexedDB) {
-    const [n, b] = await voegToe(database, store, items);
-    nieuw += n;
-    bestond += b;
-  }
-  return { soort: 'klaar', nieuw, bestond };
+/** Wat er gebeurde, in een zin. */
+function uitkomst({ nieuw, bestond }: Telling): string {
+  if (nieuw === 0 && bestond === 0) return 'Er stond geen werk om over te zetten.';
+  if (nieuw === 0) return 'Alles stond hier al.';
+  const erbij = bestond === 0 ? '' : `, ${bestond} ${bestond === 1 ? 'stond' : 'stonden'} hier al`;
+  return `Overgezet: ${nieuw} ${nieuw === 1 ? 'item' : 'items'}${erbij}.`;
 }
 
 export default function Overzetten(): ReactNode {
@@ -115,11 +53,11 @@ export default function Overzetten(): ReactNode {
       afgehandeld = true;
       setStand({ soort: 'bezig' });
       bewaar(schrijfplan(gelezen, siteId, regels))
-        .then((uitkomst) => {
-          setStand(uitkomst);
+        .then((telling) => {
+          setStand({ soort: 'klaar', ...telling });
           opener?.postMessage({ source: BRON_NIEUW, type: 'ontvangen', aantal: 1 }, verwacht);
         })
-        .catch(() => setStand({ soort: 'fout', tekst: 'Opslaan in deze browser lukte niet.' }));
+        .catch(() => setStand({ soort: 'fout', tekst: NIET_BEWAARD }));
     }
 
     window.addEventListener('message', onMessage);
@@ -130,20 +68,28 @@ export default function Overzetten(): ReactNode {
 
   async function kiesBestand(event: ChangeEvent<HTMLInputElement>) {
     const bestand = event.target.files?.[0];
+    // Leeg, zodat hetzelfde bestand nog eens kiezen ook werkt.
+    event.target.value = '';
     if (!bestand) return;
     setStand({ soort: 'bezig' });
+    let gelezen: ReturnType<typeof leesBericht>;
     try {
-      const gelezen = leesBericht(JSON.parse(await bestand.text()), siteId, regels);
-      if (!gelezen) {
-        setStand({
-          soort: 'fout',
-          tekst: `Dit bestand komt niet van het oude adres van deze cursus. Kies ${siteId}-werk.json.`,
-        });
-        return;
-      }
-      setStand(await bewaar(schrijfplan(gelezen, siteId, regels)));
+      gelezen = leesBericht(JSON.parse(await tekstVan(bestand)), siteId, regels);
     } catch {
       setStand({ soort: 'fout', tekst: 'Dit bestand kon niet gelezen worden.' });
+      return;
+    }
+    if (!gelezen) {
+      setStand({
+        soort: 'fout',
+        tekst: `Dit bestand komt niet van het oude adres van deze cursus. Kies ${siteId}-werk.json.`,
+      });
+      return;
+    }
+    try {
+      setStand({ soort: 'klaar', ...(await bewaar(schrijfplan(gelezen, siteId, regels))) });
+    } catch {
+      setStand({ soort: 'fout', tekst: NIET_BEWAARD });
     }
   }
 
@@ -175,14 +121,7 @@ export default function Overzetten(): ReactNode {
         {stand.soort === 'fout' && stand.tekst}
         {stand.soort === 'klaar' && (
           <>
-            {stand.nieuw === 0 && stand.bestond > 0
-              ? 'Alles stond hier al.'
-              : `Overgezet: ${stand.nieuw} ${stand.nieuw === 1 ? 'item' : 'items'}${
-                  stand.bestond > 0
-                    ? `, ${stand.bestond} stond${stand.bestond === 1 ? '' : 'en'} hier al`
-                    : ''
-                }.`}{' '}
-            <Link to="/">Terug naar de cursus</Link>
+            {uitkomst(stand)} <Link to="/">Terug naar de cursus</Link>
           </>
         )}
       </output>

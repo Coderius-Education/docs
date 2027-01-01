@@ -84,6 +84,7 @@ describe('pasKlasToe', () => {
 describe('leesKlasCookie', () => {
   it('leest alleen een geldige code', () => {
     expect(leesKlasCookie('theme=dark; cdx_klas=abcdef2345; x=1')).toBe('abcdef2345');
+    expect(leesKlasCookie('cdx_klas=50%')).toBeNull();
     expect(leesKlasCookie('cdx_klas=<script>')).toBeNull();
     expect(leesKlasCookie('')).toBeNull();
     expect(leesKlasCookie('mijn_cdx_klas=abcdef2345')).toBeNull();

@@ -3,6 +3,7 @@ import { useLocation } from '@docusaurus/router';
 import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import { usePluginData } from '@docusaurus/useGlobalData';
 import { Fragment, type ReactNode, useState } from 'react';
+import { ankerVan } from '../../anker';
 import type { BegrippenData } from '../../begrippen';
 import { MetCode } from '../Begrip';
 import styles from './styles.module.css';
@@ -17,7 +18,7 @@ export default function Woordenlijst(): ReactNode {
   const links = useBrokenLinks();
   // Het begrip waar je vandaan kwam (#pipe). Niet met :target in CSS: Docusaurus
   // wisselt van pagina zonder herladen, en dan verandert :target niet.
-  const gekozen = decodeURIComponent(useLocation().hash.slice(1));
+  const gekozen = ankerVan(useLocation().hash);
   const [zoek, setZoek] = useState('');
   // Docusaurus kent alleen de ankers van koppen vanzelf; zonder dit gaf een
   // link naar #pipe bij het bouwen een waarschuwing over een kapot anker.

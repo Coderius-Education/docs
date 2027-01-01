@@ -67,6 +67,40 @@ function matomoIsOptedOut(callback) {
   callback(tracker.isUserOptedOut() ? 'opted-out' : 'active');
 }
 
+// De stand van de statistieken volgen, zonder te gokken. Matomo laadt async: bij
+// een rechtstreeks bezoek aan de privacypagina was hij er nooit als de knop
+// keek, en dan stond er "niet actief, er is niets om bezwaar tegen te maken"
+// terwijl het bezoek wel telde. Na GEDULD_MS zonder Matomo (een adblocker, een
+// ontwikkelserver) is het antwoord 'unavailable', maar hij blijft kijken: op
+// een traag netwerk komt Matomo later nog.
+//
+// Geeft een functie terug die stopt met kijken.
+const KIJK_MS = 250;
+const GEDULD_MS = 4000;
+const MAX_MS = 60000;
+
+function matomoVolgStatus(callback) {
+  if (typeof window === 'undefined') return () => {};
+  let verstreken = 0;
+  let gemeld = false;
+  const kijk = () => {
+    matomoIsOptedOut((status) => {
+      if (status !== 'unavailable') {
+        clearInterval(klok);
+        callback(status);
+      } else if (verstreken >= GEDULD_MS && !gemeld) {
+        gemeld = true;
+        callback(status);
+      }
+    });
+    verstreken += KIJK_MS;
+    if (verstreken > MAX_MS) clearInterval(klok);
+  };
+  const klok = setInterval(kijk, KIJK_MS);
+  kijk();
+  return () => clearInterval(klok);
+}
+
 module.exports = {
   MATOMO_URL,
   MATOMO_RETENTION_DAYS,
@@ -74,4 +108,5 @@ module.exports = {
   matomoOptOut,
   matomoForgetOptOut,
   matomoIsOptedOut,
+  matomoVolgStatus,
 };

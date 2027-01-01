@@ -21,11 +21,7 @@ vi.mock('@docusaurus/useGlobalData', () => ({
     woordenlijst: '/docs/begrippen',
   }),
 }));
-vi.mock('@docusaurus/Link', () => ({
-  default: ({ to, children }: { to: string; children: React.ReactNode }) => (
-    <a href={to}>{children}</a>
-  ),
-}));
+vi.mock('@docusaurus/Link', () => import('../../nep-docusaurus/Link'));
 
 // jsdom heeft geen PointerEvent; zonder dit komt pointerType niet mee.
 if (!('PointerEvent' in window)) {

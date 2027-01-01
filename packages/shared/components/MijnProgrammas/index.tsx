@@ -137,12 +137,15 @@ export default function MijnProgrammas<W extends Werk>({
       gevaarlijk: true,
     });
     if (!zeker) return;
+    let gelukt = true;
     try {
       await programmas.verwijder(p.id);
     } catch {
-      setFout('Verwijderen lukte niet.');
+      gelukt = false;
     }
+    // Eerst laden: dat haalt een oude melding weg, en deze ook.
     await laad();
+    if (!gelukt) setFout('Verwijderen lukte niet.');
   };
 
   const openBestand = async (bestand: File) => {

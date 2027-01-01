@@ -14,6 +14,7 @@ const { sections, lastUpdated, controller } = PRIVACY_CONTENT;
 </svelte:head>
 
 <div class="mx-auto max-w-3xl px-4 py-10">
+	<h1 class="mb-6 text-3xl font-bold">Privacy</h1>
 	{#each sections as section (section.id)}
 		<section class="mb-8">
 			<h2 class="mb-3 text-xl font-semibold">{section.heading}</h2>

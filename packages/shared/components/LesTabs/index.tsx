@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { ankerVan } from '../../anker';
 import { WerkvormIcoon } from '../Werkvorm/Icoon';
 import { Vergroot } from './Vergroot';
 import { useBuren } from './buren';
@@ -94,15 +95,6 @@ export { VOLGENDE_KNOP } from './paneel';
 /** Hoger dan dit staat een doel onder de navbar (60 pixels, met wat lucht). */
 const ONDER_NAVBAR = 70;
 
-/** Het stuk na de # in het adres, of een lege tekst. */
-function doelUitHash(hash: string): string {
-  try {
-    return decodeURIComponent(hash.replace(/^#/, ''));
-  } catch {
-    return hash.replace(/^#/, '');
-  }
-}
-
 function Rij({ niveau, children }: { niveau: Niveau; children?: ReactNode }): ReactNode {
   const data = DATA[niveau];
   const isTab = (c: unknown): c is ReactElement<Props> =>
@@ -132,7 +124,7 @@ function Rij({ niveau, children }: { niveau: Niveau; children?: ReactNode }): Re
   // Het adres volgen. Het locatie-object is de afhankelijkheid, niet alleen
   // de hash: een tweede klik op dezelfde link moet ook werken.
   useEffect(() => {
-    const doel = doelUitHash(locatie.hash);
+    const doel = ankerVan(locatie.hash);
     if (!doel) return;
     // Het doel is een kop in een paneel, of een paneel zelf: het tabblad
     // Uitleg en de stap De basis hebben geen kop.

@@ -1,10 +1,8 @@
 import Link from '@docusaurus/Link';
-import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import type { ReactNode } from 'react';
-import { HOME, SITES, SITES_BY_ID, siteByUrl, sitesOfSubject } from '../../sites';
+import { HOME, SITES, SITES_BY_ID, type Site, sitesOfSubject } from '../../sites';
+import { useHuidigeSite } from '../SiteLink/doelsite';
 import styles from './styles.module.css';
-
-type Site = (typeof SITES)[number];
 
 /**
  * Overzicht van de Coderius-cursussen van het vak van deze site en hoe ze op
@@ -12,9 +10,7 @@ type Site = (typeof SITES)[number];
  * wordt gemarkeerd. Cursussen van andere vakken staan op coderius.nl.
  */
 export default function Leerlijnen(): ReactNode {
-  const { siteConfig } = useDocusaurusContext();
-  // De cursus staat onder een pad van de vak-host: url + baseUrl wijst hem aan.
-  const current = siteByUrl(siteConfig.url + siteConfig.baseUrl);
+  const current = useHuidigeSite();
   const cursussen = current ? sitesOfSubject(current.subject) : SITES;
 
   return (
