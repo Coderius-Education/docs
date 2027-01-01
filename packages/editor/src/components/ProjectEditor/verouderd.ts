@@ -28,7 +28,7 @@ const IMPORT =
   /^[ \t]*(?:from[ \t]+([\w.]+)[ \t]+import[ \t]+\(?([\w., \t]+)|import[ \t]+([\w., \t]+))/gm;
 
 /** De namen die een bestand importeert: modules, pakketten en wat na `from … import` staat. */
-function geimporteerdeNamen(code: string): Set<string> {
+export function geimporteerdeNamen(code: string): Set<string> {
   const namen = new Set<string>();
   for (const m of code.matchAll(IMPORT)) {
     const stukken = [m[1] ?? '', m[2] ?? '', m[3] ?? ''].join(',');

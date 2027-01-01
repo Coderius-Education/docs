@@ -233,6 +233,15 @@
   font-weight: 700;
 }
 
+/* Geen nieuw project maar een dat er al is. */
+.templateZip {
+  border-style: dashed;
+}
+
+.templateZip svg {
+  vertical-align: text-bottom;
+}
+
 .templateDescription {
   font-size: 0.85rem;
   color: var(--ifm-color-emphasis-600);

@@ -75,8 +75,10 @@ import {
   renameInProject,
   renamedPath,
 } from './paths';
+import { vrijeNaam } from './projectnaam';
 import styles from './styles.module.css';
 import { luisterNaarLinks, projectUitLink } from './uitLink';
+import type { UitZip } from './uitZip';
 import { isVerouderd } from './verouderd';
 
 const AUTOSAVE_DEBOUNCE_MS = 500;
@@ -412,6 +414,56 @@ export default function ProjectEditorImpl({
     [basisUrl, magWeg, persist, switchToProject],
   );
 
+  // Een zip van Downloaden (.zip), of een ingepakte map, als nieuw project
+  // (uitZip.ts). Een project dat er al staat, blijft staan: heten ze hetzelfde,
+  // dan krijgt dit er een nummer achter.
+  const zipInvoerRef = useRef<HTMLInputElement>(null);
+  const openZip = useCallback(
+    async (bestand: File) => {
+      const versie = ++ophaalVersieRef.current;
+      setOphalen(bestand.name);
+      let uit: UitZip;
+      try {
+        const { projectUitZip } = await import('./uitZip');
+        uit = projectUitZip(new Uint8Array(await bestand.arrayBuffer()), bestand.name, runners);
+      } catch (err) {
+        if (versie !== ophaalVersieRef.current) return;
+        const eigen = err instanceof Error && err.name === 'ZipFout';
+        if (!eigen) console.error('Zip openen mislukt:', err);
+        await meld(eigen ? err.message : 'Probeer het nog een keer, of ververs de pagina.', {
+          titel: 'De zip kon niet open',
+        });
+        return;
+      } finally {
+        if (versie === ophaalVersieRef.current) setOphalen(null);
+      }
+      if (versie !== ophaalVersieRef.current) return;
+      if (!(await magWeg())) return;
+      const bezet = (await listProjects(storagePrefix)).map((p) => p.name);
+      const now = Date.now();
+      const next: Project = {
+        id: newProjectId(),
+        name: vrijeNaam(uit.naam, bezet),
+        runnerId: uit.runnerId,
+        entry: uit.entry,
+        files: uit.files,
+        folders: uit.folders,
+        createdAt: now,
+        updatedAt: now,
+      };
+      switchToProject(next);
+      void persist(next);
+      if (uit.overgeslagen.length > 0) {
+        const een = uit.overgeslagen.length === 1;
+        await meld(
+          `${uit.overgeslagen.join(', ')} ${een ? 'zit' : 'zitten'} niet in je project: groter dan ${leesbareGrootte(MAX_UPLOAD_BYTES)}, of een naam die de editor niet aankan.`,
+          { titel: een ? 'Eén bestand overgeslagen' : 'Bestanden overgeslagen' },
+        );
+      }
+    },
+    [runners, magWeg, persist, storagePrefix, switchToProject],
+  );
+
   const openProject = useCallback(
     async (id: string) => {
       if (projectRef.current?.id === id) return;
@@ -580,6 +632,19 @@ export default function ProjectEditorImpl({
     async (map: string, lijst: FileList | File[]) => {
       const bestanden = Array.from(lijst);
       if (!projectRef.current || bestanden.length === 0) return;
+      // Een zip in het project zelf doet niets; meestal is het een project dat
+      // de leerling terug wil.
+      if (bestanden.length === 1 && /\.zip$/i.test(bestanden[0].name)) {
+        const openen = await bevestig(
+          `Wil je ${bestanden[0].name} openen als een nieuw project? Je kunt de zip ook als bestand in dit project zetten.`,
+          {
+            titel: 'Een zip openen',
+            bevestigLabel: 'Openen als project',
+            annuleerLabel: 'In dit project zetten',
+          },
+        );
+        if (openen) return openZip(bestanden[0]);
+      }
       const nieuw: Record<string, string> = {};
       const teGroot: string[] = [];
       const mislukt: string[] = [];
@@ -623,7 +688,7 @@ export default function ProjectEditorImpl({
         });
       }
     },
-    [mutateProject, openFile],
+    [mutateProject, openFile, openZip],
   );
 
   const renamePath = useCallback(
@@ -789,7 +854,12 @@ export default function ProjectEditorImpl({
               }
             />
           )}
-          <BalkKnop icoon={Plus} label="Nieuw project" onClick={() => setShowTemplates(true)} />
+          <BalkKnop
+            icoon={Plus}
+            label="Nieuw project"
+            title="Een nieuw project beginnen, of een .zip openen"
+            onClick={() => setShowTemplates(true)}
+          />
           {project && (
             <>
               <fieldset className={styles.knopGroep} aria-label="Dit project">
@@ -872,7 +942,9 @@ export default function ProjectEditorImpl({
             {project ? 'Nieuw project' : 'Waar wil je mee aan de slag?'}
           </h2>
           {ophalen && (
-            <output className={styles.templateOphalen}>Bestanden van {ophalen} ophalen…</output>
+            <output className={styles.templateOphalen}>
+              {/\.zip$/i.test(ophalen) ? `${ophalen} openen…` : `Bestanden van ${ophalen} ophalen…`}
+            </output>
           )}
           <div className={styles.templateGrid}>
             {allTemplates.map((t) => (
@@ -887,7 +959,34 @@ export default function ProjectEditorImpl({
                 <span className={styles.templateDescription}>{t.description}</span>
               </button>
             ))}
+            <button
+              type="button"
+              className={clsx(styles.templateCard, styles.templateZip)}
+              disabled={ophalen !== null}
+              onClick={() => zipInvoerRef.current?.click()}
+            >
+              <span className={styles.templateName}>
+                <FolderOpen aria-hidden="true" size={16} /> Een .zip openen
+              </span>
+              <span className={styles.templateDescription}>
+                Ga verder met een project dat je eerder bewaarde met Downloaden (.zip), ook van een
+                andere computer.
+              </span>
+            </button>
           </div>
+          <input
+            ref={zipInvoerRef}
+            type="file"
+            accept=".zip,application/zip"
+            hidden
+            data-zip-invoer
+            onChange={(e) => {
+              const gekozen = e.target.files?.[0];
+              // Leeg, zodat hetzelfde bestand nog eens kiezen ook werkt.
+              e.target.value = '';
+              if (gekozen) void openZip(gekozen);
+            }}
+          />
           {project && (
             <BalkKnop
               icoon={X}

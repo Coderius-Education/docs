@@ -51,6 +51,33 @@ export function isDataUrl(inhoud: string): boolean {
   return inhoud.startsWith('data:') && inhoud.includes(';base64,');
 }
 
+const SOORT: Record<string, string> = {
+  ttf: 'font/ttf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  bmp: 'image/bmp',
+  ico: 'image/x-icon',
+  avif: 'image/avif',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  mp3: 'audio/mpeg',
+  mp4: 'video/mp4',
+  pdf: 'application/pdf',
+};
+
+// Een bestand dat geen tekst is, zoals het project het bewaart.
+export function alsDataUrl(pad: string, bytes: Uint8Array): string {
+  let binair = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binair += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return `data:${SOORT[extensie(pad)] ?? 'application/octet-stream'};base64,${btoa(binair)}`;
+}
+
 // De bytes van een bestand: een data:-URL gedecodeerd, tekst als UTF-8.
 export function inhoudNaarBytes(inhoud: string): Uint8Array {
   if (!isDataUrl(inhoud)) return new TextEncoder().encode(inhoud);

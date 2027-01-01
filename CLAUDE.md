@@ -3192,6 +3192,29 @@ wheel-commit er is, net als `pyodide-kopie.test.ts`; loop daarna in de preview
 ook een FastAPI-project na, want een nieuwe lock brengt een andere fastapi,
 starlette en anyio mee, en de runner hangt aan `anyio.to_thread.run_sync`.
 
+## Een project als zip in de Online Editor
+
+Een project staat in de browser van één computer. Downloaden (.zip) haalde het
+eruit; sinds januari 2027 opent Nieuw project, Een .zip openen het weer
+(`ProjectEditor/zip.ts` en `uitZip.ts`, `uitZip.test.ts`). Ook wie één zip
+uploadt in een project, krijgt de vraag of hij hem als project wil openen. Wat
+vastligt, elk met een test:
+
+- **Wat voor project het is, staat in het commentaar van de zip** (`ZIP_MERK`):
+  de naam, de runner, het startbestand, en welke bestanden de leerling als tekst
+  typte terwijl hun naam dat niet zegt (`logo.svg`, `.env`). Zo komt het project
+  precies zo terug, en ziet een docent of een nakijker geen extra bestand.
+- **Zonder dat commentaar kijkt de editor naar de bestanden** (`raadProject`):
+  een map die een leerling zelf inpakte, of uitpakte en weer inpakte. De
+  imports zeggen de soort; het startbestand is `main.py`, of anders een bestand
+  dat geen ander bestand importeert. De map om alles heen valt weg, net als wat
+  een computer erbij zet (`__MACOSX`, een venv).
+- **Openen maakt altijd een nieuw project**; bestaat de naam al, dan met (2).
+  Het schrijft nooit over een project heen.
+- **De grenzen gelden vóór het uitpakken** (1000 bestanden, 100 MB, 5 MB per
+  bestand): een kleine zip kan gigabytes worden. Een te groot bestand slaat de
+  editor over, en hij noemt het.
+
 ## CS50-projecten in de Online Editor
 
 Op niveau 1 van Algoritmes maakt iedereen Shopping en Tic-Tac-Toe van CS50 AI,
@@ -3246,9 +3269,8 @@ Een review vond daarna, elk nu met een test:
   nagespeeld, met en zonder `import copy`. `online-editor.test.ts` legt elke
   import van de minimax-lessen naast het bestand van CS50 en optie B.
 - **De beginpagina's zeggen dat het project in de browser staat** en dat je
-  het met Downloaden (.zip) bewaart en inlevert. Een zip openen kan de editor
-  niet; op een andere computer maak je het project opnieuw en upload je je
-  eigen bestand.
+  het met Downloaden (.zip) bewaart en inlevert, en op een andere computer
+  weer opent (zie Een project als zip).
 - **De kiezer zegt dat hij ophaalt** ("Bestanden van … ophalen…") en zet de
   kaarten uit (`bestandenVan` in `vfs/bron.ts`); een tweede klik gaf eerst een
   tweede project. Annuleren tijdens het ophalen maakt geen project, en een
