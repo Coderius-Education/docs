@@ -285,6 +285,19 @@ function pastNiet(maat, telefoon) {
 }
 
 /**
+ * Is dit de regel in de console waarmee React zegt dat de HTML van de build
+ * niet is wat hij zelf zou tekenen (#418)? React gooit de pagina dan weg en
+ * bouwt hem opnieuw op: de leerling ziet hem verspringen, en wat hij al
+ * aanklikte is weg. Meestal is het HTML die een browser anders leest dan
+ * React: een `<summary>` in een alinea, of tekst in een `<iframe>`.
+ *
+ * @param {string} regel
+ */
+function isHydratieFout(regel) {
+  return /onRecoverableError/.test(regel) || /Minified React error #(418|423|425)\b/.test(regel);
+}
+
+/**
  * De cursussen waar een versplinterde les een fout is (`--streng`): twee
  * schermen na elkaar die samen op één scherm passen. De opdrachtgever over
  * Godot: "Er mag niet gescrold worden, maar dat betekent niet dat het scherm
@@ -362,6 +375,7 @@ module.exports = {
   VOLLE_SCHERMEN,
   versplinterd,
   pastNiet,
+  isHydratieFout,
   adresVanBron,
   deelVan,
   docsMappen,

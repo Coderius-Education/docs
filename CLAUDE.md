@@ -470,6 +470,17 @@ twintig delen nog zeven jobs, dus zes of zeven delen wachten een halve
 minuut. Minder delen maakt elk deel langer; dat wint hooguit twintig
 seconden.
 
+**Het meetscript ziet ook een pagina die React opnieuw opbouwt** (januari
+2027, `isHydratieFout` in `meet-selectie.js`; met `--streng` altijd een fout).
+Leest de browser de HTML van de build anders dan React, dan gooit React de
+pagina na het laden weg en tekent hij hem opnieuw (#418): hij verspringt, en
+wat de leerling al aanklikte is weg. Geen job zag dat, want daarna staat de
+pagina er gewoon. Van de 1358 pagina's van alle cursussen waren het er twee:
+een `<summary>` met de tekst op de regel eronder (MDX maakt er een alinea van,
+en de browser haalt de `<summary>` eruit) en een link binnen een `<iframe>`.
+`html-in-lessen.test.ts` noemt die twee vormen al in de bron, met het
+regelnummer.
+
 **Een job die Chromium installeert, heeft een grens.** `playwright install`
 duurt zeven seconden, en bleef op één runner een half uur staan; zonder
 grens wacht de workflow zes uur, en de check `build` wacht mee. De stap

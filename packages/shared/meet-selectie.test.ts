@@ -14,6 +14,7 @@ const {
   lessenVoorMeting,
   moetGemetenWorden,
   houdtNummers,
+  isHydratieFout,
   pastNiet,
   versplinterd,
   VOLLE_SCHERMEN,
@@ -424,6 +425,33 @@ describe('een scherm dat niet past, meet het script nog één keer', () => {
     );
     expect(script).toMatch(/teVroeg\.push/);
     expect(script).toMatch(/::warning::.*paste pas bij de tweede meting/);
+  });
+});
+
+describe('een pagina die React opnieuw opbouwt', () => {
+  // Het frame van de Lego-auto en Je eerste afbeelding van play gaven dit tot
+  // januari 2027, en geen job zag het: de pagina staat er daarna gewoon.
+  it('herkent de regel van Docusaurus en van React', () => {
+    expect(
+      isHydratieFout(
+        'Docusaurus React Root onRecoverableError: Error: Minified React error #418; visit https://react.dev/errors/418?args[]=HTML',
+      ),
+    ).toBe(true);
+    expect(isHydratieFout('Error: Minified React error #423; visit …')).toBe(true);
+  });
+
+  it('laat een andere fout in de console met rust', () => {
+    expect(isHydratieFout('Failed to load resource: net::ERR_FAILED')).toBe(false);
+    expect(isHydratieFout('registerSW failed TypeError')).toBe(false);
+    expect(isHydratieFout('Error: Minified React error #4180; visit …')).toBe(false);
+  });
+
+  it('is met --streng een fout', () => {
+    const script = readFileSync(join(ROOT, 'scripts/meet-les-tabs.mjs'), 'utf8');
+    expect(script).toMatch(/isHydratieFout\(regel\.text\(\)\)/);
+    expect(script.slice(script.indexOf('if (STRENG) {'))).toMatch(
+      /of opnieuwOpgebouwd\.keys\(\)\)\s*fouten\.push/,
+    );
   });
 });
 
