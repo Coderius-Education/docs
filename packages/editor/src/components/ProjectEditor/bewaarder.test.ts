@@ -299,3 +299,51 @@ describe('de opslag weigert', () => {
     expect(a.bewaarder.vuil(werk)).toBe(false);
   });
 });
+
+describe('een project verwijderen', () => {
+  const lade = (): Lade & { kast: Map<string, string> } => {
+    const kast = new Map<string, string>();
+    return {
+      kast,
+      getItem: (k) => kast.get(k) ?? null,
+      setItem: (k, v) => void kast.set(k, v),
+      removeItem: (k) => void kast.delete(k),
+      key: (i) => [...kast.keys()][i] ?? null,
+      get length() {
+        return kast.size;
+      },
+    };
+  };
+
+  it('neemt de noodkopie mee, ook als het laatste opslaan mislukte', async () => {
+    // Met een volle schijf bleef de noodkopie staan, en zette de editor het
+    // verwijderde project bij de volgende keer openen terug.
+    const la = lade();
+    const bewaarder = maakBewaarder(prefix, la);
+    bewaarder.geladen(start);
+    const werk = met(start, 'past niet', 10);
+    bewaarder.noodkopie(werk, false);
+    idb.vol = true;
+    await expect(bewaarder.bewaar(werk)).rejects.toThrow();
+    idb.vol = false;
+    expect(la.kast.size).toBe(1);
+    await bewaarder.verwijder('p');
+    await maakBewaarder(prefix, la).herstel();
+    expect(await listProjects(prefix)).toEqual([]);
+  });
+
+  it('wat de editor nog in beeld heeft, komt niet terug', async () => {
+    const la = lade();
+    const bewaarder = maakBewaarder(prefix, la);
+    bewaarder.geladen(start);
+    const werk = met(start, 'net getypt', 10);
+    // De opslag van dit werk loopt nog als de leerling verwijdert.
+    const loopt = bewaarder.bewaar(werk);
+    const weg = bewaarder.verwijder('p');
+    await Promise.all([loopt, weg]);
+    bewaarder.noodkopie(met(start, 'nog later', 11), true);
+    expect(await bewaarder.bewaar(met(start, 'nog later', 11))).toEqual({ soort: 'niets' });
+    expect(la.kast.size).toBe(0);
+    expect(await loadProject(prefix, 'p')).toBeUndefined();
+  });
+});

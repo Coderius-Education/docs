@@ -74,4 +74,22 @@ describe('schrijfProject', () => {
     schrijfProject(p, { 'main.py': '', 'b.py': '' }, 'main.py');
     expect(namen(p)).toEqual(['b.py']);
   });
+
+  it('een bestand en een map met dezelfde naam: een melding die zegt wat er mis is', () => {
+    // Pyodide gooit dan een fout zonder tekst, en in de uitvoer stond
+    // "[object Object]".
+    const zet =
+      (files: string[], mappen: string[] = []) =>
+      () =>
+        schrijfProject(
+          nepPyodide(),
+          Object.fromEntries(files.map((f) => [f, ''])),
+          'main.py',
+          mappen,
+        );
+    expect(zet(['main.py', 'templates', 'templates/index.html'])).toThrow(/allebei "templates"/);
+    expect(zet(['main.py', 'static'], ['static'])).toThrow(/allebei "static"/);
+    expect(zet(['main.py', 'a'], ['a/b'])).toThrow(/allebei "a"/);
+    expect(zet(['main.py', 'templates/index.html'], ['templates'])).not.toThrow();
+  });
 });

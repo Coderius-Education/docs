@@ -153,6 +153,17 @@ nagespeeld op de gebouwde IDE, vóór en na de reparatie:
   alleen een noodkopie op die het kent en die niet nieuwer is. Gemeten rond het
   automatische opslaan, terwijl Python laadt: 1 van de 217 keer was de laatste
   wijziging toch weg; die ene is niet verklaard.
+- **Een project verwijderen gaat via `bewaarder.verwijder`**, niet met
+  `deleteProject` alleen: dat neemt de noodkopie mee, wacht op een opslag die
+  nog loopt en laat de editor het project niet terugschrijven. Tot januari 2027
+  bleef de noodkopie staan als het laatste opslaan mislukt was, en stond het
+  verwijderde project er na herladen weer.
+- **Een bestand en een map hebben nooit dezelfde naam** (`plekBezet` in
+  `paths.ts`, bij maken, hernoemen en uploaden). Wie eerst een bestand
+  `templates` maakte en daarna `templates/index.html`, kreeg bij Uitvoeren
+  alleen "[object Object]": een fout van het bestandssysteem van Pyodide heeft
+  geen tekst. Een ouder project kan het nog hebben; `controleerNamen` in
+  `runners/python/project.ts` zegt dan wat er mis is.
 - **Uitvoeren slaat eerst op**, en wacht daar hoogstens anderhalve seconde op.
   Lukt opslaan niet, dan staat er "Niet opgeslagen" in de balk en komt er één
   venster dat Downloaden (.zip) noemt.

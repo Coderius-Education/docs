@@ -14,6 +14,7 @@ import { foutVanRun, meldingVan, plekVan } from '../fout';
 import {
   PROJECTMAP,
   RESET_USER_MODULES,
+  controleerNamen,
   onthoudGeschreven,
   schrijfProject,
 } from '../python/project';
@@ -128,6 +129,7 @@ function schrijfCode(
   pyodide: any,
   files: Readonly<Record<string, string>>,
 ): void {
+  controleerNamen(files);
   for (const [pad, inhoud] of Object.entries(files)) {
     if (!pad.endsWith('.py')) continue;
     const delen = pad.split('/');
