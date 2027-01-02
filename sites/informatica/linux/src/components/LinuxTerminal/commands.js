@@ -818,9 +818,10 @@ const COMMANDS = {
     return { output: lijst.join('\n'), exitCode: 0 };
   },
 
-  clear(_args, env) {
-    env.clear();
-    return { output: '', exitCode: 0 };
+  // Waar op de regel het scherm leeg moet, zegt het resultaat zelf: bij
+  // `clear; ls` staat de uitvoer van ls er daarna gewoon.
+  clear() {
+    return { output: '', exitCode: 0, wist: true };
   },
 
   help(args, env) {

@@ -78,11 +78,7 @@ const KLEUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 /** Eén oefenterminal: een eigen bestandssysteem en een eigen map. */
 export function maakSessie(
   extraFs?: object,
-  {
-    clear,
-    kolommen,
-    rijen,
-  }: { clear?: () => void; kolommen?: () => number; rijen?: () => number } = {},
+  { kolommen, rijen }: { kolommen?: () => number; rijen?: () => number } = {},
 ) {
   const env = {
     // De breedte van de terminal: `ls` zet zijn namen in kolommen die erop passen.
@@ -95,7 +91,6 @@ export function maakSessie(
     setCwd(nieuw: string) {
       env.cwd = nieuw;
     },
-    clear: () => clear?.(),
     naStap: (_regel: string, _result: { output?: string }) => {},
   };
   const verloop: Stap[] = [];
@@ -137,7 +132,10 @@ export function maakSessie(
       // niet bij.
       if (regel.trim() && !regel.startsWith(' ') && env.geschiedenis.at(-1) !== regel)
         env.geschiedenis.push(regel);
-      const results: { output?: string; exitCode?: number }[] = executeCommandLine(regel, env);
+      const results: { output?: string; exitCode?: number; wist?: boolean }[] = executeCommandLine(
+        regel,
+        env,
+      );
       const tekst = results
         .map((r) => (r.output ?? '').replace(/\n$/, ''))
         .filter(Boolean)

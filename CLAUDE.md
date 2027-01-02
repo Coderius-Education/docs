@@ -2248,6 +2248,28 @@ Sindsdien:
 - **Of een link naar een andere cursus gaat, zegt `useAndereSite`**
   (`SiteLink/doelsite.ts`), voor elk onderdeel dezelfde.
 
+**Elk oefenveld heeft een test die het opent en gebruikt** (januari 2027). De
+velden van web, algoritmes, linux en de speeltuin van play hadden alleen tests
+van hun rekenwerk; in elk van de vier zat een fout die een leerling kon
+tegenkomen. `oefenveld/velden-getest.test.ts` noemt een veld dat geen enkele
+componenttest laadt. Hoe zo'n test werkt:
+
+- **Zo veel mogelijk is echt**: CodeMirror in web en play, xterm in linux (het
+  scherm komt uit zijn buffer, alleen `open` is nagemaakt), de opslag (met een
+  Map als database). Python en de pagina in het voorbeeld zijn nagemaakt: die
+  hebben hun eigen tests en de rooktests in Chromium.
+- **Wat de test vond, staat erin**: in web maakte de wachttijd na het typen de
+  console leeg na Reset of herladen, zonder dat de pagina opnieuw draaide, en
+  kwam een late regel van de vorige pagina na Run in de console; in linux
+  wiste `clear; ls` ook de uitvoer van `ls`; in play deed Ctrl+Enter tijdens
+  een spel niets, gaf een klik vlak na het laden een Engelse fout, en opende
+  de editor met oude code als de leerling een voorbeeld koos terwijl hij nog
+  laadde.
+- **`@docusaurus/Link`, `BrowserOnly`, `router` en co. wijzen in
+  `vitest.config.ts` naar één kopie.** pnpm geeft algoritmes een andere kopie
+  van Docusaurus dan `packages/shared`, en een `vi.mock` in een test van
+  algoritmes verving dan de Link van de gedeelde onderdelen niet.
+
 ## Plaatjes
 
 Een foto of een render hoort als webp of jpg in de repo, hooguit 450 kB. In

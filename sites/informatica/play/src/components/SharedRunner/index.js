@@ -20,6 +20,10 @@ let scheduledCodes = [];
 let scheduleTimer = null;
 let pyodideReady = false;
 let messageListenerAttached = false;
+// Is het venster geladen? Een bericht dat eerder gaat, komt nergens aan; de run
+// wacht dan hier. Alleen de laatste: een nieuwe run of Stop vervangt hem.
+let geladen = false;
+let wachtend = null;
 let currentOwner = null; // { id, slotEl, listeners }
 let nextRequestId = 1;
 let currentRequestId = null; // id van de run die de iframe nu bezit
@@ -59,12 +63,24 @@ function initIframe(codes) {
   iframe.style.cssText =
     'position:fixed;top:0;left:0;width:0;height:0;border:0;visibility:hidden;pointer-events:none;z-index:9999;background:#1a1a2e;';
   iframe.srcdoc = buildSharedRunnerSrcDoc(codes);
+  iframe.addEventListener('load', () => {
+    geladen = true;
+    const bericht = wachtend;
+    wachtend = null;
+    if (bericht) stuur(bericht);
+  });
   document.body.appendChild(iframe);
 
   if (!messageListenerAttached) {
     window.addEventListener('message', handleMessage);
     messageListenerAttached = true;
   }
+}
+
+/** Een run of stop naar het venster, of in de wacht tot het geladen is. */
+function stuur(bericht) {
+  if (geladen) iframe.contentWindow.postMessage(bericht, '*');
+  else wachtend = bericht.type === 'run' ? bericht : null;
 }
 
 function handleMessage(e) {
@@ -199,18 +215,19 @@ function stopTracking() {
  * owner's slot.
  */
 export function requestRun({ ownerId, slotEl, code, mode, lineOffset, ingevoegd, listeners }) {
-  if (!isBrowser() || !iframe) {
-    if (listeners?.onError) {
-      listeners.onError('SharedRunner not initialised yet — try again in a second.', false);
-    }
-    return null;
+  if (!isBrowser()) return null;
+  // Een klik binnen een kwart seconde na het laden is sneller dan schedule.
+  if (!iframe) {
+    clearTimeout(scheduleTimer);
+    initIframe([...scheduledCodes, code]);
+    scheduledCodes = [];
   }
 
   // Switch owner. The stop carries the old run's id, so its 'stopped' (and
   // any trailing stdout) is dropped by routeer.js instead of landing in the
   // new owner's console.
   if (currentOwner && currentOwner.id !== ownerId) {
-    iframe.contentWindow.postMessage({ type: 'stop', requestId: currentRequestId }, '*');
+    stuur({ type: 'stop', requestId: currentRequestId });
     if (currentOwner.listeners?.onPreempted) {
       currentOwner.listeners.onPreempted();
     }
@@ -227,10 +244,14 @@ export function requestRun({ ownerId, slotEl, code, mode, lineOffset, ingevoegd,
 
   const requestId = nextRequestId++;
   currentRequestId = requestId;
-  iframe.contentWindow.postMessage(
-    { type: 'run', requestId, code, mode, lineOffset: lineOffset || 0, ingevoegd: ingevoegd || [] },
-    '*',
-  );
+  stuur({
+    type: 'run',
+    requestId,
+    code,
+    mode,
+    lineOffset: lineOffset || 0,
+    ingevoegd: ingevoegd || [],
+  });
   return requestId;
 }
 
@@ -240,7 +261,7 @@ export function requestRun({ ownerId, slotEl, code, mode, lineOffset, ingevoegd,
  */
 export function stop(ownerId) {
   if (!iframe || !currentOwner || currentOwner.id !== ownerId) return;
-  iframe.contentWindow.postMessage({ type: 'stop', requestId: currentRequestId }, '*');
+  stuur({ type: 'stop', requestId: currentRequestId });
   hideIframe();
   stopTracking();
   currentOwner = null;

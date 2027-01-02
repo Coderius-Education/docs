@@ -75,7 +75,7 @@ describe('readFile', () => {
 describe('cd via executeCommand', () => {
   it('weigert een bestand met exitcode 1 en verandert de cwd niet', () => {
     const setCwd = vi.fn();
-    const env = { cwd: '/home/student', fs: createFilesystem(), setCwd, clear() {} };
+    const env = { cwd: '/home/student', fs: createFilesystem(), setCwd };
     const r = executeCommand('cd /etc/passwd', env);
     expect(r.exitCode).toBe(1);
     expect(r.output).toBe('bash: cd: /etc/passwd: Not a directory');

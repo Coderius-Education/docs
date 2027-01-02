@@ -306,18 +306,6 @@ describe('de losse speeltuin', () => {
     expect(spel).not.toContain('<SpelConsole');
   });
 
-  // De console staat er altijd. Na een voorbeeld, Reset, een bewaard
-  // programma of de andere bibliotheek stond "Fout op regel 7" boven code
-  // die die regel niet heeft.
-  it('andere code in de editor haalt de melding van de vorige run weg', () => {
-    const wis =
-      /const nieuweCode = useCallback\(\(\) => \{\s*handleStop\(\);\s*setConsoleLines\(\[\]\);/;
-    expect(bron).toMatch(wis);
-    expect(bron.match(/nieuweCode\(\);/g)?.length).toBe(4);
-    // Stop zelf laat de melding staan: de code is dezelfde.
-    expect(bron.match(/handleStop\(\);/g)?.length).toBe(1);
-  });
-
   it('de melding staat boven de code en het spel', () => {
     const melding = bron.indexOf('<FoutMelding fout={consoleKort.laatste} />');
     expect(melding).toBeGreaterThan(-1);

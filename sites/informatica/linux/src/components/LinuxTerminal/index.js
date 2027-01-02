@@ -29,6 +29,8 @@ const RIJ = 18;
 const RAND = 24;
 const HOOGSTE = 24 * RIJ + RAND;
 const LAAGSTE = 8 * RIJ + RAND;
+/** Het scherm leeg, ook wat je terug kunt schuiven, en de cursor linksboven. */
+const WIS = '\x1b[H\x1b[2J\x1b[3J';
 
 /**
  * LinuxTerminal — Interactive browser-based Linux terminal simulator.
@@ -98,13 +100,9 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
   // De rij in de buffer waar de prompt staat: een lange regel loopt over
   // meer schermregels, en opnieuw tekenen begint daar.
   const promptRij = useRef(0);
-  const netLeeg = useRef(false);
   const nieuweSessie = useCallback(
     () =>
       maakSessie(extraFs ?? doelen?.bestanden, {
-        clear: () => {
-          netLeeg.current = true;
-        },
         // `ls` zet zijn namen in kolommen op de breedte van de terminal.
         kolommen: () => xtermRef.current?.cols ?? 80,
         rijen: () => xtermRef.current?.rows ?? 24,
@@ -137,19 +135,7 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
     [getPrompt],
   );
 
-  const writePrompt = useCallback(
-    (term) => {
-      // Na clear een leeg scherm met de prompt bovenaan, zoals bash.
-      if (netLeeg.current) {
-        netLeeg.current = false;
-        term.write('\x1b[H\x1b[2J\x1b[3J');
-        schrijfPrompt(term);
-        return;
-      }
-      schrijfPrompt(term, '\r\n');
-    },
-    [schrijfPrompt],
-  );
+  const writePrompt = useCallback((term) => schrijfPrompt(term, '\r\n'), [schrijfPrompt]);
 
   const handleCommand = useCallback(
     (term, line) => {
@@ -165,21 +151,30 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
         setVast(doelen.vast?.(stand, klaarRef.current) ?? null);
       }
 
+      // Na clear staat de cursor bovenaan een leeg scherm: wat daarna komt,
+      // begint daar, zonder lege regel erboven.
+      let leeg = false;
       for (const result of results) {
+        if (result.wist) {
+          term.write(WIS);
+          leeg = true;
+        }
         if (result.output) {
           // Write each line separately for proper terminal rendering
           // Een bestand eindigt met een regeleinde (echo > bestand); de
           // prompt komt toch al op een nieuwe regel.
           const lines = result.output.replace(/\n$/, '').split('\n');
           for (const l of lines) {
-            term.write(`\r\n${l}`);
+            term.write(leeg ? l : `\r\n${l}`);
+            leeg = false;
           }
         }
       }
 
-      writePrompt(term);
+      if (leeg) schrijfPrompt(term);
+      else writePrompt(term);
     },
-    [writePrompt, doelen],
+    [writePrompt, schrijfPrompt, doelen],
   );
 
   const welkom = useCallback(
@@ -337,7 +332,7 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
           standRef.current = LEEG;
           writePrompt(term);
         } else if (actie === 'leeg') {
-          term.write('\x1b[H\x1b[2J\x1b[3J');
+          term.write(WIS);
           standRef.current = stand;
           schrijfPrompt(term);
           naPrompt(stand);

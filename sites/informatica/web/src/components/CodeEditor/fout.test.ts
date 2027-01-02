@@ -346,52 +346,9 @@ describe('de fout voor de melding', () => {
   });
 });
 
-// Wanneer het veld de melding zet en weghaalt. In Chromium nagespeeld op de
-// gebouwde site (les script.js): een fout bij het laden en dan een klik met
-// een tweede fout (de eerste blijft staan), Run en Reset (weg).
-describe('het veld zet en wist de melding op de goede momenten', () => {
+// Wanneer het veld de melding zet en weghaalt, speelt CodeEditor.test.tsx na.
+describe('de plek van de melding in het veld', () => {
   const bron = readFileSync(fileURLToPath(new URL('./CodeEditor.tsx', import.meta.url)), 'utf8');
-
-  it('alleen in een veld met een Run-knop, en de eerste fout blijft staan', () => {
-    // In een veld dat meeloopt met het typen is halve code telkens een fout:
-    // de melding sprong dan op en neer, en de editor eronder mee.
-    expect(bron).toContain(
-      'if (!livePreview) setFout((eerste) => eerste ?? foutVan(e.data, plekRef.current));',
-    );
-  });
-
-  // Run vervangt de iframe. Een fout die de vorige pagina nog net verstuurde
-  // (een timer die elke tik vastloopt), kwam anders na Run boven de nieuwe
-  // code te staan, en bleef daar als "eerste fout" staan.
-  it('alleen een fout van het voorbeeld dat er nu staat', () => {
-    const fout = bron.slice(
-      bron.indexOf("e.data.type === 'fout'"),
-      bron.indexOf("e.data.type === 'height'"),
-    );
-    const bewaker = fout.indexOf('if (e.source !== iframeRef.current?.contentWindow) return;');
-    expect(bewaker).toBeGreaterThan(0);
-    expect(bewaker).toBeLessThan(fout.indexOf('setFout('));
-  });
-
-  it('een pagina die opnieuw laadt, begint zonder melding: Run, Reset en Terug', () => {
-    const herlaad = bron.slice(
-      bron.indexOf('const herlaadEigenPagina = useCallback'),
-      bron.indexOf('// Het werk van de leerling blijft bewaard'),
-    );
-    expect(herlaad).toContain('setFout(null);');
-    const run = bron.slice(bron.indexOf('const handleRun'), bron.indexOf('const handleReset'));
-    expect(run).toContain('herlaadEigenPagina();');
-    const reset = bron.slice(bron.indexOf('const handleReset'), bron.indexOf('// Escape sluit'));
-    expect(reset).toContain('herlaadEigenPagina();');
-    expect(bron).toContain('onTerug={herlaadEigenPagina}');
-  });
-
-  it('Run onthoudt bij het document de regels van de bestanden', () => {
-    const run = bron.slice(bron.indexOf('const handleRun'), bron.indexOf('const handleReset'));
-    expect(run).toContain('const gebouwd = bouwDoc(html, css, js, veldId);');
-    expect(run).toContain('plekRef.current = gebouwd.plek;');
-    expect(run).toContain('setSrcDoc(gebouwd.doc);');
-  });
 
   it('de melding staat boven de code en het voorbeeld, en gaat van de hoogte af', () => {
     const melding = bron.indexOf('<FoutMelding fout={fout} uitleg={FOUT_UITLEG}');
