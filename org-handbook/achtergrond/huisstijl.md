@@ -70,6 +70,37 @@ pixels: op 1280×720 staat de footer zo in beeld op 171 van de 186 schermen
 zonder oefenveld in web en 444 van de 475 in python. Een oefenveld neemt de
 ruimte tot de rand zelf, en daar staat hij eronder.
 
+## Tekst die te lezen is
+
+Elke tekst haalt 4,5:1 op zijn achtergrond, in licht en in donker. In januari 2027
+maten we dat met axe op 164 pagina's: ruim 1200 plekken haalden het niet. Het meeste
+kwam van vier gewoonten, en voor elk staat er nu een kleur in `css/custom.css`:
+
+| Wat je wilt | Gebruik | Niet | Waarom |
+|---|---|---|---|
+| grijze bijtekst | `--coderius-tekst-zacht` | `--ifm-color-emphasis-600` of lager | 3,6:1 en 2,0:1 in licht; die zijn voor randen |
+| rode, groene, gele tekst | `--coderius-tekst-fout`, `-goed`, `-let-op` | `--ifm-color-danger` en co. | rood 3,7:1, geel 1,7:1; die zijn voor vlakken |
+| tekst op de cursuskleur | `--coderius-on-primary` | `#fff`, `--ifm-color-white`, doorzichtig wit | de cursuskleur is in donker licht: 1,9:1 |
+| de cursuskleur op een grijs vlak | `--coderius-primary-tekst` | `--ifm-color-primary` | 4,1:1 tot 4,4:1 (menu, kruimelpad, tabs van web) |
+
+De eerste drie wisselen zelf met de stand, dus een tweede regel voor
+`[data-theme="dark"]` is niet nodig. `packages/shared/kleuren-in-css.test.ts` leest
+elke CSS-regel van alle sites en keurt de kolom Niet af, en een vaste kleur op een
+vast vlak onder 4,5:1. Hij ziet niet op welk vlak een tekst staat als dat in een
+andere regel vastligt. Kijk daarvoor in de browser, in licht en donker.
+
+Drie regels gelden voor elke site. Een knop en een veld krijgen de letter van de
+pagina: een browser geeft ze uit zichzelf Arial, en zo zag de helft van de knoppen
+eruit. De regelhoogte blijft die van Arial (`line-height: 1.15`): de letter van de site is
+hoger, en zonder die regel pasten in play twee schermen niet meer. Een link in lopende tekst is onderstreept: in donker scheelde hij maar 1,9:1
+van de tekst eromheen. Dat geldt voor een link zonder eigen klasse, dus niet voor een
+kaart of een knop. En tekst die alleen een schermlezer leest, krijgt de klasse
+`coderius-alleen-lezer`; zestien onderdelen hadden daar een eigen kopie van.
+
+Dezelfde test eist dat elke klasse van een CSS-module in de code staat. Let op een
+klasse van een bibliotheek in zo'n module: `.cm-scroller` wordt bij de build hernoemd
+en doet niets, `:global(.cm-scroller)` wel.
+
 ## Kleuren van code
 
 Code heeft in licht en donker dezelfde vorm: een soort code (een getal,
@@ -78,13 +109,17 @@ beide, en cursief is alleen commentaar. Licht was github en donker dracula, en
 die kleurden niet hetzelfde: `range` was in donker paars en in licht zwart
 (issue 223), `for`, `in` en `print` waren in donker cursief (issue 224), en
 getallen in donker wit (158). De thema's staan in `packages/shared/prism-thema.js`
-(de codeblokken van elke cursus en de editor van python-runner); de
+(de codeblokken van elke cursus en de editor van python-runner). Hun eigen kleuren
+halen geen 4,5:1: commentaar stond in licht op 2,7:1 en in donker op 3,0:1, een getal
+in licht op 2,6:1. `LEESBAAR` geeft zeven kleuren dezelfde tint op een helderheid die
+dat wel haalt, ook op een gemarkeerde regel. De
 CodeMirror-editors van play en robotica halen er hun lichte en donkere stijl
 uit met `codeMirrorStijlen` (lijst `CODEMIRROR`), in plaats van de standaard
 van CodeMirror in licht en oneDark in donker. `prism-thema.test.tsx` en
 `codemirror-kleuren.test.ts` leggen de regel vast; een nieuw thema of een
 nieuwe editor gaat langs dezelfde tests. De IDE (Monaco, `vs` en `vs-dark`) en
-web (één donker thema) hadden het verschil niet.
+web (één donker thema) hadden het verschil niet. Hun regelnummers, commentaar en
+attributen zijn wel bijgesteld (`monaco/themes.ts`, `EditorPane.tsx`).
 
 **Een gemarkeerde regel code** (```` ```python {2-3} ````, voor het eerst
 gebruikt in de proef met voorbeelden in stappen, hoofdstuk Herhalen van

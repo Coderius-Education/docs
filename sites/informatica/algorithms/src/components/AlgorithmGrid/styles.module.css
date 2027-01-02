@@ -36,11 +36,6 @@
   color: inherit;
 }
 
-.cardEmoji {
-  font-size: 1.75rem;
-  line-height: 1;
-}
-
 .cardBody {
   width: 100%;
 }
@@ -81,9 +76,6 @@
   }
   .card {
     padding: 0.7rem 0.5rem;
-  }
-  .cardEmoji {
-    font-size: 1.5rem;
   }
   .card:not(#\#):not(#\#) .cardTitle {
     font-size: 0.85rem;

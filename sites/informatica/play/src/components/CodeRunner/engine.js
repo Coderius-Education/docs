@@ -188,9 +188,9 @@ export function buildSrcDoc({ code, mode = 'pygame', canvasWidth, canvasHeight }
   #canvas-wrap { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; }
   canvas { display: block; ${canvasStyle} }
   #console { background: #111; color: #cfc; font-family: monospace; font-size: 12px; padding: 4px 8px; min-height: 1.5em; max-height: 100px; overflow-y: auto; flex-shrink: 0; white-space: pre-wrap; word-break: break-all; }
-  #console:empty::before { content: 'Console - output van print() verschijnt hier'; color: #666; font-style: italic; }
+  #console:empty::before { content: 'Console - output van print() verschijnt hier'; color: #999; font-style: italic; }
   .err { color: #f88; }
-  #loading { color: #888; font-family: sans-serif; font-size: 14px; padding: 16px; }
+  #loading { color: #9a9ab5; font-family: sans-serif; font-size: 14px; padding: 16px; }
 </style>
 </head>
 <body>
@@ -325,7 +325,7 @@ export function buildSharedRunnerSrcDoc(codes) {
   body { display: flex; flex-direction: column; }
   #canvas-wrap { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-start; overflow: hidden; }
   canvas { display: block; max-height: 100%; max-width: 100%; width: auto; height: auto; }
-  #loading { color: #888; font-family: sans-serif; font-size: 14px; padding: 16px; }
+  #loading { color: #9a9ab5; font-family: sans-serif; font-size: 14px; padding: 16px; }
 </style>
 </head>
 <body>

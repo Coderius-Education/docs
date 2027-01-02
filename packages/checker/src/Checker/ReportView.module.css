@@ -88,12 +88,12 @@
 .chipUsed {
   border-color: var(--ifm-color-success-dark, #1a7f37);
   background: var(--ifm-color-success-contrast-background, #e6f6e6);
-  color: var(--ifm-color-success-dark, #1a7f37);
+  color: var(--coderius-tekst-goed);
   font-weight: 600;
 }
 
 .chipUnused {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .chipCount {
@@ -113,7 +113,7 @@
 
 .levelBadgeBasis {
   background: var(--ifm-color-success-contrast-background, #e6f6e6);
-  color: var(--ifm-color-success-dark, #1a7f37);
+  color: var(--coderius-tekst-goed);
 }
 
 .levelBadgeGevorderd {

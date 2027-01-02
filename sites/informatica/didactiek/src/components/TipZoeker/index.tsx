@@ -51,7 +51,7 @@ export default function TipZoeker(): ReactNode {
         />
 
         <fieldset className={styles.categorieen}>
-          <legend className={styles.verborgen}>Categorie</legend>
+          <legend className="coderius-alleen-lezer">Categorie</legend>
           <button
             type="button"
             className={`button button--sm button--outline button--primary${gekozen === null ? ' button--active' : ''}`}

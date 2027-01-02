@@ -22,7 +22,7 @@
   text-align: center;
   border-radius: 50%;
   background: var(--ifm-color-primary);
-  color: var(--ifm-color-white);
+  color: var(--coderius-on-primary);
   font-weight: 700;
   font-size: 0.85rem;
   margin-right: 0.6rem;
@@ -48,7 +48,7 @@
 
 .optie:hover:not(:disabled) {
   background: var(--ifm-color-primary);
-  color: var(--ifm-color-white);
+  color: var(--coderius-on-primary);
 }
 
 .optie:disabled {
@@ -70,7 +70,7 @@
 
 .optieUit {
   border-color: var(--ifm-color-emphasis-300);
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
 }
 
 .uitleg {
@@ -107,7 +107,7 @@
   border-radius: 999px;
   border: none;
   background: var(--ifm-color-primary);
-  color: var(--ifm-color-white);
+  color: var(--coderius-on-primary);
   cursor: pointer;
 }
 

@@ -29,8 +29,8 @@
   letter-spacing: 0.05em;
   padding: 0.15rem 0.5rem;
   border-radius: 4px;
-  background: var(--ifm-color-primary-lightest);
-  color: var(--ifm-color-primary-darkest);
+  background: var(--ifm-color-primary);
+  color: var(--coderius-on-primary);
 }
 
 .codeSection {
@@ -56,7 +56,7 @@
 
 .playButton {
   padding: 0.5rem 1.25rem;
-  background: #27c93f;
+  background: var(--play-start);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -87,7 +87,7 @@
 
 .stopButton {
   padding: 0.5rem 1rem;
-  background: #ff5f56;
+  background: var(--play-stop);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -99,41 +99,6 @@
 
 .stopButton:hover {
   opacity: 0.85;
-}
-
-.loadingHint {
-  margin: 0;
-  padding: 0.4rem 1rem;
-  font-size: 0.78rem;
-  color: var(--ifm-color-emphasis-500);
-  background: var(--ifm-background-surface-color);
-}
-
-.instructions {
-  padding: 0.75rem 1rem;
-  font-size: 0.8rem;
-  color: var(--ifm-color-emphasis-700);
-  border-top: 1px solid var(--ifm-color-emphasis-200);
-}
-
-.instructions p {
-  margin: 0 0 0.3rem;
-}
-
-.instructions ol {
-  margin: 0;
-  padding-left: 1.5rem;
-}
-
-.instructions li {
-  margin: 0.15rem 0;
-}
-
-.instructions code {
-  background: var(--ifm-color-emphasis-200);
-  padding: 0.1rem 0.4rem;
-  border-radius: 3px;
-  font-size: 0.85em;
 }
 
 .consolePanel {

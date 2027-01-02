@@ -93,16 +93,6 @@
   background: var(--ifm-color-emphasis-100);
 }
 
-/* Alleen voor een schermlezer. */
-.verborgen {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 /* De vergelijking: eerst per overgang wat er verandert, daarna de tabel. */
 .overgangen {
   display: grid;

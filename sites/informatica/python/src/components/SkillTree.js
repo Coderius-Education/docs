@@ -52,7 +52,10 @@ const SkillTree = () => {
                     : 'var(--ifm-color-emphasis-300)',
                 backgroundColor:
                   i === selectedTutorialIndex ? 'var(--ifm-color-primary)' : 'transparent',
-                color: i === selectedTutorialIndex ? '#fff' : 'var(--ifm-color-content)',
+                color:
+                  i === selectedTutorialIndex
+                    ? 'var(--coderius-on-primary)'
+                    : 'var(--ifm-color-content)',
                 cursor: 'pointer',
                 fontSize: '12px',
                 transition: 'all 0.2s ease',
@@ -195,7 +198,7 @@ const SkillTree = () => {
                               transform: 'translateX(-50%)',
                               width: '200px',
                               backgroundColor: 'var(--ifm-color-primary)',
-                              color: '#fff',
+                              color: 'var(--coderius-on-primary)',
                               padding: '8px',
                               borderRadius: '6px',
                               fontSize: '12px',

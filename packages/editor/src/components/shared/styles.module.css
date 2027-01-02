@@ -16,16 +16,16 @@
 }
 
 .consolePlaceholder {
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
   font-style: italic;
 }
 
 .consoleStderr {
-  color: var(--ifm-color-danger);
+  color: var(--coderius-tekst-fout);
 }
 
 .consoleSystem {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   font-style: italic;
 }
 
@@ -76,22 +76,22 @@
 }
 
 .buttonStop {
-  background: var(--ifm-color-danger);
-  border-color: var(--ifm-color-danger);
+  background: var(--ifm-color-danger-darker);
+  border-color: var(--ifm-color-danger-darker);
   color: #fff;
 }
 
 .buttonStop:hover:not(:disabled) {
-  background: var(--ifm-color-danger-dark);
+  background: var(--ifm-color-danger-darkest);
 }
 
 .status {
   font-size: 0.8rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .statusError {
-  color: var(--ifm-color-danger);
+  color: var(--coderius-tekst-fout);
 }
 
 /* De sneltoets op de Uitvoeren-knop: zo leer je Ctrl+Enter zonder de tooltip

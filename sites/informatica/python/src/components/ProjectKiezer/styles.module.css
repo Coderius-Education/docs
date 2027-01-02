@@ -32,16 +32,6 @@
   font-weight: 700;
 }
 
-/* Wel voor een schermlezer, niet op het scherm. */
-.onzichtbaar {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
 .chip {
   padding: 0.12rem 0.55rem;
   border: 1px solid var(--ifm-color-emphasis-400);

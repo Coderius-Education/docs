@@ -78,7 +78,7 @@ function Naam({ plek }: { plek: Plek }): ReactElement {
   return (
     <>
       {OVER[plek].naam}
-      <span className={styles.srOnly}>
+      <span className="coderius-alleen-lezer">
         , {OVER[plek].waar === 'laptop' ? 'op je laptop' : 'op internet'}:
       </span>
     </>
@@ -207,7 +207,7 @@ function Voortgang({ id }: { id: string }): ReactElement | null {
                     {/* Pas na het laden: de HTML van de build weet niet wat
                         de leerling afvinkte, en zei anders bij iedereen
                         "nog niet afgevinkt". */}
-                    {geladen && <span className={styles.srOnly}>, {uitleg}</span>}
+                    {geladen && <span className="coderius-alleen-lezer">, {uitleg}</span>}
                   </li>
                 );
               })}
@@ -247,7 +247,7 @@ function InDeLes(): ReactElement | null {
             <li key={plek} className={styles.vak} data-plek={plek} data-stand={stand}>
               <span className={styles.naam}>
                 <Naam plek={plek} />
-                {stand === 'hier' && <span className={styles.srOnly}> hier typ je,</span>}
+                {stand === 'hier' && <span className="coderius-alleen-lezer"> hier typ je,</span>}
               </span>
               {zin && (
                 <span className={styles.zin}>{stand === 'hier' ? <code>{zin}</code> : zin}</span>

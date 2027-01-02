@@ -39,7 +39,7 @@
   border-bottom: none;
   border-radius: 0.3rem 0.3rem 0 0;
   background: none;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   cursor: pointer;
 }
 

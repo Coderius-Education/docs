@@ -24,3 +24,8 @@
 .text {
   color: var(--ifm-font-color-base);
 }
+
+/* Een link in een zin, zoals in de les zelf (css/custom.css van shared). */
+.text a {
+  text-decoration: underline;
+}

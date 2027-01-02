@@ -414,7 +414,9 @@ function LinuxTerminalInner({ title, filesystem: extraFs, initialCommands, opdra
                 <span className={styles.vinkje} aria-hidden="true">
                   {klaar[i] ? '✓' : '○'}
                 </span>
-                <span className={styles.srOnly}>{klaar[i] ? 'Gehaald: ' : 'Nog niet: '}</span>
+                <span className="coderius-alleen-lezer">
+                  {klaar[i] ? 'Gehaald: ' : 'Nog niet: '}
+                </span>
                 {doel.tekst}
               </li>
             ))}

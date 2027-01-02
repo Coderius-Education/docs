@@ -232,7 +232,7 @@
 }
 
 .consolePlaceholder {
-  color: #555;
+  color: #999;
   font-style: italic;
 }
 
@@ -290,13 +290,13 @@
   font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   border-bottom: 2px solid transparent;
   transition: color 0.15s, border-color 0.15s;
 }
 
 .tabActive {
-  color: var(--ifm-color-primary);
+  color: var(--coderius-primary-tekst);
   border-bottom-color: var(--ifm-color-primary);
 }
 
@@ -368,7 +368,7 @@
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.05em;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   background: var(--ifm-color-emphasis-200);
   border-bottom: 1px solid var(--ifm-color-emphasis-300);
   text-transform: uppercase;
@@ -431,7 +431,7 @@
   flex-shrink: 0;
   padding: 0.25rem 0.75rem;
   font-size: 0.7rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   background: var(--ifm-color-emphasis-100);
   border-top: 1px solid var(--ifm-color-emphasis-300);
 }
@@ -461,7 +461,7 @@
 
 .loading {
   padding: 2rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   font-style: italic;
 }
 
@@ -535,11 +535,10 @@
   padding: 0.35rem 0.8rem;
   border: 1px solid var(--ifm-color-primary);
   border-radius: var(--ifm-global-radius);
-  /* De tint is versiering; kent een browser color-mix niet, dan blijft de
-     omlijnde knop gewoon leesbaar. */
-  background: transparent;
-  background: color-mix(in srgb, var(--ifm-color-primary) 10%, transparent);
-  color: var(--ifm-color-primary);
+  /* Op het vlak van de pagina en niet op het grijs van de balk: daar stond
+     de cursuskleur op 3,6:1. */
+  background: var(--ifm-background-surface-color);
+  color: var(--coderius-primary-tekst);
   font: inherit;
   font-size: 0.78rem;
   font-weight: 600;
@@ -614,12 +613,12 @@
    zichtbaar, want dan verdwijnt het werk bij verversen. */
 .opslagMelding {
   font-size: 0.7rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   margin-right: 0.35rem;
 }
 
 .opslagFout {
-  color: var(--ifm-color-danger-darkest);
+  color: var(--coderius-tekst-fout);
   background: var(--ifm-color-danger-contrast-background);
   border-radius: var(--ifm-global-radius);
   padding: 0.15rem 0.4rem;

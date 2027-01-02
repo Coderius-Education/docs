@@ -26,7 +26,7 @@ export default function Vergelijking({ leerdoelen }: { leerdoelen: Leerdoelen })
   return (
     <>
       <fieldset className={styles.knoppen}>
-        <legend className={styles.verborgen}>Welke concepten</legend>
+        <legend className="coderius-alleen-lezer">Welke concepten</legend>
         <button
           type="button"
           className={`button button--sm button--outline button--primary${alles ? '' : ' button--active'}`}

@@ -90,7 +90,7 @@
 }
 
 .statusError {
-  color: var(--ifm-color-danger);
+  color: var(--coderius-tekst-fout);
   background: rgba(220, 38, 38, 0.06);
 }
 
@@ -110,11 +110,11 @@
 }
 
 .stderr {
-  color: var(--ifm-color-warning-darker);
+  color: var(--coderius-tekst-let-op);
 }
 
 .error {
-  color: var(--ifm-color-danger);
+  color: var(--coderius-tekst-fout);
   font-weight: 500;
 }
 

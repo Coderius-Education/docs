@@ -139,11 +139,7 @@
    geen aandacht weg van Run. */
 .btnStop {
   border-color: color-mix(in srgb, var(--ifm-color-danger) 55%, transparent);
-  color: var(--ifm-color-danger-darker);
-}
-
-[data-theme="dark"] .btnStop {
-  color: var(--ifm-color-danger-light);
+  color: var(--coderius-tekst-fout);
 }
 
 .btnStop:hover:not(:disabled) {
@@ -174,33 +170,24 @@
    label ook op een donkere pagina leesbaar blijft. */
 .statusDisconnected {
   background: color-mix(in srgb, var(--ifm-color-danger) 14%, transparent);
-  color: var(--ifm-color-danger-darkest);
+  color: var(--coderius-tekst-fout);
 }
 .statusDisconnected .statusDot {
   background: var(--ifm-color-danger);
 }
 .statusConnected {
   background: color-mix(in srgb, var(--ifm-color-success) 16%, transparent);
-  color: var(--ifm-color-success-darkest);
+  color: var(--coderius-tekst-goed);
 }
 .statusConnected .statusDot {
   background: var(--ifm-color-success);
 }
 .statusBusy {
   background: color-mix(in srgb, var(--ifm-color-warning) 18%, transparent);
-  color: var(--ifm-color-warning-darkest);
+  color: var(--coderius-tekst-let-op);
 }
 .statusBusy .statusDot {
   background: var(--ifm-color-warning-dark);
-}
-[data-theme="dark"] .statusDisconnected {
-  color: var(--ifm-color-danger-lightest);
-}
-[data-theme="dark"] .statusConnected {
-  color: var(--ifm-color-success-lightest);
-}
-[data-theme="dark"] .statusBusy {
-  color: var(--ifm-color-warning-lightest);
 }
 
 .spacer {
@@ -417,7 +404,7 @@
   text-decoration: underline;
 }
 .fileKind {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   font-size: 12px;
   min-width: 50px;
 }

@@ -670,7 +670,7 @@ export default function Paneel({
         {/* Voor een schermlezer: alleen dat er gewacht wordt en welke status
           er kwam. De hele sectie Antwoord als live-regio las bij elk verzoek
           de hele body voor. */}
-        <output className={styles.alleenLezer}>
+        <output className="coderius-alleen-lezer">
           {bezig
             ? 'Wachten op je app…'
             : getoond

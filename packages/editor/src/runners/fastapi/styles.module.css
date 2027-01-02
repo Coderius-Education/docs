@@ -45,18 +45,6 @@
   color: var(--ifm-color-warning-contrast-foreground);
 }
 
-/* Alleen voor een schermlezer: de status van het laatste verzoek. */
-.alleenLezer {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 /* hidden verliest van de display hieronder niet: het iframe heeft er geen. */
 .pagina[hidden] {
   display: none;
@@ -171,7 +159,7 @@
   line-height: 1.5;
   text-align: center;
   color: #fff;
-  background: var(--ifm-color-emphasis-700);
+  background: #4b5563;
 }
 
 .mGET {

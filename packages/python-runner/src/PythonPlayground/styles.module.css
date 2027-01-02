@@ -83,7 +83,7 @@
   font-family: var(--ifm-font-family-monospace);
   font-size: calc(0.9rem * var(--editor-schaal, 1));
   line-height: 1.5;
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
   background: var(--ifm-color-emphasis-100);
   border-right: 1px solid var(--ifm-color-emphasis-300);
   text-align: right;
@@ -159,7 +159,7 @@
    veld zelf is doorzichtig, en in Firefox erft de aanwijzing die kleur: dan
    stond er niets. */
 .editorTextarea::placeholder {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   opacity: 1;
 }
 
@@ -170,7 +170,7 @@
 .hint {
   padding: 0.3rem 1rem;
   font-size: 0.75rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   background: var(--ifm-color-emphasis-100);
   border-top: 1px solid var(--ifm-color-emphasis-300);
 }

@@ -44,7 +44,7 @@ function KnoopWeergave({ knoop, waardes }: { knoop: Knoop; waardes: boolean }): 
         {zetLabel && <span className={styles.zet}>{zetLabel}</span>}
         <span className={styles.kop}>{kop}</span>
         <MiniBord bord={knoop.bord} />
-        <span className={styles.srOnly}>{naarTekst(knoop.bord)}</span>
+        <span className="coderius-alleen-lezer">{naarTekst(knoop.bord)}</span>
         {waardes ? (
           <span className={styles.waarde}>{knoop.waarde}</span>
         ) : (

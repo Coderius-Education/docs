@@ -53,7 +53,7 @@
 
 .projectIcoon {
   flex-shrink: 0;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .taalBadge {
@@ -131,11 +131,7 @@
    weggooit niet de meeste aandacht trekken. */
 .balkKnopGevaarlijk:hover {
   background: color-mix(in srgb, var(--ifm-color-danger) 12%, transparent);
-  color: var(--ifm-color-danger-dark);
-}
-
-[data-theme="dark"] .balkKnopGevaarlijk:hover {
-  color: var(--ifm-color-danger-light);
+  color: var(--coderius-tekst-fout);
 }
 
 /* Onder 1200px (een smalle laptop, een tablet) alleen de iconen; de
@@ -155,7 +151,7 @@
   align-items: center;
   gap: 0.3rem;
   font-size: 0.78rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .nietOpgeslagen {
@@ -163,7 +159,7 @@
   align-items: center;
   gap: 0.3rem;
   font-weight: 600;
-  color: var(--ifm-color-danger);
+  color: var(--coderius-tekst-fout);
 }
 
 .draait {
@@ -244,7 +240,7 @@
 
 .templateDescription {
   font-size: 0.85rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 /* ---- hoofdindeling ---- */
@@ -271,7 +267,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .editorArea {
@@ -291,7 +287,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
 }
 
 .outputArea {
@@ -378,7 +374,7 @@ span.treeName {
   border: none;
   border-radius: 0.3rem;
   background: none;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   cursor: pointer;
   padding: 0.2rem 0.25rem;
 }
@@ -410,7 +406,7 @@ span.treeName {
   padding: 0 0.3rem;
   border-color: transparent;
   background: transparent;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .paneelKop > .balkKnop:hover {
@@ -480,13 +476,13 @@ span.treeName {
   font-size: 0.85rem;
   border: none;
   background: none;
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
   cursor: pointer;
   padding: 0.1rem 0.45rem 0.1rem 0.2rem;
 }
 
 .tabClose:hover {
-  color: var(--ifm-color-danger);
+  color: var(--coderius-tekst-fout);
 }
 
 /* ---- smal scherm: panelen stapelen ---- */
@@ -515,7 +511,7 @@ span.treeName {
 .treeIcoon {
   flex-shrink: 0;
   margin-right: 0.35rem;
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
 }
 
 /* Waar gesleepte bestanden terechtkomen: de hele zijbalk (hoofdmap) of één
@@ -577,7 +573,7 @@ span.treeName {
   justify-content: center;
   gap: 0.75rem;
   padding: 2rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   text-align: center;
 }
 

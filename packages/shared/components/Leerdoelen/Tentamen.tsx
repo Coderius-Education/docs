@@ -106,7 +106,7 @@ export default function Tentamen({ leerdoelen }: { leerdoelen: Leerdoelen }): Re
                                 <>
                                   {/* Een aria-label op een kale span leest een schermlezer niet voor. */}
                                   <span aria-hidden="true">–</span>
-                                  <span className={styles.verborgen}>
+                                  <span className="coderius-alleen-lezer">
                                     hoort niet bij het tentamen
                                   </span>
                                 </>

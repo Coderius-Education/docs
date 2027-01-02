@@ -662,11 +662,11 @@ export default function VerzoekCyclus({
               <p className={styles.inhoud}>
                 {stap.controle && (
                   <span className={styles.controleLabel}>
-                    <span className={styles.srOnly}>Hier zit de </span>controle
+                    <span className="coderius-alleen-lezer">Hier zit de </span>controle
                   </span>
                 )}
                 <strong className={styles.stapTitel}>
-                  <span className={styles.srOnly}>
+                  <span className="coderius-alleen-lezer">
                     {stap.kant === 'browser' ? `${links}: ` : 'Server: '}
                   </span>
                   {stap.titel}.

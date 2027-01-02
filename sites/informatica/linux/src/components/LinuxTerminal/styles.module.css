@@ -142,11 +142,11 @@
 .vinkje {
   flex: 0 0 1.1rem;
   text-align: center;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .gehaald .vinkje {
-  color: var(--ifm-color-success-dark);
+  color: var(--coderius-tekst-goed);
   font-weight: bold;
 }
 
@@ -154,15 +154,6 @@
   margin: 0.4rem 0 0;
   color: var(--ifm-color-emphasis-700);
   font-size: 0.8rem;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 .hint {
@@ -173,7 +164,7 @@
 .fallback {
   padding: 2rem;
   text-align: center;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   background: #1e1e1e;
   border-radius: 8px;
   margin: 1.5rem 0;

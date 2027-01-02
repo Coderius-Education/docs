@@ -80,7 +80,7 @@
 .alles {
   border: 0;
   background: none;
-  color: var(--ifm-color-danger-dark, #c11);
+  color: var(--coderius-tekst-fout);
   font: inherit;
   font-size: 0.85rem;
   cursor: pointer;

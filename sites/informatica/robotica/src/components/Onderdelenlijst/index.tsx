@@ -40,7 +40,7 @@ function Kaart({ naam, foto, alt, aantal, children }: OnderdeelProps): ReactElem
           de alt-tekst met de verborgen zin erachter. */}
       <button type="button" className={styles.foto} onClick={() => venster.current?.showModal?.()}>
         <img src={src} alt={alt} loading="lazy" />
-        <span className={styles.verborgen}>Toon de foto groot</span>
+        <span className="coderius-alleen-lezer">Toon de foto groot</span>
       </button>
       <span className={styles.tekst}>
         <span className={styles.naam}>

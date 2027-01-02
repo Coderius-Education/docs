@@ -59,19 +59,11 @@
 
 .fout {
   margin: 0;
-  color: var(--ifm-color-danger-dark);
-}
-
-[data-theme="dark"] .fout {
-  color: var(--ifm-color-danger-light);
+  color: var(--coderius-tekst-fout);
 }
 
 .gevaar {
-  color: var(--ifm-color-danger-dark);
-}
-
-[data-theme="dark"] .gevaar {
-  color: var(--ifm-color-danger-light);
+  color: var(--coderius-tekst-fout);
 }
 
 .voet {

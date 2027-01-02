@@ -111,7 +111,7 @@
 
 .inputError,
 .exerciseError {
-  color: var(--ifm-color-danger);
+  color: var(--coderius-tekst-fout);
 }
 
 .stage {
@@ -395,7 +395,7 @@
 }
 
 .resultFail > span {
-  color: var(--ifm-color-danger);
+  color: var(--coderius-tekst-fout);
 }
 
 .consoleOutput {

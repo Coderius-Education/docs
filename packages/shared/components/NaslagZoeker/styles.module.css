@@ -82,7 +82,7 @@
 
 .aantal {
   font-size: 0.75rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 /* Het label met de code achter een cheatsheet-vraag. */

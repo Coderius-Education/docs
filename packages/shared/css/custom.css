@@ -11,6 +11,71 @@
   --ifm-heading-font-weight: 650;
   --ifm-font-weight-semibold: 600;
   --ifm-global-radius: 0.5rem;
+  /* Grijze bijtekst: 4,5:1 of meer, ook op een grijs vlak. emphasis-600 en
+     lager zijn voor randen en lijnen; als tekst halen ze in licht 3,6:1 en
+     2,0:1 (kleuren-in-css.test.ts). */
+  --coderius-tekst-zacht: var(--ifm-color-emphasis-700);
+  /* Rode, groene en gele tekst, op de pagina en op het lichte vlak in
+     dezelfde kleur. De kleuren van Infima zijn voor vlakken en randen: als
+     tekst haalt het rood in licht 3,7:1 en het geel 1,7:1. */
+  --coderius-tekst-fout: #af272b;
+  --coderius-tekst-goed: #007300;
+  --coderius-tekst-let-op: #7a5900;
+  /* Tekst in de cursuskleur op een grijs vlak: daar haalt de kleur zelf net
+     geen 4,5:1. */
+  --coderius-primary-tekst: var(--ifm-color-primary-dark);
+  --ifm-menu-color-active: var(--coderius-primary-tekst);
+  --ifm-breadcrumb-color-active: var(--coderius-primary-tekst);
+}
+
+html[data-theme="dark"]:not(#\#):not(#\#) {
+  --coderius-tekst-zacht: var(--ifm-color-emphasis-600);
+  --coderius-tekst-fout: #ff8588;
+  --coderius-tekst-goed: #5cc85c;
+  --coderius-tekst-let-op: #ffcf4d;
+  --coderius-primary-tekst: var(--ifm-color-primary-light);
+}
+
+/* Een browser geeft een knop en een veld zijn eigen letter (Arial). Een veld
+   met code zet zelf een letter met vaste breedte. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* De regelhoogte die Arial had. De letter van de site is van zichzelf hoger:
+   dan werd elke rij knoppen twee pixels hoger, en in play pasten twee
+   schermen niet meer. */
+button {
+  line-height: 1.15;
+}
+
+/* Een link in lopende tekst is onderstreept: in donker lijkt de cursuskleur
+   te veel op de tekst eromheen (1,9:1), en wie geen kleuren ziet, mist hem.
+   Een link zonder eigen klasse komt uit een markdown-link; kaarten, knoppen en
+   menu's hebben er wel een. */
+main
+  :is(p, li, td, th, dd, figcaption, blockquote, summary)
+  a:is(:not([class]), [class=""]):not(#\#):not(#\#) {
+  --ifm-link-decoration: underline;
+  text-decoration-thickness: from-font;
+  text-underline-offset: 0.15em;
+}
+
+/* Wel voor een schermlezer, niet op het scherm. Ook `overflow: hidden`: met
+   `clip-path` alleen telt de tekst nog mee voor de breedte van de pagina. */
+.coderius-alleen-lezer:not(#\#):not(#\#) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* De sitenaam in de navbar in de serif, net als het woordmerk. */
@@ -31,6 +96,14 @@
   .navbar__item {
     font-size: 0.875rem;
   }
+}
+
+/* De titel op het vlak in de cursuskleur heeft de kleur van de tekst eronder.
+   Hij had die van een kop op de pagina: in donker lichtgrijs op lichtblauw,
+   1,8:1. Infima's eigen kleur voor dat vlak is in donker bijna zwart. */
+.hero--primary:not(#\#):not(#\#) {
+  --ifm-hero-text-color: var(--coderius-on-primary);
+  --ifm-heading-color: var(--coderius-on-primary);
 }
 
 /* Selecteren met de markeerstift. */
@@ -194,12 +267,8 @@
 
 .coderius-dialoog__fout {
   margin: -0.35rem 0 0;
-  color: var(--ifm-color-danger-dark);
+  color: var(--coderius-tekst-fout);
   font-size: 0.85rem;
-}
-
-[data-theme="dark"] .coderius-dialoog__fout {
-  color: var(--ifm-color-danger-light);
 }
 
 .coderius-dialoog__knoppen {
@@ -241,13 +310,13 @@
 }
 
 .coderius-dialoog--gevaarlijk .coderius-dialoog__knop--hoofd {
-  border-color: var(--ifm-color-danger);
-  background: var(--ifm-color-danger);
+  border-color: var(--ifm-color-danger-darker);
+  background: var(--ifm-color-danger-darker);
   color: #fff;
 }
 
 .coderius-dialoog--gevaarlijk .coderius-dialoog__knop--hoofd:hover {
-  background: var(--ifm-color-danger-dark);
+  background: var(--ifm-color-danger-darkest);
 }
 
 /* Klassen (plugins/klas.js): sidebar verborgen tot de klas geladen is, en de

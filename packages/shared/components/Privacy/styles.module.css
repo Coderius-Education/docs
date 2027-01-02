@@ -12,7 +12,7 @@
 }
 
 .updated {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   font-size: 0.85rem;
 }
 

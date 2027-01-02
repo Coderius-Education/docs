@@ -5,17 +5,9 @@
   border-radius: 0;
 }
 
-.editor .cm-editor {
-  height: 100%;
-}
-
-.editor .cm-scroller {
-  overflow: auto;
-}
-
 .fallback {
   padding: 1rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   font-style: italic;
 }
 

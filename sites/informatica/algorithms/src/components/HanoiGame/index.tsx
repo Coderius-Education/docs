@@ -158,7 +158,7 @@ export default function HanoiGame({
                       className={clsx(styles.disk, isBron && isTop && styles.diskLifted)}
                       style={{
                         width: `${20 + (grootte / aantal) * 80}%`,
-                        background: `hsl(${(grootte / aantal) * 280} 70% 55%)`,
+                        background: `hsl(${(grootte / aantal) * 280} 70% 70%)`,
                       }}
                     >
                       {grootte}
