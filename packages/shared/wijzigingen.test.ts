@@ -725,6 +725,7 @@ describe('plan', () => {
   // controle in het script nergens had gedraaid.
   it.each([
     'scripts/meet-les-tabs.mjs',
+    'scripts/meet/verslag.mjs',
     'scripts/meet-les-tabs-uitzonderingen.json',
     'packages/shared/meet-selectie.js',
     'scripts/build-hash.mjs',

@@ -43,6 +43,12 @@ const MET_COMMIT = ['effective-settings.json', 'sidebar-manifest.json'];
  */
 const METER = [
   'scripts/meet-les-tabs.mjs',
+  'scripts/meet/build.mjs',
+  'scripts/meet/handelingen.mjs',
+  'scripts/meet/in-de-pagina.mjs',
+  'scripts/meet/opties.mjs',
+  'scripts/meet/verslag.mjs',
+  'scripts/meet/wachten.mjs',
   'scripts/meet-les-tabs-uitzonderingen.json',
   'packages/shared/meet-selectie.js',
   'packages/shared/sites.js',

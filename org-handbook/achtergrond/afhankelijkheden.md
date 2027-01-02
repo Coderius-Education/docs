@@ -48,7 +48,7 @@ Docusaurus als geheel in een tweede (de catalog zet elk `@docusaurus`-pakket
 op dezelfde versie), en Playwright en TypeScript elk in een eigen: een nieuwe
 Chromium kan een scherm anders meten, en een nieuwe TypeScript keurt code af
 die eerst goed was. Pyodide gaat niet mee: die upgrade is de procedure
-hierboven, en een PR van Dependabot kan de wheels niet committen. Monaco gaat
+in `pyodide.md`, en een PR van Dependabot kan de wheels niet committen. Monaco gaat
 ook niet mee: de editor staat als gecommitte kopie in
 `packages/editor/static/monaco`, en vanaf 0.53 is de distributie anders
 opgebouwd. Upgraden is de versie in de catalog ophogen, `pnpm --filter

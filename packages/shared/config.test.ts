@@ -328,9 +328,9 @@ describe('createConfig — de lijst met lessen is in te klappen', () => {
   // wat met de breedte meegroeit, kan dan hoger worden.
   it('het meetscript kan met de lijst dicht meten', () => {
     const script = readFileSync(join(ROOT, 'scripts/meet-les-tabs.mjs'), 'utf8');
-    expect(script).toContain("argumenten.includes('--lijst-dicht')");
-    expect(script).toMatch(/if \(LIJST_DICHT\) await klapLijstIn\(pagina\);/);
-    expect(script).toContain('button[class*="collapseSidebarButton"]');
+    expect(script).toMatch(/if \(opties\.lijstDicht\) await klapLijstIn\(pagina\);/);
+    const handelingen = readFileSync(join(ROOT, 'scripts/meet/handelingen.mjs'), 'utf8');
+    expect(handelingen).toContain('button[class*="collapseSidebarButton"]');
   });
 
   it('een site kan het uitzetten', () => {

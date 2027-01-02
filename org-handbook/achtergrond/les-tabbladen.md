@@ -25,7 +25,7 @@ Een cursus omzetten is werk per cursus, niet één schakelaar:
    `src/docs-tests/schermen.test.ts`, bij robotica
    `src/lego-tests/schermen.test.ts`, bij fullstack
    `src/data/schermen.test.ts`, met `plugins/les-schermen.js`).
-5. De docentenhandleiding herschrijven (zie Werkvormen hieronder).
+5. De docentenhandleiding herschrijven (zie `werkvormen.md`).
 
 Tot een cursus is omgezet, houdt hij de inhoudsopgave rechts en zijn oude
 docentenhandleiding. Zet `lesTabs` dus niet aan zonder de stappen erna.

@@ -110,6 +110,9 @@ welke jobs draaien en welke lessen gemeten worden.
   pagina die React opnieuw opbouwt is een fout. Een bewuste uitzondering staat met
   een reden in `scripts/meet-les-tabs-uitzonderingen.json`. Een build die al groen
   gemeten is, meet hij niet opnieuw.
+- **Het meetscript bestaat uit delen** in `scripts/meet/`; wat in de pagina draait
+  (`in-de-pagina.mjs`), kan niets van buiten zichzelf gebruiken. Het oordeel en het
+  verslag hebben een test zonder browser (`meet-verslag.test.ts`).
 - **Een onderdeel dat later op zijn scherm komt**, zet `data-status="laden"` tot het
   er is; een veld met Python is even hoog terwijl Python laadt en erna.
 - **De job `test` draait in een PR `vitest related`**, en leest imports zonder mocks.
@@ -213,16 +216,16 @@ zegt ook in woorden welke regel nieuw is. `prism-thema.test.tsx` en
 ## Les-tabbladen
 
 Een leerling hoeft in een les niet te scrollen: elke `##` is een tabblad, elke `###`
-een stap daarin, en een `####` begint geen nieuw scherm. Alle cursussen met lessen
-hebben het; `lesTabs: true` in `createConfig` zet het aan, `les_tabs: false` in de
-front matter zet het voor één pagina uit. Hoe je een les schrijft, staat in
-schrijfgids §2. De stap die het bij de build doet, is
+een stap daarin, en een `####` begint geen nieuw scherm. Elke cursus van informatica
+heeft het (vakdidactiek niet); `lesTabs: true` in `createConfig` zet het aan,
+`les_tabs: false` in de front matter zet het voor één pagina uit. Hoe je een les
+schrijft, staat in schrijfgids §2. De stap die het bij de build doet, is
 `packages/shared/plugins/les-tabs.js`; de bron van een les verandert niet.
 
 - **Elk scherm past op 1280×720 en 1366×768, en staat op zichzelf.** Na een wijziging
   aan een les, een veld of de opmaak: bouw de site en draai
   `node scripts/meet-les-tabs.mjs <site> --les=<stuk van het pad> --klik --streng`.
-  Kijk of er schermen gemeten zijn: een pad dat niet bestaat, meet niets.
+  De vlag `--les` mag vaker; een stuk dat in geen enkel pad staat, is een fout.
 - **Passen is niet genoeg.** Een editor van twee regels, een schema op een tiende van
   zijn grootte en een halfleeg scherm "passen" ook. Te lang: eerst splitsen, dan
   inkorten. Te leeg: schermen samenvoegen met een `####`.

@@ -114,6 +114,7 @@ const PER_JOB = {
   // met een andere vingerafdruk van de meter bestaat er nog geen merkje.
   schermen: [
     'scripts/meet-les-tabs.mjs',
+    'scripts/meet/',
     'scripts/meet-les-tabs-uitzonderingen.json',
     'packages/shared/meet-selectie.js',
     'scripts/build-hash.mjs',

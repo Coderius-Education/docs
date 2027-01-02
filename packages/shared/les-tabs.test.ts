@@ -3385,10 +3385,11 @@ describe('een pagina die op één scherm past, heeft geen tabbladen (eenScherm)'
 });
 
 describe('het meetscript (scripts/meet-les-tabs.mjs)', () => {
-  const bron = readFileSync(
-    fileURLToPath(new URL('../../scripts/meet-les-tabs.mjs', import.meta.url)),
-    'utf8',
-  );
+  const bron = ['meet-les-tabs.mjs', 'meet/in-de-pagina.mjs', 'meet/handelingen.mjs']
+    .map((naam) =>
+      readFileSync(fileURLToPath(new URL(`../../scripts/${naam}`, import.meta.url)), 'utf8'),
+    )
+    .join('\n');
   const code = bron.replace(/^\s*\/\/.*$/gm, '');
 
   it('meet met klassieke schuifbalken, zoals op een schoolcomputer met Windows', () => {
@@ -3419,7 +3420,7 @@ describe('het meetscript (scripts/meet-les-tabs.mjs)', () => {
   it('klapt met --open elk uitklapblok open door op zijn summary te klikken', () => {
     // Het <details> van Docusaurus klapt met een animatie open: een blok dat
     // alleen het attribuut open krijgt, blijft leeg.
-    expect(code).toMatch(/argumenten\.includes\('--open'\)/);
+    expect(code).toMatch(/if \(opties\.open && !scherm\.telefoon\)/);
     expect(code).toMatch(/:scope > summary/);
     expect(code).not.toMatch(/\.open\s*=\s*true/);
     for (const veld of ['naOpen', 'naOpenBlok', 'naAllesOpen']) expect(code).toContain(veld);

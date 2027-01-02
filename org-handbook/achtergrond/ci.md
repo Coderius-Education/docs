@@ -442,3 +442,13 @@ simulator zegt dezelfde (`GIT_VERSIE_SIMULATOR`). Een nieuwere git volgen is een
 ophogen en de simulator bijwerken; `naast-git.test.ts` noemt dan elk
 verschil tegelijk, en `ANDERS_IN_243` laat hem ook lokaal met git 2.43
 draaien.
+
+**Het meetscript is opgedeeld** (januari 2027). `meet-les-tabs.mjs` was één
+bestand van 1446 regels dat meteen begon te meten: geen test kon er iets van
+uitvoeren, en wat ervan vastlag, was een regex op de bron. Het opent nu alleen
+de lessen en houdt de metingen bij; de rest staat in `scripts/meet/`. De
+uitvoer is naast die van het oude script gelegd, op dezelfde builds: 846
+metingen van web en linux, ook met `--klik`, `--open` en `--json`, en een build
+met een expres kapotte opmaak (164 fouten), elke keer teken voor teken gelijk.
+Eén ding is anders: een `--les=` die geen les raakt, is een fout. Eerst mat het
+script dan niets en zei het "Elk gemeten scherm past".
