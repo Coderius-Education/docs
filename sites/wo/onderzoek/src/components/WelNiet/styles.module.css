@@ -34,7 +34,7 @@
 }
 
 .wel .kop {
-  color: var(--ifm-color-success-darkest);
+  color: var(--coderius-tekst-goed);
 }
 
 .niet {
@@ -43,5 +43,5 @@
 }
 
 .niet .kop {
-  color: var(--ifm-color-danger-darkest);
+  color: var(--coderius-tekst-fout);
 }

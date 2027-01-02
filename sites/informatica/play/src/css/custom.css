@@ -1,6 +1,14 @@
 /* Site-specifieke aanvullingen op de gedeelde Coderius-huisstijl
    (packages/shared/css/). Kleuren en letters komen uit de huisstijl. */
 
+/* De knoppen die een spel starten en stoppen: groen en rood met witte
+   letters, 4,5:1 of meer. Het felle groen en rood van de knoppen van een
+   venster op een Mac, dat hier eerst stond, haalde 2,2:1 en 3,0:1. */
+:root {
+  --play-start: #15803d;
+  --play-stop: #c62828;
+}
+
 /* Sidebar level badges */
 .menu__link[href*="Thonny"]::after {
   content: "Beginner";
@@ -8,7 +16,7 @@
   padding: 2px 8px;
   font-size: 0.7em;
   border-radius: 4px;
-  background-color: #4caf50;
+  background-color: #2e7d32;
   color: white;
   font-weight: bold;
 }
@@ -19,7 +27,7 @@
   padding: 2px 8px;
   font-size: 0.7em;
   border-radius: 4px;
-  background-color: #f44336;
+  background-color: #c62828;
   color: white;
   font-weight: bold;
 }

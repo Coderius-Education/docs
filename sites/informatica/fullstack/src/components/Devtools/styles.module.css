@@ -30,7 +30,7 @@
 
 .engels {
   font-weight: 400;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .inhoud {
@@ -86,21 +86,9 @@
 }
 
 .bron {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   white-space: nowrap;
   text-decoration: underline;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 /* Het teken voor een regel die je intypt (›) en voor het antwoord (‹). */
@@ -115,5 +103,5 @@
 }
 
 .antwoord {
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
 }

@@ -15,7 +15,8 @@ import { describe, expect, it } from 'vitest';
 // Deze test kleurt een stuk Python zoals de editor dat doet.
 
 const require = createRequire(import.meta.url);
-const { CODEMIRROR, codeMirrorStijlen } = require('./prism-thema');
+const { CODEMIRROR, REGELNUMMER_DONKER, codeMirrorStijlen } = require('./prism-thema');
+const { contrast } = require('./huisstijl/kleur');
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 const CODE = [
@@ -70,6 +71,21 @@ describe('de kleuren van de CodeMirror-editors in licht en donker', () => {
       expect(Object.keys(regel).sort()).toEqual(['donker', 'licht', 'soorten']);
   });
 
+  it('elke kleur haalt 4,5:1, ook op de regel met de cursor', () => {
+    // De achtergrond en de regel met de cursor: licht in play (robotica is
+    // wit), donker in oneDark. oneDark zelf haalde het niet voor commentaar
+    // (3,6:1), een sleutelwoord (4,4:1) en de regelnummers (3,9:1).
+    const voluit = (k: string) => (k.length === 4 ? k.replace(/[^#]/g, '$&$&') : k);
+    const gronden = { licht: ['#ffffff', '#fafafa', '#f0f4ff'], donker: ['#282c34', '#2b313d'] };
+    const zwak = (kleur: string, grond: string[]) =>
+      grond.some((g) => contrast(voluit(kleur), g) < 4.5);
+    for (const regel of CODEMIRROR)
+      for (const stand of ['licht', 'donker'] as const)
+        expect(zwak(regel[stand], gronden[stand]), `${regel.soorten[0]} ${stand}`).toBe(false);
+    expect(zwak(REGELNUMMER_DONKER, gronden.donker)).toBe(false);
+    expect(zwak('#7d8799', gronden.donker)).toBe(true);
+  });
+
   it('de oude standaardstijl en oneDark kleurden niet dezelfde stukken: daar kwam het issue vandaan', () => {
     const oud = [...gekleurd(defaultHighlightStyle).keys()];
     const nieuw = [...gekleurd(oneDarkHighlightStyle).keys()];
@@ -83,6 +99,7 @@ describe('de kleuren van de CodeMirror-editors in licht en donker', () => {
     const play = lees('sites/informatica/play/src/components/CodeRunner/CodeEditor.js');
     expect(play).toMatch(/syntaxHighlighting\(kleuren\.donker\)/);
     expect(play).toMatch(/syntaxHighlighting\(kleuren\.licht\)/);
+    expect(play).toMatch(/EditorView\.theme\(REGELNUMMERS, \{ dark: true \}\)/);
     expect(play).not.toMatch(/\boneDark\b(?!Theme)|defaultHighlightStyle/);
     for (const bestand of ['index.tsx', 'Voorbeeld.tsx']) {
       const bron = lees(`sites/informatica/robotica/src/components/WebMicroEditor/${bestand}`);

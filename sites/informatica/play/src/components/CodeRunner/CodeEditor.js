@@ -79,6 +79,7 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
         EditorState,
         python,
         oneDarkTheme,
+        REGELNUMMERS,
         defaultKeymap,
         history,
         historyKeymap,
@@ -155,7 +156,11 @@ function CodeEditorInner({ value, onChange, readOnly = false, height = '300px', 
 
       // De kleuren van de code: in licht en donker dezelfde soorten (codemirror.js).
       if (colorMode === 'dark') {
-        extensions.push(oneDarkTheme, syntaxHighlighting(kleuren.donker));
+        extensions.push(
+          EditorView.theme(REGELNUMMERS, { dark: true }),
+          oneDarkTheme,
+          syntaxHighlighting(kleuren.donker),
+        );
       } else {
         extensions.push(syntaxHighlighting(kleuren.licht));
         extensions.push(

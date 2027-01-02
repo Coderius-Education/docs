@@ -9,12 +9,13 @@ import { describe, expect, it } from 'vitest';
 // In donker werden getallen wit, terwijl ze in licht blauwgroen zijn (issue
 // #158): dracula geeft `number` en `boolean` geen kleur.
 // Deze test kleurt een stukje Python zoals een codeblok en de editor van de
-// python-runner dat doen, en eist in beide standen dezelfde kleur voor getallen.
+// python-runner dat doen, en eist in beide standen dezelfde tint voor getallen.
 // Dat createConfig en de editor deze thema's gebruiken, staat in config.test.ts.
 
 const require = createRequire(import.meta.url);
-const { GETAL_KLEUR, INGEBOUWD_LICHT, licht, donker } = require('./prism-thema') as {
-  GETAL_KLEUR: string;
+const { GETAL_LICHT, GETAL_DONKER, INGEBOUWD_LICHT, licht, donker } = require('./prism-thema') as {
+  GETAL_LICHT: string;
+  GETAL_DONKER: string;
   INGEBOUWD_LICHT: string;
   licht: PrismTheme;
   donker: PrismTheme;
@@ -69,15 +70,57 @@ function contrast(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
+// De test draait in jsdom, waar import.meta.url geen bestand is.
+const css = (naam: string) =>
+  readFileSync(join(dirname(require.resolve('./prism-thema')), 'css', naam), 'utf8');
+const huisstijl = css('huisstijl.css');
+const opmaak = css('custom.css');
+const tinten = [
+  ...huisstijl.matchAll(
+    /--docusaurus-highlighted-code-line-bg: color-mix\(in srgb, (#[0-9a-f]{6}) (\d+)%, transparent\)/g,
+  ),
+].map((m) => ({ kleur: m[1], deel: Number(m[2]) / 100 }));
+const randen = [...huisstijl.matchAll(/--coderius-markeer-rand: (#[0-9a-f]{6})/g)].map((m) => m[1]);
+
+/** De kleur van een regel met de tint eroverheen. */
+const gemarkeerd = (grond: string, tint: { kleur: string; deel: number }) =>
+  `#${[1, 3, 5]
+    .map((i) => {
+      const van = (h: string) => Number.parseInt(h.slice(i, i + 2), 16);
+      return Math.round(tint.deel * van(tint.kleur) + (1 - tint.deel) * van(grond))
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+
+/** De kleuren van een thema die op een gewone of gemarkeerde regel onder 4,5:1 blijven. */
+function teZwak(thema: PrismTheme, tint: { kleur: string; deel: number }): string[] {
+  const grond = hex(thema.plain.backgroundColor as string);
+  const kleuren = [thema.plain, ...thema.styles.map((s) => s.style)]
+    .map((s) => s.color as string | undefined)
+    .filter((k) => typeof k === 'string')
+    .map(hex);
+  return [...new Set(kleuren)].filter(
+    (k) => Math.min(contrast(k, grond), contrast(k, gemarkeerd(grond, tint))) < 4.5,
+  );
+}
+
 const CODE = 'score = 5\nklaar = True\nprint("tekst")';
 
 describe('de kleuren van Python-code in licht en donker', () => {
-  it('een getal en True hebben in licht en donker dezelfde kleur', () => {
-    for (const thema of [licht, donker]) {
-      expect(hex(kleurVan(thema, CODE, '5') ?? ''), thema === licht ? 'licht' : 'donker').toBe(
-        GETAL_KLEUR,
-      );
-      expect(hex(kleurVan(thema, CODE, 'True') ?? '')).toBe(GETAL_KLEUR);
+  it('een getal en True hebben in licht en donker dezelfde tint', () => {
+    for (const [thema, kleur] of [
+      [licht, GETAL_LICHT],
+      [donker, GETAL_DONKER],
+    ] as const) {
+      expect(hex(kleurVan(thema, CODE, '5') ?? '')).toBe(kleur);
+      expect(hex(kleurVan(thema, CODE, 'True') ?? '')).toBe(kleur);
+    }
+    // Blauwgroen in beide: rood is het kleinst, groen en blauw zijn bijna gelijk.
+    for (const kleur of [GETAL_LICHT, GETAL_DONKER]) {
+      const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(kleur.slice(i, i + 2), 16));
+      expect(r).toBeLessThan(Math.min(g, b) / 2);
+      expect(Math.abs(g - b)).toBeLessThan(8);
     }
   });
 
@@ -142,16 +185,13 @@ describe('de kleuren van Python-code in licht en donker', () => {
     expect(kleurVan(themes.github, code, 'range')).toBeUndefined();
   });
 
-  it('een ingebouwde functie is goed leesbaar op de lichte achtergrond', () => {
-    expect(
-      contrast(INGEBOUWD_LICHT, hex(licht.plain.backgroundColor as string)),
-    ).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('een getal is goed leesbaar op de donkere achtergrond', () => {
-    expect(
-      contrast(GETAL_KLEUR, hex(donker.plain.backgroundColor as string)),
-    ).toBeGreaterThanOrEqual(4.5);
+  it('elke kleur haalt 4,5:1 op de achtergrond, ook op een gemarkeerde regel', () => {
+    // github en dracula zelf niet: commentaar stond in licht op 2,7:1 en in
+    // donker op 3,0:1, een getal in licht op 2,6:1 en tekst op 4,3:1.
+    expect(teZwak(themes.github, tinten[0]).length).toBeGreaterThan(3);
+    expect(teZwak(themes.dracula, tinten[1]).length).toBeGreaterThan(0);
+    expect(teZwak(licht, tinten[0]), 'licht').toEqual([]);
+    expect(teZwak(donker, tinten[1]), 'donker').toEqual([]);
   });
 });
 
@@ -163,31 +203,6 @@ describe('de kleuren van Python-code in licht en donker', () => {
 // gewone regel goed leesbaar is, moet dat op een gemarkeerde regel ook zijn;
 // de markering zelf draagt de balk links.
 describe('code op een gemarkeerde regel blijft leesbaar', () => {
-  // De test draait in jsdom, waar import.meta.url geen bestand is.
-  const css = (naam: string) =>
-    readFileSync(join(dirname(require.resolve('./prism-thema')), 'css', naam), 'utf8');
-  const huisstijl = css('huisstijl.css');
-  const opmaak = css('custom.css');
-  const tinten = [
-    ...huisstijl.matchAll(
-      /--docusaurus-highlighted-code-line-bg: color-mix\(in srgb, (#[0-9a-f]{6}) (\d+)%, transparent\)/g,
-    ),
-  ].map((m) => ({ kleur: m[1], deel: Number(m[2]) / 100 }));
-  const randen = [...huisstijl.matchAll(/--coderius-markeer-rand: (#[0-9a-f]{6})/g)].map(
-    (m) => m[1],
-  );
-
-  /** De kleur van een regel met de tint eroverheen. */
-  const gemarkeerd = (grond: string, tint: { kleur: string; deel: number }) =>
-    `#${[1, 3, 5]
-      .map((i) => {
-        const van = (h: string) => Number.parseInt(h.slice(i, i + 2), 16);
-        return Math.round(tint.deel * van(tint.kleur) + (1 - tint.deel) * van(grond))
-          .toString(16)
-          .padStart(2, '0');
-      })
-      .join('')}`;
-
   const standen = [
     { naam: 'licht', thema: licht },
     { naam: 'donker', thema: donker },
@@ -216,9 +231,8 @@ describe('code op een gemarkeerde regel blijft leesbaar', () => {
   it.each(standen.map((s, i) => ({ ...s, tint: tinten[i] })))(
     '$naam: geen kleur van het thema verliest op een gemarkeerde regel meer dan een tiende',
     ({ thema, tint }) => {
-      // Een paar kleuren staan op een gewone regel al op de grens (4,5 tot
-      // 4,6:1); elke tint kost die iets. Met 20% tint verloor in donker elke
-      // kleur ruim veertig procent.
+      // Elke tint kost iets. Met 20% verloor in donker elke kleur ruim veertig
+      // procent.
       const grond = hex(thema.plain.backgroundColor as string);
       const regel = gemarkeerd(grond, tint);
       const kleuren = [thema.plain.color, ...thema.styles.map((s) => s.style.color)]

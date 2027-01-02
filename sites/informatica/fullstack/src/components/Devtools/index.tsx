@@ -25,7 +25,9 @@ export function DevtoolsPaneel({
 }): ReactElement {
   return (
     <figure className={styles.paneel}>
-      <figcaption className={styles.srOnly}>Ontwikkelaarstools, tabblad {tab} geopend</figcaption>
+      <figcaption className="coderius-alleen-lezer">
+        Ontwikkelaarstools, tabblad {tab} geopend
+      </figcaption>
       {/* Een plaatje van de tabbladrij, niet iets om op te klikken; daarom
           geen tab-rollen. Het geopende tabblad staat vet, en voor wie dat
           niet ziet staat er "geopend" bij. */}
@@ -108,7 +110,7 @@ export function ConsoleRegels({ regels }: { regels: ConsoleRegel[] }): ReactElem
               </span>
             )}
             {regel.soort && (
-              <span className={styles.srOnly}>
+              <span className="coderius-alleen-lezer">
                 {regel.soort === 'invoer' ? 'Je typt: ' : 'De Console antwoordt: '}
               </span>
             )}

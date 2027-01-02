@@ -96,18 +96,6 @@
   font-size: 0.85em;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* In een les-tabblad (useInLesTab), op een breed scherm: de code links, de
    uitleg rechts. De uitleg is niet hoger dan het vak van de code (zie
    LesTabs/styles.module.css: 53vh) en schuift dan zelf. */

@@ -135,6 +135,12 @@
   border-top: 8px solid var(--ifm-background-surface-color);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .infoTooltip {
+    animation: none;
+  }
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;

@@ -95,7 +95,7 @@ export default function EditorHulp({ sneltoetsen, letters = true, className }: E
           <p className={styles.uitleg}>Dit geldt voor elke editor, en deze browser onthoudt het.</p>
         )}
         <table className={styles.tabel}>
-          <caption className={styles.onzichtbaar}>Sneltoetsen</caption>
+          <caption className="coderius-alleen-lezer">Sneltoetsen</caption>
           <tbody>
             {sneltoetsen.map((s) => (
               <tr key={s.wat}>

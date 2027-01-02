@@ -25,7 +25,7 @@
   border: 1px solid var(--ifm-color-danger);
   border-radius: 8px;
   background: var(--ifm-color-danger-contrast-background, #ffebe6);
-  color: var(--ifm-color-danger-dark, #c11);
+  color: var(--coderius-tekst-fout);
 }
 
 .dropZone {
@@ -49,7 +49,7 @@
 
 .dropZoneOr {
   margin: 0 0 0.75rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   font-size: 0.85rem;
 }
 
@@ -64,7 +64,7 @@
   border: 1px solid var(--ifm-color-primary);
   border-radius: 6px;
   background: var(--ifm-color-primary);
-  color: var(--ifm-color-white, #fff);
+  color: var(--coderius-on-primary);
   cursor: pointer;
   font-weight: 600;
   padding: 0.5rem 1rem;
@@ -73,18 +73,6 @@
 .uploadButton:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.hiddenInput {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 @media (max-width: 600px) {
@@ -195,7 +183,7 @@
 }
 
 .docentTab:disabled {
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
   cursor: default;
 }
 
@@ -234,15 +222,6 @@
 .docentTabRechts .naamInput {
   width: 15rem;
   padding: 0.3rem 0.6rem;
-}
-
-.alleenLezer {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .tweeVakken {
@@ -340,7 +319,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ifm-color-danger-dark, #c11);
+  color: var(--coderius-tekst-fout);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -406,7 +385,7 @@
   border: 1px solid var(--ifm-color-primary);
   border-radius: 6px;
   background: var(--ifm-color-primary);
-  color: var(--ifm-color-white, #fff);
+  color: var(--coderius-on-primary);
   cursor: pointer;
   font-weight: 600;
   padding: 0.5rem 1rem;

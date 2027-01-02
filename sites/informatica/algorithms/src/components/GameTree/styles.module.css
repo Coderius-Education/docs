@@ -162,11 +162,11 @@
 }
 
 .max .kop {
-  color: var(--ifm-color-success-darkest);
+  color: var(--coderius-tekst-goed);
 }
 
 .min .kop {
-  color: var(--ifm-color-danger-darkest);
+  color: var(--coderius-tekst-fout);
 }
 
 .bord {
@@ -200,16 +200,7 @@
 }
 
 .open {
-  color: var(--ifm-color-emphasis-500);
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+  color: var(--coderius-tekst-zacht);
 }
 
 /* De knop die de uitgezoomde boom op ware grootte toont. */

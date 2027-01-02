@@ -16,7 +16,7 @@ export default function Moeilijkheid({
     return (
       <span className={className}>
         <span aria-hidden="true">–</span>
-        <span className={styles.verborgen}>hoort niet bij dit niveau</span>
+        <span className="coderius-alleen-lezer">hoort niet bij dit niveau</span>
       </span>
     );
   }

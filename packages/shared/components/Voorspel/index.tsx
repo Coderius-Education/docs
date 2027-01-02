@@ -170,7 +170,7 @@ export default function Voorspel({
                 styles.terugkoppeling,
                 o === 'goed' && styles.goed,
                 o === 'fout' && styles.fout,
-                inRij && styles.voorlezer,
+                inRij && 'coderius-alleen-lezer',
               )}
             >
               <div className={styles.kop}>

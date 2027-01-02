@@ -1,8 +1,8 @@
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
-import { codeMirrorStijlen } from '@coderius/shared/prism-thema';
+import { REGELNUMMER_DONKER, codeMirrorStijlen } from '@coderius/shared/prism-thema';
 import { tags } from '@lezer/highlight';
-import { defaultLightThemeOption, oneDarkTheme } from '@uiw/react-codemirror';
+import { EditorView, defaultLightThemeOption, oneDarkTheme } from '@uiw/react-codemirror';
 
 // De kleuren van de code in de editor en in het voorbeeld, in licht en donker
 // uit één lijst (CODEMIRROR in packages/shared/prism-thema.js). Met de thema's
@@ -12,7 +12,11 @@ import { defaultLightThemeOption, oneDarkTheme } from '@uiw/react-codemirror';
 const stijlen = codeMirrorStijlen({ HighlightStyle, tags });
 
 export const LICHT: Extension = [defaultLightThemeOption, syntaxHighlighting(stijlen.licht)];
-export const DONKER: Extension = [oneDarkTheme, syntaxHighlighting(stijlen.donker)];
+export const DONKER: Extension = [
+  EditorView.theme({ '.cm-gutters': { color: REGELNUMMER_DONKER } }, { dark: true }),
+  oneDarkTheme,
+  syntaxHighlighting(stijlen.donker),
+];
 
 /** Het thema van een CodeMirror in robotica, in licht of donker. */
 export const editorThema = (donker: boolean): Extension => (donker ? DONKER : LICHT);

@@ -66,7 +66,7 @@
   border: none;
   font-size: 1.5rem;
   line-height: 1;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   cursor: pointer;
   padding: 0 0.25rem;
   transition: color 0.15s;
@@ -95,7 +95,7 @@
 .runButton {
   flex: 1;
   padding: 0.5rem 1rem;
-  background: #27c93f;
+  background: var(--play-start);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -117,7 +117,7 @@
 .stopButton {
   flex: 1;
   padding: 0.5rem 1rem;
-  background: #ff5f56;
+  background: var(--play-stop);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -149,36 +149,9 @@
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
   font-size: 0.875rem;
   text-align: center;
-}
-
-.installInfo {
-  padding: 0.75rem 1rem;
-  font-size: 0.8rem;
-  color: var(--ifm-color-emphasis-700);
-  border-top: 1px solid var(--ifm-color-emphasis-200);
-}
-
-.installInfo p {
-  margin: 0 0 0.3rem;
-}
-
-.installInfo ol {
-  margin: 0;
-  padding-left: 1.5rem;
-}
-
-.installInfo li {
-  margin: 0.15rem 0;
-}
-
-.installInfo code {
-  background: var(--ifm-color-emphasis-200);
-  padding: 0.1rem 0.4rem;
-  border-radius: 3px;
-  font-size: 0.85em;
 }
 
 @media (max-width: 640px) {

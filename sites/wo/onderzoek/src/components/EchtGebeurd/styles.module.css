@@ -20,7 +20,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #a97d1c;
+  color: #8a6414;
 }
 
 [data-theme="dark"] .label {
@@ -34,7 +34,7 @@
 
 .jaar {
   font-weight: 400;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .verhaal {

@@ -107,7 +107,7 @@
   padding: 0 0.6rem 0 0;
   border: 0;
   background: none;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   font: inherit;
   text-align: right;
   cursor: pointer;
@@ -167,5 +167,5 @@
 
 .melding {
   font-size: 0.9rem;
-  color: var(--ifm-color-success-dark, #1a7f37);
+  color: var(--coderius-tekst-goed);
 }

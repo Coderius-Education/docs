@@ -164,7 +164,7 @@ export default function CodeUitleg({ children }: { children?: ReactNode }): Reac
                   <span aria-hidden="true">{label}</span>
                 </button>
                 <div className={styles.tekst}>
-                  <span className={styles.srOnly}>{`Regel ${label}: `}</span>
+                  <span className="coderius-alleen-lezer">{`Regel ${label}: `}</span>
                   {regel}
                 </div>
               </li>

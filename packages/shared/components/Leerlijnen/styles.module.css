@@ -19,12 +19,6 @@
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
-.icon {
-  font-size: 2.5rem;
-  line-height: 1;
-  margin-bottom: 0.75rem;
-}
-
 .title {
   display: flex;
   align-items: center;
@@ -53,5 +47,5 @@
 .requires {
   margin: 0;
   font-size: 0.85rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }

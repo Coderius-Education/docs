@@ -1,5 +1,5 @@
 import { HighlightStyle } from '@codemirror/language';
-import { CODEMIRROR, codeMirrorStijlen } from '@coderius/shared/prism-thema';
+import { CODEMIRROR, REGELNUMMER_DONKER, codeMirrorStijlen } from '@coderius/shared/prism-thema';
 // Eén toegangspunt voor alle CodeMirror-onderdelen. CodeEditor laadt dit met één
 // dynamische import, zodat webpack alles in één async chunk stopt. Zeven losse
 // `import('@codemirror/...')`-aanroepen lieten de dev-bundler @codemirror/state
@@ -47,5 +47,7 @@ export { highlightSelectionMatches, searchKeymap } from '@codemirror/search';
 // blauw en rood terwijl ze in licht zwart waren (#223). In donker komt van
 // oneDark alleen nog het uiterlijk van de editor (oneDarkTheme).
 export const kleuren = codeMirrorStijlen({ HighlightStyle, tags });
+/** De regelnummers in donker, iets lichter dan in oneDark. */
+export const REGELNUMMERS = { '.cm-gutters': { color: REGELNUMMER_DONKER } };
 const getal = CODEMIRROR.find((r) => r.soorten.some((s) => s[0] === 'number'));
 export const GETAL_DONKER = getal?.donker ?? '';

@@ -195,7 +195,9 @@ het resultaat uit.
   worden gegenereerd (`scripts/genereer-huisstijl.mjs`,
   `scripts/genereer-deelplaatjes.mjs`). Stel ze niet per site in, pas gegenereerde
   bestanden niet aan, en zet geen `image` in de config van een site.
-- Tekst op een primary-vlak is `var(--coderius-on-primary)`, niet `#fff`.
+- Tekst op een primary-vlak is `var(--coderius-on-primary)`, niet `#fff`. Grijze tekst is
+  `--coderius-tekst-zacht`, gekleurde `--coderius-tekst-fout`, `-goed` of `-let-op`: elke tekst
+  haalt 4,5:1 (`kleuren-in-css.test.ts`).
 - Een Infima-variabele overschrijven kan alleen op `:root:not(#\#):not(#\#)`. Een
   module-klasse die een maat van Infima overschrijft (`.hero`, `h2`, `p`) heeft
   dezelfde opgehoogde selector nodig.

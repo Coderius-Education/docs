@@ -43,6 +43,12 @@
   animation: spin 0.8s linear infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 4s;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -61,11 +67,6 @@
 .placeholderContent {
   max-width: 500px;
   margin: 0 auto;
-}
-
-.icon {
-  font-size: 3rem;
-  margin-bottom: 0.5rem;
 }
 
 .placeholderContent h3 {

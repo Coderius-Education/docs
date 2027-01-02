@@ -3,7 +3,7 @@ import { html } from '@codemirror/lang-html';
 import { javascript } from '@codemirror/lang-javascript';
 import { Decoration, EditorView } from '@codemirror/view';
 import { useLettergrootte } from '@coderius/shared/components/EditorHulp/lettergrootte';
-import { vscodeDark } from '@uiw/codemirror-theme-vscode';
+import { vscodeDarkInit } from '@uiw/codemirror-theme-vscode';
 import CodeMirror, { Prec, keymap } from '@uiw/react-codemirror';
 import { useMemo, useRef } from 'react';
 import styles from './CodeEditor.module.css';
@@ -13,6 +13,13 @@ const langExtension = {
   css: css(),
   javascript: javascript(),
 } as const;
+
+/** Het donkere thema van VS Code. De regelnummers zijn iets lichter, en de
+ *  regel met de cursor iets minder licht: nummers en commentaar haalden daar
+ *  4,4:1 en 4,2:1. */
+const THEMA = vscodeDarkInit({
+  settings: { gutterForeground: '#9a9a9a', lineHighlight: '#ffffff08' },
+});
 
 interface EditorPaneProps {
   language: 'html' | 'css' | 'javascript';
@@ -81,7 +88,7 @@ export function EditorPane({
       value={value}
       onChange={onChange}
       extensions={extensions}
-      theme={vscodeDark}
+      theme={THEMA}
       height={autoHeight ? 'auto' : height}
       minHeight={autoHeight ? '120px' : undefined}
       maxHeight={autoHeight ? height : undefined}

@@ -124,7 +124,7 @@ export function UploadZone({
         type="file"
         multiple
         accept={config.accept}
-        className={styles.hiddenInput}
+        className="coderius-alleen-lezer"
         onChange={handleFileInputChange}
         // De knoppen erboven openen dit veld; zelf is het onzichtbaar. Zonder
         // deze twee kwam Tab er twee keer op uit, en hoorde een schermlezer
@@ -141,7 +141,7 @@ export function UploadZone({
         // attribuut keurt een oudere versie het af, en met @ts-expect-error
         // erboven een nieuwere (de aanwijzing is dan overbodig).
         {...({ webkitdirectory: '' } as Record<string, string>)}
-        className={styles.hiddenInput}
+        className="coderius-alleen-lezer"
         onChange={handleFileInputChange}
         // De knoppen erboven openen dit veld; zelf is het onzichtbaar. Zonder
         // deze twee kwam Tab er twee keer op uit, en hoorde een schermlezer

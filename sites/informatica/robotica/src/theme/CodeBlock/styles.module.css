@@ -17,7 +17,7 @@
 }
 
 .editorLink a {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .editorLink a:hover {

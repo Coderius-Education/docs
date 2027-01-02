@@ -60,7 +60,7 @@
 
 .subjectDone {
   background: var(--ifm-color-success-contrast-background, #e6f6e6);
-  color: var(--ifm-color-success-dark, #1a7f37);
+  color: var(--coderius-tekst-goed);
 }
 
 .subjectTodo {

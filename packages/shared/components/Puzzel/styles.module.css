@@ -65,7 +65,7 @@
   content: counter(regel);
   flex: none;
   width: 1.2rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   font-size: 0.75rem;
   text-align: right;
 }
@@ -111,7 +111,7 @@
   place-items: center;
   width: 1.2rem;
   height: 26px;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   touch-action: none;
 }
 

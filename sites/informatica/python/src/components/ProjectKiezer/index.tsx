@@ -198,7 +198,7 @@ function Groep({
   return (
     <>
       <fieldset className={styles.chips}>
-        <legend className={styles.onzichtbaar}>Wat wil je oefenen?</legend>
+        <legend className="coderius-alleen-lezer">Wat wil je oefenen?</legend>
         <div className={styles.chipRij}>
           <span className={styles.legenda} aria-hidden="true">
             Oefen:
@@ -219,7 +219,7 @@ function Groep({
       </fieldset>
 
       {/* Het tabblad toont het aantal al; voorlezen doet deze regel. */}
-      <p className={styles.onzichtbaar} aria-live="polite">
+      <p className="coderius-alleen-lezer" aria-live="polite">
         {telling(getoond.length, concept)}
       </p>
 

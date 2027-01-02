@@ -13,7 +13,7 @@
 
 .voortgang {
   font-size: 0.85rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   margin-bottom: 0.75rem;
 }
 
@@ -50,7 +50,7 @@
 .hint {
   font-size: 0.8rem;
   font-weight: 400;
-  color: var(--ifm-color-emphasis-500);
+  color: var(--coderius-tekst-zacht);
 }
 
 .achterkant {
@@ -84,7 +84,7 @@
 
 .primair {
   background: var(--ifm-color-primary);
-  color: var(--ifm-color-white);
+  color: var(--coderius-on-primary);
 }
 
 .primair:hover {
@@ -92,8 +92,8 @@
 }
 
 .wist {
-  background: var(--ifm-color-success-dark);
-  color: var(--ifm-color-white);
+  background: var(--ifm-color-success-darkest);
+  color: #fff;
 }
 
 .oefen {

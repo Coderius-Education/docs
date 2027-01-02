@@ -568,7 +568,7 @@ export function CheckerInner({ config, variant, voorUpload }: CheckerInnerProps)
     >
       {compactDocent && (
         <fieldset className={`${styles.docentTabs} ${styles.noPrint}`}>
-          <legend className={styles.alleenLezer}>Onderdelen van de beoordeling</legend>
+          <legend className="coderius-alleen-lezer">Onderdelen van de beoordeling</legend>
           {DOCENT_TABS.map((d) => (
             <button
               key={d.id}

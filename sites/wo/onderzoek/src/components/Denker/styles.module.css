@@ -34,7 +34,7 @@
 
 .jaartal {
   font-weight: 400;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .stroming {

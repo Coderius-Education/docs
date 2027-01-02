@@ -118,7 +118,7 @@
   margin: 0;
   padding: 0.5rem 0.75rem;
   font-size: 0.8rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 .tabel {
@@ -145,7 +145,7 @@
 }
 
 .soort {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   white-space: nowrap;
 }
 
@@ -225,7 +225,7 @@
 .hint {
   padding: 0.3rem 1rem;
   font-size: 0.75rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   background: var(--ifm-color-emphasis-100);
   border-top: 1px solid var(--ifm-color-emphasis-200);
 }

@@ -160,7 +160,7 @@
 }
 
 .leeg {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 /* In een les-tabblad op een breed scherm: de schuifjes links, wat de robot

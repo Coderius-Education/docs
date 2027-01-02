@@ -8,7 +8,7 @@
 }
 
 .leeg {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   font-style: italic;
 }
 

@@ -67,7 +67,7 @@ export default function Routekaart({
                       {geladen && isGelukt(les.href) && (
                         <span className={styles.gelukt} title="Gelukt">
                           {' '}
-                          ✓<span className={styles.srOnly}> gelukt</span>
+                          ✓<span className="coderius-alleen-lezer"> gelukt</span>
                         </span>
                       )}
                     </li>

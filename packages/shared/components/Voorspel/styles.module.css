@@ -116,12 +116,12 @@
 
 .keuze.goed .teken {
   background: var(--ifm-color-success-darkest);
-  color: var(--ifm-color-white);
+  color: #fff;
 }
 
 .keuze.fout .teken {
   background: var(--ifm-color-danger-darkest);
-  color: var(--ifm-color-white);
+  color: #fff;
 }
 
 /* Wat nu gekozen is, staat er dikker: een tweede ring om de rand. */
@@ -265,17 +265,4 @@
   color: var(--ifm-color-emphasis-800);
   font-size: 0.9rem;
   overflow-wrap: anywhere;
-}
-
-/* Er wel voor een schermlezer, niet voor het oog. */
-.voorlezer {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

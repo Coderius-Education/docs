@@ -1,7 +1,9 @@
 import type { PrismTheme } from 'prism-react-renderer';
 
-/** De kleur van een getal (en van True en False) in licht en donker. */
-export const GETAL_KLEUR: string;
+/** De kleur van een getal (en van True en False) in licht. */
+export const GETAL_LICHT: string;
+/** De kleur van een getal (en van True en False) in donker. */
+export const GETAL_DONKER: string;
 /** De kleur van een ingebouwde functie (`range`, `len`) in licht. */
 export const INGEBOUWD_LICHT: string;
 /** Het Prism-thema in licht: github, met elke soort die dracula kleurt ook gekleurd. */
@@ -17,6 +19,9 @@ export interface CodeMirrorRegel {
   donker: string;
 }
 export const CODEMIRROR: CodeMirrorRegel[];
+
+/** De kleur van de regelnummers in een donkere CodeMirror-editor. */
+export const REGELNUMMER_DONKER: string;
 
 /** De lichte en de donkere stijl van een CodeMirror-editor. */
 export function codeMirrorStijlen<S, T>(cm: {

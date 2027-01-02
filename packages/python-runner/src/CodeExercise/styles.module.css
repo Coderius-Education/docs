@@ -75,10 +75,13 @@
   }
 }
 
+/* De balk heeft de kleur van de cursus, en die is in donker licht: wit stond
+   er op 1,9:1. Uitvoeren is het omgekeerde vlak en valt zo het meest op;
+   Reset en Stap voor stap hebben alleen een rand. */
 .runButton {
-  background: rgba(255, 255, 255, 0.2);
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: var(--coderius-on-primary);
+  color: var(--ifm-color-primary);
+  border: 1px solid var(--coderius-on-primary);
   padding: 0.25rem 0.75rem;
   border-radius: var(--ifm-global-radius);
   cursor: pointer;
@@ -87,7 +90,7 @@
 }
 
 .runButton:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.3);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--coderius-on-primary) 45%, transparent);
 }
 
 .runButton:disabled {
@@ -97,8 +100,8 @@
 
 .resetButton {
   background: transparent;
-  color: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: var(--coderius-on-primary);
+  border: 1px solid color-mix(in srgb, var(--coderius-on-primary) 45%, transparent);
   padding: 0.25rem 0.75rem;
   border-radius: var(--ifm-global-radius);
   cursor: pointer;
@@ -110,16 +113,15 @@
 }
 
 .resetButton:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  border-color: var(--coderius-on-primary);
 }
 
 /* Zelfde vorm als Reset: het is een keuze naast uitvoeren, geen tweede
    hoofdknop. */
 .stapButton {
   background: transparent;
-  color: rgba(255, 255, 255, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: var(--coderius-on-primary);
+  border: 1px solid color-mix(in srgb, var(--coderius-on-primary) 45%, transparent);
   padding: 0.25rem 0.75rem;
   border-radius: var(--ifm-global-radius);
   cursor: pointer;
@@ -128,8 +130,7 @@
 }
 
 .stapButton:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  border-color: var(--coderius-on-primary);
 }
 
 .stapButton:disabled {
@@ -185,7 +186,7 @@
 /* De aanwijzing van een leeg veld, in de HTML van de build: tot het veld er
    is, staat hij er al, in dezelfde kleur als straks in de editor. */
 .aanwijzing {
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
 }
 
 /* In een les-tabblad, op een breed scherm: code links, uitvoer rechts. Een
@@ -322,7 +323,7 @@
 .loading {
   padding: 0.5rem 0.75rem;
   font-size: 0.8rem;
-  color: var(--ifm-color-emphasis-600);
+  color: var(--coderius-tekst-zacht);
   background: var(--ifm-color-emphasis-100);
 }
 
