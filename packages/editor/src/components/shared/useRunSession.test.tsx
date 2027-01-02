@@ -27,6 +27,7 @@ const nepRunner = (id: string): Runner => ({
   },
   run: async (ctx) => {
     await wachtBijRun;
+    if (ctx.files['main.py']?.includes('omvallen')) throw new Error('De speler laadt niet.');
     if (ctx.files['main.py']?.includes('wacht')) await poort;
     ctx.setData('stand', `${id} draait`);
     ctx.emit({ kind: 'stdout', text: 'hallo\n' });
@@ -247,5 +248,20 @@ describe('useRunSession', () => {
     // In het nieuwe project werkt Uitvoeren gewoon.
     await act(() => result.current.run({ 'main.py': '' }, 'main.py'));
     expect(result.current.data).toEqual({ stand: 'fastapi draait' });
+  });
+
+  it('valt de runner zelf om, dan zegt de uitvoer waarom en kan het opnieuw', async () => {
+    // Anders doet Uitvoeren voor de leerling niets.
+    const { result } = renderHook(() => useRunSession('python'));
+    await waitFor(() => expect(result.current.runner).not.toBeNull());
+    await act(() => result.current.run({ 'main.py': 'omvallen' }, 'main.py'));
+    expect(result.current.events).toContainEqual(
+      expect.objectContaining({ kind: 'stderr', text: 'De speler laadt niet.\n' }),
+    );
+    expect(result.current.running).toBe(false);
+    await act(() => result.current.run({ 'main.py': 'heel' }, 'main.py'));
+    expect(result.current.events).toContainEqual(
+      expect.objectContaining({ kind: 'stdout', text: 'hallo\n' }),
+    );
   });
 });

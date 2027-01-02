@@ -313,6 +313,7 @@ describe('CodeExercise', () => {
     // jsdom heeft geen layout: de maten die het veld opvraagt, staan hier vast.
     const echteMaat = HTMLElement.prototype.getBoundingClientRect;
     beforeEach(() => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
       HTMLElement.prototype.getBoundingClientRect = function () {
         const paneel = this.hasAttribute('data-les-tab');
         return {
@@ -342,6 +343,7 @@ describe('CodeExercise', () => {
     });
     afterEach(() => {
       HTMLElement.prototype.getBoundingClientRect = echteMaat;
+      vi.restoreAllMocks();
       vi.unstubAllGlobals();
     });
 

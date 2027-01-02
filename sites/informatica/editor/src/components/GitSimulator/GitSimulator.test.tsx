@@ -73,6 +73,18 @@ describe('het venster voor een bestand', () => {
     );
   });
 
+  it('een nieuw bestand begint leeg, ook na het bewerken van een ander', () => {
+    // Met de naam er nog in overschreef Opslaan dat andere bestand.
+    render(<GitSimulator scenarioId="stap-7-gitignore" />);
+    fireEvent.click(screen.getByRole('button', { name: 'bewerk hello.txt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'annuleren' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ nieuw bestand' }));
+    const waarde = (name: string) =>
+      (screen.getByRole('textbox', { name }) as HTMLInputElement).value;
+    expect(waarde('Naam van het bestand')).toBe('');
+    expect(waarde('Inhoud van het bestand')).toBe('');
+  });
+
   it('sluit met Escape, ook als de focus op een knop staat, en geeft de focus terug', () => {
     // Escape werkte alleen in de velden.
     render(<GitSimulator scenarioId="stap-7-gitignore" />);

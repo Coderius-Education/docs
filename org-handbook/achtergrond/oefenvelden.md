@@ -22,6 +22,12 @@ Sindsdien:
 - **De pagina's met leerdoelen draaien met het echte bestand van elke cursus**
   (`Leerdoelen/paginas.test.tsx`): elke route, elk adres en elk anker, de
   volgorde van de koppen, en elk concept van het niveau.
+- **Web en de Online Editor bouwen het voorbeeld van een website met dezelfde
+  code** (`components/FoutMelding/document.ts`): de berichten van de pagina, en
+  van welk bestand en welke regel elk stuk komt. Wat verschilt (welke bestanden,
+  en waar ze komen), staat in hun eigen `buildDoc.ts`. Bij het samenvoegen zijn
+  300 combinaties van lescode met de oude en de nieuwe versie gebouwd; de pagina's
+  waren gelijk.
 - **De privacypagina wacht op Matomo** (`matomoVolgStatus`). Matomo laadt pas
   na de pagina: bij een rechtstreeks bezoek zei `/privacy` altijd dat de
   statistieken niet actief waren, zonder knop om bezwaar te maken, terwijl het

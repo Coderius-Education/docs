@@ -7,6 +7,7 @@ import {
   useLesHulp,
 } from '@coderius/shared/components/LesTabs/paneel';
 import { merkVeld } from '@coderius/shared/components/LesTabs/pasHoogte';
+import { useMeldingHoogte } from '@coderius/shared/components/LesTabs/veldMaat';
 import { bevestig } from '@coderius/shared/dialoog';
 import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import BrowserOnly from '@docusaurus/BrowserOnly';
@@ -114,20 +115,7 @@ function PygbagRunnerInner({ code, title, height, mode }) {
   // scherm is het vak van het spel zoveel lager: het veld blijft even hoog,
   // en het spel is dan al gestopt. Gemeten voor het beeld er staat, anders
   // is het veld een beeld lang te hoog.
-  const meldingRef = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const [meldingHoogte, setMeldingHoogte] = useState(0);
-  const heeftMelding = !!consoleKort.laatste;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: de melding komt en gaat met de fout; het effect leest alleen de ref
-  useLayoutEffect(() => {
-    const el = meldingRef.current;
-    if (!el) return setMeldingHoogte(0);
-    const meet = () => setMeldingHoogte(el.offsetHeight);
-    meet();
-    if (typeof ResizeObserver === 'undefined') return;
-    const kijker = new ResizeObserver(meet);
-    kijker.observe(el);
-    return () => kijker.disconnect();
-  }, [heeftMelding]);
+  const [meldingRef, meldingHoogte] = useMeldingHoogte(!!consoleKort.laatste);
   // biome-ignore lint/correctness/useExhaustiveDependencies: na een andere kolombreedte meet het spel zijn kolom opnieuw.
   useLayoutEffect(() => {
     const veld = veldRef.current;

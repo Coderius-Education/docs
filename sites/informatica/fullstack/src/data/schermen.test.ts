@@ -1,123 +1,20 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { leesCursus, schermenUit } from '@coderius/shared/testhulp/cursus';
 import { describe, expect, it } from 'vitest';
 
-// Een les van fullstack is in tabbladen verdeeld, en een tabblad met
-// `###`-koppen in stappen (zie de root-CLAUDE.md, Les-tabbladen). Een tabblad
-// of stap is alles wat de leerling op dat moment ziet. Bij het omzetten wees
-// "hierboven" of "hieronder" op 26 plekken naar een ander scherm ("zet de
-// parameter erbij, zoals in regel 2 hierboven" stond bij Er gaat iets mis,
-// en regel 2 in de uitleg), stond de rij tabbladen in vijf lessen op twee
-// regels, en was een controlelijst over zeven tabbladen verdeeld.
-//
-// Deze test leest elke les met dezelfde stap als de build
-// (packages/shared/plugins/les-schermen.js). Faalt hij, wijs dan naar wat in
-// hetzelfde scherm staat, of noem het andere scherm bij zijn naam ("zoals bij
-// De controle in het endpoint", "uit de volgende stap").
+// Wat bij deze cursus hoort, en wat een doorloop als leerling vond. De regels
+// voor elk scherm van elke cursus staan in packages/shared/elk-scherm.test.ts.
 
-const require = createRequire(import.meta.url);
-const GEDEELD = '../../../../../packages/shared/plugins';
-const { schermenVan, DOORGAAND } = require(`${GEDEELD}/les-schermen.js`);
-const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
-const { tabBreedte } = require(`${GEDEELD}/tekstbreedte.js`);
-
-type Blok = { soort: string; tekst: string; inVraag?: boolean };
-type Scherm = { les: string; tab: string; opTab: string; naam: string; blokken: Blok[] };
-
-const SITE = fileURLToPath(new URL('../..', import.meta.url));
-// Onderdelen die iets laten zien zonder dat er een alinea of codeblok staat.
-const ZICHTBAAR = [
-  'VerzoekCyclus',
-  'DevtoolsPaneel',
-  'NetwerkTabel',
-  'ConsoleRegels',
-  'Routekaart',
-  'WaarBenJe',
-  'Gastenboek',
-  'Gelukt',
-];
-
-function bestanden(map: string): string[] {
-  return readdirSync(map, { withFileTypes: true }).flatMap((f) => {
-    if (f.isDirectory()) return bestanden(join(map, f.name));
-    return /\.mdx?$/.test(f.name) ? [join(map, f.name)] : [];
-  });
-}
-
-const parse = await mdxParser();
-const paginas = bestanden(join(SITE, 'docs')).map((pad) => ({
-  naam: relative(SITE, pad),
-  bron: readFileSync(pad, 'utf8'),
-}));
-const lessen = paginas.map(({ naam, bron }) => ({
-  naam,
-  bron,
-  schermen: (
-    schermenVan(bron, parse, {
-      velden: ZICHTBAAR,
-      volScherm: true,
-      stapNaam: true,
-    }) as Omit<Scherm, 'les'>[]
-  ).map((s) => ({
-    les: naam,
-    ...s,
-  })),
-}));
-const schermen = lessen.flatMap((les) => les.schermen);
-const isTeZien = (b: Blok) => b.soort !== 'tekst' && b.soort !== 'antwoord';
+const { map: SITE, lessen, schermen, opties } = leesCursus('fullstack');
 const zonderTabs = (bron: string) => /^les_tabs:\s*false\s*$/m.test(bron.split('\n---\n')[0]);
 
 describe('elk scherm van een les staat op zichzelf', () => {
-  it('de lessen zijn in schermen verdeeld', () => {
-    // Zonder schermen slagen de tests hieronder op niets.
-    expect(lessen.filter((les) => les.schermen.length > 0).length).toBeGreaterThan(140);
-    expect(schermen.length).toBeGreaterThan(1200);
-    expect(schermen.some((s) => s.naam.includes(' › '))).toBe(true);
-  });
-
-  // Met `volScherm` opent een korte inleiding zonder kop het scherm erna als
-  // dat past, en met `stapNaam` heet `## Stap 1: Open VS Code` in de rij "Open
-  // VS Code". Deze test leest de lessen met dezelfde keuzes: zonder zag hij
-  // schermen die de build niet maakt.
-  it('de cursus heeft tabbladen aan staan, met een inleiding die het scherm erna opent', () => {
-    expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(
-      /^ {2}lesTabs: \{ volScherm: true, stapNaam: true \},$/m,
-    );
-  });
-
   // In zeventien lessen was het eerste scherm twee alinea's inleiding en een
   // knop Volgende, en in één les alleen het dichte blok met voorkennis.
   it('geen scherm met alleen het blok met voorkennis', () => {
     const leeg = schermen.filter((s) => s.blokken.length === 0).map((s) => `${s.les} | ${s.naam}`);
     expect(leeg).toEqual([]);
-  });
-
-  it('"hieronder" wijst naar iets dat in hetzelfde scherm volgt', () => {
-    const fout: string[] = [];
-    for (const s of schermen) {
-      s.blokken.forEach((b, i) => {
-        if (!['tekst', 'lijst'].includes(b.soort)) return;
-        if (!/\b(hieronder|onderstaande?)\b/i.test(b.tekst)) return;
-        if (!s.blokken.slice(i + 1).some(isTeZien))
-          fout.push(`${s.les} | ${s.naam}: ${b.tekst.slice(0, 80)}`);
-      });
-    }
-    expect(fout).toEqual([]);
-  });
-
-  it('"hierboven" wijst naar iets dat in hetzelfde scherm ervoor staat', () => {
-    const fout: string[] = [];
-    for (const s of schermen) {
-      s.blokken.forEach((b, i) => {
-        if (!['tekst', 'lijst'].includes(b.soort)) return;
-        if (!/\b(hierboven|bovenstaande?)\b/i.test(b.tekst)) return;
-        if (!s.blokken.slice(0, i).some(isTeZien))
-          fout.push(`${s.les} | ${s.naam}: ${b.tekst.slice(0, 80)}`);
-      });
-    }
-    expect(fout).toEqual([]);
   });
 
   it('Er gaat iets mis wijst niet naar "hierboven": de uitleg staat op een ander tabblad', () => {
@@ -133,67 +30,11 @@ describe('elk scherm van een les staat op zichzelf', () => {
       );
     expect(fout).toEqual([]);
   });
-
-  it('elk scherm van een les heeft een eigen naam', () => {
-    const fout = lessen.flatMap((les) => {
-      const namen = les.schermen.map((s) => s.naam);
-      return [...new Set(namen.filter((n, i) => namen.indexOf(n) !== i))].map(
-        (n) => `${les.naam}: ${n}`,
-      );
-    });
-    expect(fout).toEqual([]);
-  });
-
-  it('geen stap heeft een nummer in zijn naam', () => {
-    // De knop van een stap nummert al, en een stap Vooraf of De basis ervoor
-    // schuift de telling op.
-    const fout = schermen
-      .filter((s) => /› Stap \d/.test(s.naam))
-      .map((s) => `${s.les} | ${s.naam}`);
-    expect(fout).toEqual([]);
-  });
-
-  it('de rij tabbladen past op één regel', () => {
-    // Een tweede regel kost elk paneel veertig pixels. Naast de lessenlijst is
-    // op 1280 pixels 948 pixels over; een tabblad kost ongeveer 32 pixels plus
-    // 7 per letter (gemeten in Chromium: "Testen" is 76 breed, "Waarom de
-    // naam niet in de cookie hoort" 296; dezelfde schatting als bij robotica). Vijf lessen stonden zo op twee regels, met koppen als "Als
-    // je wijziging niet doorkomt"; die heet nu De cache. Het echte getal meet
-    // alleen een browser (`node scripts/meet-les-tabs.mjs fullstack`). Sinds
-    // december 2026 rekent de test, net als die van robotica, met de breedte
-    // van elke letter (tekstbreedte.js) tegen de 933 pixels die er met de
-    // schuifbalk van Windows zijn.
-    const fout = lessen.flatMap((les) => {
-      const labels = [...new Set(les.schermen.map((s) => s.opTab))];
-      const breedte =
-        labels.reduce((som, label) => som + tabBreedte(label), 0) + 2 * (labels.length - 1);
-      return breedte > 933
-        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${Math.round(breedte)} px`]
-        : [];
-    });
-    expect(fout).toEqual([]);
-  });
 });
 
 describe('wat een doorloop als leerling vond', () => {
   // Een doorloop van 26 lessen las elk scherm zoals een leerling het ziet, en
   // klikte op elke knop. Wat een script kan vastpinnen, staat hier.
-
-  it('een scherm begint niet met een zin die op het vorige scherm doorgaat', () => {
-    // "Daaronder legt de tekst zelf uit …" na een stap met de uitvoer, "Daarom
-    // maakt de Dockerfile …" na een vraag, "Klik op de regel." na een tabel:
-    // op de lange pagina stond het eronder, nu is het een scherm verder. De
-    // lijst staat één keer in packages/shared/plugins/les-schermen.js.
-    for (const zin of ['Daaronder legt de tekst zelf uit', 'Klik op de regel.', 'Daarom maakt'])
-      expect(DOORGAAND.test(zin), zin).toBe(true);
-    const fout = lessen.flatMap((les) =>
-      les.schermen
-        .slice(1)
-        .filter((s) => s.blokken[0]?.soort === 'tekst' && DOORGAAND.test(s.blokken[0].tekst.trim()))
-        .map((s) => `${s.les} | ${s.naam}: ${s.blokken[0].tekst.trim().slice(0, 60)}`),
-    );
-    expect(fout).toEqual([]);
-  });
 
   it('een scherm eindigt niet met een zin die het volgende scherm inleidt', () => {
     // "Een goede repository voor een site bevat:" stond onder aan een stap, en
@@ -236,12 +77,7 @@ describe('wat een doorloop als leerling vond', () => {
     const fout = metDiagram.flatMap((les) => {
       const varianten = [...les.bron.matchAll(/<VerzoekCyclus variant="(\w+)"/g)].map((m) => m[1]);
       // Alleen het diagram telt hier als veld: een DevtoolsPaneel is geen diagram.
-      const schermen = schermenVan(les.bron, parse, {
-        velden: ['VerzoekCyclus'],
-        volScherm: true,
-        stapNaam: true,
-      }) as Scherm[];
-      return schermen
+      return schermenUit(les.bron, opties, ['VerzoekCyclus'])
         .filter((s) => !s.blokken.some((b) => b.soort === 'veld'))
         .flatMap((s) => {
           const tekst = s.blokken
@@ -294,17 +130,6 @@ describe('wat een doorloop als leerling vond', () => {
       .filter((les) => les.schermen.at(-1)?.blokken.some((b) => b.soort === 'antwoord'))
       .map((les) => les.naam);
     expect(dicht).toEqual([]);
-  });
-
-  it('een les heeft hooguit één stap die De basis heet', () => {
-    // In Formulieren, Je site in een image en Compose heetten drie stappen
-    // zo. De stap heet naar wat erin staat: geef het begin van de sectie een
-    // eigen `###`.
-    const fout = lessen.flatMap((les) => {
-      const basis = les.schermen.filter((s) => s.naam.endsWith(' › De basis'));
-      return basis.length > 1 ? [`${les.naam}: ${basis.map((s) => s.naam).join(', ')}`] : [];
-    });
-    expect(fout).toEqual([]);
   });
 
   it('wat je na een opdracht terugzet, staat in de opdracht en niet in het antwoord', () => {
@@ -396,37 +221,15 @@ describe('een regel code staat heel op één regel', () => {
 });
 
 describe("pagina's waar je zoekt of afvinkt, hebben geen tabbladen", () => {
-  it('de cheatsheet, Er gaat iets mis, de overzichten en de hand-outs', () => {
-    // Zoeken met Ctrl+F vindt geen tekst in een tabblad dat dicht staat, en
-    // een hand-out print je in zijn geheel.
-    const vast = [
-      'docs/cheatsheet.md',
-      'docs/troubleshooting.md',
-      'docs/FastAPI/index.mdx',
-      'docs/veiligheid/index.mdx',
-      'docs/online/index.mdx',
-      'docs/FastAPI/projectstructuur.mdx',
-      'docs/FastAPI/sqlitedict/op-een-rij.mdx',
-      'docs/FastAPI/eerste-server/endpoints-op-een-rij.mdx',
-      'docs/voor-de-docent/schoolserver.mdx',
-    ];
-    const handouts = paginas.filter((p) => p.naam.startsWith(join('docs', 'unplugged')));
-    expect(handouts.length).toBeGreaterThan(5);
-    const fout = [...vast.map((naam) => paginas.find((p) => p.naam === naam)), ...handouts]
-      .filter((p) => !p || !zonderTabs(p.bron))
-      .map((p) => p?.naam ?? 'pagina ontbreekt');
-    expect(fout).toEqual([]);
-  });
-
   it('een controlelijst met vakjes staat op één pagina', () => {
     // Beveilig je eigen project is één lijst om af te lopen, per reeks een
     // kop. In tabbladen stond hij over acht schermen, en de rij paste niet.
-    const fout = paginas
+    const fout = lessen
       .filter((p) => (p.bron.match(/^- \[ \] /gm) ?? []).length >= 10 && !zonderTabs(p.bron))
       .map((p) => p.naam);
     expect(fout).toEqual([]);
     expect(
-      zonderTabs(paginas.find((p) => p.naam.endsWith('veiligheid/eigen-project.mdx'))?.bron ?? ''),
+      zonderTabs(lessen.find((p) => p.naam.endsWith('veiligheid/eigen-project.mdx'))?.bron ?? ''),
     ).toBe(true);
   });
 });
@@ -449,7 +252,7 @@ describe('de docentenhandleiding', () => {
 
   it('telt de diagrammen zoals de pagina waar ze staan', () => {
     // De handleiding zei vijf, de pagina Hoe een verzoek werkt zes.
-    const pagina = paginas.find((p) => p.naam.endsWith('afronden/hoe-een-verzoek-werkt.mdx'));
+    const pagina = lessen.find((p) => p.naam.endsWith('afronden/hoe-een-verzoek-werkt.mdx'));
     const aantal = /in (\w+) diagrammen/.exec(pagina?.bron ?? '')?.[1];
     expect(aantal).toBeTruthy();
     const handleiding = readFileSync(join(SITE, 'src/pages/docenten.mdx'), 'utf8');

@@ -74,7 +74,9 @@ describe('de upload tool met het toetsenbord', () => {
       </TeacherGate>,
     );
     fireEvent.change(screen.getByLabelText('Docentwachtwoord'), { target: { value: 'geheim' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Ontgrendel' }));
+    // Ging het formulier echt weg, dan herlaadde de pagina en stond er weer niets.
+    const formulier = screen.getByLabelText('Docentwachtwoord').closest('form') as HTMLFormElement;
+    expect(fireEvent.submit(formulier)).toBe(false);
     // Het formulier verdwijnt; eerst stond de focus daarna op de pagina zelf.
     expect(document.activeElement).toBe(screen.getByLabelText('Naam van de leerling'));
   });

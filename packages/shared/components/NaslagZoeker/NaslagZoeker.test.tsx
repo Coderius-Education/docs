@@ -96,6 +96,20 @@ describe('NaslagZoeker op een losse pagina met ###-groepen', () => {
     expect(el.kop.querySelector('code')?.textContent).toBe('h1 t/m h6');
   });
 
+  it('een / ergens op de pagina gaat naar het zoekveld, in een veld niet', () => {
+    // Zo staat het onder het zoekveld.
+    losse();
+    const veld = screen.getByRole('searchbox');
+    const ander = document.body.appendChild(document.createElement('textarea'));
+    ander.focus();
+    expect(fireEvent.keyDown(ander, { key: '/' })).toBe(true);
+    expect(document.activeElement).toBe(ander);
+    ander.blur();
+    // Zonder preventDefault stond de / daarna in het zoekveld.
+    expect(fireEvent.keyDown(document.body, { key: '/' })).toBe(false);
+    expect(document.activeElement).toBe(veld);
+  });
+
   it('elke ###-groep heeft zijn eigen ronde hoeken', () => {
     const el = losse();
     expect(el.kop.dataset.rand).toBe('eerste');

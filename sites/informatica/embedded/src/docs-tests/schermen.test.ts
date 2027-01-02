@@ -1,99 +1,31 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { leesCursus, waar } from '@coderius/shared/testhulp/cursus';
 import { describe, expect, it } from 'vitest';
 
-// Met les-tabbladen is elke ##-sectie van een pagina een scherm (december
-// 2026; zie de root-CLAUDE.md, Les-tabbladen). Een pagina die in haar geheel
-// op één scherm past, heeft geen tabbladen (`lesTabs: { eenScherm: true }`),
-// net als in de editor-cursus, en een inleiding van twee alinea's opent het
-// scherm erna als dat past (`volScherm`). Deze test leest elke pagina zoals de
-// build hem in schermen verdeelt.
+// Een pagina die in haar geheel op één scherm past, heeft geen tabbladen, net als
+// in de editor-cursus, en een inleiding van twee alinea's opent het scherm erna
+// als dat past. Hier staat wat bij deze cursus hoort; de regels voor elk scherm
+// van elke cursus staan in packages/shared/elk-scherm.test.ts.
 
-const require = createRequire(import.meta.url);
-const GEDEELD = '../../../../../packages/shared/plugins';
-const { schermenVan } = require(`${GEDEELD}/les-schermen.js`);
-const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
-
-type Blok = { soort: string; tekst: string };
-type Scherm = { tab: string; naam: string; blokken: Blok[] };
-
-const SITE = fileURLToPath(new URL('../..', import.meta.url));
+const { map: SITE, lessen: paginas, schermen } = leesCursus('embedded');
 const DOCS = join(SITE, 'docs');
-const bestanden = (map: string): string[] =>
-  readdirSync(map, { withFileTypes: true }).flatMap((f) =>
-    f.isDirectory()
-      ? bestanden(join(map, f.name))
-      : /\.mdx?$/.test(f.name)
-        ? [join(map, f.name)]
-        : [],
-  );
-const paginas = bestanden(DOCS).map((pad) => ({
-  naam: relative(DOCS, pad),
-  bron: readFileSync(pad, 'utf8'),
-}));
-const parse = await mdxParser();
-const schermen = (bron: string): Scherm[] =>
-  /^les_tabs: false$/m.test(bron)
-    ? []
-    : schermenVan(bron, parse, {
-        velden: ['WokwiSimulator'],
-        eenScherm: true,
-        stapNaam: true,
-        volScherm: true,
-      });
-const isTeZien = (b: Blok) => b.soort !== 'tekst' && b.soort !== 'antwoord';
-// "Plak de code hierboven" wijst naar code of een plaatje. Het veld van de
-// simulator is een kaart met een knop: in Je eerste blink stond de tip onder
-// die kaart, en de code op het scherm ervoor.
-const isBovenTeZien = (b: Blok) => b.soort === 'code' || b.soort === 'plaatje';
 
 describe('de schermen van embedded', () => {
-  it('de cursus kiest voor één scherm waar een pagina past, en volle schermen', () => {
-    expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(
-      /lesTabs: \{ eenScherm: true, stapNaam: true, volScherm: true \}/,
+  it('"hierboven" wijst naar code of een plaatje, niet naar de kaart van de simulator', () => {
+    // In Je eerste blink stond "Plak de code hierboven" onder die kaart (een
+    // knop), en de code op het scherm ervoor.
+    const fout = schermen.flatMap((s) =>
+      s.blokken
+        .filter((b) => b.soort === 'tekst' && /\b(hierboven|bovenstaande?)\b/i.test(b.tekst))
+        .filter(
+          (b) =>
+            !s.blokken
+              .slice(0, s.blokken.indexOf(b))
+              .some((x) => x.soort === 'code' || x.soort === 'plaatje'),
+        )
+        .map((b) => waar(s, b.tekst)),
     );
-  });
-
-  it('naslag heeft geen tabbladen: Er gaat iets mis en Voor de docent', () => {
-    // Daar zoek je met Ctrl+F, en dat vindt geen tekst in een tabblad dat
-    // dicht staat.
-    const naslag = paginas.filter((p) => /^(er-gaat-iets-mis|voor-de-docent)\//.test(p.naam));
-    expect(naslag.length).toBe(9);
-    for (const p of naslag) expect(p.bron, p.naam).toMatch(/^les_tabs: false$/m);
-  });
-
-  it('"hieronder" en "hierboven" wijzen naar iets in hetzelfde scherm', () => {
-    const fout: string[] = [];
-    for (const p of paginas) {
-      for (const s of schermen(p.bron)) {
-        s.blokken.forEach((b, i) => {
-          if (b.soort !== 'tekst') return;
-          if (
-            /\b(hieronder|onderstaande?)\b/i.test(b.tekst) &&
-            !s.blokken.slice(i + 1).some(isTeZien)
-          )
-            fout.push(`${p.naam} | ${s.naam}: ${b.tekst.slice(0, 80)}`);
-          if (
-            /\b(hierboven|bovenstaande?)\b/i.test(b.tekst) &&
-            !s.blokken.slice(0, i).some(isBovenTeZien)
-          )
-            fout.push(`${p.naam} | ${s.naam}: ${b.tekst.slice(0, 80)}`);
-        });
-      }
-    }
-    expect(fout).toEqual([]);
-  });
-
-  it('elk scherm heeft een eigen naam, en geen stap heet De basis', () => {
-    const fout: string[] = [];
-    for (const p of paginas) {
-      const namen = schermen(p.bron).map((s) => s.naam);
-      const dubbel = namen.filter((n, i) => namen.indexOf(n) !== i);
-      if (dubbel.length) fout.push(`${p.naam}: ${dubbel.join(', ')}`);
-      for (const n of namen) if (/De basis$/.test(n)) fout.push(`${p.naam}: ${n}`);
-    }
     expect(fout).toEqual([]);
   });
 
@@ -151,18 +83,15 @@ describe('de schermen van embedded', () => {
     // te kopiëren en weer vooruit. Een simulator zonder code ervoor (bij de
     // opdrachten) valt hier buiten.
     const fout: string[] = [];
-    for (const p of paginas) {
-      for (const s of schermen(p.bron)) {
-        s.blokken.forEach((b, i) => {
-          if (b.soort !== 'veld') return;
-          const code = s.blokken
-            .slice(0, i)
-            .filter((c) => c.soort === 'code')
-            .at(-1);
-          if (code && !/void setup\(\)[\s\S]*void loop\(\)/.test(code.tekst))
-            fout.push(`${p.naam} | ${s.naam}`);
-        });
-      }
+    for (const s of schermen) {
+      s.blokken.forEach((b, i) => {
+        if (b.soort !== 'veld') return;
+        const code = s.blokken
+          .slice(0, i)
+          .filter((c) => c.soort === 'code')
+          .at(-1);
+        if (code && !/void setup\(\)[\s\S]*void loop\(\)/.test(code.tekst)) fout.push(waar(s));
+      });
     }
     expect(fout).toEqual([]);
   });
@@ -189,8 +118,7 @@ describe('de schermen van embedded', () => {
     // De tip "Twijfel je? Koop een ST-Link" stond op de stap Uploaden, die
     // alleen leest wie er al een heeft; de link naar Upload mislukt stond
     // alleen bij Zonder ST-Link.
-    const bron = paginas.find((p) => p.naam === 'stm32-intro/uploaden.md')?.bron ?? '';
-    const lijst = schermen(bron);
+    const lijst = schermen.filter((s) => s.les === 'stm32-intro/uploaden.md');
     const tekst = (naam: string) =>
       lijst
         .filter((s) => s.naam === naam)
@@ -206,7 +134,7 @@ describe('de schermen van embedded', () => {
     // en passen jouw-project/intro en waarom-platformio op één scherm.
     const docenten = readFileSync(join(SITE, 'src/pages/docenten.mdx'), 'utf8');
     const zonder = paginas.filter(
-      (p) => !/^les_tabs: false$/m.test(p.bron) && schermen(p.bron).length === 0,
+      (p) => !/^les_tabs: false$/m.test(p.bron) && p.schermen.length === 0,
     );
     if (/op één scherm past, heeft er geen/.test(docenten))
       expect(zonder.map((p) => p.naam).length).toBeGreaterThan(0);

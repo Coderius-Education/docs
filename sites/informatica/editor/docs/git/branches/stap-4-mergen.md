@@ -49,7 +49,7 @@ In deze tutorial werkte je alleen op de feature-branch, dus je hebt er geen gekr
 
 ### De melding lezen
 
-Nu klapt het. VS Code meldt bovenin dat er een conflict is, en `hello.txt` ziet er zo uit:
+De merge lukt niet: VS Code meldt bovenin dat er een conflict is, en `hello.txt` ziet er zo uit:
 
 ```
 <<<<<<< HEAD

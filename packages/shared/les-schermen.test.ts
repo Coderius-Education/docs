@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 // de rij tabbladen werd geteld met het label in plaats van met wat erop staat.
 
 const require = createRequire(import.meta.url);
-const { schermenVan } = require('./plugins/les-schermen.js');
+const { schermenVan, DOORGAAND } = require('./plugins/les-schermen.js');
 const { mdxParser } = require('./plugins/werkvormen.js');
 
 const parse = await mdxParser();
@@ -48,5 +48,22 @@ describe('de schermen van een les', () => {
       '5.7.c',
     ]);
     expect(uit[2].tab).toBe('Opdracht 5.7.b');
+  });
+});
+
+describe('een zin die op het vorige scherm doorgaat', () => {
+  // Wat doorlopen als leerling vonden in linux, python en fullstack.
+  it.each([
+    'Een naam werkt ook: ping -c 3 one.one.one.one',
+    'Na het opstarten opent er een zwart venster.',
+    'Je ziet nu een prompt zoals deze:',
+    'Daaronder legt de tekst zelf uit',
+    'Klik op de regel.',
+    'Daarom maakt',
+    'Daar is `break` voor.',
+  ])('%s', (zin) => expect(DOORGAAND.test(zin)).toBe(true));
+
+  it('een gewone eerste zin niet', () => {
+    expect(DOORGAAND.test('Nummers zijn bij jou anders.')).toBe(false);
   });
 });

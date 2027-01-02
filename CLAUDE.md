@@ -246,7 +246,9 @@ cursus omzetten is vijf stappen, niet alleen `lesTabs: true`: ze staan in
 - Ctrl+F vindt niets in een dicht tabblad: een pagina om in te zoeken krijgt
   `les_tabs: false`.
 
-`les-tabs.test.ts`, `LesTabs.test.tsx` en per cursus een `schermen.test.ts` bewaken dit.
+`les-tabs.test.ts` en `LesTabs.test.tsx` bewaken dit, `elk-scherm.test.ts` de regels voor elke
+cursus, en een `schermen.test.ts` wat bij één cursus hoort. Een test leest de schermen van een
+cursus met `leesCursus` (`packages/shared/testhulp/cursus.ts`).
 
 ### Werkvormen
 

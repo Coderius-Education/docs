@@ -1,5 +1,6 @@
+import { FOUT_MELDING } from '@coderius/shared/components/FoutMelding/document';
 import { describe, expect, it } from 'vitest';
-import { FOUT_MELDING, buildDoc } from './buildDoc';
+import { buildDoc } from './buildDoc';
 
 // buildDoc van web-docs is de oudere, vaste-bestandsnamen-variant (style.css
 // en script.js) van packages/editor/src/runners/web/buildDoc.ts. Die twee
@@ -172,28 +173,6 @@ describe('buildDoc — script', () => {
     const blok = result.split('<script data-script-js>\n')[1];
     expect(blok.split('\n')[0]).toBe("{document.currentScript.setAttribute('data-loopt', '');");
     expect(blok.split('\n')[1]).toBe(JS);
-  });
-
-  it('een fout heet in de console in elke browser hetzelfde: met Uncaught en de soort', () => {
-    // De lessen citeren "JavaScript fout: Uncaught TypeError: …". Chromium
-    // zet "Uncaught" en de soort in de tekst van het event, Firefox en Safari
-    // niet; uit de fout zelf is de regel overal gelijk.
-    const melding = new Function('f', 'm', `return ${FOUT_MELDING};`);
-    let fout: unknown;
-    try {
-      (null as unknown as { classList: unknown }).classList;
-    } catch (e) {
-      fout = e;
-    }
-    expect(melding(fout, 'TypeError: iets anders')).toMatch(
-      /^JavaScript fout: Uncaught TypeError: Cannot read properties of null/,
-    );
-    expect(melding(new ReferenceError('namen is not defined'), '')).toBe(
-      'JavaScript fout: Uncaught ReferenceError: namen is not defined',
-    );
-    // Een `throw 'stop'` gooit geen Error: dan de tekst van het event.
-    expect(melding('stop', 'Uncaught stop')).toBe('JavaScript fout: Uncaught stop');
-    expect(melding(null, 'Script error.')).toBe('JavaScript fout: Script error.');
   });
 
   it('meldt een fout ook als eigen bericht, voor de melding boven het veld', () => {

@@ -106,6 +106,26 @@ describe('de shell schuift mee met de uitvoer', () => {
   });
 });
 
+describe('de bouwstenen naast de code', () => {
+  it('open of dicht blijft zo bij een volgend bezoek', () => {
+    const knop = () => screen.getByRole('button', { name: 'Bouwstenen' });
+    const open = () => knop().getAttribute('aria-pressed');
+    localStorage.clear();
+    render(<WebMicroEditor />);
+    const eerst = open();
+    fireEvent.click(knop());
+    const anders = open();
+    expect(anders).not.toBe(eerst);
+    cleanup();
+    render(<WebMicroEditor />);
+    expect(open()).toBe(anders);
+    fireEvent.click(knop());
+    cleanup();
+    render(<WebMicroEditor />);
+    expect(open()).toBe(eerst);
+  });
+});
+
 describe('namen', () => {
   it('het invoerveld van de shell heeft een naam voor een schermlezer', () => {
     render(<WebMicroEditor />);

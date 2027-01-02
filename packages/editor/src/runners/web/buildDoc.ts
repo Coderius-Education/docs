@@ -5,69 +5,26 @@
 // met willekeurige bestandsnamen en mappen in plaats van vaste
 // style.css/script.js.)
 
-import type { Plek } from '@coderius/shared/components/FoutMelding/web';
+import {
+  FOUT_MELDING,
+  type Gebouwd,
+  type Stuk,
+  type Wijziging,
+  berichten,
+  eigen,
+  voegSamen,
+} from '@coderius/shared/components/FoutMelding/document';
 
 export const MESSAGE_SOURCE = 'coderius-editor';
 
-/**
- * De regel in de console bij een fout die niemand ving, als JavaScript voor
- * in het voorbeeld: `f` is de fout zelf (`e.error`), `m` de tekst van het
- * event. Chromium zet "Uncaught" en de soort in die tekst, Firefox en Safari
- * niet; uit de fout zelf is hij in elke browser dezelfde, zoals in de
- * web-cursus. Een `throw 'stop'` gooit geen Error: dan de tekst van het event.
- */
-export const FOUT_MELDING =
-  "'JavaScript fout: ' + (f !== null && typeof f === 'object' && f.name ? 'Uncaught ' + f.name + ': ' + f.message : m)";
-
 function consoleInterceptor(token: string): string {
   return `<script>
-(function(){
-  var send = function(level, args) {
-    window.parent.postMessage({
-      source: '${MESSAGE_SOURCE}',
-      token: '${token}',
-      type: 'console',
-      level: level,
-      text: Array.prototype.slice.call(args).map(function(a) {
-        if (a === null) return 'null';
-        if (a === undefined) return 'undefined';
-        if (typeof a === 'object') { try { return JSON.stringify(a, null, 2); } catch(e) { return String(a); } }
-        return String(a);
-      }).join(' ')
-    }, '*');
-  };
-  ['log', 'warn', 'error', 'info'].forEach(function(m) {
-    console[m] = function() { send(m, arguments); };
-  });
-  // Naast de regel in de console gaat een fout ook als eigen bericht naar
-  // de editor: de soort, de tekst, de regel in dit document en de stapel. De
-  // editor zet daar een melding van boven de code, met de regel in het
-  // bestand van de leerling (bouwDoc onthoudt waar elke regel vandaan komt).
-  var meldFout = function(fout, regel, bron) {
-    var ding = fout !== null && typeof fout === 'object';
-    window.parent.postMessage({
-      source: '${MESSAGE_SOURCE}',
-      token: '${token}',
-      type: 'fout',
-      naam: ding && fout.name ? String(fout.name) : null,
-      tekst: ding && fout.message !== undefined ? String(fout.message) : String(fout),
-      regel: typeof regel === 'number' && regel > 0 ? regel : null,
-      bron: typeof bron === 'string' ? bron : null,
-      stapel: ding && fout.stack ? String(fout.stack) : null
-    }, '*');
-  };
+(function(){${berichten(`source: '${MESSAGE_SOURCE}', token: '${token}'`)}
   window.addEventListener('error', function(e) {
     var f = e.error === undefined ? null : e.error;
     var m = e.message;
     send('error', [${FOUT_MELDING}]);
     meldFout(f === null ? m : f, e.lineno, e.filename);
-  });
-  window.addEventListener('unhandledrejection', function(e) {
-    // Zoals de browser het zegt: met de soort, net als bij een gewone fout.
-    var r = e.reason;
-    var soort = r !== null && typeof r === 'object' && r.name ? r.name + ': ' : '';
-    send('error', ['JavaScript fout: Uncaught (in promise) ' + soort + (r && r.message ? r.message : String(r))]);
-    meldFout(r, null, null);
   });
   // Een link naar een ander bestand in het project (<a href="over.html">):
   // de iframe heeft geen bestandslocatie, dus zo'n klik liep dood op een
@@ -146,36 +103,9 @@ function rewriteCssUrls(
   });
 }
 
-/** Een stuk van het document: van een bestand van de leerling, of van de editor. */
-interface Stuk {
-  tekst: string;
-  bestand: string | null;
-  /** De regel in dat bestand waarop het stuk begint. */
-  regel: number | null;
-}
-
-const eigen = (tekst: string): Stuk => ({ tekst, bestand: null, regel: null });
-
-export interface Gebouwd {
-  /** Het document voor het voorbeeld. */
-  doc: string;
-  /**
-   * Bij een regel van het document (vanaf 1, zoals de browser hem bij een
-   * fout noemt): de regel in het bestand van de leerling, of null voor een
-   * regel die de editor erin zette.
-   */
-  plek: (docRegel: number) => Plek | null;
-}
-
 /**
  * Bouwt het document van het voorbeeld, en onthoudt van elke regel uit welk
- * bestand hij komt. De browser noemt bij een fout de regel in het document,
- * en dat is niet het bestand van de leerling: bovenaan staat het script van
- * de editor, zijn CSS staat op de plek van de `<link>`, en een script met
- * defer onderaan. Regel 4 van script.js is zo regel 130.
- *
- * De stukken komen op hun plek met slice, niet met `replace`: daar is `$&` in
- * de CSS of de JavaScript van de leerling een patroon.
+ * bestand hij komt (`voegSamen`).
  */
 export function bouwDoc(
   files: Readonly<Record<string, string>>,
@@ -184,7 +114,7 @@ export function bouwDoc(
 ): Gebouwd {
   const html = files[entry] ?? '';
   const baseDir = entry.includes('/') ? entry.slice(0, entry.lastIndexOf('/')) : '';
-  const wijzigingen: { begin: number; eind: number; door: Stuk[] }[] = [];
+  const wijzigingen: Wijziging[] = [];
 
   // Console-interceptor als allereerste script, zodat ook inline <script>-tags
   // en laadfouten in de console van de editor terechtkomen.
@@ -280,49 +210,11 @@ export function bouwDoc(
     }
   }
 
-  // De HTML in stukken, met de wijzigingen ertussen. Bij dezelfde plek gaat
-  // een invoeging (de interceptor) voor een vervanging.
-  wijzigingen.sort((a, b) => a.begin - b.begin || a.eind - a.begin - (b.eind - b.begin));
-  const stukken: Stuk[] = [];
-  let pos = 0;
-  let regel = 1;
-  const neem = (tot: number) => {
-    if (tot > pos) stukken.push({ tekst: html.slice(pos, tot), bestand: entry, regel });
-  };
-  for (const w of wijzigingen) {
-    const begin = Math.max(w.begin, pos);
-    neem(begin);
-    stukken.push(...w.door);
-    const eind = Math.max(w.eind, begin);
-    regel += html.slice(pos, eind).split('\n').length - 1;
-    pos = eind;
-  }
-  neem(html.length);
-
-  // Van elke regel van het document: het stuk waar zijn eerste teken uit komt.
-  const herkomst: (Plek | null)[] = [null];
-  let gezet = false;
-  for (const stuk of stukken) {
-    stuk.tekst.split('\n').forEach((tekst, k) => {
-      if (k > 0) {
-        herkomst.push(null);
-        gezet = false;
-      }
-      if (!gezet && tekst !== '') {
-        if (stuk.bestand) {
-          herkomst[herkomst.length - 1] = {
-            bestand: stuk.bestand,
-            regel: stuk.regel === null ? null : stuk.regel + k,
-          };
-        }
-        gezet = true;
-      }
-    });
-  }
+  const { doc, plek } = voegSamen(html, entry, wijzigingen);
 
   // Wat hieronder nog verandert, blijft op dezelfde regel: een data-URL heeft
   // geen regeleinde.
-  let result = stukken.map((stuk) => stuk.tekst).join('');
+  let result = doc;
 
   // <img src="..."> -> data-URL van het bekende bestand, want de
   // preview-iframe heeft geen echte bestandslocatie (alleen srcDoc) waar een
@@ -349,7 +241,7 @@ export function bouwDoc(
     return linkTag.replace(/href=["'][^"']+["']/i, `href="${asset}"`);
   });
 
-  return { doc: result, plek: (docRegel) => herkomst[docRegel - 1] ?? null };
+  return { doc: result, plek };
 }
 
 export function buildDoc(
