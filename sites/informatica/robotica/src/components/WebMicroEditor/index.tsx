@@ -81,12 +81,14 @@ import { type PythonFout, splitsFoutSegmenten, vindLaatsteFout } from './pythonE
 import { type SessieStatus, type Stand, sessie } from './sessie';
 import styles from './styles.module.css';
 
-// Opnieuw kijken na een dialoog: terwijl de leerling nadacht kan er een
-// andere actie begonnen zijn. Als functie, want TypeScript houdt de stand van
-// vóór het wachten anders vast.
-function nuBezig(ref: { current: string }): boolean {
-  return ref.current === 'busy';
-}
+/**
+ * Of er al iets over de kabel loopt. Het board kan één ding tegelijk: een
+ * tweede handeling onderbreekt het programma dat draait en faalt dan zelf. De
+ * knoppen staan dan uit, maar een bestand in de lijst en een sneltoets niet.
+ * Kijk ook opnieuw na een dialoog: terwijl de leerling nadacht, kan er iets
+ * begonnen zijn.
+ */
+const isBezet = () => sessie.status === 'busy';
 
 // Eén vraag voor alle plekken waar nieuwe code over niet-opgeslagen werk heen
 // komt: een bestand openen of een nieuw bestand.
@@ -289,13 +291,6 @@ export default function WebMicroEditor(): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   // Verhoogd bij elk nieuw sample; de tekenloop slaat identieke frames over.
   const plotVersieRef = useRef<number>(0);
-  // Spiegel van `status` voor de sneltoetsen: die moeten dezelfde
-  // busy-blokkering hebben als de uitgeschakelde toolbar-knoppen.
-  const statusRef = useRef<Status>('disconnected');
-  useEffect(() => {
-    statusRef.current = status;
-  }, [status]);
-
   const isDirty = code !== loadedCode;
   const paletZichtbaar = paletOpen && files === null;
 
@@ -417,6 +412,8 @@ export default function WebMicroEditor(): React.JSX.Element {
       onStatus: (nieuw) => {
         setStatus(nieuw);
         setPortLabel(labelVan(sessie.client));
+        // De lijst is van het board dat er net nog was.
+        if (nieuw === 'disconnected') setFiles(null);
       },
       onStand: setStand,
     });
@@ -440,13 +437,13 @@ export default function WebMicroEditor(): React.JSX.Element {
 
   const runOnBoard = useCallback(async () => {
     const c = sessie.client;
-    if (!c || statusRef.current === 'busy') return;
+    if (!c || isBezet()) return;
     if (currentFile && currentFile !== '/main.py') {
       const zeker = await bevestig(
         `Run schrijft je code naar /main.py, niet naar het geopende ${currentFile}.`,
         { titel: 'Naar main.py schrijven?', bevestigLabel: 'Run' },
       );
-      if (!zeker || nuBezig(statusRef)) return;
+      if (!zeker || isBezet()) return;
     }
     const operatie = setBusy();
     clearRepl();
@@ -466,7 +463,7 @@ export default function WebMicroEditor(): React.JSX.Element {
 
   const saveCurrent = useCallback(async () => {
     const c = sessie.client;
-    if (!c || !currentFile || statusRef.current === 'busy') return;
+    if (!c || !currentFile || isBezet()) return;
     const operatie = setBusy();
     try {
       const fs = new BoardFS(c);
@@ -483,7 +480,7 @@ export default function WebMicroEditor(): React.JSX.Element {
   /** Draait de editor-code eenmalig via de raw REPL, zonder main.py aan te raken. */
   const testDirect = useCallback(async () => {
     const c = sessie.client;
-    if (!c || statusRef.current === 'busy') return;
+    if (!c || isBezet()) return;
     const operatie = setBusy();
     clearRepl();
     setStdinVanTest(true);
@@ -499,8 +496,8 @@ export default function WebMicroEditor(): React.JSX.Element {
   const openFile = useCallback(
     async (path: string) => {
       const c = sessie.client;
-      if (!c) return;
-      if (isDirty && !(await overschrijvenGoed())) return;
+      if (!c || isBezet()) return;
+      if (isDirty && (!(await overschrijvenGoed()) || isBezet())) return;
       const operatie = setBusy();
       try {
         const fs = new BoardFS(c);
@@ -535,7 +532,7 @@ export default function WebMicroEditor(): React.JSX.Element {
 
   const herstart = useCallback(async () => {
     const c = sessie.client;
-    if (!c || statusRef.current === 'busy') return;
+    if (!c || isBezet()) return;
     clearRepl();
     schrijf('[herstart: main.py draait opnieuw]\n');
     try {
@@ -688,6 +685,8 @@ export default function WebMicroEditor(): React.JSX.Element {
     [sendReplLine, replHistory],
   );
 
+  // Ook aan het eind van Opslaan als en Verwijderen, die zelf nog bezig zijn;
+  // een klik in de lijst gaat via `openMap`.
   const refreshFiles = useCallback(
     async (dir = currentDir) => {
       const c = sessie.client;
@@ -716,23 +715,32 @@ export default function WebMicroEditor(): React.JSX.Element {
     [currentDir, schrijf, setBusy, setIdle],
   );
 
+  const openMap = useCallback(
+    async (dir: string) => {
+      if (!isBezet()) await refreshFiles(dir);
+    },
+    [refreshFiles],
+  );
+
   const deleteFile = useCallback(
     async (path: string) => {
       const c = sessie.client;
-      if (!c) return;
+      if (!c || isBezet()) return;
       const zeker = await bevestig(`${path} verdwijnt van het board.`, {
         titel: 'Bestand verwijderen?',
         bevestigLabel: 'Verwijderen',
         gevaarlijk: true,
       });
-      if (!zeker) return;
+      if (!zeker || isBezet()) return;
       const operatie = setBusy();
       try {
         const fs = new BoardFS(c);
         await fs.remove(path);
         schrijf(`[verwijderd: ${path}]\n`);
-        if (currentFile === path) {
-          sessie.zet({ currentFile: null });
+        if (currentFile === path || currentFile?.startsWith(`${path}/`)) {
+          // De code staat nu alleen nog in de editor: niet meer opgeslagen,
+          // zodat Nieuw het eerst vraagt.
+          sessie.zet({ currentFile: null, loadedCode: '' });
         }
         await refreshFiles();
       } catch (err) {
@@ -745,14 +753,14 @@ export default function WebMicroEditor(): React.JSX.Element {
 
   const saveAs = useCallback(async () => {
     const c = sessie.client;
-    if (!c || statusRef.current === 'busy') return;
+    if (!c || isBezet()) return;
     const invoer = await vraag('Bestandsnaam op het board:', {
       titel: 'Opslaan als',
       standaard: currentFile ?? '/mijn_script.py',
       bevestigLabel: 'Opslaan',
       valideer: (w) => (w ? null : 'Geef het bestand een naam.'),
     });
-    if (!invoer || nuBezig(statusRef)) return;
+    if (!invoer || isBezet()) return;
     let pad = invoer;
     if (!pad.startsWith('/')) pad = `/${pad}`;
     if (!pad.includes('.')) pad = `${pad}.py`;
@@ -1004,7 +1012,7 @@ export default function WebMicroEditor(): React.JSX.Element {
           <button
             type="button"
             className={clsx(styles.btn, files !== null && styles.btnActief)}
-            onClick={() => (files === null ? refreshFiles('/') : setFiles(null))}
+            onClick={() => (files === null ? openMap('/') : setFiles(null))}
             disabled={!connected || status === 'busy'}
             aria-pressed={files !== null}
           >
@@ -1239,7 +1247,7 @@ export default function WebMicroEditor(): React.JSX.Element {
                     className={clsx(styles.fileDelete, styles.fileUp)}
                     onClick={() => {
                       const parent = currentDir.replace(/\/[^/]+\/?$/, '') || '/';
-                      refreshFiles(parent);
+                      void openMap(parent);
                     }}
                     title="Naar de bovenliggende map"
                   >
@@ -1254,7 +1262,7 @@ export default function WebMicroEditor(): React.JSX.Element {
                   <button
                     type="button"
                     className={styles.fileName}
-                    onClick={() => (f.isDir ? refreshFiles(f.path) : openFile(f.path))}
+                    onClick={() => (f.isDir ? openMap(f.path) : openFile(f.path))}
                     title={f.isDir ? 'Open map' : 'Open in editor'}
                   >
                     {f.name}
