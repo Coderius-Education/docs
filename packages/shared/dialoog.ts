@@ -146,9 +146,22 @@ function open(soort: Soort, tekst: string, opties: VraagOpties): Promise<Uitkoms
       e.preventDefault();
       sluit(soort === 'meld');
     });
+    // Wie dubbelklikt op een bestand of op de kaart van een nieuw project, opent
+    // met de eerste klik dit venster, en de tweede komt er dan op terecht. Die
+    // geeft geen antwoord: ernaast gold hij als Annuleren (de vraag flitste
+    // voorbij), en op de bevestigknop als ja.
+    dialoog.addEventListener(
+      'click',
+      (e) => {
+        if (e.detail < 2) return;
+        e.preventDefault();
+        e.stopPropagation();
+      },
+      { capture: true },
+    );
     // Een klik naast het venster (op de achtergrond) is annuleren.
     dialoog.addEventListener('mousedown', (e) => {
-      if (e.target === dialoog) sluit(soort === 'meld');
+      if (e.target === dialoog && e.detail < 2) sluit(soort === 'meld');
     });
 
     document.body.append(dialoog);

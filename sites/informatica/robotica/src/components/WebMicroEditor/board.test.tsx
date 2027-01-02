@@ -115,10 +115,16 @@ const dialoog = vi.hoisted(() => ({
   naam: null as string | null,
   vragen: [] as string[],
   standaard: '' as string | undefined,
+  /** Houdt een vraag open, tot de test hem beantwoordt. */
+  wacht: null as Promise<void> | null,
 }));
 vi.mock('@coderius/shared/dialoog', () => ({
   bevestig: async (_tekst: string, opties: { titel: string }) => {
     dialoog.vragen.push(opties.titel);
+    const venster = document.body.appendChild(document.createElement('dialog'));
+    venster.open = true;
+    await dialoog.wacht;
+    venster.remove();
     return dialoog.zeker;
   },
   vraag: async (_tekst: string, opties: { standaard?: string }) => {
@@ -144,7 +150,7 @@ beforeEach(async () => {
     ['/data/log.py', 'x'],
     ['/lib/leaphymicropython/motor.py', '# motor\n'],
   ]);
-  Object.assign(dialoog, { zeker: true, naam: null, vragen: [] });
+  Object.assign(dialoog, { zeker: true, naam: null, vragen: [], wacht: null });
   await sessie.verbreek();
   localStorage.clear();
   sessionStorage.clear();
@@ -248,6 +254,26 @@ describe('Run op board', () => {
     await klik(knop(/Run op board/));
     expect(dialoog.vragen).toEqual(['Naar main.py schrijven?']);
     expect(board.log).toEqual([]);
+  });
+
+  it('zolang die vraag openstaat, doen de sneltoetsen niets', async () => {
+    // Nog een keer Ctrl+Enter zette dezelfde vraag erbovenop, en dan moest de
+    // leerling hem twee keer beantwoorden.
+    await verbind();
+    await bestandenOpBoard();
+    await klik(screen.getByText('meting.py'));
+    board.log = [];
+    let antwoord = () => {};
+    dialoog.wacht = new Promise((r) => {
+      antwoord = r;
+    });
+    const toets = (key: string) =>
+      act(async () => void fireEvent.keyDown(window, { key, ctrlKey: true }));
+    for (const key of ['Enter', 'Enter', 's']) await toets(key);
+    expect(dialoog.vragen).toEqual(['Naar main.py schrijven?']);
+    expect(board.log).toEqual([]);
+    await act(async () => antwoord());
+    await waitFor(() => expect(board.log).toEqual(['schrijf /main.py', 'herstart']));
   });
 
   it('een fout tijdens het uploaden staat in het Nederlands in de shell', async () => {

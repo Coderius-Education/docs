@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { BoardFS } from '@coderius/shared/micropython/bestanden';
+import { SerialClient } from '@coderius/shared/micropython/serial';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OutputEvent, RunContext, RunnerHostProps } from '../types';
@@ -43,6 +45,7 @@ function start() {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   Reflect.deleteProperty(navigator, 'serial');
 });
 
@@ -86,6 +89,77 @@ describe('een board in de Online Editor', () => {
     await vi.waitFor(() => expect(tekst()).toContain('Het board is nog met iets anders bezig.'));
     trekLos();
     await klaar;
+  });
+
+  describe('een ander project terwijl het eerste nog uploadt', () => {
+    /** Wat het board te horen krijgt; het eerste bestand blijft onderweg tot `los`. */
+    async function tijdensUploaden() {
+      const log: string[] = [];
+      let los = () => {};
+      const onderweg = new Promise<void>((r) => {
+        los = r;
+      });
+      vi.spyOn(SerialClient.prototype, 'interrupt').mockImplementation(async () => {
+        log.push('ctrl-c');
+      });
+      vi.spyOn(SerialClient.prototype, 'softReboot').mockImplementation(async () => {
+        log.push('herstart');
+      });
+      vi.spyOn(BoardFS.prototype, 'writeFile').mockImplementation(async (pad, inhoud) => {
+        log.push(
+          `${pad}: ${typeof inhoud === 'string' ? inhoud : new TextDecoder().decode(inhoud)}`,
+        );
+        await onderweg;
+      });
+      geefPoort(async () => maakPoort().poort);
+      const { runner, ctx } = start();
+      fireEvent.click(screen.getByRole('button', { name: 'Verbinden met board' }));
+      await screen.findByText('● verbonden');
+      const eerste = runner.run(ctx);
+      await vi.waitFor(() => expect(log).toHaveLength(2));
+      return { runner, ctx, log, los, eerste };
+    }
+    const EEN = ['ctrl-c', '/main.py: print(1)', 'herstart'];
+
+    it('wacht tot het board de bestanden heeft', async () => {
+      // De Ctrl-C van de tweede run brak het uploaden af, en dan mislukten ze
+      // allebei: op het board stond een half project.
+      const { runner, ctx, log, los, eerste } = await tijdensUploaden();
+      const uitvoer: string[] = [];
+      const tweede = runner.run({
+        ...ctx,
+        files: { 'main.py': 'print(2)' },
+        emit: (e) => void ('text' in e && uitvoer.push(e.text)),
+      });
+      await new Promise((r) => setTimeout(r, 0));
+      expect(log).toEqual(EEN.slice(0, 2));
+      expect(uitvoer).toEqual(['Het vorige uploaden loopt nog. Even wachten…\n']);
+
+      los();
+      await Promise.all([eerste, tweede]);
+      expect(log).toEqual([...EEN, 'ctrl-c', '/main.py: print(2)', 'herstart']);
+    });
+
+    it('en doet niets meer als de leerling intussen op Stop drukt', async () => {
+      const { runner, ctx, log, los, eerste } = await tijdensUploaden();
+      const stop = new AbortController();
+      const tweede = runner.run({ ...ctx, signal: stop.signal });
+      stop.abort();
+      los();
+      await Promise.all([eerste, tweede]);
+      expect(log).toEqual(EEN);
+    });
+  });
+
+  it('valt het board weg vlak voor de herstart, dan zegt hij dat in het Nederlands', async () => {
+    vi.spyOn(BoardFS.prototype, 'writeFile').mockResolvedValue();
+    vi.spyOn(SerialClient.prototype, 'softReboot').mockRejectedValue(new Error('not connected'));
+    geefPoort(async () => maakPoort().poort);
+    const { runner, ctx, tekst } = start();
+    fireEvent.click(screen.getByRole('button', { name: 'Verbinden met board' }));
+    await screen.findByText('● verbonden');
+    await runner.run(ctx);
+    expect(tekst()).toContain('Uploaden mislukt. Er is geen board verbonden.');
   });
 
   it('noemt Thonny als een ander programma het board heeft', async () => {

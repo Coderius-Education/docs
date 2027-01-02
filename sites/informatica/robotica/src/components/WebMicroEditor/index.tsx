@@ -594,13 +594,14 @@ export default function WebMicroEditor(): React.JSX.Element {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !(e.ctrlKey || e.metaKey)) return;
-      if (e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        actiesRef.current.save();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        actiesRef.current.run();
-      }
+      const toets = e.key.toLowerCase();
+      if (toets !== 's' && toets !== 'enter') return;
+      e.preventDefault();
+      // Staat er een vraag open, dan gaat die voor: nog een keer Ctrl+Enter
+      // zette er dezelfde vraag bovenop.
+      if (document.querySelector('dialog[open]')) return;
+      if (toets === 's') actiesRef.current.save();
+      else actiesRef.current.run();
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);

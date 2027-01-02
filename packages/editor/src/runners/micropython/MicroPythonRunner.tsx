@@ -92,6 +92,39 @@ export function createMicroPythonRunner(): Runner {
     setConnState('disconnected');
   };
 
+  // Het uploaden dat nu loopt.
+  let bezig: Promise<void> | null = null;
+
+  const upload = async (ctx: RunContext) => {
+    currentEmit = ctx.emit;
+    currentMeld = ctx.meldFout;
+    lezer = new TracebackLezer(() => Object.keys(ctx.files), bordNamen(ctx));
+    const verbinding = client;
+    if (!verbinding || connState !== 'connected') {
+      ctx.emit({
+        kind: 'system',
+        text: 'Geen board verbonden. Klik eerst op "Verbinden met board".\n',
+      });
+      return;
+    }
+    ctx.emit({ kind: 'system', text: 'Programma stoppen en bestanden uploaden…\n' });
+    try {
+      await verbinding.interrupt();
+      const board = new BoardFS(verbinding);
+      for (const [path, content] of Object.entries(ctx.files)) {
+        // Het entry-bestand wordt als /main.py geüpload zodat het ook na een
+        // reset of losse voeding automatisch start.
+        const target = path === ctx.entry ? '/main.py' : `/${path}`;
+        // Een geüpload bestand (data:-URL) gaat als de echte bytes mee.
+        await board.writeFile(target, inhoudNaarBytes(content));
+      }
+      ctx.emit({ kind: 'system', text: 'Herstarten (soft reboot)…\n' });
+      await verbinding.softReboot();
+    } catch (err) {
+      ctx.emit({ kind: 'stderr', text: `Uploaden mislukt. ${friendlyError(err)}\n` });
+    }
+  };
+
   function ControlsComponent(_props: RunnerHostProps): ReactNode {
     const state = useSyncExternalStore(subscribe, () => connState);
     return (
@@ -161,36 +194,18 @@ export function createMicroPythonRunner(): Runner {
     },
 
     async run(ctx: RunContext) {
-      currentEmit = ctx.emit;
-      currentMeld = ctx.meldFout;
-      lezer = new TracebackLezer(() => Object.keys(ctx.files), bordNamen(ctx));
-      if (!client || connState !== 'connected') {
-        ctx.emit({
-          kind: 'system',
-          text: 'Geen board verbonden. Klik eerst op "Verbinden met board".\n',
-        });
-        return;
+      // Wie tijdens het uploaden een ander project opent, kan daar meteen op
+      // Uitvoeren drukken. Die run wacht: zijn Ctrl-C brak het uploaden af, en
+      // dan stond geen van beide projecten op het board.
+      if (bezig) {
+        ctx.emit({ kind: 'system', text: 'Het vorige uploaden loopt nog. Even wachten…\n' });
       }
-      ctx.emit({ kind: 'system', text: 'Programma stoppen en bestanden uploaden…\n' });
-      try {
-        await client.interrupt();
-        const board = new BoardFS(client);
-        for (const [path, content] of Object.entries(ctx.files)) {
-          // Het entry-bestand wordt als /main.py geüpload zodat het ook na een
-          // reset of losse voeding automatisch start.
-          const target = path === ctx.entry ? '/main.py' : `/${path}`;
-          // Een geüpload bestand (data:-URL) gaat als de echte bytes mee.
-          await board.writeFile(target, inhoudNaarBytes(content));
-        }
-      } catch (err) {
-        ctx.emit({
-          kind: 'stderr',
-          text: `Uploaden mislukt. ${friendlyError(err)}\n`,
-        });
-        return;
-      }
-      ctx.emit({ kind: 'system', text: 'Herstarten (soft reboot)…\n' });
-      await client.softReboot();
+      while (bezig) await bezig;
+      if (ctx.signal.aborted) return;
+      bezig = upload(ctx).finally(() => {
+        bezig = null;
+      });
+      await bezig;
     },
 
     async stop() {
