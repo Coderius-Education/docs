@@ -41,6 +41,12 @@ describe('friendlyError', () => {
     expect(melding).not.toContain('onverwachts');
   });
 
+  it('zegt bij een tweede opdracht dat het board nog bezig is', () => {
+    const melding = friendlyError(new Error('board is bezig'));
+    expect(melding).toContain('Het board is nog met iets anders bezig.');
+    expect(melding).toContain('Stop');
+  });
+
   // De teksten van Chrome bij verbinden. Zonder vertaling stond er "Er ging iets
   // onverwachts mis" bij het meest voorkomende probleem: Thonny heeft het board.
   it('zegt bij een bezette poort dat een ander programma het board heeft', () => {

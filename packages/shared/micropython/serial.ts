@@ -316,16 +316,22 @@ export class SerialClient {
    * Met een onOutput-callback stroomt de uitvoer (stdout én stderr) live
    * binnen terwijl het programma draait, zonder timeout — voor "Test direct"
    * met een while True-loop die pas stopt als de leerling op Stop drukt.
+   *
+   * Het board kan één ding tegelijk. Een tweede opdracht gaat daarom niet naar
+   * het board: hij begint met Ctrl-C, en dat stopt het programma dat draait.
    */
   async runCode(
     code: string,
     timeoutMs = 30000,
     onOutput?: (text: string) => void,
   ): Promise<{ stdout: string; stderr: string }> {
-    await this.enterRawRepl();
+    if (this.mode === 'raw') throw new Error('board is bezig');
     try {
-      const result = await this.execRawPaste(code, timeoutMs, onOutput);
-      return result;
+      // Binnen de try: antwoordt het board niet (er staat nog geen MicroPython
+      // op), dan hoort de stand ook terug naar normaal. Anders bleef de status
+      // 'busy', en stonden alle knoppen uit tot de pagina herladen werd.
+      await this.enterRawRepl();
+      return await this.execRawPaste(code, timeoutMs, onOutput);
     } finally {
       await this.exitRawRepl();
     }

@@ -64,6 +64,30 @@ describe('een board in de Online Editor', () => {
     await screen.findByText('○ niet verbonden');
   });
 
+  it('tijdens het uploaden gaat er niets anders naar het board, en dat zegt hij', async () => {
+    // Nog een keer Ctrl+Enter onderbrak het uploaden met Ctrl-C: dan mislukten
+    // ze allebei. En een regel uit het veld onder de uitvoer verdween stil.
+    const { poort, trekLos } = maakPoort();
+    geefPoort(async () => poort);
+    const { runner, ctx, tekst } = start();
+    expect(runner.eenRunTegelijk).toBe(true);
+    const Veld = runner.InputComponent;
+    if (!Veld) throw new Error('geen veld');
+    render(<Veld {...({} as RunnerHostProps)} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Verbinden met board' }));
+    await screen.findByText('● verbonden');
+    const klaar = runner.run(ctx);
+    await vi.waitFor(() => expect(tekst()).toContain('bestanden uploaden'));
+    // Even wachten tot de eerste opdracht echt loopt.
+    await new Promise((r) => setTimeout(r, 20));
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'print(1)' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Stuur' }));
+    await vi.waitFor(() => expect(tekst()).toContain('Het board is nog met iets anders bezig.'));
+    trekLos();
+    await klaar;
+  });
+
   it('noemt Thonny als een ander programma het board heeft', async () => {
     const { poort } = maakPoort();
     poort.open = async () => {

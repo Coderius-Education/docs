@@ -337,6 +337,56 @@ describe('SerialClient raw-paste', () => {
     expect(stderr).toBe('NameError: x\r\n');
   });
 
+  it('een board dat niet antwoordt, houdt de editor niet op bezig', async () => {
+    // Een nieuw board zonder MicroPython. De melding kwam wel, maar daarna
+    // bleef de status 'busy': in de editor van robotica stonden alle knoppen
+    // uit, ook Verbreek, tot de leerling de pagina herlaadde.
+    vi.useFakeTimers();
+    try {
+      let stuur = (_: string) => {};
+      const client = new SerialClient();
+      client.attach({
+        readable: new ReadableStream<Uint8Array>({
+          start: (c) => {
+            stuur = (t) => c.enqueue(ENC.encode(t));
+          },
+        }),
+        writable: new WritableStream<Uint8Array>(),
+        open: async () => {},
+        close: async () => {},
+      });
+      const ontvangen: string[] = [];
+      client.onData = (t) => ontvangen.push(t);
+      const fout = client.runCode('x = 1').catch((e: Error) => e.message);
+      await vi.advanceTimersByTimeAsync(6000);
+
+      expect(await fout).toBe('read timeout (pattern not seen)');
+      expect(client.status).toBe('connected');
+      // En wat het board daarna nog zegt, komt weer in de shell.
+      stuur('hoi\r\n');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(ontvangen.join('')).toBe('hoi\r\n');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('een tweede opdracht laat het programma dat draait met rust', async () => {
+    // Elke opdracht begint met Ctrl-C, dus een tweede zette de robot stil.
+    const board = new NepBoard(64, '', '', true, false, true);
+    const client = await verbonden(board);
+    const eerste = client.runCode('while True:\n    pass', 0, () => {});
+    await new Promise((r) => setTimeout(r, 120));
+    const tot = board.geschreven.length;
+
+    await expect(client.runCode('x = 1')).rejects.toThrow('board is bezig');
+
+    expect(board.geschreven).toHaveLength(tot);
+    expect(client.status).toBe('busy');
+    board.trekKabelLos();
+    await expect(eerste).rejects.toThrow('disconnected');
+  });
+
   it('geeft de USB-info van de poort door', async () => {
     const client = await verbonden(new NepBoard(64, '', ''));
     expect(client.portInfo).toEqual({ usbVendorId: 0x2341, usbProductId: 0x025b });

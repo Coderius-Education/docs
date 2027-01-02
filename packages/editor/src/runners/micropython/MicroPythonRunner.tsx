@@ -125,7 +125,9 @@ export function createMicroPythonRunner(): Runner {
       e.preventDefault();
       if (!client || !line.trim()) return;
       currentEmit?.({ kind: 'system', text: `>>> ${line}\n` });
-      void client.typeLine(line);
+      client.typeLine(line).catch((err) => {
+        currentEmit?.({ kind: 'stderr', text: `Versturen mislukt. ${friendlyError(err)}\n` });
+      });
       setLine('');
     };
     return (
@@ -150,6 +152,9 @@ export function createMicroPythonRunner(): Runner {
     languages: { py: 'python', txt: 'plaintext', json: 'json' },
     capabilities: { stop: true, preview: false, connect: true, autoRun: false },
     foutUitleg: UITLEG_PYTHON,
+    // Een run is hier het uploaden en herstarten. Nog een keer Ctrl+Enter
+    // onderbrak dat met Ctrl-C, en dan mislukten ze allebei.
+    eenRunTegelijk: true,
 
     async init(onState) {
       onState('ready');

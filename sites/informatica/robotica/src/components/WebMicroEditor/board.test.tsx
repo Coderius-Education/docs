@@ -34,7 +34,7 @@ const board = vi.hoisted(() => ({
   kiezer: null as Error | null,
 }));
 const opDeKabel = vi.hoisted(() => async <T,>(wat: string, doe: () => T): Promise<T> => {
-  if (board.lopend) throw new Error('concurrent read');
+  if (board.lopend) throw new Error('board is bezig');
   board.lopend = true;
   board.log.push(wat);
   try {
