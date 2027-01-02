@@ -51,6 +51,28 @@ function mappenVan(pad: string): string[] {
 }
 
 /**
+ * Een bestand en een map met dezelfde naam kan Python niet klaarzetten. De
+ * editor weigert dat bij het maken, maar een project van vóór januari 2027 kan
+ * het nog hebben: zeg dan wat er mis is. De fout van Pyodide zelf heeft geen
+ * tekst, en in de uitvoer stond "[object Object]".
+ */
+export function controleerNamen(
+  files: Readonly<Record<string, string>>,
+  mappen: readonly string[] = [],
+): void {
+  const alleMappen = [
+    ...Object.keys(files).flatMap(mappenVan),
+    ...mappen.flatMap((m) => [m, ...mappenVan(m)]),
+  ];
+  const dubbel = alleMappen.find((map) => files[map] !== undefined);
+  if (dubbel !== undefined) {
+    throw new Error(
+      `In je project heten een bestand en een map allebei "${dubbel}". Dat kan niet naast elkaar: verwijder het bestand, of geef het een andere naam.`,
+    );
+  }
+}
+
+/**
  * Schrijft de projectbestanden naar Pyodide, op het startbestand na: dat
  * draait de runner als tekst, zodat een regelnummer in een fout klopt.
  */
@@ -60,6 +82,7 @@ export function schrijfProject(
   entry: string,
   mappen: readonly string[] = [],
 ): void {
+  controleerNamen(files, mappen);
   const nu = new Set(Object.keys(files).filter((path) => path !== entry));
   for (const oud of geschreven.get(pyodide) ?? []) {
     if (nu.has(oud)) continue;

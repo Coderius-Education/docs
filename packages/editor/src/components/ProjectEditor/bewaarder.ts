@@ -1,4 +1,10 @@
-import { bewaarAlsBekend, listProjects, loadProject, newProjectId } from '../../vfs/store';
+import {
+  bewaarAlsBekend,
+  deleteProject,
+  listProjects,
+  loadProject,
+  newProjectId,
+} from '../../vfs/store';
 import type { Project } from '../../vfs/types';
 import { vrijeNaam } from './projectnaam';
 
@@ -72,6 +78,11 @@ export interface Bewaarder {
    * hier niets veranderd is. Wie hem overneemt, roept daarna `geladen` aan.
    */
   ververs(project: Project): Promise<Project | null>;
+  /**
+   * Haalt het project uit de opslag, met zijn noodkopie. Die bleef staan als het
+   * laatste opslaan mislukt was, en dan was het project na herladen terug.
+   */
+  verwijder(id: string): Promise<void>;
   /** Zet het project meteen weg als het nog niet opgeslagen is: na een wijziging, of als de pagina sluit. */
   noodkopie(project: Project, dicht: boolean): void;
   /**
@@ -93,6 +104,9 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
   // Een project dat naar een kopie ging: de editor kent het nieuwe id pas even
   // later, en een tweede keer opslaan mag geen tweede kopie maken.
   const verhuisd = new Map<string, Project>();
+  // Verwijderd in dit tabblad: wat de editor er nog van in beeld heeft, komt
+  // niet terug in de opslag.
+  const verwijderd = new Set<string>();
   let rij: Promise<unknown> = Promise.resolve();
 
   const ken = (project: Project) => {
@@ -105,7 +119,8 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
     ken(project);
     opgeslagen.set(project.id, project.updatedAt);
   };
-  const vuil = (project: Project) => opgeslagen.get(project.id) !== project.updatedAt;
+  const vuil = (project: Project) =>
+    !verwijderd.has(project.id) && opgeslagen.get(project.id) !== project.updatedAt;
 
   // Na het opslaan van versie `tot`. Een nieuwere noodkopie blijft: de leerling
   // typte door. Een versie die dit tabblad niet kent ook: die komt uit een
@@ -152,6 +167,7 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
     geladen(project) {
       // Opnieuw geopend: het is weer gewoon dit project.
       verhuisd.delete(project.id);
+      verwijderd.delete(project.id);
       geladen(project);
     },
     vuil,
@@ -165,6 +181,21 @@ export function maakBewaarder(prefix: string, lade: Lade | null = eigenLade()): 
       if (vuil(project)) return null;
       const nu = await loadProject(prefix, project.id);
       return nu && !bekend.get(project.id)?.has(nu.updatedAt) ? nu : null;
+    },
+    verwijder(id) {
+      // Na wat er nog in de rij staat: een opslag die al liep, zette het
+      // project anders na het verwijderen terug.
+      const taak = rij.then(async () => {
+        await deleteProject(prefix, id);
+        verwijderd.add(id);
+        try {
+          lade?.removeItem(NOOD + id);
+        } catch {
+          // Zonder localStorage is er ook geen noodkopie.
+        }
+      });
+      rij = taak.catch(() => {});
+      return taak;
     },
     noodkopie(project, dicht) {
       if (!vuil(project) || (!dicht && tekens(project) > KLEIN)) return;

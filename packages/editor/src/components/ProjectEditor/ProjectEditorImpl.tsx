@@ -46,13 +46,7 @@ import {
   veiligeBestandsnaam,
 } from '../../vfs/bestanden';
 import { bestandenVan } from '../../vfs/bron';
-import {
-  deleteProject,
-  listProjects,
-  loadProject,
-  newProjectId,
-  projectOpslag,
-} from '../../vfs/store';
+import { listProjects, loadProject, newProjectId, projectOpslag } from '../../vfs/store';
 import { BUILTIN_TEMPLATES } from '../../vfs/templates';
 import type { Project, ProjectSummary, ProjectTemplate } from '../../vfs/types';
 import Console from '../shared/Console';
@@ -71,7 +65,7 @@ import {
   deleteFromProject,
   isDeletedPath,
   isValidPath,
-  pathExists,
+  plekBezet,
   renameInProject,
   renamedPath,
 } from './paths';
@@ -522,7 +516,15 @@ export default function ProjectEditorImpl({
       { titel: 'Project verwijderen?', bevestigLabel: 'Verwijderen', gevaarlijk: true },
     );
     if (!zeker) return;
-    await deleteProject(storagePrefix, current.id);
+    try {
+      await bewaarder.verwijder(current.id);
+    } catch (err) {
+      console.error('Project verwijderen mislukt:', err);
+      await meld('Probeer het nog een keer, of ververs de pagina.', {
+        titel: 'Verwijderen is niet gelukt',
+      });
+      return;
+    }
     const list = await listProjects(storagePrefix);
     setSummaries(list);
     if (list.length > 0) {
@@ -536,7 +538,7 @@ export default function ProjectEditorImpl({
     setOpenTabs([]);
     setActivePath(null);
     setShowTemplates(true);
-  }, [storagePrefix, openOpgeslagen]);
+  }, [bewaarder, storagePrefix, openOpgeslagen]);
 
   // fflate laadt pas bij de klik: de meeste leerlingen downloaden nooit, en
   // dan hoort het niet in de bundel van de editor.
@@ -584,8 +586,7 @@ export default function ProjectEditorImpl({
         bevestigLabel: 'Maken',
         valideer: (w) => {
           if (!isValidPath(w)) return 'Dat is geen geldige bestandsnaam.';
-          if (current.files[w] !== undefined) return 'Er bestaat al een bestand met deze naam.';
-          return null;
+          return plekBezet(current, w);
         },
       },
     );
@@ -601,10 +602,9 @@ export default function ProjectEditorImpl({
       titel: 'Nieuwe map',
       placeholder: 'afbeeldingen',
       bevestigLabel: 'Maken',
-      valideer: (w) => (isValidPath(w) ? null : 'Dat is geen geldige mapnaam.'),
+      valideer: (w) => (isValidPath(w) ? plekBezet(current, w) : 'Dat is geen geldige mapnaam.'),
     });
     if (!path) return;
-    if (current.folders.includes(path)) return;
     mutateProject((p) => ({ ...p, folders: [...p.folders, path] }));
   }, [mutateProject]);
 
@@ -648,6 +648,7 @@ export default function ProjectEditorImpl({
       const nieuw: Record<string, string> = {};
       const teGroot: string[] = [];
       const mislukt: string[] = [];
+      const geenPlek: string[] = [];
       for (const bestand of bestanden) {
         if (bestand.size > MAX_UPLOAD_BYTES) {
           teGroot.push(bestand.name);
@@ -663,6 +664,9 @@ export default function ProjectEditorImpl({
             annuleerLabel: 'Overslaan',
           });
           if (!vervangen) continue;
+        } else if (plekBezet(huidig, pad)) {
+          geenPlek.push(pad);
+          continue;
         }
         try {
           nieuw[pad] = await leesBestand(bestand);
@@ -680,6 +684,13 @@ export default function ProjectEditorImpl({
         await meld(
           `${teGroot.join(', ')} ${een ? 'is' : 'zijn'} groter dan ${leesbareGrootte(MAX_UPLOAD_BYTES)}. Maak ${een ? 'hem' : 'ze'} kleiner, bijvoorbeeld een foto met minder pixels, en probeer het opnieuw.`,
           { titel: een ? 'Bestand te groot' : 'Bestanden te groot' },
+        );
+      }
+      if (geenPlek.length > 0) {
+        const een = geenPlek.length === 1;
+        await meld(
+          `${geenPlek.join(', ')} ${een ? 'kan' : 'kunnen'} niet in je project: een bestand en een map kunnen niet dezelfde naam hebben. Geef een van de twee een andere naam.`,
+          { titel: 'Uploaden niet gelukt' },
         );
       }
       if (mislukt.length > 0) {
@@ -702,12 +713,7 @@ export default function ProjectEditorImpl({
         valideer: (w) => {
           if (w === path) return null;
           if (!isValidPath(w)) return 'Dat is geen geldige naam.';
-          if (pathExists(current, w)) {
-            return isFolder
-              ? 'Er bestaat al een map met deze naam.'
-              : 'Er bestaat al een bestand met deze naam.';
-          }
-          return null;
+          return plekBezet(current, w, { path, isFolder });
         },
       });
       if (!next || next === path) return;

@@ -153,6 +153,69 @@ describe('de opnemer', () => {
     expect(waarde.endsWith('...')).toBe(true);
   });
 
+  it('schrijft van een lange lijst alleen het begin uit, bij elke stap', () => {
+    // Binair zoeken in een miljoen getallen (algoritmes, Run — kijk hoe het
+    // groeit): elke stap schreef de hele lijst uit, en Stap voor stap opende
+    // pas na veertig seconden. Hier telt elk item hoe vaak het uitgeschreven is.
+    const opname = neemOp(
+      [
+        'class Item:',
+        '    keer = 0',
+        '    def __repr__(self):',
+        '        Item.keer += 1',
+        '        return "x"',
+        'lijst = [Item()] * 50_000',
+        'rij = [lijst]',
+        'boek = {"items": tuple(lijst)}',
+        'for i in range(20):',
+        '    pass',
+        'print(Item.keer)',
+        '',
+      ].join('\n'),
+    );
+    expect(opname.fout).toBe(null);
+    const waarden = variabelen(opname.stappen[opname.stappen.length - 1]);
+    expect(waarden.lijst).toBe(`[${'x, '.repeat(100).slice(0, 199)}...`);
+    expect(waarden.boek.startsWith("{'items': (x, x, ")).toBe(true);
+    // Ongeveer 45 stappen, hooguit 70 items per variabele.
+    expect(Number(opname.uitvoer)).toBeGreaterThan(0);
+    expect(Number(opname.uitvoer)).toBeLessThan(20_000);
+  });
+
+  it('toont elke waarde precies zoals repr() hem schrijft', () => {
+    const script = `${RECORDER}
+import collections, sys
+zelf = [1]; zelf.append(zelf)
+boek = {'a': 1}; boek['b'] = boek
+paar = ([],); paar[0].append(paar)
+diep = []
+for _ in range(300): diep = [diep]
+class Leeg:
+    def __repr__(self): return ''
+class Kapot:
+    def __repr__(self): raise ValueError('nee')
+class Lijst(list):
+    def __repr__(self): return 'mijn lijst'
+waarden = [
+    [], (), {}, set(), [1], (1,), (1, 2), {1}, {1, 'a', (2,)}, {'a': [1, {'b': (2,)}]},
+    ['Sam', "it's", 'a"b', None, True, 1.5], [[0] * 8] * 8, [[0] * 8] * 7, zelf, boek, paar, diep,
+    list(range(50)), list(range(53)), list(range(54)), list(range(55)), list(range(1000)),
+    tuple(range(1000)), set(range(1000)), {i: str(i) for i in range(1000)}, {(i, i): [i] for i in range(99)},
+    [Leeg()] * 150, 'x' * 500, ['x' * 500], ['x' * 195], ['x' * 196], ['x' * 197], {'x' * 197: 1}, {'x' * 300: 1},
+    Lijst([1, 2]), collections.Counter('abca'), collections.deque([1, 2]), range(5), frozenset({1}),
+] + [list('a' * n) for n in range(36, 44)]
+for w in waarden:
+    vol = repr(w)
+    hoort = vol[:200] + '...' if len(vol) > 200 else vol
+    assert _stapper_waarde(w)['waarde'] == hoort, (hoort, _stapper_waarde(w))
+assert _stapper_waarde([1, Kapot()])['waarde'] == '<kan niet getoond worden>'
+print(len(waarden))
+`;
+    expect(Number(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))).toBeGreaterThan(
+      40,
+    );
+  });
+
   it('geeft de fout met de regel waar het misging', () => {
     const opname = neemOp('a = 1\nprint(b)\n');
 

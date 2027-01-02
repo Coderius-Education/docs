@@ -64,6 +64,36 @@ export function pathExists<P extends Pick<Project, 'files' | 'folders'>>(
   );
 }
 
+/** De mappen boven `path`, de buitenste eerst. */
+const mappenBoven = (path: string): string[] =>
+  path
+    .split('/')
+    .slice(0, -1)
+    .map((_, i, delen) => delen.slice(0, i + 1).join('/'));
+
+/**
+ * Waarom er op `path` niets nieuws kan komen, in woorden voor de leerling, of
+ * null als de plek vrij is. Een bestand en een map met dezelfde naam kunnen niet
+ * naast elkaar staan: wie eerst een bestand `templates` maakte en daarna
+ * `templates/index.html`, kreeg bij Uitvoeren alleen "[object Object]". `van`
+ * is wat er verhuist bij hernoemen; dat staat straks niet meer in de weg.
+ */
+export function plekBezet<P extends Pick<Project, 'files' | 'folders'>>(
+  project: P,
+  path: string,
+  van?: { path: string; isFolder: boolean },
+): string | null {
+  if (project.files[path] !== undefined) return 'Er bestaat al een bestand met deze naam.';
+  if (pathExists(project, path)) return 'Er bestaat al een map met deze naam.';
+  const bestand = mappenBoven(path).find(
+    (map) =>
+      project.files[map] !== undefined && !(van && isDeletedPath(map, van.path, van.isFolder)),
+  );
+  return bestand === undefined
+    ? null
+    : `"${bestand}" is een bestand, dus er kan niets in. Verwijder het eerst, of geef het een andere naam.`;
+}
+
 /** Valt `path` weg als `deleted` (bestand of map) verwijderd wordt? */
 export function isDeletedPath(path: string, deleted: string, isFolder: boolean): boolean {
   return isFolder ? path.startsWith(`${deleted}/`) : path === deleted;

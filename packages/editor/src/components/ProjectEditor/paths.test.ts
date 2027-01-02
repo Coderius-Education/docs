@@ -4,6 +4,7 @@ import {
   isDeletedPath,
   isValidPath,
   pathExists,
+  plekBezet,
   renameInProject,
   renamedPath,
 } from './paths';
@@ -130,5 +131,31 @@ describe('pathExists — de botsingscheck vóór hernoemen', () => {
   it('een bestandsnaam is bezet voor een map, en een mapnaam voor een bestand', () => {
     expect(pathExists(project, 'index.html')).toBe(true);
     expect(pathExists({ files: {}, folders: ['docs'] }, 'docs')).toBe(true);
+  });
+});
+
+describe('plekBezet', () => {
+  it('een vrije plek, ook in een map die er al is', () => {
+    expect(plekBezet(project, 'nieuw.py')).toBeNull();
+    expect(plekBezet(project, 'src/nieuw.py')).toBeNull();
+    expect(plekBezet(project, 'verse/map/a.py')).toBeNull();
+  });
+
+  it('een naam die al een bestand of een map is, welke van de twee je ook maakt', () => {
+    expect(plekBezet(project, 'index.html')).toMatch(/al een bestand/);
+    expect(plekBezet(project, 'src')).toMatch(/al een map/);
+    expect(plekBezet(project, 'leeg')).toMatch(/al een map/);
+  });
+
+  it('een bestand in een bestand', () => {
+    expect(plekBezet(project, 'index.html/a.py')).toMatch(/^"index\.html" is een bestand/);
+    expect(plekBezet(project, 'src/a.py/diep/b.py')).toMatch(/^"src\/a\.py" is een bestand/);
+  });
+
+  it('wat zelf verhuist, staat niet in de weg', () => {
+    const van = { path: 'index.html', isFolder: false };
+    expect(plekBezet(project, 'index.html/a.html', van)).toBeNull();
+    expect(plekBezet(project, 'src/a.py/b', van)).not.toBeNull();
+    expect(plekBezet(project, 'src/a.py/b', { path: 'src', isFolder: true })).toBeNull();
   });
 });

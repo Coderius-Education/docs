@@ -39,13 +39,47 @@ class _StapperGenoeg(BaseException):
     except Exception in de lescode hem niet opeet."""
 
 
+def _stapper_tekst(waarde, ruimte, bezig=()):
+    """repr(waarde), maar niet verder dan ruimte tekens nodig zijn.
+
+    Dit loopt bij elke stap over elke variabele. Met een gewone repr() schreef
+    de opname van de les over binair zoeken bij elke stap een lijst van een
+    miljoen getallen helemaal uit, om er daarna 200 tekens van te houden: Stap
+    voor stap opende pas na veertig seconden. Is de tekst afgebroken, dan is hij
+    langer dan ruimte; het begin is gelijk aan dat van repr()."""
+    soort = type(waarde)
+    if soort not in (list, tuple, dict, set) or not waarde:
+        return repr(waarde)
+    begin, eind = {list: '[]', tuple: '()'}.get(soort, '{}')
+    # Een lijst die zichzelf bevat, toont Python als [...].
+    if id(waarde) in bezig:
+        return begin + '...' + eind
+    bezig = bezig + (id(waarde),)
+    tekst = begin
+    eerste = True
+    # Een sleutel en zijn waarde zijn samen één item, met een dubbele punt ertussen.
+    for item in waarde.items() if soort is dict else waarde:
+        if not eerste:
+            tekst += ', '
+        eerste = False
+        for i, deel in enumerate(item if soort is dict else (item,)):
+            if i:
+                tekst += ': '
+            if len(tekst) > ruimte:
+                return tekst
+            tekst += _stapper_tekst(deel, ruimte - len(tekst), bezig)
+    if soort is tuple and len(waarde) == 1:
+        tekst += ','
+    return tekst + eind
+
+
 def _stapper_waarde(waarde):
     try:
         soort = type(waarde).__name__
     except Exception:
         soort = '?'
     try:
-        tekst = repr(waarde)
+        tekst = _stapper_tekst(waarde, _STAPPER_MAX_TEKENS)
     except Exception:
         return {'soort': soort, 'waarde': '<kan niet getoond worden>'}
     if len(tekst) > _STAPPER_MAX_TEKENS:
