@@ -92,8 +92,9 @@ export function createMicroPythonRunner(): Runner {
     setConnState('disconnected');
   };
 
-  // Het uploaden dat nu loopt.
+  // Het uploaden dat nu loopt, en hoeveel runs daarop wachten.
   let bezig: Promise<void> | null = null;
+  let wachtend = 0;
 
   const upload = async (ctx: RunContext) => {
     currentEmit = ctx.emit;
@@ -118,6 +119,9 @@ export function createMicroPythonRunner(): Runner {
         // Een geüpload bestand (data:-URL) gaat als de echte bytes mee.
         await board.writeFile(target, inhoudNaarBytes(content));
       }
+      // Wacht er al een volgende run, dan is herstarten voor niets: die begint
+      // met Ctrl-C, en tijdens een herstart kan die verloren gaan.
+      if (wachtend > 0) return;
       ctx.emit({ kind: 'system', text: 'Herstarten (soft reboot)…\n' });
       await verbinding.softReboot();
     } catch (err) {
@@ -199,8 +203,10 @@ export function createMicroPythonRunner(): Runner {
       // dan stond geen van beide projecten op het board.
       if (bezig) {
         ctx.emit({ kind: 'system', text: 'Het vorige uploaden loopt nog. Even wachten…\n' });
+        wachtend++;
+        while (bezig) await bezig;
+        wachtend--;
       }
-      while (bezig) await bezig;
       if (ctx.signal.aborted) return;
       bezig = upload(ctx).finally(() => {
         bezig = null;

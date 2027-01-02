@@ -119,11 +119,13 @@ describe('een board in de Online Editor', () => {
       await vi.waitFor(() => expect(log).toHaveLength(2));
       return { runner, ctx, log, los, eerste };
     }
-    const EEN = ['ctrl-c', '/main.py: print(1)', 'herstart'];
+    const EEN = ['ctrl-c', '/main.py: print(1)'];
 
     it('wacht tot het board de bestanden heeft', async () => {
       // De Ctrl-C van de tweede run brak het uploaden af, en dan mislukten ze
-      // allebei: op het board stond een half project.
+      // allebei: op het board stond een half project. Voor het eerste project
+      // herstart het board niet meer: de Ctrl-C van het tweede komt er meteen
+      // achteraan, en tijdens een herstart kan die verloren gaan.
       const { runner, ctx, log, los, eerste } = await tijdensUploaden();
       const uitvoer: string[] = [];
       const tweede = runner.run({
@@ -132,7 +134,7 @@ describe('een board in de Online Editor', () => {
         emit: (e) => void ('text' in e && uitvoer.push(e.text)),
       });
       await new Promise((r) => setTimeout(r, 0));
-      expect(log).toEqual(EEN.slice(0, 2));
+      expect(log).toEqual(EEN);
       expect(uitvoer).toEqual(['Het vorige uploaden loopt nog. Even wachten…\n']);
 
       los();
