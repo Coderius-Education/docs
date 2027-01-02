@@ -1,5 +1,6 @@
 import EditorHulp, { sneltoetsenCodeMirror } from '@coderius/shared/components/EditorHulp';
 import FoutMelding, { type Fout } from '@coderius/shared/components/FoutMelding';
+import type { Plek } from '@coderius/shared/components/FoutMelding/web';
 import { useInLesTab } from '@coderius/shared/components/LesTabs';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
 import { hulpBreedte, useLesHulp } from '@coderius/shared/components/LesTabs/paneel';
@@ -19,7 +20,7 @@ import {
 import { FOUT_UITLEG } from '../../data/foutuitleg';
 import styles from './CodeEditor.module.css';
 import { PreviewPane } from './PreviewPane';
-import { type Plek, bouwDoc, buildDoc } from './buildDoc';
+import { bouwDoc, buildDoc } from './buildDoc';
 import { foutVan } from './fout';
 import { type Tab, regelInTab } from './foutregel';
 import { heeftJavaScript } from './heeftJs';

@@ -13,11 +13,15 @@ import EditorHulp, { SNELTOETSEN_PYTHON } from '@coderius/shared/components/Edit
 import FoutMelding, { type Fout } from '@coderius/shared/components/FoutMelding';
 import { HulpKeuze, HulpVak, type Weergave } from '@coderius/shared/components/LesTabs/Hulp';
 import { useInLesTab, useLesDoel, useLesHulp } from '@coderius/shared/components/LesTabs/paneel';
-import { meetRuimte, pasHoogte } from '@coderius/shared/components/LesTabs/pasHoogte';
+import {
+  useKolomMin,
+  useMeldingHoogte,
+  useVeldMaat,
+} from '@coderius/shared/components/LesTabs/veldMaat';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import clsx from 'clsx';
 import type React from 'react';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FOUT_UITLEG } from '../../data/foutuitleg';
 import ParseTree from '../ParseTree';
 import { type Getiteld, leesBomen } from '../ParseTree/boom';
@@ -147,62 +151,9 @@ export default function PyRunnerImpl({
   const [toonKlaar, setToonKlaar] = useState(false);
   const klaarId = useId();
   const codeVakRef = useRef<HTMLDivElement>(null);
-  const [veldHoogte, setVeldHoogte] = useState<number | null>(null);
-  const [veldBreedte, setVeldBreedte] = useState<number | null>(null);
   const stapt = opname !== null;
-  // De melding bij een fout staat boven de code en de uitvoer. In een
-  // tabblad gaat zijn hoogte van de editor en de uitvoer af (veldOpmaak):
-  // het veld wordt er niet hoger van dan op het scherm past. Gemeten voor
-  // het beeld er staat, anders is het veld een beeld lang te hoog.
-  const meldingRef = useRef<HTMLDivElement>(null);
-  const [meldingHoogte, setMeldingHoogte] = useState(0);
-  const heeftMelding = fout !== null;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: de melding komt en gaat met de fout; het effect leest alleen de ref
-  useLayoutEffect(() => {
-    const el = meldingRef.current;
-    if (!el) return setMeldingHoogte(0);
-    const meet = () => setMeldingHoogte(el.offsetHeight);
-    meet();
-    if (typeof ResizeObserver === 'undefined') return;
-    const kijker = new ResizeObserver(meet);
-    kijker.observe(el);
-    return () => kijker.disconnect();
-  }, [heeftMelding]);
-  useLayoutEffect(() => {
-    const veld = veldRef.current;
-    const paneel = veld?.closest<HTMLElement>('[data-les-tab]');
-    if (!inTab || !veld || !paneel || typeof ResizeObserver === 'undefined') return;
-    const breed = window.matchMedia('(min-width: 997px)');
-    const meet = () => {
-      // Op een smal scherm scrolt de leerling, en staat de uitvoer onder de
-      // code: dan zegt de ruimte in het paneel niets over het veld.
-      if (!breed.matches) {
-        setVeldBreedte(null);
-        return setVeldHoogte(null);
-      }
-      // Een veld in een dicht tabblad heeft geen maten.
-      if (veld.clientWidth === 0) return;
-      setVeldBreedte(veld.clientWidth);
-      if (stapt) return;
-      const ruimte = meetRuimte(veld, paneel, Number.POSITIVE_INFINITY);
-      if (ruimte) setVeldHoogte(pasHoogte(ruimte, MIN_VELD));
-    };
-    meet();
-    const kijker = new ResizeObserver(meet);
-    kijker.observe(paneel);
-    // Ook het veld zelf: zijn breedte kan veranderen zonder dat het paneel
-    // hoger of lager wordt (de schuifbalk van de pagina, de lessenlijst die
-    // laadt). Met een te brede meting bleven de letters gewoon, en brak een
-    // regel van 95 tekens af. Kleinere letters veranderen de breedte niet.
-    kijker.observe(veld);
-    window.addEventListener('resize', meet);
-    breed.addEventListener('change', meet);
-    return () => {
-      kijker.disconnect();
-      window.removeEventListener('resize', meet);
-      breed.removeEventListener('change', meet);
-    };
-  }, [inTab, stapt]);
+  const [meldingRef, meldingHoogte] = useMeldingHoogte(fout !== null);
+  const { veldHoogte, veldBreedte } = useVeldMaat(veldRef, { stapt, min: MIN_VELD });
 
   const needsMatplotlib = useMemo(
     () => heeftMatplotlibNodig(code, verborgenCode),
@@ -225,18 +176,7 @@ export default function PyRunnerImpl({
   const hulp = useLesHulp();
   const [weergave, setWeergave] = useState<Weergave>('uitvoer');
   const hulpOpen = hulp !== null && weergave !== 'uitvoer';
-  // Het veld wordt niet lager als de leerling naar een korte tip wisselt:
-  // dan versprong alles wat eronder staat. De kolom naast de code houdt de
-  // grootste hoogte die hij had.
-  const kolomRef = useRef<HTMLDivElement>(null);
-  const [kolomMin, setKolomMin] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: een andere maat van het veld begint opnieuw.
-  useLayoutEffect(() => setKolomMin(0), [veldHoogte, veldBreedte]);
-  useLayoutEffect(() => {
-    if (!hulp || veldHoogte === null) return;
-    const hoogte = kolomRef.current?.offsetHeight ?? 0;
-    if (hoogte > kolomMin) setKolomMin(hoogte);
-  });
+  const [kolomRef, kolomMin] = useKolomMin(hulp !== null, veldHoogte, veldBreedte);
 
   // Start de Pyodide-download op de achtergrond zodra de pagina idle is, zodat
   // de eerste "Voer uit" (bijna) direct start. Wheels voor matplotlib worden
@@ -572,7 +512,7 @@ export default function PyRunnerImpl({
         inTab && styles.inTab,
         onder && styles.onder,
         stapper !== undefined && styles.staptInTab,
-        heeftMelding && styles.metFout,
+        fout !== null && styles.metFout,
       )}
       style={
         {

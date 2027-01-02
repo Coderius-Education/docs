@@ -8,12 +8,16 @@ import {
   useLesDoel,
   useLesHulp,
 } from '@coderius/shared/components/LesTabs/paneel';
-import { meetRuimte, pasHoogte } from '@coderius/shared/components/LesTabs/pasHoogte';
+import {
+  useKolomMin,
+  useMeldingHoogte,
+  useVeldMaat,
+} from '@coderius/shared/components/LesTabs/veldMaat';
 import { bevestig } from '@coderius/shared/dialoog';
 import { useOpslag } from '@coderius/shared/oefenveld/useOpslag';
 import BrowserOnly from '@docusaurus/BrowserOnly';
 import type React from 'react';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { HighlightedEditor } from '../HighlightedEditor';
 import type { Opname, PyodideInterface } from '../PyodideProvider';
 import Stapper from '../Stapper';
@@ -118,64 +122,10 @@ function CodeExerciseInner({
     // De melding van de vorige run gaat over code die er niet meer staat.
     setFout(null);
   }, [site, code, starterCode, bewaard.wis]);
-  // De melding bij een fout staat boven de code en de uitvoer. In een
-  // tabblad gaat zijn hoogte van de editor en de uitvoer af: het veld wordt
-  // er niet hoger van dan op het scherm past. Gemeten voor het beeld er
-  // staat, anders is het veld een beeld lang te hoog.
-  const meldingRef = useRef<HTMLDivElement>(null);
-  const [meldingHoogte, setMeldingHoogte] = useState(0);
-  const heeftMelding = !!fout && !!foutUitleg;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: de melding komt en gaat met de fout; het effect leest alleen de ref
-  useLayoutEffect(() => {
-    const el = meldingRef.current;
-    if (!el) return setMeldingHoogte(0);
-    const meet = () => setMeldingHoogte(el.offsetHeight);
-    meet();
-    if (typeof ResizeObserver === 'undefined') return;
-    const kijker = new ResizeObserver(meet);
-    kijker.observe(el);
-    return () => kijker.disconnect();
-  }, [heeftMelding]);
-  const [veldHoogte, setVeldHoogte] = useState<number | null>(null);
-  const [veldBreedte, setVeldBreedte] = useState<number | null>(null);
+  const [meldingRef, meldingHoogte] = useMeldingHoogte(!!fout && !!foutUitleg);
   const stapt = opname !== null;
-  useLayoutEffect(() => {
-    const veld = veldRef.current;
-    const paneel = veld?.closest<HTMLElement>('[data-les-tab]');
-    if (!inTab || !veld || !paneel || typeof ResizeObserver === 'undefined') return;
-    const breed = window.matchMedia('(min-width: 997px)');
-    const meet = () => {
-      // Op een smal scherm scrolt de leerling, en Stap voor stap staat onder
-      // het veld: dan zegt de ruimte in het paneel niets over het veld.
-      if (!breed.matches) return setVeldHoogte(null);
-      if (veld.clientWidth > 0) setVeldBreedte(veld.clientWidth);
-      if (stapt) return;
-      const ruimte = meetRuimte(veld, paneel, Number.POSITIVE_INFINITY);
-      if (ruimte) setVeldHoogte(pasHoogte(ruimte, MIN_VELD));
-    };
-    meet();
-    const kijker = new ResizeObserver(meet);
-    kijker.observe(paneel);
-    window.addEventListener('resize', meet);
-    breed.addEventListener('change', meet);
-    return () => {
-      kijker.disconnect();
-      window.removeEventListener('resize', meet);
-      breed.removeEventListener('change', meet);
-    };
-  }, [inTab, stapt]);
-  // Het veld wordt niet lager als de leerling naar de tip of het antwoord
-  // wisselt: een korte tip liet het veld krimpen, en dan versprong alles wat
-  // eronder staat. De kolom houdt de grootste hoogte die hij had.
-  const kolomRef = useRef<HTMLDivElement>(null);
-  const [kolomMin, setKolomMin] = useState(0);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: een andere hoogte van het veld begint opnieuw.
-  useLayoutEffect(() => setKolomMin(0), [veldHoogte]);
-  useLayoutEffect(() => {
-    if (!hulp || veldHoogte === null) return;
-    const hoogte = kolomRef.current?.offsetHeight ?? 0;
-    if (hoogte > kolomMin) setKolomMin(hoogte);
-  });
+  const { veldHoogte, veldBreedte } = useVeldMaat(veldRef, { stapt, min: MIN_VELD });
+  const [kolomRef, kolomMin] = useKolomMin(!!hulp, veldHoogte, veldBreedte);
   // Wat er in een tabblad voor de code en de uitvoer is: het veld, zonder
   // de melding bij een fout.
   const binnen =
@@ -354,7 +304,7 @@ function CodeExerciseInner({
         // pixels te lang, met de code er twee keer.
         stapper !== undefined && styles.staptInTab,
         hulpKolom !== null && styles.naastHulp,
-        heeftMelding && styles.metFout,
+        !!fout && !!foutUitleg && styles.metFout,
       ]
         .filter(Boolean)
         .join(' ')}

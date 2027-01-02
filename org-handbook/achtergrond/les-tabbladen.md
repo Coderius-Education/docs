@@ -169,7 +169,10 @@ Wat vastligt, en waarom:
   onder het typen. Buiten een tabblad en op een telefoon verandert er niets.
   De `CodeExercise` van python-runner doet hetzelfde vanaf 997px: code links,
   uitvoer rechts, met het vak voor de uitvoer er al voordat er iets gedraaid
-  is (anders schoof de knop Volgende weg bij de eerste klik op Uitvoeren).
+  is (anders schoof de knop Volgende weg bij de eerste klik op Uitvoeren). Het
+  meten zelf staat in `veldMaat.ts`, voor python, algoritmes en (de melding bij
+  een fout) play. Tot januari 2027 had elk veld er een eigen kopie van, en mat
+  dat van python niet opnieuw als alleen zijn breedte veranderde.
 - **De les krijgt de breedte van de inhoudsopgave** met een regel in
   `@layer docusaurus.infima`. Docusaurus zet de kolom op 75% met `!important`
   in een latere layer, en bij `!important` wint de eerste layer; een losse
