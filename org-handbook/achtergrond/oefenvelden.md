@@ -96,6 +96,12 @@ soort een adres, en twee algemene links). Wat vastligt:
   net als in de uitvoer eronder.
 - **Eén woord voor de regel**: "Fout op regel 3", boven het veld, in de
   uitvoer en in Stap voor stap. Eerst stond er boven het veld "in regel".
+- **Stap voor stap schrijft van een waarde alleen uit wat in de tabel past**
+  (`_stapper_tekst` in `trace/recorder.ts`): 200 tekens, bij elke stap en voor
+  elke variabele. Met een gewone `repr()` kostte een lijst van een miljoen
+  getallen in de les Logaritmisch van algoritmes 39 seconden voor de eerste
+  stap in beeld was; nu nog geen twee. De tekst is gelijk aan het begin van
+  `repr()`, en `recorder.test.ts` legt ze naast elkaar.
 - **De fout is de eerste regel zonder inspringing na de laatste
   `Traceback`** (`foutVan`). Van onderaf zoeken naar een naam op Error of
   Exception noemde bij een eigen fout (`class TeJong(Exception)`) de fout die
