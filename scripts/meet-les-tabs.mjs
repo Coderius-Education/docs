@@ -86,10 +86,10 @@
 // foutmelding of uitvoer) afbreekt. En als een gewijzigde les in een
 // docs-map geen les in de build heeft, zonder `les_tabs: false`: die zou CI
 // anders stil niet meten. Een les die bewust niet past, staat met een reden in
-// scripts/meet-les-tabs-uitzonderingen.json. Een open uitklapblok en een
-// klik (`--open`, `--klik`) tellen daar niet: een open antwoord schuift in
-// zijn eigen vak als het scherm anders te lang wordt (openBlokInVak).
-
+// scripts/meet-les-tabs-uitzonderingen.json. CI klikt niet; met `--klik` erbij
+// telt ook een scherm dat na een klik niet meer past. Een open uitklapblok
+// (`--open`) telt niet: een open antwoord schuift in zijn eigen vak als het
+// scherm anders te lang wordt (openBlokInVak).
 //
 // Dit bestand opent de lessen en houdt de metingen bij. De rest staat in
 // scripts/meet/: de vlaggen (opties), de build (build), wat er in de pagina
@@ -218,6 +218,17 @@ if (opties.bronnen) {
   KEUZE = new Set(keuze.lessen);
 }
 
+// Elke `--les` hoort een les te raken. Anders meet het script stil iets anders
+// dan je vroeg, of zegt het "Elk gemeten scherm past" over niets.
+const alleLessen = lessenIn(BUILD, [MET_TABS, ZONDER_TABS]);
+const onbekend = opties.alleen.filter((stuk) => !alleLessen.some((les) => les.includes(stuk)));
+if (onbekend.length) {
+  console.error(
+    `Geen les met ${onbekend.join(' of ')} in het pad. Schrijf een stuk van het adres, zoals --les=js-basics/events; de vlag mag vaker.`,
+  );
+  process.exit(2);
+}
+
 /** De lessen met dit merk die deze run meet: na de keuze, `--les` en `--deel`. */
 function teMeten(merk) {
   const lessen = lessenIn(BUILD, [merk]).filter(
@@ -230,14 +241,11 @@ function teMeten(merk) {
 const zonder = teMeten(ZONDER_TABS);
 const met = teMeten(MET_TABS);
 if (met.length + zonder.length === 0) {
-  // Anders zegt het script "Elk gemeten scherm past" over niets.
   if (DELEN > 1) {
     console.error(`Deel ${DEEL} van ${DELEN}: geen lessen.`);
     process.exit(0);
   }
-  console.error(
-    `Geen les om te meten${opties.alleen.length ? ` met ${opties.alleen.join(' of ')} in het pad` : ''}. Schrijf een stuk van het adres, zoals --les=js-basics/events; de vlag mag vaker.`,
-  );
+  console.error('Geen les om te meten.');
   process.exit(2);
 }
 
@@ -535,6 +543,7 @@ const gemeten = {
   opnieuwOpgebouwd,
   zonderTabs,
   splinters: splintersIn(rijen, SCHERMEN),
+  teVroeg,
 };
 console.log(
   opties.alsJson
@@ -542,18 +551,11 @@ console.log(
     : verslag({ ...gemeten, site: SITE, schermen: SCHERMEN, klik: opties.klik, open: opties.open }),
 );
 
-if (teVroeg.length) {
-  console.log(`\n## Pas bij de tweede meting passend: ${teVroeg.length} schermen\n`);
-  for (const r of teVroeg) {
-    console.log(`- ${r.les} | ${r.id} | ${r.scherm}`);
-    if (STRENG)
-      console.error(
-        `::warning::${r.les} | ${r.id} | ${r.scherm}: paste pas bij de tweede meting (de les was nog aan het rekenen)`,
-      );
-  }
-}
-
 if (STRENG) {
+  for (const r of teVroeg)
+    console.error(
+      `::warning::${r.les} | ${r.id} | ${r.scherm}: paste pas bij de tweede meting (de les was nog aan het rekenen)`,
+    );
   const uitzonderingen = JSON.parse(
     readFileSync(new URL('./meet-les-tabs-uitzonderingen.json', import.meta.url), 'utf8'),
   );

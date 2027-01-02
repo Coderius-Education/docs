@@ -162,9 +162,10 @@ met hun sha256. Een upgrade is een procedure van vier stappen (`pyodide.md`).
 ## Afhankelijkheden bijwerken
 
 - Dependabot opent maandelijks een paar gegroepeerde PR's. Pyodide, Monaco,
-  Blockly 13, SvelteKit 3, `@fontsource/*` 6, Literata 6 en elke grote versie van
-  React, Docusaurus, TypeScript en biome gaan bewust niet mee
-  (`dependabot.test.ts`).
+  Blockly 13, SvelteKit 3, `@fontsource/*` 6 en elke grote versie van React,
+  Docusaurus, TypeScript en biome gaan bewust niet mee (`dependabot.test.ts`). Een
+  grote versie van een letter van de sites (`@fontsource-variable/*`) komt wel:
+  vergelijk eerst de breedte van de tekens.
 - **Laat pnpm de lockfile niet zomaar herschrijven.** `pnpm install --lockfile-only`
   van de repo haalt de regels met `libc` weg, en een oude `node_modules` geeft
   dubbele kopieën. Herbouwen doe je in een verse `git worktree`, met de commando's
@@ -220,7 +221,9 @@ een stap daarin, en een `####` begint geen nieuw scherm. Elke cursus van informa
 heeft het (vakdidactiek niet); `lesTabs: true` in `createConfig` zet het aan,
 `les_tabs: false` in de front matter zet het voor één pagina uit. Hoe je een les
 schrijft, staat in schrijfgids §2. De stap die het bij de build doet, is
-`packages/shared/plugins/les-tabs.js`; de bron van een les verandert niet.
+`packages/shared/plugins/les-tabs.js`; de bron van een les verandert niet. Een
+cursus omzetten is vijf stappen, niet alleen `lesTabs: true`: ze staan in
+`les-tabbladen.md`.
 
 - **Elk scherm past op 1280×720 en 1366×768, en staat op zichzelf.** Na een wijziging
   aan een les, een veld of de opmaak: bouw de site en draai

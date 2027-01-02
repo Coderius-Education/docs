@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -9,6 +10,8 @@ import { foutenIn, splintersIn, verslag } from '../../scripts/meet/verslag.mjs';
 // Het meetscript (scripts/meet-les-tabs.mjs) bepaalt in CI of een les op het
 // scherm past, en had zelf geen test die het uitvoerde: zijn oordeel zat vast
 // aan een browser. Het rekenwerk staat nu los in scripts/meet/.
+
+const SCRIPT = join(__dirname, '../../scripts/meet-les-tabs.mjs');
 
 const SCHERMEN = [
   { width: 1280, height: 720 },
@@ -47,6 +50,7 @@ const meting = (extra: object = {}) => ({
   dubbeleIds: [] as object[],
   opnieuwOpgebouwd: new Map<string, string>(),
   kolomBreedte: 100,
+  teVroeg: [] as object[],
   uitzonderingen: [] as object[],
   ...extra,
 });
@@ -67,6 +71,20 @@ describe('wat met --streng fout is', () => {
     expect(fouten({ rijen: [rij({ afgesneden: 12 })] })).toEqual([
       'docs/les | Uitleg | 1280x720: code 12 px afgesneden',
     ]);
+  });
+
+  it('met --klik ook een scherm dat na een klik niet meer past', () => {
+    // De gids schrijft `--klik --streng` voor, en die eindigde op "Elk gemeten
+    // scherm past" met de schermen die na een klik te lang waren in het verslag.
+    expect(fouten({ rijen: [rij({ naUitvoeren: -4, naStappen: 0, naHulp: 9 })] })).toEqual([
+      'docs/les | Uitleg | 1280x720: 9 px te lang na een klik op Tip en Oplossing in het veld',
+    ]);
+    // Was het al te lang, dan is dat de fout.
+    expect(fouten({ rijen: [rij({ over: 5, naAntwoord: 60 })] })).toEqual([
+      'docs/les | Uitleg | 1280x720: 5 px te lang',
+    ]);
+    // Een open uitklapblok schuift in zijn eigen vak.
+    expect(fouten({ rijen: [rij({ naOpen: 30, naAllesOpen: 90 })] })).toEqual([]);
   });
 
   it('op een telefoon alleen zijwaarts schuiven', () => {
@@ -182,6 +200,19 @@ describe('het verslag', () => {
     expect(uit).toContain('90 px te lang ("Tip", "Antwoord")');
   });
 
+  it('noemt als laatste wat pas bij de tweede meting paste', () => {
+    expect(tekst()).not.toContain('tweede meting');
+    const uit = tekst({ teVroeg: [{ les: 'docs/les', id: 'uitleg', scherm: '1280x720' }] });
+    expect(uit).toMatch(
+      /\n## Pas bij de tweede meting passend: 1 schermen\n\n- docs\/les \| uitleg \| 1280x720$/,
+    );
+  });
+
+  it('is het enige dat naar de uitvoer gaat: met --json staat daar alleen JSON', () => {
+    // De lijst van de tweede meting kwam er los achteraan, ook achter de JSON.
+    expect(readFileSync(SCRIPT, 'utf8').match(/console\.log\(|stdout/g)).toHaveLength(1);
+  });
+
   it('zegt niets over de breedte van de les als er geen tabbladen gemeten zijn', () => {
     expect(tekst()).toContain('De les gebruikt 100% van de breedte');
     expect(tekst({ rijen: [], tabrijen: [], kolomBreedte: null })).not.toContain('null');
@@ -239,6 +270,19 @@ describe('de vlaggen', () => {
       expect(leesOpties([vlag]).zonderPython, vlag).toBe(false);
   });
 
+  it('elke andere vlag zet zijn eigen keuze aan, en verder niets', () => {
+    const standaard = leesOpties([]);
+    for (const [vlag, keuze] of [
+      ['--json', 'alsJson'],
+      ['--open', 'open'],
+      ['--profiel', 'profiel'],
+      ['--verborgen-balken', 'verborgenBalken'],
+      ['--lijst-dicht', 'lijstDicht'],
+      ['--streng', 'streng'],
+    ])
+      expect(leesOpties([vlag]), vlag).toEqual({ ...standaard, [keuze]: true });
+  });
+
   it('een deel dat niet bestaat is een fout, geen lege meting', () => {
     for (const deel of ['5/2', '0/2', 'x'])
       expect(() => leesOpties([`--deel=${deel}`]), deel).toThrow(/schrijf --deel=/);
@@ -260,6 +304,24 @@ describe('de build', () => {
     zet('assets/x/index.html', `<div ${MET_TABS}></div>`);
   };
   afterEach(() => rmSync(build, { recursive: true, force: true }));
+
+  it('een --les die geen les raakt is een fout, ook naast een die dat wel doet', () => {
+    // "Elk gemeten scherm past", terwijl de les waar het om ging niet gemeten
+    // was. Het script stopt hier voordat Chromium start.
+    build = mkdtempSync(join(tmpdir(), 'meet-'));
+    zet('sites/informatica/web/build/docs/a/index.html', `<div ${MET_TABS}></div>`);
+    const draai = (...vlaggen: string[]) => {
+      const uit = spawnSync(process.execPath, [SCRIPT, 'web', ...vlaggen], {
+        cwd: build,
+        encoding: 'utf8',
+        timeout: 30_000,
+      });
+      return [uit.status, uit.stderr.split('. ')[0]];
+    };
+    expect(draai('--les=docs/a', '--les=b')).toEqual([2, 'Geen les met b in het pad']);
+    // Een komma maakt er geen twee lessen van: de vlag mag vaker.
+    expect(draai('--les=docs/a,b')).toEqual([2, 'Geen les met docs/a,b in het pad']);
+  });
 
   it('vindt de lessen in elke docs-map, met het merk waar je om vraagt', () => {
     maak();

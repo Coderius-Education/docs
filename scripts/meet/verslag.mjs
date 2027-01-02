@@ -16,6 +16,15 @@ export const MIN_EDITOR = 6;
  */
 export const KLEINSTE_EDITOR = 5;
 
+/** Wat `--klik` na een klik meet, en hoe het verslag die klik noemt. */
+const NA_EEN_KLIK = [
+  ['naUitvoeren', 'Uitvoeren'],
+  ['naStappen', 'Stap voor stap'],
+  ['naHulp', 'Tip en Oplossing in het veld'],
+  ['naAntwoord', 'een antwoord op de vraag'],
+  ['naPuzzel', 'Controleer in de puzzel'],
+];
+
 /** De maat zoals hij in een meting staat. */
 export const naamVan = (scherm) => `${scherm.width}x${scherm.height}`;
 const naam = (les) => les.replace(/^docs\//, '');
@@ -45,6 +54,7 @@ export function verslag({
   dubbeleIds,
   opnieuwOpgebouwd,
   kolomBreedte,
+  teVroeg,
 }) {
   const regels = [];
   const zeg = (tekst) => regels.push(tekst);
@@ -65,13 +75,7 @@ export function verslag({
     );
   }
   if (klik) {
-    for (const [veld, wat] of [
-      ['naUitvoeren', 'Uitvoeren'],
-      ['naStappen', 'Stap voor stap'],
-      ['naHulp', 'Tip en Oplossing in het veld'],
-      ['naAntwoord', 'een antwoord op de vraag'],
-      ['naPuzzel', 'Controleer in de puzzel'],
-    ]) {
+    for (const [veld, wat] of NA_EEN_KLIK) {
       const gemeten = rijen.filter((r) => r[veld] !== undefined);
       const telang = gemeten.filter((r) => r.over <= 0 && r[veld] > 0);
       zeg(
@@ -184,6 +188,10 @@ export function verslag({
   for (const [les, melding] of opnieuwOpgebouwd) zeg(`- ${naam(les)}: ${melding}`);
   if (kolomBreedte !== null)
     zeg(`\nDe les gebruikt ${kolomBreedte}% van de breedte naast de lessenlijst.`);
+  if (teVroeg.length) {
+    zeg(`\n## Pas bij de tweede meting passend: ${teVroeg.length} schermen\n`);
+    for (const r of teVroeg) zeg(`- ${r.les} | ${r.id} | ${r.scherm}`);
+  }
   return regels.join('\n');
 }
 
@@ -212,6 +220,13 @@ export function foutenIn({
     if (bewust(r.les, r.tab)) continue;
     if (!r.telefoon && r.over > 0)
       fouten.push(`${r.les} | ${r.tab} | ${r.scherm}: ${r.over} px te lang`);
+    // Alleen met --klik: een scherm dat past tot je iets aanklikt, past niet.
+    else
+      for (const [veld, wat] of NA_EEN_KLIK)
+        if (r[veld] > 0)
+          fouten.push(
+            `${r.les} | ${r.tab} | ${r.scherm}: ${r[veld]} px te lang na een klik op ${wat}`,
+          );
     if (r.zijwaarts > 0)
       fouten.push(`${r.les} | ${r.tab} | ${r.scherm}: ${r.zijwaarts} px te breed`);
     if (!r.telefoon && r.afgesneden > 0)

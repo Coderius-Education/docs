@@ -854,6 +854,22 @@ describe('plan', () => {
     expect(s.vitest.bestanden).toEqual(['scripts/run-all-sites.mjs']);
   });
 
+  it('de gids, zijn achtergrond en een verwijzing ernaar draaien de test over de gids', () => {
+    const pad = 'packages/shared/claude-gids.test.ts';
+    const test = { pad, tekst: readFileSync(join(ROOT, pad), 'utf8') };
+    for (const [gewijzigd, geraakt] of [
+      ['CLAUDE.md', []],
+      ['org-handbook/achtergrond/ci.md', []],
+      ['org-handbook/achtergrond/nieuw.md', []],
+      [`${MAP.play}/CLAUDE.md`, [MAP.play]],
+      [`${MAP.play}/docusaurus.config.ts`, [MAP.play]],
+    ] as [string, string[]][]) {
+      const p = planVoor({ [gewijzigd]: [[1, 1]] }, geraakt, [test]);
+      expect(p.vitest.bestanden, gewijzigd).toContain(pad);
+      expect(p.jobs.test, gewijzigd).toBe(true);
+    }
+  });
+
   it('vitest-config en woordenlijst raken alleen hun eigen job', () => {
     const v = planVoor({ 'vitest.setup.ts': [[1, 1]] }, []);
     expect(v.vitest.alles).toBe(true);

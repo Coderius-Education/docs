@@ -205,7 +205,7 @@ of een scherm zijwaarts schuift. Het opent vier lessen tegelijk; met
 `--les=klassen/15f` meet het alleen de lessen met dat stuk in hun pad, en
 met `--klik` klikt het in elk scherm met een Python-veld ook op Uitvoeren en
 op Stap voor stap en meet het na elke klik opnieuw: een scherm dat past tot
-je iets aanklikt, past niet. Wat
+je iets aanklikt, past niet (met `--streng` een fout). Wat
 dan nog te lang is, is tekst: een stap of een Er gaat iets mis met meer
 inhoud dan op een scherm past. Dat lost een auteur op, niet de opmaak.
 **De tip en de oplossing van een opdracht staan in het oefenveld** (november

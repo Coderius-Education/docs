@@ -450,5 +450,7 @@ de lessen en houdt de metingen bij; de rest staat in `scripts/meet/`. De
 uitvoer is naast die van het oude script gelegd, op dezelfde builds: 846
 metingen van web en linux, ook met `--klik`, `--open` en `--json`, en een build
 met een expres kapotte opmaak (164 fouten), elke keer teken voor teken gelijk.
-Eén ding is anders: een `--les=` die geen les raakt, is een fout. Eerst mat het
-script dan niets en zei het "Elk gemeten scherm past".
+Twee dingen zijn daarna veranderd, omdat het script "Elk gemeten scherm past" zei
+waar dat niet gemeten was of niet klopte: een `--les=` die geen les raakt, is een
+fout (ook naast een die dat wel doet), en met `--klik --streng` telt ook een
+scherm dat na een klik niet meer past. CI klikt niet.

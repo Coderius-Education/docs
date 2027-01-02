@@ -32,12 +32,13 @@ function bestanden(map: string): string[] {
   });
 }
 
-/** Wat er na "root-CLAUDE.md, " staat, tot het eind van de verwijzing. */
+/** De naam in "zie de root-CLAUDE.md, X" en in "zie X in de root-CLAUDE.md". */
 function verwijzingen(tekst: string): string[] {
   const plat = tekst.replace(/\n\s*(?:\/\/|\*|#)?\s*/g, ' ');
-  return [...plat.matchAll(/root-`?CLAUDE\.md`?, "?([A-Z][^;:,)."]+)/g)].map((m) =>
-    m[1].replace(/ en$| en $/, '').trim(),
-  );
+  return [
+    ...plat.matchAll(/root-`?CLAUDE\.md`?, "?([A-Z][^;:,)."]+)/g),
+    ...plat.matchAll(/\bzie "?([A-Z][^;:,)."]+)"? in de root-`?CLAUDE\.md/g),
+  ].map((m) => m[1].replace(/ en$| en $/, '').trim());
 }
 
 const bestaat = (naam: string) =>
@@ -58,6 +59,15 @@ describe('de gids in de root', () => {
 
   it('laadt de achtergrond niet vanzelf mee', () => {
     expect(gids).not.toMatch(/^@org-handbook\/achtergrond/m);
+  });
+
+  it('leest een verwijzing in beide vormen', () => {
+    expect(verwijzingen('(zie de root-`CLAUDE.md`, Les-tabbladen, voor de stappen)')).toEqual([
+      'Les-tabbladen',
+    ]);
+    expect(verwijzingen('zie "Pyodide" in\n  de root-`CLAUDE.md`), en zie Begrippen.')).toEqual([
+      'Pyodide',
+    ]);
   });
 
   it('elke verwijzing naar de gids komt ergens uit', () => {

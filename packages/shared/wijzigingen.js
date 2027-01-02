@@ -245,8 +245,11 @@ const LEERDOELEN = /^sites\/[^/]+\/[^/]+\/src\/leerdoelen\.json$/;
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
 const LESBESTAND = /^sites\/[^/]+\/[^/]+\/(?:docs|src\/pages)\/.*\.mdx?$/;
 const LEEST_BESTANDEN = /readFileSync|readdirSync|readFile\b|readdir\b|globSync|alleLesbestanden/;
+// Ook een test die de hele map leest (`'sites'`): claude-gids.test.ts zoekt in
+// elk bestand naar een verwijzing naar de gids, en draaide niet bij een PR die
+// alleen de achtergrond ervan veranderde.
 const LEEST_ANDERE_SITES =
-  /siteDir\(|alleSiteMappen|siteMappenOpSchijf|\bSITES\b|sites\/(?:informatica|wo|home)\b|(?:\.\.\/){3,}/;
+  /siteDir\(|alleSiteMappen|siteMappenOpSchijf|\bSITES\b|['"]sites['"]|sites\/(?:informatica|wo|home)\b|(?:\.\.\/){3,}/;
 
 // ── Diff ────────────────────────────────────────────────────────────────────
 
