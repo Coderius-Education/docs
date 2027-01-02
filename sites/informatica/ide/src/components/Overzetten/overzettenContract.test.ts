@@ -111,6 +111,12 @@ describe('leesProjecten', () => {
     }
   });
 
+  it('weigert een project waar een deel van de vorm niet klopt', () => {
+    const kapot = [{ id: '' }, { name: 3 }, { runnerId: '' }, { entry: 7 }, { entry: null }];
+    for (const deel of [...kapot, { files: ['a'] }, { files: null }, { folders: ['../x'] }])
+      expect(leesProject({ ...project(), ...deel }), JSON.stringify(deel)).toBeNull();
+  });
+
   it('weigert te veel projecten of te veel tekst', () => {
     const veel = Array.from({ length: MAX_PROJECTEN + 1 }, (_, i) => project({ id: `p${i}` }));
     expect(leesProjecten(bericht(veel))).toBeNull();

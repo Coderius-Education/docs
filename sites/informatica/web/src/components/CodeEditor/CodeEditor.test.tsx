@@ -241,6 +241,29 @@ describe('een veld dat meeloopt met het typen', () => {
   });
 });
 
+describe('Reset', () => {
+  it('zet elk bestand terug, ook de CSS en de JavaScript', async () => {
+    const start = '<link rel="stylesheet" href="style.css">\n<p>hoi</p>';
+    const v = await open({ ...JS_VELD, initialHtml: start, initialCss: 'p { color: red; }' });
+    await v.typ('<p>dag</p>');
+    await v.klik(/style\.css/);
+    await v.typ('p { color: blue; }');
+    await v.klik(/script\.js/);
+    await v.typ('let teller = 5;');
+    await v.klik(/Reset/);
+    // CodeMirror wacht met andere tekst tot de leerling even niet typt.
+    await waitFor(() => expect(v.code()).toBe('let teller = 0;'));
+    await v.klik(/style\.css/);
+    expect(v.code()).toBe('p { color: red; }');
+    await v.klik(/index\.html/);
+    expect(v.code()).toBe(start);
+    // En Run draait de startcode, niet wat er nog in een ander bestand stond.
+    await v.klik(/Run/);
+    expect(v.frame().srcdoc).toContain('let teller = 0;');
+    expect(v.frame().srcdoc).toContain('p { color: red; }');
+  });
+});
+
 describe('meer velden op een pagina', () => {
   it('elk veld krijgt alleen de berichten van zijn eigen voorbeeld', async () => {
     const een = render(<CodeEditor {...JS_VELD} />).container;

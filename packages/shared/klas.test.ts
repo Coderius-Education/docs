@@ -45,6 +45,7 @@ describe('hoofdstukSleutel', () => {
     ]);
     expect(hoofdstukSleutel(build)).toBe('cat:basis');
     expect(hoofdstukSleutel({ type: 'doc', id: 'intro' })).toBe('doc:intro');
+    expect(hoofdstukSleutel({ type: 'ref', id: 'intro' })).toBe('doc:intro');
     expect(hoofdstukSleutel(les('intro'))).toBe('doc:intro');
     expect(hoofdstukSleutel({ type: 'link', href: 'https://x.nl', label: 'x' })).toBe(
       'link:https://x.nl',

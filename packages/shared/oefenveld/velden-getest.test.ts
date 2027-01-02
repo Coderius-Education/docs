@@ -12,8 +12,12 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = join(__dirname, '../../..');
 
-/** Waaraan je een oefenveld herkent: het bewaart werk, toont de tip, of staat naast de les. */
-const VELD = /\buseOpslag(?:<\w+>)?\(|\buseLesHulp\(|<LesNaast\b/;
+/**
+ * Waaraan je een oefenveld herkent: het bewaart werk, toont de tip, staat naast
+ * de les, of heeft de knoppen van de Online Editor (het kleine veld van ctf
+ * bewaart zijn werk zelf, en had zo tot januari 2027 ongemerkt geen test).
+ */
+const VELD = /\buseOpslag(?:<\w+>)?\(|\buseLesHulp\(|<LesNaast\b|<RunControls\b/;
 /** De onderdelen waar een veld van gemaakt is. */
 const GEEN_VELD = ['packages/shared/'];
 
