@@ -58,6 +58,7 @@
     "./micropython/bestanden": "./micropython/bestanden.ts",
     "./micropython/foutmeldingen": "./micropython/foutmeldingen.ts",
     "./dialoog": "./dialoog.ts",
+    "./testhulp/cursus": "./testhulp/cursus.ts",
     "./programmas": "./programmas/programmas.ts",
     "./components/MijnProgrammas": "./components/MijnProgrammas/index.tsx",
     "./components/EditorHulp": "./components/EditorHulp/index.tsx",

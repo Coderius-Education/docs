@@ -870,6 +870,25 @@ describe('plan', () => {
     }
   });
 
+  it('een test die lessen leest via testhulp/cursus.ts, draait als er een les verandert', () => {
+    // Zo'n test heeft zelf geen readFileSync meer, en een les is geen import:
+    // zonder het patroon op `leesCursus` sloeg CI hem stil over.
+    const lees = (pad: string) => ({ pad, tekst: readFileSync(join(ROOT, pad), 'utf8') });
+    const eigen = lees(`${MAP.python}/src/docs-tests/schermen.test.ts`);
+    const gedeeld = lees('packages/shared/elk-scherm.test.ts');
+    expect(eigen.tekst + gedeeld.tekst).not.toContain('readFileSync');
+    const les = `${MAP.python}/docs/01-start/les.mdx`;
+    // En een wijziging in de stap van de build zelf raakt ze allebei.
+    const build = 'packages/shared/plugins/les-tabs.js';
+    for (const [pad, geraakt] of [
+      [les, [MAP.python]],
+      [build, ['packages/shared', MAP.python]],
+    ] as [string, string[]][]) {
+      const p = planVoor({ [pad]: [[1, 1]] }, geraakt, [eigen, gedeeld]);
+      expect(p.vitest.bestanden, pad).toEqual(expect.arrayContaining([eigen.pad, gedeeld.pad]));
+    }
+  });
+
   it('vitest-config en woordenlijst raken alleen hun eigen job', () => {
     const v = planVoor({ 'vitest.setup.ts': [[1, 1]] }, []);
     expect(v.vitest.alles).toBe(true);

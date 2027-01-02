@@ -560,7 +560,7 @@ In de lessen: elke lange opdracht van de route twee stappen, Run op de
 compleet-pagina's een stap voor de code en een voor het model, pen en papier
 bij dijkstra en knapsack van veertien naar acht en vijf tabbladen (met een
 tabel per ronde die op een scherm past), en een FOUT/GOED met alleen de
-regels die veranderen. `src/docs-tests/schermen.test.ts` bewaakt de
+regels die veranderen. `packages/shared/elk-scherm.test.ts` bewaakt de
 verwijzingen per scherm, en hand-outs en cheatsheets houden `les_tabs:
 false`.
 
@@ -691,8 +691,8 @@ van het scherm ervoor, drie stappen die doortelden ("De tweede is …"), een
 zin die bij het splitsen was weggevallen, en twee tabbladen die Voorspel
 heetten. In de lessen is dat hersteld, met wat er inhoudelijk al fout stond
 (een bestand dat de cursus nergens maakte, oorzaken onder Er gaat iets mis
-die het symptoom niet gaven). `src/docs-tests/schermen.test.ts` van godot
-bewaakt nu: "hieronder" en "hierboven" per scherm, ook in een lijst; een
+die het symptoom niet gaven). `packages/shared/elk-scherm.test.ts` en
+`src/docs-tests/schermen.test.ts` van godot bewaken nu: "hieronder" en "hierboven" per scherm, ook in een lijst; een
 scherm dat met "Nu", "Daarom" of "De tweede" begint, ook als het met een
 lijst opent; hooguit tien tabbladen per les, geteld als tabbladen en niet
 als namen; geen twee tabbladen met dezelfde naam; elke "Stap N" in de tekst
@@ -827,6 +827,6 @@ in woorden) houdt zijn uitklapblokken: met zo'n blok open passen 14 van de
 Past een opdracht met zijn veld niet, dan staat de slotnotitie "Waar kom je
 dit later weer tegen?" op het laatste scherm van de uitleg in plaats van
 onder het veld.
-`src/docs-tests/schermen.test.ts` van play bewaakt de
-verwijzingen per scherm, en dat een scherm dat de speeltuin noemt er een
+`packages/shared/elk-scherm.test.ts` bewaakt de verwijzingen per scherm, en
+`src/docs-tests/schermen.test.ts` van play dat een scherm dat de speeltuin noemt er een
 heeft.

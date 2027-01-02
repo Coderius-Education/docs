@@ -1,52 +1,11 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { leesCursus } from '@coderius/shared/testhulp/cursus';
 import { describe, expect, it } from 'vitest';
 
-// Met les-tabbladen is elk onderdeel van een les een eigen scherm: een
-// tabblad, of een stap daarin. Een zin die naar een andere plek op de pagina
-// wijst, klopt dan niet meer vanzelf. Bij de eerste review stond in 14 van de
-// 33 lessen een Predict die vroeg naar "de startcode in de editor hieronder",
-// terwijl de editor in het volgende tabblad stond: de leerling kon niet
-// voorspellen. Deze test leest elke les zoals de build hem in schermen
-// verdeelt, en houdt per scherm bij wat er te zien is.
+// Wat bij deze cursus hoort: Predict gaat over de startcode, en het oefenveld
+// heet overal hetzelfde. De regels voor elk scherm van elke cursus staan in
+// packages/shared/elk-scherm.test.ts.
 
-const require = createRequire(import.meta.url);
-const GEDEELD = '../../../../../packages/shared/plugins';
-const { schermenVan: schermenVanBron } = require(`${GEDEELD}/les-schermen.js`);
-const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
-
-// 'antwoord' is het begin van een uitklapblok: wat erna komt, ziet de leerling
-// pas als hij het opent.
-type Blok = { soort: 'tekst' | 'code' | 'veld' | 'tabel' | 'lijst' | 'antwoord'; tekst: string };
-type Scherm = { les: string; tab: string; naam: string; blokken: Blok[] };
-
-const SITE = fileURLToPath(new URL('../..', import.meta.url));
-const DOCS = join(SITE, 'docs');
-const lessen = readdirSync(DOCS, { withFileTypes: true })
-  .filter((map) => map.isDirectory())
-  .flatMap((map) =>
-    readdirSync(join(DOCS, map.name))
-      .filter((f) => f.endsWith('.mdx'))
-      .map((f) => ({
-        naam: `${map.name}/${f}`,
-        bron: readFileSync(join(DOCS, map.name, f), 'utf8'),
-      })),
-  );
-
-const parse = await mdxParser();
-
-/** De schermen van één les (packages/shared/plugins/les-schermen.js). */
-function schermenVan(les: { naam: string; bron: string }): Scherm[] {
-  return schermenVanBron(les.bron, parse).map((s: Omit<Scherm, 'les'>) => ({
-    les: les.naam,
-    ...s,
-  }));
-}
-
-const schermen = lessen.flatMap(schermenVan);
-const isTeZien = (b: Blok) => b.soort !== 'tekst' && b.soort !== 'antwoord';
+const { lessen, schermen } = leesCursus('web');
 
 /** De startcode van de oefenvelden van een les, regel voor regel. */
 function startRegels(bron: string): string[] {
@@ -59,35 +18,6 @@ function startRegels(bron: string): string[] {
 }
 
 describe('elk scherm van een les staat op zichzelf', () => {
-  it('de lessen zijn in schermen verdeeld', () => {
-    // Zonder schermen slagen de tests hieronder op niets.
-    expect(schermen.length).toBeGreaterThan(250);
-    expect(schermen.some((s) => s.naam.includes(' › '))).toBe(true);
-  });
-
-  it('"hieronder" wijst naar iets dat in hetzelfde scherm volgt', () => {
-    const fout: string[] = [];
-    for (const s of schermen) {
-      s.blokken.forEach((b, i) => {
-        if (b.soort !== 'tekst' || !/\b(hieronder|onderstaande?)\b/i.test(b.tekst)) return;
-        if (!s.blokken.slice(i + 1).some(isTeZien))
-          fout.push(`${s.les} | ${s.naam}: ${b.tekst.slice(0, 80)}`);
-      });
-    }
-    expect(fout).toEqual([]);
-  });
-
-  it('"hierboven" wijst naar iets dat in hetzelfde scherm ervoor staat', () => {
-    const fout: string[] = [];
-    for (const s of schermen) {
-      s.blokken.forEach((b, i) => {
-        if (b.soort !== 'tekst' || !/\b(hierboven|bovenstaande?)\b/i.test(b.tekst)) return;
-        if (i === 0) fout.push(`${s.les} | ${s.naam}: ${b.tekst.slice(0, 80)}`);
-      });
-    }
-    expect(fout).toEqual([]);
-  });
-
   it('wie de startcode noemt, heeft hem in beeld: in een oefenveld, of in Predict', () => {
     // Een willekeurig codeblok is niet genoeg: loops noemde "de CSS-regel in
     // de startcode" naast een fragment zonder CSS.
@@ -134,41 +64,6 @@ describe('elk scherm van een les staat op zichzelf', () => {
         .filter((b) => b.soort === 'tekst' && anders.test(b.tekst))
         .map((b) => `${s.les} | ${s.naam}: ${b.tekst.slice(0, 80)}`),
     );
-    expect(fout).toEqual([]);
-  });
-
-  it('elk scherm van een les heeft een eigen naam', () => {
-    // Het tabblad Uitleg heeft de secties van de les als stappen; twee
-    // stappen met hetzelfde label zijn in de rij niet uit elkaar te houden.
-    const fout = lessen.flatMap((les) => {
-      const namen = schermenVan(les).map((s) => s.naam);
-      return namen.filter((n, i) => namen.indexOf(n) !== i).map((n) => `${les.naam}: ${n}`);
-    });
-    expect(fout).toEqual([]);
-  });
-
-  it('geen tabblad of stap heet "Stap 1"', () => {
-    // De stappen in een tabblad hebben al een nummer. In events heetten twee
-    // tabbladen "Stap 1" en "Stap 2": dat zegt niet wat erin staat.
-    const fout = schermen
-      .filter((s) => /\bStap \d/.test(s.naam))
-      .map((s) => `${s.les} | ${s.naam}`);
-    expect(fout).toEqual([]);
-  });
-
-  it('de rij tabbladen past op één regel', () => {
-    // Een tweede regel kost elk paneel veertig pixels. In acht lessen over
-    // JavaScript stond hij er, tot de uitleg één tabblad werd. Naast de
-    // lessenlijst is op 1280 pixels 948 pixels over; een tabblad kost er
-    // ongeveer 36 plus 7 per letter. Het echte getal meet alleen een browser
-    // (`node scripts/meet-les-tabs.mjs web`).
-    const fout = lessen.flatMap((les) => {
-      const labels = [...new Set(schermenVan(les).map((s) => s.tab))];
-      const breedte = labels.reduce((som, label) => som + 36 + 7 * label.length, 0);
-      return breedte > 948
-        ? [`${les.naam}: ${labels.length} tabbladen, ongeveer ${breedte} px`]
-        : [];
-    });
     expect(fout).toEqual([]);
   });
 

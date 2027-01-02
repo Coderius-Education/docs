@@ -21,10 +21,10 @@ Een cursus omzetten is werk per cursus, niet één schakelaar:
 3. Bouwen en meten met `node scripts/meet-les-tabs.mjs <site>`. Wat niet op
    1280×720 past: eerst splitsen (een `###` erbij), dan inkorten.
 4. Elk scherm nalopen op verwijzingen naar iets dat er niet meer staat, en
-   daar een test van maken (bij web en python
-   `src/docs-tests/schermen.test.ts`, bij robotica
-   `src/lego-tests/schermen.test.ts`, bij fullstack
-   `src/data/schermen.test.ts`, met `plugins/les-schermen.js`).
+   de cursus in de tabel van `packages/shared/elk-scherm.test.ts` zetten: die
+   test faalt tot hij erin staat, en legt dan de gedeelde regels naast elke
+   les. Wat alleen bij deze cursus hoort, komt in zijn eigen `schermen.test.ts`,
+   met `leesCursus` uit `packages/shared/testhulp/cursus.ts`.
 5. De docentenhandleiding herschrijven (zie `werkvormen.md`).
 
 Tot een cursus is omgezet, houdt hij de inhoudsopgave rechts en zijn oude
@@ -182,12 +182,13 @@ hieronder" klopte op de lange pagina en wijst nu naar een ander tabblad: in
 14 van de 33 web-lessen vroeg Predict zo naar code die er niet stond. Wijs
 dus alleen naar wat in hetzelfde scherm staat, en zet de code waar een vraag
 over gaat erbij. Wat op een ander scherm staat, noem je bij zijn naam ("uit
-de uitleg", "in de volgende stap"). De cursus bewaakt dat zelf
-(`src/docs-tests/schermen.test.ts` van web en van python,
-`src/lego-tests/schermen.test.ts` van robotica; ze lezen een les met
+de uitleg", "in de volgende stap"). `packages/shared/elk-scherm.test.ts`
+bewaakt dat voor elke cursus, en leest een les met
 `packages/shared/plugins/les-schermen.js`, dezelfde stap als de build; een
 plaatje telt daar als iets dat te zien is, `opTab` is wat er op het tabblad
-staat).
+staat. Tot januari 2027 had elke cursus zijn eigen kopie van deze regels, en die
+liepen uiteen: de ene las ook lijsten en de andere niet, en twee schermen van de
+editor-cursus begonnen met "Hierna" en "Nu" zonder dat iets het zag.
 
 Een kop die op zijn tabblad of stap al voluit staat, is verborgen voor het
 oog en blijft voor een schermlezer en een link. Bij die verborgen kop hoort

@@ -2,8 +2,9 @@
 // tabblad, of elke stap van een tabblad met stappen. Een tabblad of stap is
 // alles wat de leerling op dat moment ziet, en een zin die naar een andere
 // plek op de pagina wijst ("de code hierboven") klopt dan niet meer vanzelf.
-// De docs-tests van een cursus met tabbladen lezen hun lessen hiermee en
-// houden per scherm bij wat er te zien is (web: src/docs-tests/schermen.test.ts).
+// De tests lezen hun lessen hiermee (testhulp/cursus.ts) en houden per scherm
+// bij wat er te zien is: elk-scherm.test.ts voor elke cursus, en een
+// schermen.test.ts voor wat bij één cursus hoort.
 //
 // Dezelfde stap als de build (plugins/les-tabs.js), dus wat een test hier
 // ziet, is wat de leerling ziet.
@@ -70,7 +71,7 @@ function blokken(nodes, velden, uit = []) {
  * eronder ("Daaronder legt de tekst uit …", "Daar is `break` voor."), in
  * tabbladen is hij het begin van een scherm, en verwijst hij naar iets dat
  * de leerling niet meer ziet. Een scherm noemt zelf waar het over gaat. De
- * schermtests van linux, fullstack en python lezen deze ene lijst; wat een
+ * schermtest van elke cursus (elk-scherm.test.ts) leest deze ene lijst; wat een
  * doorloop als leerling vindt, komt erbij.
  */
 const DOORGAAND = new RegExp(

@@ -1,73 +1,16 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { type Scherm, leesCursus, waar } from '@coderius/shared/testhulp/cursus';
 import { describe, expect, it } from 'vitest';
 
-// Met les-tabbladen is elk onderdeel van een les een eigen scherm: een
-// tabblad, of een stap daarin. Een zin die naar een andere plek op de pagina
-// wijst, klopt dan niet meer vanzelf. Bij het omzetten stond in vier lessen
-// "de terminal hieronder", terwijl de oefenterminal naast de tekst staat en
-// bij elk scherm hoort, en begon een scherm met "Per groepje:" over een tabel
-// op het scherm ervoor. Deze test leest elke les zoals de build hem in
-// schermen verdeelt.
+// Wat bij deze cursus hoort: de oefenterminal naast de les, en koppen zonder
+// nummer. De regels voor elk scherm van elke cursus staan in
+// packages/shared/elk-scherm.test.ts.
 
-const require = createRequire(import.meta.url);
-const GEDEELD = '../../../../../packages/shared/plugins';
-const { schermenVan: schermenVanBron, DOORGAAND } = require(`${GEDEELD}/les-schermen.js`);
-const { mdxParser } = require(`${GEDEELD}/werkvormen.js`);
-
-type Blok = { soort: 'tekst' | 'code' | 'veld' | 'tabel' | 'lijst' | 'antwoord'; tekst: string };
-type Scherm = { les: string; tab: string; naam: string; blokken: Blok[] };
-
-const SITE = fileURLToPath(new URL('../..', import.meta.url));
-const DOCS = join(SITE, 'docs');
-const lessen = ['terminal', 'wsl'].flatMap((map) =>
-  readdirSync(join(DOCS, map))
-    .filter((f) => f.endsWith('.mdx'))
-    .map((f) => ({ naam: `${map}/${f}`, bron: readFileSync(join(DOCS, map, f), 'utf8') })),
-);
-
-const parse = await mdxParser();
-const schermen: Scherm[] = lessen.flatMap((les) =>
-  schermenVanBron(les.bron, parse, { velden: ['LinuxTerminal'] }).map((s: Omit<Scherm, 'les'>) => ({
-    les: les.naam,
-    ...s,
-  })),
-);
-const isTeZien = (b: Blok) => b.soort !== 'tekst' && b.soort !== 'antwoord';
-const waar = (s: Scherm, b: Blok) => `${s.les} | ${s.naam}: ${b.tekst.trim().slice(0, 80)}`;
+const { map: SITE, lessen: paginas, schermen } = leesCursus('linux');
+const lessen = paginas.filter((les) => /^(terminal|wsl)\//.test(les.naam));
 
 describe('elk scherm van een les staat op zichzelf', () => {
-  it('de lessen zijn in schermen verdeeld', () => {
-    // Zonder schermen slagen de tests hieronder op niets.
-    expect(lessen).toHaveLength(24);
-    expect(schermen.length).toBeGreaterThan(150);
-    expect(schermen.some((s) => s.naam.includes(' › '))).toBe(true);
-  });
-
-  it('"hieronder" wijst naar iets dat in hetzelfde scherm volgt', () => {
-    const fout: string[] = [];
-    for (const s of schermen) {
-      s.blokken.forEach((b, i) => {
-        if (b.soort !== 'tekst' || !/\b(hieronder|onderstaande?)\b/i.test(b.tekst)) return;
-        if (!s.blokken.slice(i + 1).some(isTeZien)) fout.push(waar(s, b));
-      });
-    }
-    expect(fout).toEqual([]);
-  });
-
-  it('"hierboven" wijst naar iets dat in hetzelfde scherm ervoor staat', () => {
-    const fout: string[] = [];
-    for (const s of schermen) {
-      s.blokken.forEach((b, i) => {
-        if (!/\b(hierboven|bovenstaande?)\b/i.test(b.tekst)) return;
-        if (!s.blokken.slice(0, i).some(isTeZien)) fout.push(waar(s, b));
-      });
-    }
-    expect(fout).toEqual([]);
-  });
-
   it('de oefenterminal heet de oefenterminal, niet "de terminal hieronder"', () => {
     // Op een breed scherm staat hij naast de tekst, op een telefoon eronder,
     // en bij een opdracht tussen de tekst en de tip.
@@ -80,25 +23,6 @@ describe('elk scherm van een les staat op zichzelf', () => {
           ),
         ].map((m) => `${les.naam}: ${m[0].slice(0, 90)}`),
       );
-    expect(fout).toEqual([]);
-  });
-
-  it('een scherm begint niet met een zin die op het vorige doorgaat', () => {
-    // De doorloop als leerling vond er drie die de lijst niet kende: "Een
-    // naam werkt ook:" (7.1), "Na het opstarten opent er" en "Je ziet nu een
-    // prompt" (5.1). Een scherm noemt zelf waar het over gaat. De lijst staat
-    // één keer in packages/shared/plugins/les-schermen.js, voor elke cursus.
-    for (const zin of [
-      'Een naam werkt ook: ping -c 3 one.one.one.one',
-      'Na het opstarten opent er een zwart venster.',
-      'Je ziet nu een prompt zoals deze:',
-    ])
-      expect(DOORGAAND.test(zin), zin).toBe(true);
-    expect(DOORGAAND.test('Nummers zijn bij jou anders.')).toBe(false);
-    const fout = schermen
-      .filter((s, i) => i > 0 && schermen[i - 1].les === s.les)
-      .filter((s) => s.blokken[0]?.soort === 'tekst' && DOORGAAND.test(s.blokken[0].tekst.trim()))
-      .map((s) => waar(s, s.blokken[0]));
     expect(fout).toEqual([]);
   });
 
@@ -138,7 +62,7 @@ describe('elk scherm van een les staat op zichzelf', () => {
     const fout = schermen.flatMap((s) =>
       s.blokken
         .filter((b) => b.soort === 'tekst' && /\bzo meteen\b/i.test(b.tekst))
-        .map((b) => waar(s, b)),
+        .map((b) => waar(s, b.tekst)),
     );
     expect(fout).toEqual([]);
   });
@@ -151,18 +75,6 @@ describe('elk scherm van een les staat op zichzelf', () => {
     const fout = lessen.flatMap((les) =>
       [...les.bron.matchAll(/^#{2,3} Stap \d+.*$/gm)].map((m) => `${les.naam}: ${m[0]}`),
     );
-    expect(fout).toEqual([]);
-  });
-
-  it('geen stap heet De basis', () => {
-    // Zo heet wat in een sectie vóór de eerste `###` staat, en wat een les
-    // vóór de eerste `##` uitlegt. Twintig stappen heetten zo, en in 4.1
-    // ging De basis over `id`. Een les begint daarom met een `##` naar zijn
-    // inhoud, met <Voorkennis> eronder, en een sectie met stappen begint met
-    // een `###`.
-    const fout = schermen
-      .filter((s) => / › De basis$/.test(s.naam))
-      .map((s) => `${s.les} | ${s.naam}`);
     expect(fout).toEqual([]);
   });
 
@@ -216,19 +128,5 @@ describe('de oefenterminal staat naast de les', () => {
     expect(bron).toMatch(/const teZien = \(\) =>[^;]*clientWidth > 0;/);
     expect(bron).toMatch(/if \(teZien\(\)\) start\(\);/);
     expect(bron).toMatch(/if \(!teZien\(\)\) return;\s*if \(passer\) passer\.fit\(\);/);
-  });
-
-  it('de site heeft tabbladen aan, behalve waar je zoekt, print of een overzicht leest', () => {
-    // De startpagina is een overzicht: met tabbladen stond "Begin bij 1.1"
-    // op het vijfde, en was de link naar de eerste les tot dan weg.
-    expect(readFileSync(join(SITE, 'docusaurus.config.ts'), 'utf8')).toMatch(/lesTabs: true/);
-    for (const pad of [
-      'index.mdx',
-      'cheatsheet.mdx',
-      'begrippen.mdx',
-      'unplugged/boom.mdx',
-      'unplugged/rechten.mdx',
-    ])
-      expect(readFileSync(join(DOCS, pad), 'utf8'), pad).toMatch(/^les_tabs: false$/m);
   });
 });
