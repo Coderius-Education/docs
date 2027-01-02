@@ -283,11 +283,23 @@ describe('meterHash: de vingerafdruk van de meter', () => {
   });
 
   it('alles wat het meetscript uit de repo laadt, staat in METER', () => {
-    const bron = readFileSync(join(ROOT, 'scripts/meet-les-tabs.mjs'), 'utf8');
-    const geladen = [...bron.matchAll(/(?:require\(|from\s+)['"](\.\.?\/[^'"]+)['"]/g)].map((m) =>
-      join('scripts', m[1]).split('\\').join('/'),
-    );
-    expect(geladen).toContain('packages/shared/meet-selectie.js');
+    const start = 'scripts/meet-les-tabs.mjs';
+    const bron = readFileSync(join(ROOT, start), 'utf8');
+    // Ook wat een onderdeel in scripts/meet/ weer laadt.
+    const geladen = new Set<string>();
+    const rij = [start];
+    for (let pad = rij.pop(); pad; pad = rij.pop()) {
+      if (!pad.startsWith('scripts/')) continue;
+      for (const [, doel] of readFileSync(join(ROOT, pad), 'utf8').matchAll(
+        /(?:require\(|from\s+|\()\s*['"](\.\.?\/[^'"]+\.(?:js|mjs))['"]/g,
+      )) {
+        const rel = join(pad, '..', doel).split('\\').join('/');
+        if (!geladen.has(rel)) rij.push(rel);
+        geladen.add(rel);
+      }
+    }
+    expect([...geladen]).toContain('packages/shared/meet-selectie.js');
+    expect([...geladen].filter((p) => p.startsWith('scripts/meet/'))).toHaveLength(6);
     for (const rel of geladen) expect(METER, rel).toContain(rel);
     // En de uitzonderingen, die het script bij naam leest.
     expect(bron).toContain('meet-les-tabs-uitzonderingen.json');

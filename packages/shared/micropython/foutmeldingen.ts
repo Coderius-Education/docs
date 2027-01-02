@@ -33,6 +33,11 @@ const MAPPINGS: ErrorMapping[] = [
     test: /einde-input niet bevestigd/,
     friendly: 'Het board reageerde niet zoals verwacht. Probeer het opnieuw.',
   },
+  // Een tweede opdracht terwijl de eerste nog loopt (serial.ts, runCode en typeLine).
+  {
+    test: /^(?:board is bezig|not in normal REPL)$/,
+    friendly: 'Het board is nog met iets anders bezig. Wacht tot dat klaar is, of klik op Stop.',
+  },
   // De kabel ging eruit terwijl er iets liep (serial.ts, readLoop).
   {
     test: /^disconnected$/,

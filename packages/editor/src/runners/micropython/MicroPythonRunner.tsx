@@ -92,6 +92,43 @@ export function createMicroPythonRunner(): Runner {
     setConnState('disconnected');
   };
 
+  // Het uploaden dat nu loopt, en hoeveel runs daarop wachten.
+  let bezig: Promise<void> | null = null;
+  let wachtend = 0;
+
+  const upload = async (ctx: RunContext) => {
+    currentEmit = ctx.emit;
+    currentMeld = ctx.meldFout;
+    lezer = new TracebackLezer(() => Object.keys(ctx.files), bordNamen(ctx));
+    const verbinding = client;
+    if (!verbinding || connState !== 'connected') {
+      ctx.emit({
+        kind: 'system',
+        text: 'Geen board verbonden. Klik eerst op "Verbinden met board".\n',
+      });
+      return;
+    }
+    ctx.emit({ kind: 'system', text: 'Programma stoppen en bestanden uploaden…\n' });
+    try {
+      await verbinding.interrupt();
+      const board = new BoardFS(verbinding);
+      for (const [path, content] of Object.entries(ctx.files)) {
+        // Het entry-bestand wordt als /main.py geüpload zodat het ook na een
+        // reset of losse voeding automatisch start.
+        const target = path === ctx.entry ? '/main.py' : `/${path}`;
+        // Een geüpload bestand (data:-URL) gaat als de echte bytes mee.
+        await board.writeFile(target, inhoudNaarBytes(content));
+      }
+      // Wacht er al een volgende run, dan is herstarten voor niets: die begint
+      // met Ctrl-C, en tijdens een herstart kan die verloren gaan.
+      if (wachtend > 0) return;
+      ctx.emit({ kind: 'system', text: 'Herstarten (soft reboot)…\n' });
+      await verbinding.softReboot();
+    } catch (err) {
+      ctx.emit({ kind: 'stderr', text: `Uploaden mislukt. ${friendlyError(err)}\n` });
+    }
+  };
+
   function ControlsComponent(_props: RunnerHostProps): ReactNode {
     const state = useSyncExternalStore(subscribe, () => connState);
     return (
@@ -125,7 +162,9 @@ export function createMicroPythonRunner(): Runner {
       e.preventDefault();
       if (!client || !line.trim()) return;
       currentEmit?.({ kind: 'system', text: `>>> ${line}\n` });
-      void client.typeLine(line);
+      client.typeLine(line).catch((err) => {
+        currentEmit?.({ kind: 'stderr', text: `Versturen mislukt. ${friendlyError(err)}\n` });
+      });
       setLine('');
     };
     return (
@@ -150,42 +189,29 @@ export function createMicroPythonRunner(): Runner {
     languages: { py: 'python', txt: 'plaintext', json: 'json' },
     capabilities: { stop: true, preview: false, connect: true, autoRun: false },
     foutUitleg: UITLEG_PYTHON,
+    // Een run is hier het uploaden en herstarten. Nog een keer Ctrl+Enter
+    // onderbrak dat met Ctrl-C, en dan mislukten ze allebei.
+    eenRunTegelijk: true,
 
     async init(onState) {
       onState('ready');
     },
 
     async run(ctx: RunContext) {
-      currentEmit = ctx.emit;
-      currentMeld = ctx.meldFout;
-      lezer = new TracebackLezer(() => Object.keys(ctx.files), bordNamen(ctx));
-      if (!client || connState !== 'connected') {
-        ctx.emit({
-          kind: 'system',
-          text: 'Geen board verbonden. Klik eerst op "Verbinden met board".\n',
-        });
-        return;
+      // Wie tijdens het uploaden een ander project opent, kan daar meteen op
+      // Uitvoeren drukken. Die run wacht: zijn Ctrl-C brak het uploaden af, en
+      // dan stond geen van beide projecten op het board.
+      if (bezig) {
+        ctx.emit({ kind: 'system', text: 'Het vorige uploaden loopt nog. Even wachten…\n' });
+        wachtend++;
+        while (bezig) await bezig;
+        wachtend--;
       }
-      ctx.emit({ kind: 'system', text: 'Programma stoppen en bestanden uploaden…\n' });
-      try {
-        await client.interrupt();
-        const board = new BoardFS(client);
-        for (const [path, content] of Object.entries(ctx.files)) {
-          // Het entry-bestand wordt als /main.py geüpload zodat het ook na een
-          // reset of losse voeding automatisch start.
-          const target = path === ctx.entry ? '/main.py' : `/${path}`;
-          // Een geüpload bestand (data:-URL) gaat als de echte bytes mee.
-          await board.writeFile(target, inhoudNaarBytes(content));
-        }
-      } catch (err) {
-        ctx.emit({
-          kind: 'stderr',
-          text: `Uploaden mislukt. ${friendlyError(err)}\n`,
-        });
-        return;
-      }
-      ctx.emit({ kind: 'system', text: 'Herstarten (soft reboot)…\n' });
-      await client.softReboot();
+      if (ctx.signal.aborted) return;
+      bezig = upload(ctx).finally(() => {
+        bezig = null;
+      });
+      await bezig;
     },
 
     async stop() {

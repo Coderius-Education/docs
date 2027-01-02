@@ -58,6 +58,7 @@ packages/
                         lesstof legt
 scripts/                controles en hulpscripts (tekst, codeblokken, links)
 org-handbook/           schrijfgids, didactisch kader en schrijfskills
+  achtergrond/          waarom de regels in CLAUDE.md er zijn
 .github/workflows/      CI (build.yml)
 ```
 
@@ -124,7 +125,8 @@ de bron: dat duurt een paar minuten en vraagt een C++-compiler.
 CI doet alleen wat een wijziging raakt: de job `plan` bepaalt welke sites en
 controles nodig zijn. De verplichte check heet `build`. De job `tekst` telt
 daar bewust niet in mee: een spel- of stijlfout houdt een merge niet tegen,
-maar los hem wel op. Hoe CI precies is opgebouwd staat in `CLAUDE.md`.
+maar los hem wel op. Hoe CI precies is opgebouwd staat in
+[`org-handbook/achtergrond/ci.md`](org-handbook/achtergrond/ci.md).
 
 ## Lessen schrijven
 

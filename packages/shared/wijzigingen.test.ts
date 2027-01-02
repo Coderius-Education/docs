@@ -725,6 +725,7 @@ describe('plan', () => {
   // controle in het script nergens had gedraaid.
   it.each([
     'scripts/meet-les-tabs.mjs',
+    'scripts/meet/verslag.mjs',
     'scripts/meet-les-tabs-uitzonderingen.json',
     'packages/shared/meet-selectie.js',
     'scripts/build-hash.mjs',
@@ -851,6 +852,22 @@ describe('plan', () => {
     // Een los script buiten de packages: alleen wat het importeert.
     const s = planVoor({ 'scripts/run-all-sites.mjs': [[3, 3]] }, [], tests);
     expect(s.vitest.bestanden).toEqual(['scripts/run-all-sites.mjs']);
+  });
+
+  it('de gids, zijn achtergrond en een verwijzing ernaar draaien de test over de gids', () => {
+    const pad = 'packages/shared/claude-gids.test.ts';
+    const test = { pad, tekst: readFileSync(join(ROOT, pad), 'utf8') };
+    for (const [gewijzigd, geraakt] of [
+      ['CLAUDE.md', []],
+      ['org-handbook/achtergrond/ci.md', []],
+      ['org-handbook/achtergrond/nieuw.md', []],
+      [`${MAP.play}/CLAUDE.md`, [MAP.play]],
+      [`${MAP.play}/docusaurus.config.ts`, [MAP.play]],
+    ] as [string, string[]][]) {
+      const p = planVoor({ [gewijzigd]: [[1, 1]] }, geraakt, [test]);
+      expect(p.vitest.bestanden, gewijzigd).toContain(pad);
+      expect(p.jobs.test, gewijzigd).toBe(true);
+    }
   });
 
   it('vitest-config en woordenlijst raken alleen hun eigen job', () => {

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { KLEINSTE_EDITOR, MIN_EDITOR } from '../../../../../../scripts/meet/verslag.mjs';
 import { KLEINSTE_SCHAAL } from './breedte';
 import {
   MIN_REGELS,
@@ -36,15 +37,9 @@ describe('de editor laat altijd een paar regels zien', () => {
 
   it('zes regels: één meer dan het meetscript met --streng eist, en het meldt elke editor eronder', () => {
     // Met acht regels pasten 117 schermen van de route machine learning niet.
-    const script = readFileSync(
-      new URL('../../../../../../scripts/meet-les-tabs.mjs', import.meta.url),
-      'utf8',
-    );
-    const getal = (naam: string) =>
-      Number(script.match(new RegExp(`const ${naam} = (\\d+);`))?.[1]);
     expect(MIN_REGELS).toBe(6);
-    expect(getal('MIN_EDITOR')).toBe(MIN_REGELS);
-    expect(getal('KLEINSTE_EDITOR')).toBe(MIN_REGELS - 1);
+    expect(MIN_EDITOR).toBe(MIN_REGELS);
+    expect(KLEINSTE_EDITOR).toBe(MIN_REGELS - 1);
   });
 
   it('met ruimte genoeg neemt de editor de ruimte', () => {

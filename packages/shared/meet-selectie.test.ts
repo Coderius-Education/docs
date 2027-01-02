@@ -421,7 +421,7 @@ describe('een scherm dat niet past, meet het script nog één keer', () => {
   it('het meetscript gebruikt die maat, en meldt wat pas de tweede keer paste', () => {
     const script = readFileSync(join(ROOT, 'scripts/meet-les-tabs.mjs'), 'utf8');
     expect(script).toMatch(
-      /if \(pastNiet\(maat, Boolean\(scherm\.telefoon\)\)\) \{\s*await pagina\.waitForTimeout\(500\)/,
+      /if \(!pastNiet\(maat, telefoon\)\) return maat;[\s\S]{0,800}?await pagina\.waitForTimeout\(500\)/,
     );
     expect(script).toMatch(/teVroeg\.push/);
     expect(script).toMatch(/::warning::.*paste pas bij de tweede meting/);
@@ -446,12 +446,9 @@ describe('een pagina die React opnieuw opbouwt', () => {
     expect(isHydratieFout('Error: Minified React error #4180; visit …')).toBe(false);
   });
 
-  it('is met --streng een fout', () => {
+  it('het meetscript luistert ernaar; dat het een fout is, staat in meet-verslag.test.ts', () => {
     const script = readFileSync(join(ROOT, 'scripts/meet-les-tabs.mjs'), 'utf8');
     expect(script).toMatch(/isHydratieFout\(regel\.text\(\)\)/);
-    expect(script.slice(script.indexOf('if (STRENG) {'))).toMatch(
-      /of opnieuwOpgebouwd\.keys\(\)\)\s*fouten\.push/,
-    );
   });
 });
 
@@ -575,15 +572,7 @@ describe('schermen die samen op één scherm passen', () => {
     ).toEqual([]);
   });
 
-  it('het meetscript meet de inhoud, meldt de paren en keurt ze in Godot af', () => {
-    const script = readFileSync(join(ROOT, 'scripts/meet-les-tabs.mjs'), 'utf8');
-    expect(script).toMatch(
-      /inhoud: Math\.round\(r\.height - metMarge\(verder\) - metMarge\(stappenrij\)\)/,
-    );
-    expect(script).toMatch(/for \(const v of versplinterd\(schermen\)\) splinters\.push/);
-    expect(script).toMatch(
-      /if \(VOLLE_SCHERMEN\.includes\(SITE\)\)\s+for \(const v of splinters\)/,
-    );
+  it('alleen in Godot is het een fout (meet-verslag.test.ts)', () => {
     expect(VOLLE_SCHERMEN).toEqual(['godot']);
   });
 });
